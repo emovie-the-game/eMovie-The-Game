@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="emovie-version" content="v83">
+<meta name="emovie-version" content="v84">
 <title>eMovie : The Game — Football et culture pop entre amis</title>
 <meta name="description" content="eMovie : The Game : mini-jeux multijoueurs football, films, séries, animés et musique cultes, en ligne chacun son téléphone ou en local.">
 <meta name="theme-color" content="#160B2E">
@@ -19,7 +19,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="eMovie">
-<link rel="stylesheet" href="styles.css?v=83">
+<link rel="stylesheet" href="styles.css?v=84">
 </head>
 <body>
 
@@ -27,7 +27,7 @@
   <header>
     <a class="logo" href="#" aria-label="eMovie : The Game, accueil"><img data-logo width="800" height="301" alt="eMovie : The Game"></a>
     <div class="spacer"></div>
-    <button class="icon-btn btn-recherche" type="button" aria-label="Rechercher un jeu" data-ouvrir="feuille-recherche">⌕</button>
+    <button class="icon-btn btn-recherche" type="button" aria-label="Rechercher un jeu" id="btn-recherche-catalogue">⌕</button>
     <a class="icon-btn btn-bug" id="btn-signaler-bug" href="https://wa.me/50937908878" target="_blank" rel="noopener" aria-label="Signaler un bug sur WhatsApp" title="Signaler un bug">🐞</a>
     <button class="icon-btn" type="button" aria-label="Notifications" data-ouvrir="feuille-notifs">🔔</button>
     <button class="icon-btn" type="button" aria-label="Paramètres" data-ouvrir="feuille-reglages">⚙</button>
@@ -88,7 +88,7 @@
           <span class="pastille">ENTRE AMIS</span>
           <h3>La soirée</h3>
           <p>Duels, enchères et défis sur un téléphone ou en ligne.</p>
-          <div class="univ-compteurs" aria-label="Jeux soirée disponibles"><span class="univ-compteur"><b>18</b> 📱 Local</span><span class="univ-compteur univ-compteur-online"><b>15</b> 🌐 En ligne</span></div>
+          <div class="univ-compteurs" aria-label="Jeux soirée disponibles"><span class="univ-compteur"><b>19</b> 📱 Local</span><span class="univ-compteur univ-compteur-online"><b>16</b> 🌐 En ligne</span></div>
           <p class="go">Jouer →</p>
         </div>
       </article>
@@ -121,15 +121,8 @@
     <button class="btn btn-local" type="button" id="btn-cartes">🃏 Cartes &amp; collection</button>
     <button class="btn btn-local" type="button" id="btn-missions">🎯 Missions &amp; événements</button>
     <button class="btn btn-local" type="button" id="btn-carriere">🏅 Ma carrière &amp; Hall of Fame</button>
-    <button class="btn btn-local" type="button" data-ouvrir="feuille-explorer">🧭 Explorer les anciens jeux</button>
-    <button class="btn btn-local" type="button" data-ouvrir="feuille-recherche">⌕ Rechercher un jeu</button>
+    <button class="btn btn-local" type="button" id="btn-recherche-plus">⌕ Rechercher un jeu</button>
   </div>
-  <button class="fermer" type="button" data-fermer>Fermer</button>
-</section>
-<section class="feuille feuille-large" id="feuille-explorer" aria-labelledby="t-explorer" role="dialog" aria-modal="true" aria-hidden="true" tabindex="-1">
-  <h2 id="t-explorer">Explorer les anciens jeux</h2>
-  <p class="note-catalogue" id="note-catalogue"></p>
-  <div id="exploration"></div>
   <button class="fermer" type="button" data-fermer>Fermer</button>
 </section>
 <section class="feuille" id="feuille-creer" aria-labelledby="t-creer" role="dialog" aria-modal="true" aria-hidden="true" tabindex="-1">
@@ -168,51 +161,28 @@
   <p>Rien pour l’instant. Les invitations de tes amis arriveront ici.</p>
   <button class="fermer" type="button" data-fermer>Fermer</button>
 </section>
-<section class="feuille feuille-large" id="feuille-recherche" aria-labelledby="t-recherche" role="dialog" aria-modal="true" aria-hidden="true" tabindex="-1">
-  <h2 id="t-recherche">Rechercher un jeu</h2>
-  <label class="sr" for="rech">Nom, thème ou mot-clé</label>
-  <input class="rech-input" id="rech" type="search" autocomplete="off" placeholder="Ex. trio, imposteur, réplique…">
-  <div class="filtres">
-    <label>Univers<select id="f-univers"><option value="">Tous</option></select></label>
-    <label>Catégorie<select id="f-categorie"><option value="">Toutes</option></select></label>
-    <label>Joueurs<input id="f-joueurs" type="number" min="2" max="12" placeholder="Nb"></label>
-    <label>Difficulté<select id="f-difficulte"><option value="">Toutes</option><option value="1">Facile</option><option value="2">Moyenne</option><option value="3">Expert</option></select></label>
-    <label>Durée max<select id="f-duree"><option value="">Toutes</option><option value="6">6 min</option><option value="8">8 min</option><option value="10">10 min</option></select></label>
-    <label>Mode<select id="f-mode"><option value="">Tous</option><option value="online">En ligne</option><option value="local">Local</option><option value="equipes">Équipes</option><option value="individuel">Individuel</option></select></label>
-    <label class="case"><input type="checkbox" id="f-nouveautes"> Nouveautés</label>
-    <label class="case"><input type="checkbox" id="f-disponibles"> Disponibles seulement</label>
-  </div>
-  <p id="rech-compte" role="status"></p>
-  <div class="jeux" id="rech-resultats"></div>
-  <div id="rech-suggestions"></div>
-  <button class="fermer" type="button" data-fermer>Fermer</button>
-</section>
-<section class="feuille feuille-large" id="feuille-jeu" aria-labelledby="t-jeu" role="dialog" aria-modal="true" aria-hidden="true" tabindex="-1">
-  <div id="detail-jeu"><h2 id="t-jeu" class="sr">Fiche du jeu</h2></div>
-  <button class="fermer" type="button" data-fermer>Fermer</button>
-</section>
 <section class="ecran-partie" id="ecran-partie" aria-label="Partie en cours"><div id="partie-contenu"></div></section>
 <p class="toast" id="toast" role="status" aria-live="polite"></p>
-<script src="texte-joueur.js?v=83" defer></script>
-<script src="compteurs-catalogue.js?v=83" defer></script>
-<script src="logo-assets.js?v=83" defer></script>
-<script src="config.js?v=83" defer></script>
-<script src="catalogue.js?v=83" defer></script>
-<script src="notifications.js?v=83" defer></script>
-<script src="lobbies.js?v=83" defer></script>
-<script src="engine.js?v=83" defer></script>
-<script src="prototypes.js?v=83" defer></script>
-<script src="app.js?v=83" defer></script>
-<script src="play.js?v=83" defer></script>
-<script src="salons.js?v=83" defer></script>
-<script src="imposteur-online.js?v=83" defer></script>
-<script src="progression.js?v=83" defer></script>
-<script src="social.js?v=83" defer></script>
-<script src="compte-online.js?v=83" defer></script>
-<script src="competitif.js?v=83" defer></script>
-<script src="partage-resultat.js?v=83" defer></script>
-<script src="guide.js?v=83" defer></script>
-<script src="hors-ligne.js?v=83" defer></script>
+<script src="texte-joueur.js?v=84" defer></script>
+<script src="compteurs-catalogue.js?v=84" defer></script>
+<script src="logo-assets.js?v=84" defer></script>
+<script src="config.js?v=84" defer></script>
+<script src="catalogue.js?v=84" defer></script>
+<script src="notifications.js?v=84" defer></script>
+<script src="lobbies.js?v=84" defer></script>
+<script src="engine.js?v=84" defer></script>
+<script src="prototypes.js?v=84" defer></script>
+<script src="app.js?v=84" defer></script>
+<script src="play.js?v=84" defer></script>
+<script src="salons.js?v=84" defer></script>
+<script src="imposteur-online.js?v=84" defer></script>
+<script src="progression.js?v=84" defer></script>
+<script src="social.js?v=84" defer></script>
+<script src="compte-online.js?v=84" defer></script>
+<script src="competitif.js?v=84" defer></script>
+<script src="partage-resultat.js?v=84" defer></script>
+<script src="guide.js?v=84" defer></script>
+<script src="hors-ligne.js?v=84" defer></script>
 <script>
 /* Chargeurs de modules à la demande : un seul téléchargement par fichier
    même en cas de double tap, erreur réseau dite au joueur (toast) et
@@ -231,7 +201,7 @@ function chargerScript(src) {
     var s = document.createElement('script');
     /* Version dans l'URL : jamais de JS neuf avec un CSS ancien
        (cache HTTP GitHub Pages ~10 min) ni l'inverse. */
-    s.src = src + (src.indexOf('?') >= 0 ? '&' : '?') + 'v=67';
+    s.src = src + (src.indexOf('?') >= 0 ? '&' : '?') + 'v=84';
     s.dataset.emovieSrc = src;
     s.onload = function () { resolve(); };
     s.onerror = function () {
@@ -305,6 +275,15 @@ document.getElementById('btn-soiree').addEventListener('keydown', function (e) {
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ouvrirSoiree(); } });
 document.getElementById('nav-soiree').addEventListener('click', function (e) {
   e.preventDefault(); ouvrirSoiree(); });
+['btn-recherche-catalogue','btn-recherche-plus'].forEach(function (id) {
+  var b = document.getElementById(id);
+  if (b) b.addEventListener('click', function () {
+    document.getElementById('feuille-plus').classList.remove('ouvert');
+    actionUnique('catalogue300', function () {
+      return chargerCatalogue300(function () { window.EMOVIE_CATALOGUE300.ouvrir({}); });
+    });
+  });
+});
 document.getElementById('btn-catalogue300').addEventListener('click', function () {
   actionUnique('catalogue300', function () {
     return chargerCatalogue300(function () { window.EMOVIE_CATALOGUE300.ouvrir({}); });

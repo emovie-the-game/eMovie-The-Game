@@ -136,27 +136,27 @@
      les codes 001–100) : un seul jeu par mécanique, films, séries et
      animés mélangés. Textes courts, aucun jargon. */
   var VARIANTES_CULTURE = [
-    'Qui est-ce ?', 'Œuvre mystère', 'Mystère de série', 'Qui ou où ?', 'Pouvoir ou rôle ?',
-    'De quelle œuvre ?', 'Qui joue qui ?', 'Technique ou réalisateur ?', 'Studio ou année ?', 'Créateur ou plateforme ?',
-    'Vrai ou faux : coulisses', 'Vrai ou faux : liens', 'Vrai ou faux : trophées', 'Vrai ou faux : succès', 'Vrai ou faux : origines',
-    'Plus ou moins : succès', 'Plus ou moins : budgets', 'Plus ou moins : formats', 'Plus ou moins : années', 'Plus ou moins : tailles',
-    'Combien en vrai ?', 'Le bon chiffre', 'Quelle année ?', 'Combien au total ?', 'Le nombre culte',
-    'Même saga', 'Même équipe', 'Point commun ?', 'Même genre', 'Même époque',
-    'Dans quel ordre ?', 'Frise culte', 'Sorties cultes', 'Chronologie culte', 'Événements cultes',
-    'Parcours culte', 'Suite de parcours', 'Rôles et équipes', 'Lieux d’intrigue', 'Duos cultes',
-    'Croise les critères', 'Morpion culte', 'Grille culte', 'Genre × décennie', 'Studio × trophée',
-    'Top des succès', 'Top des records', 'Top des gros chiffres', 'Top des mieux notés', 'Top des stars',
-    'Liste en rafale', 'Cite l’équipe', 'Rafale de noms', 'Rafale d’œuvres', 'Rafale culte',
-    'La chaîne culte', 'Chaîne de liens', 'Dernière lettre', 'Chaîne de créateurs', 'Relie les deux',
-    'Alphabet culte', 'Alphabet des œuvres', 'Lettre imposée', 'Initiales cultes', 'Petit bac culture pop',
-    'Visage pixelisé', 'Zoom mystère', 'Silhouette culte', 'Objet culte', 'Décor flouté',
+    'Personnage ou star mystère', 'Œuvre ou tube mystère', 'Méchant, série ou artiste ?', 'Lieu, réalisateur ou tube ?', 'Pouvoir, rôle ou artiste ?',
+    'D’où ça vient ?', 'Clan, rôle ou pays ?', 'Technique, réalisateur ou genre ?', 'Studio, année ou tube ?', 'Créateur, plateforme ou décennie ?',
+    'Vrai ou faux : faits cultes', 'Vrai ou faux : qui est où ?', 'Vrai ou faux : ennemis et prix', 'Vrai ou faux : succès et dates', 'Vrai ou faux : origines et saisons',
+    'Plus ou moins : épisodes et recettes', 'Plus ou moins : années et budgets', 'Plus ou moins : tomes et durée', 'Plus ou moins : prime et année', 'Plus ou moins : taille et saisons',
+    'Combien d’épisodes ou d’entrées ?', 'Âge ou budget ?', 'Quelle année ?', 'Tomes ou durée ?', 'Prime ou épisodes ?',
+    'Même œuvre ou même genre ?', 'Clan, acteur ou genre ?', 'Point commun ?', 'Studio ou genre ?', 'Même arc, décennie ou genre ?',
+    'Arcs, films ou tubes dans l’ordre', 'Transformations, saga ou tubes', 'Sorties cultes', 'Apparitions, films ou tubes', 'Épisodes ou tubes dans l’ordre',
+    'Parcours culte', 'Adversaires, réalisateur ou artiste', 'Équipes, rôles ou artiste', 'Lieux d’intrigue ou artiste', 'Maîtres, partenaires ou artiste',
+    'Croise les critères', 'Clan, réalisateur ou genre × pays', 'Studio, saga ou genre × pays', 'Genre × décennie ou pays', 'Studio, trophée ou genre × pays',
+    'Personnages, recettes ou artistes', 'Longs formats, prix ou artistes', 'Primes, budgets ou genres', 'Mieux notés ou artistes cultes', 'Studios, box-office ou artistes',
+    'Liste en rafale', 'Cite le clan, la saga ou le pays', 'Pouvoirs, genres ou artistes en rafale', 'Studios, réalisateurs ou pays en rafale', 'Méchants, plateformes ou genres en rafale',
+    'Lié au départ : même univers', 'Lié au départ : nom commun', 'Dernière lettre ou même genre', 'Pouvoir, réalisateur ou genre', 'Relie les deux ou même genre',
+    'Alphabet des personnages, films et artistes', 'Alphabet des œuvres et artistes', 'Lettre imposée : personnage, film ou artiste', 'Initiales ou lettre culte', 'Lettre culte',
+    'Visage pixelisé', 'Yeux ou affiche zoomée', 'Silhouette culte', 'Objet culte', 'Décor ou scène floutée',
     'Générique mystère', 'Musique mystère', 'Réplique en VF', 'Réplique en VO', 'Son culte',
-    'Emojis cultes', 'Œuvre en emojis', 'Scène en emojis', 'Titre en emojis', 'Star en emojis',
-    'Paires cultes', 'Duos à associer', 'Associer les paires', 'Paires de légende', 'Memory culture pop',
-    'Classement aveugle : succès', 'Classement aveugle : chiffres', 'Classement aveugle : formats',
-    'Classement aveugle : années', 'Classement aveugle : tailles',
-    'Équipe à budget', 'Enchères de stars', 'Équipe liée', 'Équipe de survie', 'Casting de rêve',
-    'Imposteur culte', 'Imposteur d’œuvre', 'Undercover culture pop', 'Le traître', 'Mot secret'];
+    'Personnage, film ou artiste en emojis', 'Œuvre ou artiste en emojis', 'Combat, scène ou artiste en emojis', 'Technique, titre ou artiste en emojis', 'Arc, acteur ou artiste en emojis',
+    'Paires cultes', 'Héros, réalisateur ou tube à associer', 'Pouvoir, année ou tube à associer', 'Technique, réplique ou tube à associer', 'Studio, ennemi ou tube à associer',
+    'Classement aveugle : épisodes et recettes', 'Classement aveugle : prime et budget', 'Classement aveugle : tomes et durée', 'Classement aveugle : années', 'Classement aveugle : taille et saisons',
+    'Cinq stars à budget', 'Enchères pop', 'Cinq liés par un univers', 'Cinq de survie', 'Casting culte à budget',
+    'Imposteur culte', 'Imposteur d’œuvre ou d’artiste', 'Undercover pop', 'Le fantôme pop', 'Mot secret guidé'
+  ];
   /* Œuvres, héros et stars les plus populaires : en local, les
      questions qui les citent passent d’abord (facile = presque que
      celles-là quand le jeu en a assez). Sélection de noms réels déjà
@@ -334,7 +334,7 @@
     F007: ['La nationalité du joueur', 'QCM éclair : quelle est la nationalité de ce joueur ?'],
     F008: ['Le poste du joueur', 'QCM éclair : à quel poste joue ce joueur ?'],
     F009: ['La ville du club', 'QCM éclair : dans quelle ville ce club est-il basé ?'],
-    F010: ['La ligue du club', 'QCM éclair : dans quelle compétition ce club joue-t-il ?'],
+    F010: ['La compétition du club', 'QCM éclair : dans quelle compétition ce club joue-t-il ?'],
     F011: ['Joueur et club : vrai ou faux ?', 'Swipe : ce joueur joue-t-il vraiment dans ce club ?'],
     F012: ['Nationalité : vrai ou faux ?', 'Swipe : cette nationalité est-elle bien celle du joueur ?'],
     F013: ['Poste : vrai ou faux ?', 'Swipe : ce poste est-il bien celui du joueur ?'],
@@ -347,23 +347,23 @@
     F: ['Joueur mystère', 'Club mystère', 'Entraîneur mystère', 'Stade mystère', 'Sélection mystère',
       'À quel club ?', 'Quelle nationalité ?', 'Quel poste ?', 'Quel vainqueur cette année-là ?', 'Quel numéro porté ?',
       'Records', 'Transferts', 'Finales', 'Palmarès', 'Carrières',
-      'Buts en carrière', 'Sélections', 'Montant de transfert', 'Trophées', 'Capacité des stades',
-      'Combien de buts ?', 'Quel prix de transfert ?', 'Année du titre', 'Capacité du stade', 'Nombre de matchs',
-      'Club commun', 'Même pays', 'Même trophée', 'Même poste', 'Même entraîneur',
-      'Clubs d’un joueur', 'Transferts célèbres', 'Vainqueurs d’une coupe', 'Naissances de joueurs', 'Ballons d’or',
+      'Buts : plus ou moins', 'Sélections : plus ou moins', 'Transfert : plus ou moins', 'Trophées : plus ou moins', 'Stades : plus ou moins',
+      'Combien de buts ?', 'Quel prix de transfert ?', 'Premier titre européen', 'Capacité du stade', 'Nombre de matchs',
+      'Intrus : club commun', 'Intrus : même pays', 'Intrus : même trophée', 'Intrus : même poste', 'Intrus : même entraîneur',
+      'Clubs d’un joueur', 'Transferts célèbres', 'Vainqueurs d’une coupe', 'Âges des joueurs', 'Ballons d’or',
       'Suite de clubs', 'Bancs d’un entraîneur', 'Numéros portés', 'Route vers un titre', 'Coéquipiers successifs',
-      'Club × club', 'Club × pays', 'Club × trophée', 'Poste × pays', 'Entraîneur × club',
+      'Joueur commun à deux clubs', 'Club × pays', 'Joueur du titre', 'Poste × pays', 'Qui entraîne ce club ?',
       'Buteurs d’un club', 'Buteurs d’une sélection', 'Transferts les plus chers', 'Clubs les plus titrés', 'Joueurs les plus capés',
       'Joueurs d’un club', 'Joueurs d’un pays', 'Vainqueurs d’un trophée', 'Clubs d’un championnat', 'Gardiens célèbres',
-      'Coéquipiers', 'Clubs avec joueur commun', 'Dernière lettre, joueurs', 'Pays puis club', 'Relier deux joueurs',
+      'Coéquipiers', 'Clubs avec joueur commun', 'Dernière lettre, joueurs', 'Pays puis club', 'Club × nationalité, en rafale',
       'Alphabet des joueurs', 'Alphabet des clubs', 'Lettre imposée et pays', 'Initiales d’un joueur', 'Petit bac foot',
       'Joueur pixelisé', 'Maillot zoomé', 'Silhouette de célébration', 'Logo de club en puzzle', 'Stade flouté',
       'Hymne de compétition', 'Chant de supporters', 'Commentaire de but', 'Hymne national', 'Nom de joueur scandé',
-      'Joueur', 'Club', 'Match célèbre', 'Surnom', 'Transfert',
-      'Joueur et club', 'Club et stade', 'Joueur et pays', 'Surnom et joueur', 'Entraîneur et équipe',
-      'Par buts', 'Par valeur de transfert', 'Par trophées', 'Par date de naissance', 'Par sélections',
-      'XI à budget', 'Enchères de stars', 'XI avec liens communs', 'Tirage au sort, 5 contre 5', 'Meilleur XI d’une époque',
-      'Imposteur joueur', 'Imposteur club', 'Undercover foot', 'Carte fantôme : un joueur sans indice', 'Mot secret à faire deviner en un mot'],
+      'Joueur en emojis', 'Club en emojis', 'Finale en emojis', 'Surnom en emojis', 'Transfert en emojis',
+      'Joueur et club', 'Club et stade', 'Joueur et pays', 'Surnom et club', 'Entraîneur et équipe',
+      'Classement aveugle : buts', 'Classement aveugle : transferts', 'Classement aveugle : trophées', 'Classement aveugle : âge', 'Classement aveugle : sélections',
+      'Cinq à budget', 'Enchères de stars foot', 'Cinq avec liens communs', 'Tirage au sort, 5 contre 5', 'Complète le XI FIFPRO',
+      'Imposteur joueur', 'Imposteur club', 'Undercover foot', 'Fantôme foot : sans indice', 'Mot secret à faire deviner en un mot'],
     A: ['Personnage mystère', 'Anime mystère', 'Méchant mystère', 'Lieu mystère', 'Pouvoir mystère',
       'De quel anime ?', 'Quel clan ou équipage ?', 'Quelle technique ?', 'Quel studio ?', 'Quel auteur ?',
       'Pouvoirs', 'Liens entre personnages', 'Combats', 'Arcs', 'Mangas d’origine',
@@ -505,12 +505,12 @@
     M07: '100 points pour l’ordre exact + bonus de rapidité jusqu’à +50 ; ordre partiel : points au prorata des positions exactes.',
     M08: '100 points par bonne réponse + bonus de rapidité jusqu’à +50.',
     M09: '100 points par nom qui croise les deux critères + bonus de rapidité jusqu’à +50.',
-    M10: '15 points par élément du top retrouvé (8 éléments), trois erreurs maximum par manche.',
+    M10: '15 points par élément retrouvé, trois erreurs maximum. Le nombre à retrouver est annoncé dans la question.',
     M11: '100 points par nom valide + bonus de rapidité jusqu’à +50 ; une erreur ou une répétition élimine (hors solo).',
     M12: '100 points par lien valide + bonus de rapidité jusqu’à +50 ; une répétition casse la chaîne pour ce tour.',
     M13: '100 points par nom valide + bonus de rapidité jusqu’à +50 ; petit bac : 25 points par catégorie valide.',
     M14: '150 points à l’image la plus masquée, −25 par dévoilement supplémentaire (minimum 50).',
-    M15: 'Masqué : aucun extrait audio avec droits d’utilisation.',
+    M15: '100 points par bonne réponse + bonus de rapidité jusqu’à +50 (hymne national).',
     M16: '100 points par bonne réponse + bonus de rapidité jusqu’à +50.',
     M17: '25 points par paire retrouvée, −5 par erreur (minimum 0).',
     M18: '100 points pour le classement exact + bonus de rapidité jusqu’à +50 ; sinon au prorata des paires dans le bon ordre relatif.',
@@ -733,7 +733,9 @@
         var suffixe = String(numero).padStart(3, '0');
         var codeA = 'A' + suffixe, codeC = 'C' + suffixe, codeP = 'P' + suffixe;
         var okA = verifierDonnees(codeA).ok, okC = verifierDonnees(codeC).ok,
-          okP = verifierDonnees(codeP).ok;
+          /* Musique dédupliquée v84 : mêmes 66 artistes régénérés sur
+             les 5 variantes = doublons. Une variante par moteur. */
+          okP = v === 0 && verifierDonnees(codeP).ok;
         var code = okA ? codeA : codeC;
         var sources = [];
         if (okA) sources.push(codeA);
@@ -745,7 +747,7 @@
         var totalQ = (okA ? (DATA_AC[codeA] || 0) : 0) + (okC ? (DATA_AC[codeC] || 0) : 0) +
           (okP ? (DATA_AC[codeP] || 0) : 0);
         var raison = statut === 'local'
-          ? totalQ + ' questions films, séries, animés et musique cultes, mélangées en local.'
+          ? totalQ + ' questions cultes mélangées en local.'
           : 'Bientôt : aucun son avec droits pour ce jeu.';
         var statutOnline = 'masquee', raisonOnline = 'Local seulement pour l’instant.';
         if (statut === 'local' && ONLINE_PROUVE[code]) {
@@ -763,13 +765,13 @@
         fiches.push({
           code: code, nom: nom, univers: 'culture',
           universNom: 'Pop Culture', icone: '🍿',
-          moteur: moteur.code, moteurNom: moteur.nom,
+          moteur: moteur.code, moteurNom: moteur.code === 'M12' ? 'Liens à trouver' : moteur.nom,
           interaction: moteur.interaction, variante: v + 1, sujet: nom,
-          description: texteJoueur(moteur.description +
-            ' Films, séries, animés et musique cultes, mélangés. Les plus populaires d’abord.'),
+          description: texteJoueur(nom + ' — ' + moteur.description +
+            (sources.indexOf(codeP) >= 0 ? ' Animés, films, séries et musique cultes mélangés.' : ' Animés, films et séries cultes mélangés.')),
           statut: statut, raison: texteJoueur(raison),
           statutOnline: statutOnline, raisonOnline: texteJoueur(raisonOnline),
-          points: texteJoueur(POINTS_TEXTE[moteur.code] || 'Points du moteur, annoncés avant la partie.'),
+          points: texteJoueur(moteur.code === 'M13' ? '100 points par nom valide + bonus de rapidité jusqu’à +50.' : (POINTS_TEXTE[moteur.code] || 'Points du moteur, annoncés avant la partie.')),
           codesSources: sources,
         });
       }
@@ -996,6 +998,11 @@
   }
   function pointsNombre(valeur, cible) {
     if (valeur == null || !isFinite(valeur) || !cible) return 0;
+    /* Années : écart absolu, pas en pourcentage (2019 ±20 ans ≠ exact). */
+    if (cible >= 1800 && cible <= 2035 && valeur >= 1700 && valeur <= 2100) {
+      var dAn = Math.abs(valeur - cible);
+      return dAn === 0 ? 150 : dAn <= 2 ? 100 : dAn <= 5 ? 75 : dAn <= 10 ? 50 : dAn <= 20 ? 25 : 0;
+    }
     var ecart = Math.abs(valeur - cible) / cible;
     if (ecart <= 0.01) return 150;
     if (ecart <= 0.05) return 100;
@@ -1802,12 +1809,10 @@
             return parInitiales[initiales(j.nom)].length >= 4; }), rng);
           if (!cible) return null;
           var ini = initiales(cible.nom);
-          var valides064 = joueursTous.filter(function (j) { return initiales(j.nom) === ini; })
-            .map(function (j) { return j.nom; });
           return questionNom(cible.id,
             'Initiales : ' + ini + ' — poste : ' + (cible.posteLabel || cible.poste) +
-            ', club : ' + clubDe(cible).nom + '. Cite un joueur portant ces initiales.',
-            valides064, { rafale: true, source: sourceDe(cible) });
+            ', club : ' + clubDe(cible).nom + '. Qui est ce joueur ?',
+            [cible.nom], { source: sourceDe(cible) });
         }
         var poolLettre = code === 'F062' ? clubs : joueursTous;
         var parLettre = groupesPar(poolLettre, function (e) {
@@ -2083,6 +2088,23 @@
 
   function genererUne(code, niveau, rng) {
     var q = genererUneBrute(code, niveau, rng);
+    if (q && q.explication && q.explication.length > 240) {
+      var morceaux = q.explication.split(', ');
+      q.explication = morceaux.length > 4
+        ? morceaux.slice(0, 3).join(', ') + '… (' + morceaux.length + ' réponses au total).'
+        : q.explication.slice(0, 237) + '…';
+    }
+    if (q) {
+      var qid = /^Q\d+$/;
+      if (Array.isArray(q.valides)) q.valides = q.valides.filter(function (x) { return !qid.test(String(x).trim()); });
+      if (Array.isArray(q.choix)) q.choix = q.choix.filter(function (x) { return !qid.test(String(x).trim()); });
+      if (typeof q.reponse === 'string' && qid.test(q.reponse.trim())) return null;
+      if (q.format === 'liste' && (!q.valides || q.valides.length < 3)) return null;
+      if (q.question) q.question = q.question.replace(/#[0-9a-fA-F]{6}\b/g, 'couleur du club');
+      if (q.indices) q.indices = q.indices.map(function (x) { return String(x).replace(/#[0-9a-fA-F]{6}\b/g, 'couleur du club'); });
+    }
+    if (q && q.question && q.question.length > 320)
+      q.question = q.question.slice(0, 317) + '…';
     return q && TJ ? TJ.nettoyerObjet(q) : q;
   }
 
@@ -2536,7 +2558,8 @@
                 ' pour l’équipe tirée au sort)',
               explication: q.explication };
           }
-          var ptsDraft = Math.round(sommeForce * 4) + bonusLiens;
+          var forceMaxProp = Math.max.apply(null, q.propositions.map(function (x) { return x.force || 0; }).concat([1]));
+          var ptsDraft = Math.round(100 * sommeForce / (5 * forceMaxProp)) + bonusLiens;
           return { correct: true, points: ptsDraft,
             detail: ptsDraft + ' pts (force étiquetée totale ' +
               String(Math.round(sommeForce * 10) / 10).replace('.', ',') +
@@ -2550,10 +2573,10 @@
           if (!isFinite(mise)) mise = 0;
           mise = Math.max(0, Math.min(q.miseMax, Math.round(mise)));
           var gagne = mise >= q.seuil;
-          var ptsEnchere = gagne ? Math.max(0, Math.round(q.star.force * 20) - mise) : 0;
+          var ptsEnchere = gagne ? Math.max(0, Math.round(Math.min(100, q.star.force > 20 ? q.star.force : q.star.force * 10) * 1.5) - mise) : 0;
           return { correct: gagne, points: ptsEnchere,
             detail: gagne ? ptsEnchere + ' pts (mise ' + mise + ' ≥ coût caché ' + q.seuil +
-                ', force étiquetée ' + String(q.star.force).replace('.', ',') + ' × 20 − mise)'
+                ', force étiquetée ' + String(q.star.force).replace('.', ',') + ', points rapportés à 150 − mise)'
               : '0 pt (mise ' + mise + ' < coût caché ' + q.seuil + ')',
             explication: q.explication };
         }
@@ -2563,30 +2586,28 @@
     function secretPour(q, manche, p) {
       var special = etat.roleParManche[manche] &&
         etat.roleParManche[manche].specialId === p.id;
-      if (fiche.code === 'F100')
+      if (fiche.code.slice(1) === '100')
         return special
-          ? { role: 'guide', texte: 'Tu es le guide. Joueur secret : ' + q.motSecret +
-              '. Donne un seul mot d’indice à voix haute, sans dire son nom.' }
-          : { role: 'devineur', texte: 'Écoute le mot d’indice du guide, puis vote pour le joueur secret parmi les quatre noms.' };
-      if (fiche.code === 'F099')
+          ? { role: 'guide', texte: 'Tu es le guide. Mot secret : ' + q.motSecret +
+              '. Donne un seul mot d’indice à voix haute, sans le dire.' }
+          : { role: 'devineur', texte: 'Écoute le mot d’indice du guide, puis vote pour le mot secret parmi les choix.' };
+      if (fiche.code.slice(1) === '099')
         return special
-          ? { role: 'fantome', texte: 'Carte fantôme : tu ne connais pas le joueur secret, aucun indice. Bluffe et vote.' }
-          : { role: 'joueur', texte: 'Joueur secret : ' + q.motSecret + '. Ne le montre pas, démasque le fantôme.' };
-      if (fiche.code === 'F098')
+          ? { role: 'fantome', texte: 'Fantôme : tu ne connais pas le mot secret, aucun indice. Bluffe et vote.' }
+          : { role: 'joueur', texte: 'Mot secret : ' + q.motSecret + '. Ne le montre pas, démasque le fantôme.' };
+      if (fiche.code.slice(1) === '098' && q.motLeurre)
         return { role: special ? 'undercover' : 'joueur',
           texte: 'Ton mot secret : ' + (special ? q.motLeurre : q.motSecret) +
             '. Ne le montre pas ; un joueur a un mot proche mais différent.' };
       return special
-        ? { role: 'imposteur', texte: 'Tu es l’imposteur : tu ne connais pas le ' +
-            q.categorieMot + ' secret. Bluffe et vote.' }
-        : { role: 'joueur', texte: (q.categorieMot === 'club' ? 'Club' : 'Joueur') +
-            ' secret : ' + q.motSecret + '. Ne le montre pas, démasque l’imposteur.' };
+        ? { role: 'imposteur', texte: 'Tu es l’imposteur : tu ne connais pas le mot secret. Bluffe et vote.' }
+        : { role: 'joueur', texte: 'Mot secret : ' + q.motSecret + '. Ne le montre pas, démasque l’imposteur.' };
     }
     function distribuerVotes(q, manche) {
       var votes = etat.votesParManche[manche] || {};
       var special = participant(etat.roleParManche[manche].specialId);
       var resultats = {};
-      if (fiche.code === 'F100') {
+      if (fiche.code.slice(1) === '100') {
         var devineurs = participants.filter(function (x) { return x.id !== special.id; });
         var bonnesVotes = devineurs.filter(function (x) {
           return norm(votes[x.id] || '') === norm(q.motSecret); }).length;
@@ -2614,8 +2635,8 @@
         return comptes[norm(x.nom)] === maxVotes && maxVotes > 0; });
       var elimine = enTete.length === 1 ? enTete[0] : null;
       var demasque = !!elimine && elimine.id === special.id;
-      var roleNom = fiche.code === 'F098' ? 'undercover'
-        : fiche.code === 'F099' ? 'fantôme' : 'imposteur';
+      var roleNom = fiche.code.slice(1) === '098' ? 'undercover'
+        : fiche.code.slice(1) === '099' ? 'fantôme' : 'imposteur';
       participants.forEach(function (x) {
         if (x.id === special.id)
           resultats[x.id] = { correct: !demasque, points: demasque ? 0 : 150 };
@@ -2651,7 +2672,7 @@
         else if (format === 'ordre' || format === 'blind') exemple = q.ordre.slice();
         else if (format === 'nombre') exemple = q.valeur;
         else if (format === 'roles')
-          exemple = fiche.code === 'F100' ? q.motSecret
+          exemple = fiche.code.slice(1) === '100' ? q.motSecret
             : participant(etat.roleParManche[t.manche].specialId).nom;
         else exemple = q.reponse;
         return { manche: t.manche + 1, totalManches: manches, participant: p,
@@ -2931,9 +2952,10 @@
         moteur: filtresInit.moteur || '', statut: filtresInit.statut || '' };
       ui.affiches = 30;
     }
-    var jouables = FICHES.filter(function (f) { return f.statut === 'local'; }).length;
-    var enLigne = FICHES.filter(function (f) { return f.statutOnline === 'online'; }).length;
-    var masquees = FICHES.filter(function (f) { return f.statut === 'masquee'; }).length;
+    var fichesHero = ui.filtres.univers ? FICHES.filter(function (f) { return f.univers === ui.filtres.univers; }) : FICHES;
+    var jouables = fichesHero.filter(function (f) { return f.statut === 'local'; }).length;
+    var enLigne = fichesHero.filter(function (f) { return f.statutOnline === 'online'; }).length;
+    var masquees = fichesHero.filter(function (f) { return f.statut === 'masquee'; }).length;
     var f = montrer(
       '<div class="c300-hero c300-hero-' + (ui.filtres.univers || 'tous') + '"><h2>' + ({football:'⚽ Le stade',culture:'🍿 Pop Culture'}[ui.filtres.univers] || '🎮 Tous les jeux') + '</h2>' +
       '<p class="c300-intro"><b>' + jouables + ' jeux prêts</b> · ' + enLigne +
@@ -3125,10 +3147,8 @@
   }
   function htmlProvenanceAC(fiche) {
     if (fiche.code[0] === 'F' && !DATA_F_EXTRA[fiche.code]) return '';
-    var credits = fiche.univers === 'culture'
-      ? (fiche.codesSources || [fiche.code]).map(function (c) {
-          return provenanceAC(c); }).join(' ')
-      : provenanceAC(fiche.code);
+    var credits = 'Faits et images vérifiés avant publication. ' +
+      'Attributions détaillées conservées hors partie.';
     return '<div id="c300-image-fiche" class="c300-hero"><p class="c300-meta">Chargement de l’illustration…</p></div>' +
       '<details class="c300-credits"><summary>Crédits</summary><p>' +
       esc(credits) + '</p></details>';
@@ -3157,7 +3177,9 @@
       '<h2>' + esc(fiche.icone) + ' ' + esc(fiche.nom) + '</h2>' +
       '<p class="c300-desc">' + esc(descriptionCourte(fiche)) + '</p>' +
       htmlProvenanceAC(fiche) +
-      '<details class="c300-credits"><summary>Comment gagner des points ?</summary><p>' + esc(fiche.points) + '</p></details>' +
+      '<ul class="c300-regles"><li><b>But</b> · ' + esc(descriptionCourte(fiche)) + '</li>' +
+      '<li><b>Réponse</b> · ' + esc(LIBELLES_INTERACTION[fiche.interaction] || fiche.interaction) + ', chrono réglable ci-dessous.</li>' +
+      '<li><b>Points</b> · ' + esc(fiche.points) + '</li></ul>' +
       (fiche.moteur === 'M20'
         ? '<p class="c300-indice">🤫 3 joueurs minimum : rôle secret pour chacun, puis vote du groupe.</p>'
         : '') +

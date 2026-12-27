@@ -87,7 +87,7 @@
       univers: ['football'], min: 1, max: 2, duree: '5 min', scoring: 'objectif',
       duel: 'xi', catalogue: ['F091', 'F093'],
       regle: '11 postes. À chaque tour, 4 cartes anonymes valeur + année de référence. Choisis, puis découvre ton joueur et ceux manqués. Même téléphone ou duel en ligne.' },
-    { id: 'loto-foot', nom: 'Loto Foot All-Time', icone: '🎰', priorite: 1,
+    { id: 'loto-foot', nom: 'Loto Foot LDC', icone: '🎰', priorite: 1,
       univers: ['football'], min: 1, max: 2, duree: '8 min', scoring: 'objectif', loto: true,
       regle: 'Ligue des champions : grille de 30 cases club-saison, 5 pièges où l’adversaire choisit pour toi, 1 joker historique du club par joueur. Compose ton XI sans doublon.' },
     /* Mission3 : Culture + XI, Ligue des champions et Coupe du monde.
@@ -103,66 +103,40 @@
       difficulte: 'Aveugle, draft ou budget',
       mission3: { jeu: 'xi', theme: 'ldc' },
       regle: 'Compose ton XI de légendes de Ligue des champions : à l’aveugle, en draft ou avec un budget. Aucun joueur en double, la meilleure alchimie gagne.' },
-    { id: 'culture-worldcup', nom: 'Culture World Cup', icone: '🌍', priorite: 1,
+    { id: 'culture-worldcup', nom: 'Culture Coupe du monde', icone: '🌍', priorite: 1,
       univers: ['football'], min: 1, max: 8, duree: '6 min', scoring: 'objectif',
       difficulte: 'Réglable : facile à difficile',
       mission3: { jeu: 'culture', theme: 'worldcup' },
       regle: 'Coupe du monde : finales, palmarès et records en QCM, nombres, réponses directes, vrai ou faux et joueur mystère à indices.' },
-    { id: 'xi-worldcup', nom: 'XI World Cup', icone: '🌎', priorite: 1,
+    { id: 'xi-worldcup', nom: 'XI Coupe du monde', icone: '🌎', priorite: 1,
       univers: ['football'], min: 1, max: 4, duree: '8 min', scoring: 'objectif',
       difficulte: 'Aveugle, draft ou budget',
       mission3: { jeu: 'xi', theme: 'worldcup' },
       regle: 'Compose ton XI de légendes de Coupe du monde : à l’aveugle, en draft ou avec un budget. Aucun joueur en double, la meilleure alchimie gagne.' },
-    { id: 'meilleur-five-dates', nom: 'Meilleur five des dates', icone: '📅', priorite: 1,
+    { id: 'meilleur-five-dates', nom: 'Classe par âge', icone: '📅', priorite: 1,
       univers: ['football', 'culture'], min: 1, max: 8, duree: '3 min',
       scoring: 'objectif', catalogue: ['F034', 'A023', 'C009'],
       regle: 'Cinq noms, dates cachées. Classe-les du plus ancien au plus récent : naissance, début ou sortie selon l’univers.' },
     { id: 'bracket-debat', nom: 'Bracket débat', icone: '🏆', priorite: 1,
       univers: ['football', 'culture'], min: 2, max: 12, duree: '5 min',
       scoring: 'debat', catalogue: ['F039', 'A039', 'C039'],
-      regle: 'Huit noms, duels un contre un, débat court puis vote au toucher. Le vainqueur monte, le classement final est un vote du groupe, pas un fait.' },
-    /* Masqué (doublon de Rapproche du Zéro : estimer un nombre) :
-       retiré de l’affichage, moteur local conservé pour l’historique. */
-    { id: 'pourcentage-ressemblance', nom: 'Pourcentage de ressemblance', icone: '💯', priorite: 1, masque: true,
-      univers: ['culture', 'football'], min: 1, max: 8, duree: '2 min',
-      scoring: 'objectif', catalogue: ['A021', 'F024', 'C009'],
-      regle: 'Deux profils : estime leur pourcentage de points communs vérifiés. Le plus proche gagne.' },
-    /* Masqué (remplacé par Le Joueur Parfait : budget + cases) :
-       retiré de l’affichage, moteur local conservé pour l’historique. */
-    { id: 'encheres-puissance20', nom: 'Enchères de puissance', icone: '⚡', priorite: 1, masque: true,
-      univers: ['culture'], min: 2, max: 8, duree: '4 min', scoring: 'objectif',
-      catalogue: ['A092'],
-      regle: 'Budget 20, quatre slots. La « puissance » est une force de jeu calculée sur la présence dans le lot vérifié, pas une puissance canonique.' },
-    /* Masqué (doublon de Rapproche du Zéro : estimer un chiffre) :
-       retiré de l’affichage, moteur local conservé pour l’historique. */
-    { id: 'plus-titres-risque', nom: 'Le plus proche, pari à risque', icone: '🎲', priorite: 1, masque: true,
-      univers: ['football', 'culture'], min: 1, max: 8, duree: '3 min',
-      scoring: 'objectif', catalogue: ['F021', 'A021', 'C021'],
-      regle: 'Estime le chiffre, mise des points de jeu : le plus proche double sa mise, les autres la perdent. Jamais d’argent réel. Au foot, titres et capacités vérifiés remplacent les buts en sélection, absents de la base.' },
-    { id: 'equipe-lettre', nom: 'Compose avec la lettre', icone: '🔤', priorite: 1,
+      regle: 'Huit noms, duels un contre un, débat court puis vote au toucher. Champion du vote = 100 pts pour ceux qui l’ont choisi en finale, 20 pts pour les autres. Vote du groupe, pas un fait.' },
+    { id: 'equipe-lettre', nom: 'Cinq noms, une lettre', icone: '🔤', priorite: 1,
       univers: ['football', 'culture'], min: 1, max: 8, duree: '3 min',
       scoring: 'objectif', catalogue: ['F061', 'A061', 'C061'],
-      regle: 'Une lettre imposée : cite cinq noms valides de l’univers qui commencent par elle, sans répéter ceux des autres.' },
-    { id: 'audio-off', nom: 'Sans entendre', icone: '🔇', priorite: 2, masque: true,
-      univers: ['football', 'culture'], min: 1, max: 8, duree: '2 min',
-      scoring: 'objectif', catalogue: ['F006', 'A006', 'C006'],
-      regle: 'Aucun indice sonore, un seul indice visuel ou texte, chrono court. Réponds au toucher.' },
+      regle: 'Une lettre imposée : cite cinq noms valides de l’univers qui commencent par elle, sans répéter ceux des autres. Nom unique et valide = 25 pts, doublon = 0.' },
     { id: 'connexions', nom: 'Connexions', icone: '🔗', priorite: 2,
       univers: ['football', 'culture'], min: 1, max: 8, duree: '3 min',
       scoring: 'objectif', catalogue: ['F056', 'A056', 'C056'],
       regle: 'Douze cartes, quatre partagent un critère caché. Indices progressifs, chrono, distracteurs piégeux.' },
-    { id: 'tirs-buts', nom: '1v1 Tirs aux buts', icone: '🥅', priorite: 2, masque: true,
-      univers: ['football', 'culture'], min: 2, max: 2, duree: '3 min',
-      scoring: 'objectif', catalogue: ['F006', 'A006', 'C006'],
-      regle: 'Duel alterné : bonne réponse = but, erreur = tir arrêté. Cinq tirs chacun, mort subite si égalité.' },
-    { id: 'imposteur-dessin', nom: 'Imposteur dessin', icone: '🎨', priorite: 2,
+    { id: 'imposteur-dessin', nom: 'Imposteur (dessin local, texte en ligne)', icone: '🎨', priorite: 2,
       univers: ['football', 'culture'], min: 3, max: 10, duree: '5 min',
       scoring: 'vote', catalogue: ['F096', 'A096', 'C096'],
       regle: 'Tous connaissent le nom secret sauf l’imposteur. Chacun dessine un indice sans écrire, puis vote secret.' },
-    { id: 'classement-aveugle', nom: 'Classement à l’aveugle', icone: '📊', priorite: 2,
+    { id: 'classement-aveugle', nom: 'Classe par valeur de jeu', icone: '📊', priorite: 2,
       univers: ['football', 'culture'], min: 1, max: 8, duree: '3 min',
       scoring: 'objectif', catalogue: ['F088', 'A088', 'C088'],
-      regle: 'Sept noms un par un, place-les de 1 à 7 selon la valeur vérifiable annoncée, sans voir la suite.' },
+      regle: 'Sept noms un par un, place-les de 1 à 7 selon leur valeur de jeu eMovie (force estimée du jeu), sans voir la suite.' },
     { id: 'pas-meme', nom: 'Ne dis pas la même chose', icone: '🙊', priorite: 2,
       univers: ['culture', 'football'], min: 2, max: 10, duree: '2 min',
       scoring: 'objectif', catalogue: ['A046', 'F051', 'C051'],
@@ -595,7 +569,7 @@
       throw new Error('Choix invalide');
     if ((kind === 'numeric' || kind === 'risk') && !isFinite(a.valeur)) throw new Error('Nombre manquant');
     if (kind === 'risk' && (!isFinite(a.mise) || a.mise < 0 || a.mise > s.banque[p.joueur])) throw new Error('Mise invalide');
-    if ((kind === 'select' || kind === 'pick') && (!Array.isArray(a.selection) || a.selection.length !== p.taille))
+    if ((kind === 'select' || kind === 'pick') && (!Array.isArray(a.selection) || a.selection.length > p.taille))
       throw new Error('Sélection de ' + p.taille + ' requise');
     if (kind === 'order' && (!Array.isArray(a.selection) || a.selection.length !== p.items.length)) throw new Error('Ordre complet requis');
     if ((kind === 'text' || kind === 'letter') && !String(a.texte || '').trim()) throw new Error('Texte manquant');
@@ -658,7 +632,9 @@
       detail = 'Les cadeaux sont révélés dans l’historique de la manche.';
     } else if (id === 'bracket-debat') {
       var champ = ch.bracket[ch.bracket.length - 1][0];
-      s.joueurs.forEach(function (_, j) { ajouter(s, j, 20); });
+      s.joueurs.forEach(function (_, j) {
+        var voteFinal = s.reponses.filter(function (r) { return r.joueur === j; }).slice(-1)[0];
+        ajouter(s, j, voteFinal && voteFinal.action.choix === champ.id ? 100 : 20); });
       detail = 'Champion du vote du groupe : ' + champ.label + ' (débat, pas un fait).';
     } else if (id === 'pourcentage-ressemblance') {
       var best = Math.min.apply(null, s.reponses.map(function (r) { return Math.abs(r.action.valeur - ch.valeur); }));
@@ -724,7 +700,7 @@
   function classement(s) {
     return s.joueurs.map(function (n, i) { return { pseudo: n, score: s.scores[i], banque: s.banque[i] }; })
       .sort(function (a, b) { return b.score - a.score; })
-      .map(function (x, i) { x.rang = i + 1; return x; });
+      .map(function (x, i, arr) { x.rang = i && arr[i-1].score === x.score ? arr[i-1].rang : i + 1; return x; });
   }
   function actionAuto(s) { /* aide tests/démo, jamais utilisée pour tricher en partie */
     var p = s.prompt; if (!p) return null;
@@ -799,7 +775,7 @@
     if (ui.timer) clearInterval(ui.timer);
     ui.timer = null; ui.pollEchecs = 0; ui.pollProchain = 0; ui.onlineGen++;
   }
-  function fermer() { arreterPollOnline();
+  function fermer() { if (ui.cxTimer) { clearInterval(ui.cxTimer); ui.cxTimer = null; } arreterPollOnline();
     if (ui.feuille) ui.feuille.classList.remove('ouvert');
     var fond = document.querySelector('#fond'); if (fond) fond.classList.remove('ouvert'); }
   if (typeof document !== 'undefined' && !global.__emovieSoireeFermeture) {
@@ -3251,10 +3227,8 @@
       ui.cxTimer = setInterval(function () { reste--;
         if (chronoEl) chronoEl.textContent = '⏱ ' + Math.max(0, reste);
         if (jauge) jauge.style.width = Math.max(0, reste / 45 * 100) + '%';
-        if (reste <= 0) { clearInterval(ui.cxTimer);
-          while (ui.selection.length < p.taille) {
-            var libre = p.items.filter(function (e) { return ui.selection.indexOf(e.id) < 0; })[0];
-            if (!libre) break; ui.selection.push(libre.id); }
+        if (reste <= 0) { clearInterval(ui.cxTimer); ui.cxTimer = null;
+          if (!ui.feuille || !ui.feuille.classList.contains('ouvert')) return;
           envoyer({ selection: ui.selection.slice(), indices: ui.cxIndices || 0 }); } }, 1000);
     }
     f.querySelectorAll('[data-soiree-item]').forEach(function (b) {
@@ -3299,8 +3273,9 @@
   }
   function ecranScore() {
     var s = ui.session, cl = classement(s);
-    var f = montrer('<h2>🏆 ' + esc(cl[0].pseudo) + ' remporte la soirée !</h2>' + htmlClassement(s) +
-      '<p>Revanche immédiate, même groupe, nouveau tirage. Pause conseillée après deux soirées : la rétention vient du groupe, pas de l’addiction.</p>' +
+    var egalite = cl.length > 1 && cl[0].score === cl[1].score;
+    var f = montrer('<h2>' + (egalite ? '🤝 Égalité officielle : ' + cl.filter(function(x){return x.score===cl[0].score;}).map(function(x){return esc(x.pseudo);}).join(' et ') : '🏆 ' + esc(cl[0].pseudo) + ' remporte la soirée !') + '</h2>' + htmlClassement(s) +
+      '<p>Revanche immédiate, même groupe, nouveau tirage.</p>' +
       '<button class="btn btn-creer" type="button" id="soiree-revanche">Revanche</button> ' +
       '<button class="suggestion" type="button" id="soiree-autre">Autre format</button> ' +
       '<button class="fermer" type="button" id="soiree-fermer">Fermer</button>');

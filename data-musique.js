@@ -403,11 +403,13 @@
         return { nom: a.nom, role: a.genre, poste: 'libre', anime: a.pays,
           force: force, cout: Math.round(force * 0.9) };
       });
+      var moinsChers = propositions.slice().sort(function (x, y) { return x.cout - y.cout; }).slice(0, 5);
+      var budget = moinsChers.reduce(function (t, x) { return t + x.cout; }, 0) + 40;
       liste.push({ question: 'Compose ton groupe de stars : 5 artistes sous le budget. ' +
           'Force et coût sont des valeurs de jeu étiquetées, pas des chiffres officiels.',
-        propositions: propositions, budget: 320, postes: ['libre'],
-        exemple: propositions.slice(0, 5).map(function (p) { return p.nom; }),
-        reponse: propositions.slice(0, 5).map(function (p) { return p.nom; }) });
+        propositions: propositions, budget: budget, postes: ['libre'],
+        exemple: moinsChers.map(function (p) { return p.nom; }),
+        reponse: moinsChers.map(function (p) { return p.nom; }) });
     }
     ajouter('P0' + v, liste);
   });

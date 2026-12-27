@@ -369,13 +369,7 @@ const QIDUEL_NOTIFS = (() => {
   }
   document.querySelector('[data-ouvrir="feuille-reglages"]')?.addEventListener('click', rendreReglages);
 
-  /* Nouveautés plateforme réelles du catalogue, une seule fois par jeu. */
-  if (window.QIDUEL_CATALOGUE) {
-    QIDUEL_CATALOGUE.JEUX.filter((j) => QIDUEL_CATALOGUE.estLancable(j)).forEach((j) =>
-      emettre(etat, { type:'nouveau-jeu', cle:'nouveau-jeu|' + j.id, titre:'Nouveau mini-jeu : ' + j.nom,
-        texte:j.descriptionCourte, jeuId:j.id, jeuNom:j.nom,
-        action:{ kind:'decouvrir-jeu', cible:j.id } }));
-  }
+  /* v84 : plus de notifications pour les anciens jeux doublons. */
   sauver(); rendreBadge();
   api.recevoir = recevoir; api.ouvrirCentre = () => { rendreCentre(); window.ouvrirFeuille?.('feuille-notifs'); };
   api.etat = () => etat;

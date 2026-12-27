@@ -52,7 +52,7 @@
     carte.setAttribute('aria-label', 'Jouer hors ligne');
     carte.innerHTML =
       '<h3>📥 Jouer hors ligne</h3>' +
-      '<p>Télécharge les jeux et les images sur ton téléphone (~' + fmtMo(TAILLE_ESTIMEE) + '). Ensuite, plus besoin d’internet pour jouer en local.</p>' +
+      '<p>Télécharge les jeux et les images sur ton téléphone (~' + fmtMo(TAILLE_ESTIMEE) + '). Ensuite, les jeux locaux principaux marchent sans internet.</p>' +
       '<div class="hl-barre" id="hl-barre"><i id="hl-barre-i"></i></div>' +
       '<button type="button" id="hl-btn">Télécharger pour hors ligne</button>' +
       '<button type="button" id="hl-maj" class="hl-maj">⬆️ Mettre à jour eMovie</button>' +
@@ -65,7 +65,7 @@
     els.barre = carte.querySelector('#hl-barre');
     els.barreI = carte.querySelector('#hl-barre-i');
     els.statut = carte.querySelector('#hl-statut');
-    els.btn.addEventListener('click', function () { telecharger(false); });
+    els.btn.addEventListener('click', function () { var e=etat(); telecharger(!!(e && e.version !== versionActuelle())); });
     els.maj.addEventListener('click', function () { telecharger(true); });
     rendre();
   }
@@ -122,9 +122,9 @@
         }
       }
       await Promise.all([ouvrier(), ouvrier(), ouvrier(), ouvrier()]);
-      if (echecs > PACK.length / 4) throw new Error('trop d’échecs');
+      if (echecs > 0) throw new Error(echecs + ' fichier(s) manquant(s)');
       sauver({ version: estMaj && majDisponible ? majDisponible : versionActuelle(), date: new Date().toISOString(), fichiers: PACK.length - echecs, octets: octets });
-      els.statut.textContent = '✅ Prêt ! Tu peux jouer hors ligne.' + (echecs ? ' (' + echecs + ' fichier(s) à retenter plus tard)' : '');
+      els.statut.textContent = '✅ Prêt ! Tu peux jouer hors ligne.';
       if (window.toast) window.toast('📥 Hors ligne prêt');
       if (estMaj) {
         /* Nouvelle version : on demande au service worker de prendre le
