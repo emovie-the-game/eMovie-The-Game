@@ -2,7 +2,7 @@
 /* eMovie : The Game — Catalogue de jeux.
    v78 fusion : 2 univers catalogue × 20 moteurs (M01–M20) × 5 variantes
    = 200 fiches affichées : F001–F100 (Le stade) et 100 fiches
-   « Pop Culture » (films, séries et animés cultes mélangés).
+   « Pop Culture » (films, séries, animés et musique cultes mélangés).
    Chaque fiche culture garde le code canonique Axxx (ou Cxxx quand seul
    le cinéma avait des données) ; le doublon Cxxx/Axxx de même numéro
    (même mécanique) est supprimé de l’affichage et aliasé vers la fiche
@@ -196,7 +196,15 @@
     'shah rukh khan aamir khan salman khan priyanka chopra deepika padukone alia bhatt hrithik roshan ' +
     'spielberg nolan tarantino scorsese cameron ridley scott tim burton wes anderson villeneuve bong joon ' +
     'miyazaki makoto shinkai luc besson jeunet audiard fincher peter jackson george lucas zack snyder james gunn ' +
-    'taika waititi greta gerwig jordan peele').split(' ');
+    'taika waititi greta gerwig jordan peele ' +
+    'michael jackson thriller madonna beyonce rihanna shakira adele ed sheeran taylor swift bruno mars ' +
+    'justin bieber ariana grande billie eilish dua lipa the weeknd drake eminem jay-z soprano wyclef jean ' +
+    'bob marley sean paul shaggy alpha blondy queen beatles johnny hallyday david bowie prince elvis presley ' +
+    'abba daft punk stromae david guetta calvin harris aya nakamura dadju whitney houston celine dion ' +
+    'mariah carey elton john stevie wonder james brown aretha franklin marvin gaye frank sinatra ' +
+    'louis armstrong nina simone miles davis bts blackpink psy twice bad bunny daddy yankee luis fonsi ' +
+    'j balvin wizkid burna boy davido tems jason derulo indochine mylene farmer goldman desenchantee ' +
+    'despacito gangnam style dynamite umbrella halo waka shape of you shake it off levitating blinding lights').split(' ');
   var POPULAIRES_SET = {};
   POPULAIRES.forEach(function (m) { POPULAIRES_SET[m] = 1; });
   function scorePopulaire(q) {
@@ -235,7 +243,7 @@
      charger les packs. Démasquage local seulement si >= 20 questions.
      Le pack (questions + images + crédits) arrive à la demande. */
   var SEUIL_QUESTIONS = 20;
-  var DATA_AC = { A001: 40, A002: 40, A006: 40, A009: 40, A010: 40, A012: 40, A015: 40, A016: 40, A017: 40, A018: 40, A020: 40, A021: 40, A022: 40, A023: 40, A024: 40, A026: 40, A029: 26, A033: 40, A041: 40, A043: 40, A046: 40, A047: 32, A049: 32, A050: 32, A051: 40, A054: 40, A061: 36, A062: 33, A063: 40, A064: 40, A065: 24, A066: 24, A067: 24, A068: 24, A076: 24, A077: 24, A081: 40, A085: 40, A086: 40, A088: 40, A089: 40, A090: 40, A096: 40, A097: 40, A098: 31, A003: 24, A004: 24, A005: 24, A007: 24, A008: 24, A011: 24, A013: 24, A027: 24, A028: 24, A032: 24, A034: 24, A036: 24, A037: 24, A038: 24, A040: 24, A042: 24, A052: 24, A053: 24, A055: 24, A059: 24, A069: 24, A070: 24, A078: 24, A079: 24, A082: 20, A083: 20, A084: 20, A099: 24, A100: 24, A014: 24, A019: 24, A025: 20, A030: 24, A031: 24, A048: 24, A056: 24, A057: 24, A058: 24, A060: 24, A080: 24, A087: 24, A091: 20, A092: 20, A093: 20, A094: 20, A095: 20, C001: 24, C002: 24, C003: 24, C004: 24, C005: 24, C006: 24, C007: 24, C008: 24, C009: 24, C010: 24, C011: 24, C012: 24, C013: 24, C014: 24, C015: 24, C016: 24, C017: 24, C018: 24, C019: 24, C020: 24, C021: 24, C022: 24, C023: 24, C024: 24, C025: 24, C026: 24, C027: 24, C028: 24, C029: 24, C030: 24, C031: 24, C032: 24, C033: 24, C034: 24, C036: 24, C037: 24, C038: 24, C040: 24, C041: 24, C042: 24, C044: 24, C046: 24, C047: 24, C048: 24, C050: 22, C051: 24, C052: 24, C053: 24, C054: 24, C055: 24, C061: 24, C062: 24, C063: 24, C064: 24, C065: 24, C066: 24, C068: 24, C076: 24, C077: 20, C079: 24, C080: 24, C081: 24, C082: 24, C083: 24, C086: 24, C087: 24, C088: 24, C089: 24, C090: 24, C096: 24, C097: 24, C098: 24, C099: 24, C100: 24, C035: 24, C039: 24, C043: 24, C045: 24, C049: 24, C056: 24, C057: 24, C058: 24, C059: 24, C060: 24, C067: 24, C069: 24, C070: 24, C078: 24, C084: 24, C085: 24, C091: 24, C092: 24, C093: 24, C094: 24, C095: 24 };
+  var DATA_AC = { A001: 40, A002: 40, A006: 40, A009: 40, A010: 40, A012: 40, A015: 40, A016: 40, A017: 40, A018: 40, A020: 40, A021: 40, A022: 40, A023: 40, A024: 40, A026: 40, A029: 26, A033: 40, A041: 40, A043: 40, A046: 40, A047: 32, A049: 32, A050: 32, A051: 40, A054: 40, A061: 36, A062: 33, A063: 40, A064: 40, A065: 24, A066: 24, A067: 24, A068: 24, A076: 24, A077: 24, A081: 40, A085: 40, A086: 40, A088: 40, A089: 40, A090: 40, A096: 40, A097: 40, A098: 31, A003: 24, A004: 24, A005: 24, A007: 24, A008: 24, A011: 24, A013: 24, A027: 24, A028: 24, A032: 24, A034: 24, A036: 24, A037: 24, A038: 24, A040: 24, A042: 24, A052: 24, A053: 24, A055: 24, A059: 24, A069: 24, A070: 24, A078: 24, A079: 24, A082: 20, A083: 20, A084: 20, A099: 24, A100: 24, A014: 24, A019: 24, A025: 20, A030: 24, A031: 24, A048: 24, A056: 24, A057: 24, A058: 24, A060: 24, A080: 24, A087: 24, A091: 20, A092: 20, A093: 20, A094: 20, A095: 20, C001: 24, C002: 24, C003: 24, C004: 24, C005: 24, C006: 24, C007: 24, C008: 24, C009: 24, C010: 24, C011: 24, C012: 24, C013: 24, C014: 24, C015: 24, C016: 24, C017: 24, C018: 24, C019: 24, C020: 24, C021: 24, C022: 24, C023: 24, C024: 24, C025: 24, C026: 24, C027: 24, C028: 24, C029: 24, C030: 24, C031: 24, C032: 24, C033: 24, C034: 24, C036: 24, C037: 24, C038: 24, C040: 24, C041: 24, C042: 24, C044: 24, C046: 24, C047: 24, C048: 24, C050: 22, C051: 24, C052: 24, C053: 24, C054: 24, C055: 24, C061: 24, C062: 24, C063: 24, C064: 24, C065: 24, C066: 24, C068: 24, C076: 24, C077: 20, C079: 24, C080: 24, C081: 24, C082: 24, C083: 24, C086: 24, C087: 24, C088: 24, C089: 24, C090: 24, C096: 24, C097: 24, C098: 24, C099: 24, C100: 24, C035: 24, C039: 24, C043: 24, C045: 24, C049: 24, C056: 24, C057: 24, C058: 24, C059: 24, C060: 24, C067: 24, C069: 24, C070: 24, C078: 24, C084: 24, C085: 24, C091: 24, C092: 24, C093: 24, C094: 24, C095: 24, P001: 24, P002: 24, P003: 24, P004: 24, P005: 24, P006: 24, P007: 24, P008: 24, P009: 24, P010: 24, P011: 24, P012: 24, P013: 24, P014: 24, P015: 24, P016: 24, P017: 24, P018: 24, P019: 24, P020: 24, P021: 24, P022: 24, P023: 24, P024: 24, P025: 24, P026: 24, P027: 24, P028: 24, P029: 24, P030: 24, P031: 24, P032: 24, P033: 24, P034: 24, P035: 24, P036: 24, P037: 24, P038: 24, P039: 24, P040: 24, P041: 24, P042: 24, P043: 24, P044: 24, P045: 24, P046: 24, P047: 24, P048: 24, P049: 24, P050: 24, P051: 24, P052: 24, P053: 24, P054: 24, P055: 24, P056: 24, P057: 24, P058: 24, P059: 24, P060: 24, P061: 24, P062: 24, P063: 24, P064: 24, P065: 24, P076: 24, P077: 24, P078: 24, P079: 24, P080: 24, P081: 24, P082: 24, P083: 24, P084: 24, P085: 24, P086: 24, P087: 24, P088: 24, P089: 24, P090: 24, P091: 24, P092: 24, P093: 24, P094: 24, P095: 24, P096: 24, P097: 24, P098: 24, P099: 24, P100: 24 };
   /* Pack football extra (lot 2026-12-23, data-foot-extra.js à la demande) :
      buts/sélections/transferts/titres datés Wikidata CC0 + stades Commons. */
   var DATA_F_EXTRA = { F016: 24, F017: 24, F018: 24, F021: 24, F022: 24, F023: 24, F025: 24, F030: 24, F032: 24, F033: 24, F035: 24, F037: 24, F040: 24, F043: 24, F045: 24, F046: 24, F047: 24, F048: 24, F050: 24, F070: 24, F079: 24, F080: 24, F084: 24, F086: 24, F087: 24, F090: 24, F038: 21, F039: 24, F067: 24, F068: 24, F074: 24, F078: 23, F095: 24 };
@@ -305,6 +313,8 @@
       return 'Images libres vérifiées une par une (Met Open Access / Cleveland ' +
         'Museum CC0), vérifié le 2026-12-23 · photo réelle ou estampe japonaise, ' +
         'pas une capture d’anime, dit dans la question.';
+    if (code[0] === 'P')
+      return 'Musique : artistes et tubes cultes, faits vérifiés le 2026-12-27 · aucun extrait audio ni image.';
     return code[0] === 'A'
       ? 'Source : Kitsu API, vérifié le 2026-12-23 · licence FAIR_USE_REVIEW, ' +
         'usage interne non commercial (commercial: false), revue droits requise ' +
@@ -609,7 +619,7 @@
   /* Suffisance réelle des données par variante jouable.
      Seuil : au moins 12 entités complètes (10 manches sans répétition). */
   function verifierDonnees(code) {
-    if (code && (code[0] === 'A' || code[0] === 'C')) {
+    if (code && (code[0] === 'A' || code[0] === 'C' || code[0] === 'P')) {
       var nq = DATA_AC[code] || 0;
       if (nq >= SEUIL_QUESTIONS)
         return { ok: true, pool: nq, raison: nq + ' questions vérifiées (seuil ' +
@@ -721,18 +731,21 @@
       for (var v = 0; v < 5; v++) {
         var numero = mi * 5 + v + 1;
         var suffixe = String(numero).padStart(3, '0');
-        var codeA = 'A' + suffixe, codeC = 'C' + suffixe;
-        var okA = verifierDonnees(codeA).ok, okC = verifierDonnees(codeC).ok;
+        var codeA = 'A' + suffixe, codeC = 'C' + suffixe, codeP = 'P' + suffixe;
+        var okA = verifierDonnees(codeA).ok, okC = verifierDonnees(codeC).ok,
+          okP = verifierDonnees(codeP).ok;
         var code = okA ? codeA : codeC;
         var sources = [];
         if (okA) sources.push(codeA);
         if (okC) sources.push(codeC);
+        if (okP) sources.push(codeP);
         if (!sources.length) sources = [codeA, codeC];
         var nom = VARIANTES_CULTURE[numero - 1];
-        var statut = (okA || okC) ? 'local' : 'masquee';
-        var totalQ = (okA ? (DATA_AC[codeA] || 0) : 0) + (okC ? (DATA_AC[codeC] || 0) : 0);
+        var statut = (okA || okC || okP) ? 'local' : 'masquee';
+        var totalQ = (okA ? (DATA_AC[codeA] || 0) : 0) + (okC ? (DATA_AC[codeC] || 0) : 0) +
+          (okP ? (DATA_AC[codeP] || 0) : 0);
         var raison = statut === 'local'
-          ? totalQ + ' questions films, séries et animés cultes, mélangées en local.'
+          ? totalQ + ' questions films, séries, animés et musique cultes, mélangées en local.'
           : 'Bientôt : aucun son avec droits pour ce jeu.';
         var statutOnline = 'masquee', raisonOnline = 'Local seulement pour l’instant.';
         if (statut === 'local' && ONLINE_PROUVE[code]) {
@@ -753,7 +766,7 @@
           moteur: moteur.code, moteurNom: moteur.nom,
           interaction: moteur.interaction, variante: v + 1, sujet: nom,
           description: texteJoueur(moteur.description +
-            ' Films, séries et animés cultes, mélangés. Les plus populaires d’abord.'),
+            ' Films, séries, animés et musique cultes, mélangés. Les plus populaires d’abord.'),
           statut: statut, raison: texteJoueur(raison),
           statutOnline: statutOnline, raisonOnline: texteJoueur(raisonOnline),
           points: texteJoueur(POINTS_TEXTE[moteur.code] || 'Points du moteur, annoncés avant la partie.'),
@@ -771,7 +784,7 @@
   FICHES.forEach(function (f) {
     if (f.univers !== 'culture') return;
     var suffixe = f.code.slice(1);
-    ['A', 'C', 'G'].forEach(function (l) {
+    ['A', 'C', 'G', 'P'].forEach(function (l) {
       if (!PAR_CODE[l + suffixe]) PAR_CODE[l + suffixe] = f;
     });
   });
@@ -801,18 +814,18 @@
         (!filtres.statut || (filtres.statut === 'online' || filtres.statut === 'branchement' ? f.statutOnline === filtres.statut : f.statut === filtres.statut));
     });
     if (!nq) return base;
-    if (/^[facg]\d{3}$/.test(nq)) {
+    if (/^[facgp]\d{3}$/.test(nq)) {
       var exacte = PAR_CODE[nq.toUpperCase()];
       return exacte && base.indexOf(exacte) >= 0 ? [exacte] : [];
     }
     var notes = base.map(function (f) {
       var codeN = norm(f.code);
       var texte = norm(f.code + ' ' + (f.codesSources || []).join(' ') + ' ' + f.nom + ' ' + f.moteur + ' ' + f.moteurNom + ' ' + f.universNom + ' ' + f.sujet +
-        (f.univers === 'culture' ? ' culture anime cinema film serie connaissance generale' : ''));
+        (f.univers === 'culture' ? ' culture anime cinema film serie musique chanson artiste chanteur connaissance generale' : ''));
       var score = 0;
       if (codeN === nq) score = 1000;
       else if (codeN.indexOf(nq) === 0) score = 800;
-      else if (/^[facg]\d{1,3}$/.test(nq) &&
+      else if (/^[facgp]\d{1,3}$/.test(nq) &&
         (f.codesSources || [f.code]).concat(['G' + f.code.slice(1)])
           .indexOf((nq[0] + nq.slice(1).padStart(3, '0')).toUpperCase()) >= 0) score = 1000;
       else if (texte.replace(/ /g, '').indexOf(nq) >= 0) score = 500;
@@ -877,10 +890,10 @@
 
   /* ---------- nom en autocomplétion, tolérance aux fautes ---------- */
   function nomsPool(code) {
-    if (code && (code[0] === 'A' || code[0] === 'C' || code[0] === 'G' || DATA_F_EXTRA[code])) {
+    if (code && (code[0] === 'A' || code[0] === 'C' || code[0] === 'G' || code[0] === 'P' || DATA_F_EXTRA[code])) {
       var fichePool = PAR_CODE[code];
       var lettres = fichePool && fichePool.univers === 'culture'
-        ? ['A', 'C'] : [code[0]];
+        ? ['A', 'C', 'P'] : [code[0]];
       var noms = {}, trouve = false;
       lettres.forEach(function (lettre) {
         var pack = packAC(lettre);
@@ -1012,11 +1025,13 @@
   /* ---------- packs anime/cinéma, chargés à la demande ---------- */
   function packAC(lettre) {
     var nom = lettre === 'A' ? 'EMOVIE_DATA_ANIME'
-      : lettre === 'C' ? 'EMOVIE_DATA_CINEMA' : 'EMOVIE_DATA_FOOT_EXTRA';
+      : lettre === 'C' ? 'EMOVIE_DATA_CINEMA'
+      : lettre === 'P' ? 'EMOVIE_DATA_MUSIQUE' : 'EMOVIE_DATA_FOOT_EXTRA';
     if (global[nom]) return global[nom];
     if (typeof require !== 'undefined') {
       try { return require(lettre === 'A' ? './data-anime.js'
-        : lettre === 'C' ? './data-cinema.js' : './data-foot-extra.js'); }
+        : lettre === 'C' ? './data-cinema.js'
+        : lettre === 'P' ? './data-musique.js' : './data-foot-extra.js'); }
       catch (e) { return null; }
     }
     return null;
@@ -1033,6 +1048,9 @@
         date: src.verifieLe || '2026-12-23', url: src.sourceUrl || null,
         licence: src.licence || 'FAIR_USE_REVIEW' };
     }
+    if (code[0] === 'P')
+      return { nom: 'Sélection musique eMovie, faits vérifiés', date: '2026-12-27',
+        url: null, licence: 'Faits (noms, titres, années)' };
     return { nom: q.provenance || 'Wikidata (CC0)', date: q.verifie_le || '2026-12-23',
       url: (q.sources && q.sources[0]) || null,
       licence: code[0] === 'F' ? 'CC0 / CC BY-SA cité / Commons libre' : 'CC0 (données)' };
@@ -1234,16 +1252,16 @@
       q.motSecret = Array.isArray(brut.reponse) ? brut.reponse[0] : brut.reponse;
       q.motLeurre = brut.motLeurre || null;
       q.choixMots = brut.choixMots || null;
-      q.categorieMot = code[0] === 'A' ? 'personnage' : code[0] === 'C' ? 'film' : 'joueur';
+      q.categorieMot = code[0] === 'A' ? 'personnage' : code[0] === 'C' ? 'film' : code[0] === 'P' ? 'artiste' : 'joueur';
       q.reponse = q.motSecret;
       q.question = brut.question;
       if (!q.explication) q.explication = 'Le mot secret était : ' + q.motSecret + '.';
     } else return null;
     return q;
   }
-  /* Fiche culture : mélange réel anime + cinéma en local. On tire
-     d’abord le côté (moitié-moitié quand les deux existent), puis une
-     question populaire de ce côté. */
+  /* Fiche culture : mélange réel anime + cinéma + musique en local.
+     On tire d’abord le côté (à parts égales entre les sources
+     disponibles), puis une question populaire de ce côté. */
   function genererCulture(fiche, niveau, rng) {
     var sources = (fiche.codesSources || [fiche.code]).filter(function (c) {
       var pack = packAC(c[0]);
@@ -1251,7 +1269,7 @@
         pack.questions[c].length >= SEUIL_QUESTIONS;
     });
     if (!sources.length) return null;
-    var code = sources.length > 1 && rng() < 0.5 ? sources[1] : sources[0];
+    var code = sources[Math.floor(rng() * sources.length)];
     var q = genererAC(code, rng, niveau || 'facile');
     if (q) q.codeSource = code;
     return q;
@@ -1271,7 +1289,7 @@
     return null;
   }
   function genererUneBrute(code, niveau, rng) {
-    if (code[0] === 'A' || code[0] === 'C' || code[0] === 'G' || DATA_F_EXTRA[code]) {
+    if (code[0] === 'A' || code[0] === 'C' || code[0] === 'G' || code[0] === 'P' || DATA_F_EXTRA[code]) {
       var ficheGen = PAR_CODE[code];
       if (ficheGen && ficheGen.univers === 'culture')
         return genererCulture(ficheGen, niveau, rng);
@@ -3086,7 +3104,8 @@
     };
     var script = document.createElement('script');
     script.src = lettre === 'A' ? 'data-anime.js'
-      : lettre === 'C' ? 'data-cinema.js' : 'data-foot-extra.js';
+      : lettre === 'C' ? 'data-cinema.js'
+      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js';
     var scriptFini = false;
     script.onload = function () {
       if (scriptFini) return; scriptFini = true;

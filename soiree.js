@@ -279,28 +279,34 @@
       return deckPack('anime', sources.anime || global.EMOVIE_DATA_ANIME);
     if (univers === 'cinema')
       return deckPack('cinema', sources.cinema || global.EMOVIE_DATA_CINEMA);
-    /* Pop Culture : mélange réel, entités/questions des deux
-       côtés entrelacées, doublons de nom retirés. */
+    /* Pop Culture : mélange réel, entités/questions des trois
+       côtés (animés, films/séries, musique) entrelacées,
+       doublons de nom retirés. */
     var da = deckPack('anime', sources.anime || global.EMOVIE_DATA_ANIME);
     var dc = deckPack('cinema', sources.cinema || global.EMOVIE_DATA_CINEMA);
-    function entrelacer(a, b) {
+    var dm = (sources.musique || global.EMOVIE_DATA_MUSIQUE)
+      ? deckPack('musique', sources.musique || global.EMOVIE_DATA_MUSIQUE)
+      : { entites: [], questions: [], numeriques: [], source: '', licence: '' };
+    function entrelacer(a, b, c) {
       var out = [], i = 0;
-      while (i < a.length || i < b.length) {
+      c = c || [];
+      while (i < a.length || i < b.length || i < c.length) {
         if (i < a.length) out.push(a[i]);
         if (i < b.length) out.push(b[i]);
+        if (i < c.length) out.push(c[i]);
         i++;
       }
       return out;
     }
     var vus = {}, entites = [];
-    entrelacer(da.entites, dc.entites).forEach(function (e) {
+    entrelacer(da.entites, dc.entites, dm.entites).forEach(function (e) {
       var cle = norm(e.label);
       if (vus[cle]) return;
       vus[cle] = 1; entites.push(e);
     });
     return { id: 'soiree-culture', univers: 'culture', entites: entites,
-      questions: entrelacer(da.questions, dc.questions),
-      numeriques: entrelacer(da.numeriques, dc.numeriques),
+      questions: entrelacer(da.questions, dc.questions, dm.questions),
+      numeriques: entrelacer(da.numeriques, dc.numeriques, dm.numeriques),
       source: da.source + ' · ' + dc.source,
       licence: da.licence + ' · ' + dc.licence, verifieLe: '2026-12-27' };
   }
@@ -852,8 +858,8 @@
         if (ok && global.QIDUEL_FOOT) suiteFoot(); else suite(false); });
     }
     if (univers === 'culture') {
-      var restants = 2, okTout = true;
-      ['anime', 'cinema'].forEach(function (u) {
+      var restants = 3, okTout = true;
+      ['anime', 'cinema', 'musique'].forEach(function (u) {
         chargerPack(u, function (ok) {
           if (!ok) okTout = false;
           if (--restants === 0) suite(okTout);
@@ -861,16 +867,19 @@
       });
       return;
     }
-    var cle = univers === 'anime' ? 'EMOVIE_DATA_ANIME' : 'EMOVIE_DATA_CINEMA';
+    var cle = univers === 'anime' ? 'EMOVIE_DATA_ANIME'
+      : univers === 'musique' ? 'EMOVIE_DATA_MUSIQUE' : 'EMOVIE_DATA_CINEMA';
     var cleImg = univers === 'anime' ? 'EMOVIE_ANIME_IMAGES_V48' : 'EMOVIE_IMAGES_CINEMA_V48';
     var suiteImg = function () {
+      if (univers === 'musique') return suite(true); /* pas d’images musique */
       if (!global[cleImg]) return charger(
         univers === 'anime' ? 'images-anime-v48.js' : 'images-cinema-v48.js',
         function (ok) {
           if (ok && global[cleImg]) suite(true); else suite(!!global[cle]); });
       suite(true); };
     if (global[cle]) return suiteImg();
-    charger(univers === 'anime' ? 'data-anime.js' : 'data-cinema.js',
+    charger(univers === 'anime' ? 'data-anime.js'
+        : univers === 'musique' ? 'data-musique.js' : 'data-cinema.js',
       function (ok) { if (ok && global[cle]) suiteImg(); else suite(false); });
   }
   function ouvrir() {
@@ -880,7 +889,7 @@
       (salonOnlineSauve() ? '<button class="btn btn-creer" type="button" id="soiree-reprendre-salon">↩ Reprendre mon salon en ligne (' +
         esc(salonOnlineSauve().code || '') + ')</button>' : '') +
       '<div class="soiree-univers" role="tablist" aria-label="Univers de la soirée">' +
-      [['football', '⚽', 'Le stade', 'FOOTBALL'], ['culture', '🍿', 'Pop Culture', 'FILMS · SÉRIES · ANIMÉS']].map(function (u) {
+      [['football', '⚽', 'Le stade', 'FOOTBALL'], ['culture', '🍿', 'Pop Culture', 'FILMS · SÉRIES · ANIMÉS · MUSIQUE']].map(function (u) {
         return '<button type="button" class="soiree-univ soiree-univ-' + u[0] + (ui.univers === u[0] ? ' actif' : '') +
           '" data-soiree-univers="' + u[0] + '" role="tab" aria-selected="' + (ui.univers === u[0]) + '">' +
           '<span class="soiree-univ-ic" aria-hidden="true">' + u[1] + '</span><b>' + u[2] + '</b><small>' + u[3] + '</small></button>'; }).join('') + '</div>' +

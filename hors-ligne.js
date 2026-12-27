@@ -13,7 +13,7 @@
     'objectif.js','joueur-parfait.js','mission3.js','mission3-data.js','xi-aveugle-data.js',
     'loto-foot.js','loto-foot-data.js','football.js','jeux-foot.js','visuels.js','visuels-data.js',
     'cartes.js','carriere.js','missions.js','competitions.js','defis-foot.js',
-    'data-anime.js','data-cinema.js','data-foot-extra.js','data-audio-foot.js',
+    'data-anime.js','data-cinema.js','data-musique.js','data-foot-extra.js','data-audio-foot.js',
     'images-anime-v48.js','images-cinema-v48.js','images-football-v48.js','sw.js'
   ];
   var TAILLE_ESTIMEE = 20500000; /* ~20 Mo mesurés sur les fichiers livrés */
