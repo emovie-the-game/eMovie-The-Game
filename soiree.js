@@ -1250,31 +1250,119 @@
         comp.length + '/' + cfg.taille + '</small></h3><ol>' + slots + '</ol></article>';
     }).join('') + '</div>';
   }
-  function htmlNoteJugement(nom, n) {
+  /* Jugement Compose premium : hero vainqueur, classement propre,
+     cartes à barres par critère. L'explication longue reste repliée. */
+  function fmtNoteJugement(x) {
+    var v = Math.round((Number(x) || 0) * 10) / 10;
+    return String(v.toFixed(1)).replace('.', ',').replace(',0', '');
+  }
+  var CRITERES_JUGEMENT_UI = [
+    { id: 'qualite', nom: 'Qualité', icone: '⭐', classe: 'crit-qualite' },
+    { id: 'equilibre', nom: 'Équilibre', icone: '⚖️', classe: 'crit-equilibre' },
+    { id: 'theme', nom: 'Thème', icone: '🎯', classe: 'crit-theme' },
+    { id: 'originalite', nom: 'Originalité', icone: '💡', classe: 'crit-originalite' },
+    { id: 'coherence', nom: 'Cohérence', icone: '🧩', classe: 'crit-coherence' }];
+  function htmlNoteJugement(nom, n, rang, vainqueur) {
     if (!n) return '';
-    if (!n.criteres) return '<article class="compose-carte"><h4>' + esc(nom) + ' — ' +
-      n.total + '/30</h4><p>Ancienne grille de cette partie.</p></article>';
-    var noms = { qualite: 'Qualité individuelle', equilibre: 'Équilibre',
-      theme: 'Respect du thème', originalite: 'Originalité', coherence: 'Cohérence globale' };
-    return '<article class="compose-carte"><h4>' + esc(nom) + ' — ' + n.total + '/100</h4><p>' +
-      Object.keys(noms).map(function (k) {
-        return noms[k] + ' : <b>' + n.criteres[k] + '/' + n.ponderations[k] + '</b>';
-      }).join('<br>') + '</p>' +
-      '<p>✅ ' + esc((n.pointsForts || []).join(', ')) + '<br>⚠️ ' +
-      esc((n.faiblesses || []).join(', ')) +
-      ((n.validation && n.validation.erreurs && n.validation.erreurs.length)
-        ? '<br>⛔ ' + n.validation.erreurs.map(esc).join(' · ') : '') +
-      '</p></article>';
+    var medaille = rang === 1 ? '🥇' : rang === 2 ? '🥈' : rang === 3 ? '🥉' : '🎮';
+    if (!n.criteres) return '<article class="jugement-carte">' +
+      '<header class="jugement-carte-tete"><span class="jugement-medaille">' + medaille +
+      '</span><h4>' + esc(nom) + '</h4><strong class="jugement-score">' +
+      fmtNoteJugement(n.total) + '<small>/30</small></strong></header>' +
+      '<p class="jugement-ancien">Ancienne grille de cette partie.</p></article>';
+    var pond = n.ponderations || { qualite: 40, equilibre: 20, theme: 20, originalite: 10, coherence: 10 };
+    var barres = CRITERES_JUGEMENT_UI.map(function (c) {
+      var max = pond[c.id] || 10, val = Number(n.criteres[c.id]) || 0;
+      var pct = Math.max(0, Math.min(100, Math.round(val / max * 100)));
+      return '<div class="jugement-critere"><span class="jugement-critere-nom">' +
+        c.icone + ' ' + c.nom + '</span><span class="jugement-barre" role="img" aria-label="' +
+        c.nom + ' ' + fmtNoteJugement(val) + ' sur ' + max + '"><i class="' + c.classe +
+        '" style="width:' + pct + '%"></i></span><b>' + fmtNoteJugement(val) +
+        '<small>/' + max + '</small></b></div>';
+    }).join('');
+    function chips(liste, icone, classe) {
+      return (liste || []).filter(Boolean).map(function (x) {
+        return '<span class="jugement-chip ' + classe + '">' + icone + ' ' + esc(x) + '</span>';
+      }).join('');
+    }
+    var erreurs = (n.validation && n.validation.erreurs) || [];
+    return '<article class="jugement-carte' + (vainqueur ? ' vainqueur' : '') +
+      (n.valide === false ? ' invalide' : '') + '">' +
+      '<header class="jugement-carte-tete"><span class="jugement-medaille">' + medaille +
+      '</span><h4>' + esc(nom) + (vainqueur ? ' <span class="jugement-badge">Vainqueur</span>' : '') +
+      (n.valide === false ? ' <span class="jugement-badge invalide">Invalide</span>' : '') +
+      '</h4><strong class="jugement-score">' + fmtNoteJugement(n.total) +
+      '<small>/100</small></strong></header>' +
+      '<div class="jugement-total-barre"><i style="width:' +
+      Math.max(0, Math.min(100, Number(n.total) || 0)) + '%"></i></div>' +
+      '<div class="jugement-criteres">' + barres + '</div>' +
+      ((n.pointsForts && n.pointsForts.length) || (n.faiblesses && n.faiblesses.length) ||
+       (n.decisifs && n.decisifs.length) || erreurs.length
+        ? '<footer class="jugement-chips">' + chips(n.pointsForts, '✅', 'fort') +
+          chips(n.faiblesses, '⚠️', 'faible') + chips(n.decisifs, '⭐', 'decisif') +
+          chips(erreurs, '⛔', 'erreur') + '</footer>' : '') +
+      '</article>';
+  }
+  function htmlJugementPremium(entrees, texte, opts) {
+    opts = opts || {};
+    var liste = (entrees || []).filter(function (e) { return e && e.note; }).slice()
+      .sort(function (a, b) {
+        return ((a.rang || 99) - (b.rang || 99)) ||
+          ((b.note.total || 0) - (a.note.total || 0)); });
+    if (!liste.length) return '';
+    liste.forEach(function (e, i) { if (!e.rang) e.rang = i + 1; });
+    var premier = liste[0], second = liste[1];
+    var egalite = !!(second && premier.rang === second.rang);
+    var valide = premier.note.valide !== false;
+    var ecart = second ? Math.round(((premier.note.total || 0) -
+      (second.note.total || 0)) * 10) / 10 : 0;
+    var hero;
+    if (!valide) hero = '<div class="jugement-hero invalide"><span class="jugement-trophee">⛔</span>' +
+      '<div><small>Jugement officiel /100</small><h3>Pas de vainqueur</h3>' +
+      '<p>Aucune composition valide.</p></div></div>';
+    else if (egalite) hero = '<div class="jugement-hero egalite"><span class="jugement-trophee">🤝</span>' +
+      '<div><small>Égalité officielle · Jugement officiel /100</small><h3>' + esc(premier.joueur) + ' · ' +
+      esc(second.joueur) + '</h3><p><b>' + fmtNoteJugement(premier.note.total) +
+      '/100</b> chacun — revanche obligatoire.</p></div></div>';
+    else hero = '<div class="jugement-hero"><span class="jugement-trophee">🏆</span>' +
+      '<div><small>' + (opts.vote ? 'En tête · Jugement officiel /100' : 'Vainqueur · Jugement officiel /100') + '</small><h3>' +
+      esc(premier.joueur) + '</h3><p><b>' + fmtNoteJugement(premier.note.total) + '/100</b>' +
+      (second ? ' · +' + fmtNoteJugement(ecart) + ' sur ' + esc(second.joueur) : '') +
+      '</p></div>' +
+      ((premier.note.decisifs && premier.note.decisifs.length)
+        ? '<div class="jugement-hero-decisifs">' + premier.note.decisifs.map(function (d) {
+            return '<span>⭐ ' + esc(d) + '</span>'; }).join('') + '</div>' : '') +
+      '</div>';
+    var classement = liste.length > 1 ? '<ol class="jugement-classement">' +
+      liste.map(function (e) {
+        var medaille = e.rang === 1 ? '🥇' : e.rang === 2 ? '🥈' : e.rang === 3 ? '🥉' : e.rang;
+        var diff = Math.round(((e.note.total || 0) - (premier.note.total || 0)) * 10) / 10;
+        return '<li class="' + (e.rang === 1 && valide ? 'premier' : '') + '">' +
+          '<span class="jugement-rang">' + medaille + '</span><b>' + esc(e.joueur) + '</b>' +
+          '<span class="jugement-classement-barre"><i style="width:' +
+          Math.max(0, Math.min(100, Number(e.note.total) || 0)) + '%"></i></span>' +
+          '<strong>' + fmtNoteJugement(e.note.total) + '</strong>' +
+          '<small>' + (diff ? fmtNoteJugement(diff) : '—') + '</small></li>';
+      }).join('') + '</ol>' : '';
+    return '<section class="compose-grille jugement-premium">' + hero + classement +
+      '<div class="jugement-cartes">' + liste.map(function (e) {
+        return htmlNoteJugement(e.joueur, e.note, e.rang,
+          valide && !egalite && e.rang === 1 && !opts.vote);
+      }).join('') + '</div>' +
+      '<details class="jugement-analyse"><summary>🔍 Analyse détaillée</summary>' +
+      (texte ? '<p>' + esc(texte) + '</p>' : '') +
+      '<p>Même grille pour tous, calcul reproductible depuis les compositions. ' +
+      'Égalité après qualité, équilibre puis thème = égalité officielle.</p></details></section>';
   }
   function htmlGrilleCompose(s) {
     var cfg = s.config;
-    return '<div class="compose-grille"><h3>🏆 Jugement officiel /100</h3>' +
-      (s.jugement ? '<p>' + esc(s.jugement.texte) + '</p><ol>' +
-        s.jugement.classement.map(function (e) {
-          return '<li>' + e.rang + '. ' + esc(e.joueur) + ' — <b>' + e.total + '/100</b></li>';
-        }).join('') + '</ol>' : '') +
-      cfg.joueurs.map(function (nom, j) { return htmlNoteJugement(nom, s.notes[j]); }).join('') +
-      '<details><summary>Analyse détaillée</summary><p>Même grille pour tous, calcul reproductible depuis les compositions. Égalité après qualité, équilibre puis thème = égalité officielle.</p></details></div>';
+    if (s.jugement && s.jugement.classement && s.jugement.classement.length)
+      return htmlJugementPremium(s.jugement.classement.map(function (e) {
+        return { joueur: e.joueur, rang: e.rang, note: e };
+      }), s.jugement.texte, { vote: s.phase === 'vote' });
+    return htmlJugementPremium(cfg.joueurs.map(function (nom, j) {
+      return { joueur: nom, note: s.notes[j] };
+    }), '', { vote: s.phase === 'vote' });
   }
   /* Verdict Compose : 2 tableaux changeables (onglets Gagnant/Perdant),
      un seul terrain pleine largeur à la fois + liste noms/prix lisible.
@@ -1586,7 +1674,7 @@
       var ff = montrer('<p class="c300-meta">' + esc(fmt.nom) + ' · ' +
         esc(C.MODES.filter(function (m) { return m.id === cfg.mode; })[0].nom) + ' · ' +
         esc(C.CRITERES.filter(function (c) { return c.id === cfg.critere; })[0].nom) + '</p>' +
-        '<h2>🏆 ' + esc(s.verdict.texte) + '</h2>' +
+        '<h2>🏆 Verdict</h2>' +
         htmlVerdictComposeLocal(s) + htmlGrilleCompose(s) +
         htmlGuideCompose(cfg.taille, ui.composePool, cfg.univers) +
         '<button class="btn btn-creer" type="button" id="compose-revanche">Revanche, mêmes réglages</button>' +
@@ -3599,13 +3687,21 @@
     if (notes && !Array.isArray(notes)) notes = [notes[0], notes[1]];
     if (!notes || !notes[0] || typeof notes[0] !== 'object') return '';
     var verdict = etat.verdict || {};
-    return '<div class="compose-grille"><h3>🏆 Jugement officiel /100</h3>' +
-      (verdict.explication || verdict.texte ? '<p>' + esc(verdict.explication || verdict.texte) + '</p>' : '') +
-      (verdict.classement ? '<ol>' + verdict.classement.map(function (e) {
-        return '<li>' + e.rang + '. ' + esc(e.joueur) + ' — <b>' + e.total + '/100</b></li>';
-      }).join('') + '</ol>' : '') +
-      joueurs.map(function (j) { return htmlNoteJugement(j.pseudo, notes[j.index]); }).join('') +
-      '</div>';
+    var entrees;
+    if (verdict.classement && verdict.classement.length) {
+      entrees = verdict.classement.map(function (e) {
+        var j = joueurs.filter(function (x) {
+          return x.index === e.index || x.pseudo === e.joueur; })[0];
+        var note = Object.assign({}, j ? notes[j.index] : null, e);
+        if (!note.criteres && j) note.criteres = notes[j.index].criteres;
+        return { joueur: e.joueur || (j && j.pseudo) || '', rang: e.rang, note: note };
+      });
+    } else {
+      entrees = joueurs.map(function (j) {
+        return { joueur: j.pseudo, note: notes[j.index] };
+      });
+    }
+    return htmlJugementPremium(entrees, verdict.explication || verdict.texte || '');
   }
   /* Contrat serveur emovie_compose_etat -> forme rendue ici :
      phase configuration/revelation/abandon, joueurs user_id avec
@@ -3938,10 +4034,7 @@
             htmlCompositionsComposeOnline(etat, cfg, joueurs, parId);
         } else if (phase === 'fini') {
           var verdict = etat.verdict || {};
-          corps += '<h2>🏆 ' + esc(verdict.texte ||
-            (verdict.gagnant != null
-              ? pseudoIndex(verdict.gagnant) + ' gagne la composition !'
-              : 'Compositions terminées !')) + '</h2>' +
+          corps += '<h2>🏆 Verdict</h2>' +
             htmlBudgetsComposeOnline(etat, cfg, joueurs) +
             htmlVerdictComposeOnline(etat, cfg, joueurs, parId) +
             htmlGrilleComposeOnline(etat, cfg, joueurs) +
