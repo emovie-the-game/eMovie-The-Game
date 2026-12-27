@@ -1,7 +1,16 @@
 'use strict';
-/* eMovie : The Game — Catalogue 300 jeux.
-   3 univers × 20 moteurs (M01–M20) × 5 variantes = 300 fiches codées
-   F001–F100 (football), A001–A100 (anime), C001–C100 (cinéma).
+/* eMovie : The Game — Catalogue de jeux.
+   v78 fusion : 2 univers catalogue × 20 moteurs (M01–M20) × 5 variantes
+   = 200 fiches affichées : F001–F100 (Le stade) et 100 fiches
+   « Connaissance générale » (films, séries et animés cultes mélangés).
+   Chaque fiche culture garde le code canonique Axxx (ou Cxxx quand seul
+   le cinéma avait des données) ; le doublon Cxxx/Axxx de même numéro
+   (même mécanique) est supprimé de l’affichage et aliasé vers la fiche
+   mixte, pour que les anciens liens/salons atterrissent au bon endroit.
+   Local : questions anime + cinéma mélangées, populaires d’abord,
+   niveau facile par défaut. Online : banque serveur encore séparée
+   par code A/C, donc un seul côté par salon pour l’instant — dit
+   honnêtement au joueur, aucun faux mélange en ligne.
    Noms des moteurs et des variantes : PDF « Catalogue de 300 jeux »
    (fait foi), sauf F006–F015 dont les noms décrivent les questions
    M02/M03 réellement implémentées et prouvées en ligne.
@@ -104,17 +113,124 @@
 
   var UNIVERS = {
     F: { cle: 'football', nom: 'Football', icone: '⚽' },
+    G: { cle: 'culture', nom: 'Connaissance générale', icone: '🧠' },
+    /* A/C : sources internes des packs et de la banque serveur, plus
+       des univers affichés depuis la fusion v78. */
     A: { cle: 'anime', nom: 'Anime & Manga', icone: '★' },
     C: { cle: 'cinema', nom: 'Cinéma & Séries', icone: '🎬' },
   };
+  function universFusion(u) {
+    return (u === 'anime' || u === 'cinema' || u === 'culture' ||
+      u === 'connaissance' || u === 'general') ? 'culture' : u;
+  }
   /* 5 variantes (sujets) par univers. Les sujets anime/cinéma sont des
      étiquettes de catalogue uniquement : aucun contenu derrière, fiches
      masquées tant qu'aucune base vérifiée n'existe. */
   var SUJETS = {
     F: ['Joueurs', 'Clubs', 'Entraîneurs', 'Stades', 'Sélections'],
+    G: ['Personnages', 'Œuvres', 'Héros et méchants', 'Lieux', 'Pouvoirs et rôles'],
     A: ['Personnages', 'Œuvres', 'Pouvoirs', 'Organisations', 'Arcs'],
     C: ['Films', 'Personnages', 'Acteurs', 'Réalisateurs', 'Séries'],
   };
+  /* Noms globaux des 100 fiches Connaissance générale (même ordre que
+     les codes 001–100) : un seul jeu par mécanique, films, séries et
+     animés mélangés. Textes courts, aucun jargon. */
+  var VARIANTES_CULTURE = [
+    'Qui est-ce ?', 'Œuvre mystère', 'Mystère de série', 'Qui ou où ?', 'Pouvoir ou rôle ?',
+    'De quelle œuvre ?', 'Qui joue qui ?', 'Technique ou réalisateur ?', 'Studio ou année ?', 'Créateur ou plateforme ?',
+    'Vrai ou faux : coulisses', 'Vrai ou faux : liens', 'Vrai ou faux : trophées', 'Vrai ou faux : succès', 'Vrai ou faux : origines',
+    'Plus ou moins : succès', 'Plus ou moins : budgets', 'Plus ou moins : formats', 'Plus ou moins : années', 'Plus ou moins : tailles',
+    'Combien en vrai ?', 'Le bon chiffre', 'Quelle année ?', 'Combien au total ?', 'Le nombre culte',
+    'Même saga', 'Même équipe', 'Point commun ?', 'Même genre', 'Même époque',
+    'Dans quel ordre ?', 'Frise culte', 'Sorties cultes', 'Chronologie culte', 'Événements cultes',
+    'Parcours culte', 'Suite de parcours', 'Rôles et équipes', 'Lieux d’intrigue', 'Duos cultes',
+    'Croise les critères', 'Morpion culte', 'Grille culte', 'Genre × décennie', 'Studio × trophée',
+    'Top des succès', 'Top des records', 'Top des gros chiffres', 'Top des mieux notés', 'Top des stars',
+    'Liste en rafale', 'Cite l’équipe', 'Rafale de noms', 'Rafale d’œuvres', 'Rafale culte',
+    'La chaîne culte', 'Chaîne de liens', 'Dernière lettre', 'Chaîne de créateurs', 'Relie les deux',
+    'Alphabet culte', 'Alphabet des œuvres', 'Lettre imposée', 'Initiales cultes', 'Petit bac culture pop',
+    'Visage pixelisé', 'Zoom mystère', 'Silhouette culte', 'Objet culte', 'Décor flouté',
+    'Générique mystère', 'Musique mystère', 'Réplique en VF', 'Réplique en VO', 'Son culte',
+    'Emojis cultes', 'Œuvre en emojis', 'Scène en emojis', 'Titre en emojis', 'Star en emojis',
+    'Paires cultes', 'Duos à associer', 'Associer les paires', 'Paires de légende', 'Memory culture pop',
+    'Classement aveugle : succès', 'Classement aveugle : chiffres', 'Classement aveugle : formats',
+    'Classement aveugle : années', 'Classement aveugle : tailles',
+    'Équipe à budget', 'Enchères de stars', 'Équipe liée', 'Équipe de survie', 'Casting de rêve',
+    'Imposteur culte', 'Imposteur d’œuvre', 'Undercover culture pop', 'Le traître', 'Mot secret'];
+  /* Œuvres, héros et stars les plus populaires : en local, les
+     questions qui les citent passent d’abord (facile = presque que
+     celles-là quand le jeu en a assez). Sélection de noms réels déjà
+     présents dans les packs, aucune donnée inventée. */
+  var POPULAIRES = ('naruto one piece dragon ball attack on titan shingeki death note demon slayer kimetsu ' +
+    'jujutsu kaisen my hero academia boku no hero bleach hunter x hunter fullmetal one punch man fairy tail ' +
+    'black clover tokyo ghoul sword art online haikyuu chainsaw man spy x family pokemon yu gi oh saint seiya ' +
+    'jojo evangelion cowboy bebop mob psycho vinland re zero sailor moon inuyasha gintama slam dunk captain tsubasa ' +
+    'boruto blue lock solo leveling frieren oshi no ko promised neverland dr stone fire force mashle dandadan ' +
+    'ghibli mappa ufotable toei madhouse bones wit studio pierrot sunrise cloverworks shaft trigger ' +
+    'goku vegeta luffy zoro sanji ichigo saitama eren livai levi mikasa armin gojo itadori tanjiro nezuko ' +
+    'midoriya deku bakugo all might light yagami killua gon edward elric natsu erza asta sasuke kakashi sakura ' +
+    'ace shanks hisoka kurapika senku denji makima anya yor loid hinata kageyama kirito asuna kaneki shinji ' +
+    'spike spiegel reigen thorfinn emilia rem subaru jotaro dio giorno josuke saber pikachu sacha yugi seiya ' +
+    'usagi kagome gintoki lelouch suzaku kamina simon alucard aizen rukia orihime ishida chad renji byakuya ' +
+    'avengers spider man batman star wars harry potter james bond john wick titanic avatar jurassic matrix ' +
+    'seigneur des anneaux hobbit pirates des caraibes indiana jones rocky terminator alien shrek toy story ' +
+    'roi lion reine des neiges frozen minions mario barbie oppenheimer joker deadpool iron man captain america ' +
+    'thor black panther gardiens de la galaxie doctor strange wonder woman superman aquaman hunger games ' +
+    'twilight forrest gump pulp fiction inception interstellar gladiator braveheart scarface parrain godfather ' +
+    'fight club shutter island django inglourious kill bill mad max mission impossible transformers men in black ' +
+    'ghostbusters retour vers le futur dents de la mer scream halloween conjuring stranger things breaking bad ' +
+    'game of thrones walking dead casa de papel money heist squid game mercredi wednesday lupin peaky blinders ' +
+    'narcos witcher house of the dragon last of us chernobyl sherlock doctor who simpson south park rick et morty ' +
+    'arcane the boys loki wandavision mandalorian true detective fargo dexter prison break big bang how i met ' +
+    'modern family brooklyn nine crown vikings black mirror westworld severance ted lasso succession euphoria ' +
+    'the bear fallout shogun dune wonka kung fu panda vice versa inside out coco vaiana moana encanto zootopie ' +
+    'indestructibles incredibles monstres ratatouille wall e nemo finding nemo up la haut ' +
+    'dicaprio brad pitt tom cruise will smith dwayne johnson scarlett johansson robert downey chris hemsworth ' +
+    'chris evans tom holland zendaya emma watson daniel radcliffe morgan freeman samuel jackson denzel washington ' +
+    'keanu reeves johnny depp angelina jolie jennifer lawrence margot robbie ryan reynolds hugh jackman ' +
+    'christian bale heath ledger joaquin phoenix cillian murphy timothee chalamet florence pugh ana de armas ' +
+    'jenna ortega millie bobby brown henry cavill jason momoa gal gadot brie larson chadwick boseman ' +
+    'michael jordan omar sy jean dujardin marion cotillard lea seydoux vincent cassel louis de funes bourvil ' +
+    'jean gabin alain delon brigitte bardot catherine deneuve audrey tautou sophie marceau monica bellucci ' +
+    'penelope cruz javier bardem antonio banderas salma hayek jackie chan bruce lee jet li michelle yeoh ' +
+    'shah rukh khan aamir khan salman khan priyanka chopra deepika padukone alia bhatt hrithik roshan ' +
+    'spielberg nolan tarantino scorsese cameron ridley scott tim burton wes anderson villeneuve bong joon ' +
+    'miyazaki makoto shinkai luc besson jeunet audiard fincher peter jackson george lucas zack snyder james gunn ' +
+    'taika waititi greta gerwig jordan peele').split(' ');
+  var POPULAIRES_SET = {};
+  POPULAIRES.forEach(function (m) { POPULAIRES_SET[m] = 1; });
+  function scorePopulaire(q) {
+    var texte = norm([q.question, q.explication,
+      typeof q.reponse === 'string' ? q.reponse : '',
+      (q.indices || []).join(' '), (q.choix || []).join(' '),
+      (Array.isArray(q.valides) ? q.valides.join(' ') : ''),
+      (Array.isArray(q.elements) ? q.elements.map(function (e) {
+        return typeof e === 'string' ? e : (e.label || e.nom || ''); }).join(' ') : ''),
+      (Array.isArray(q.propositions) ? q.propositions.map(function (e) {
+        return e.nom || ''; }).join(' ') : '')
+    ].join(' '));
+    var mots = texte.split(' '), score = 0;
+    mots.forEach(function (m) { if (POPULAIRES_SET[m]) score++; });
+    /* Phrases cultes de plusieurs mots : bonus. */
+    ['one piece', 'dragon ball', 'attack on titan', 'death note', 'demon slayer',
+     'jujutsu kaisen', 'my hero academia', 'hunter x hunter', 'one punch man',
+     'fairy tail', 'black clover', 'tokyo ghoul', 'sword art online',
+     'chainsaw man', 'spy x family', 'saint seiya', 'cowboy bebop',
+     'mob psycho', 'sailor moon', 'slam dunk', 'captain tsubasa', 'blue lock',
+     'solo leveling', 'oshi no ko', 'dr stone', 'fire force',
+     'spider man', 'star wars', 'harry potter', 'james bond', 'john wick',
+     'seigneur des anneaux', 'pirates des caraibes', 'indiana jones',
+     'toy story', 'roi lion', 'reine des neiges', 'kung fu panda',
+     'captain america', 'black panther', 'doctor strange', 'wonder woman',
+     'hunger games', 'forrest gump', 'pulp fiction', 'fight club',
+     'shutter island', 'kill bill', 'mad max', 'mission impossible',
+     'men in black', 'stranger things', 'breaking bad', 'game of thrones',
+     'walking dead', 'casa de papel', 'squid game', 'peaky blinders',
+     'last of us', 'doctor who', 'rick et morty', 'black mirror',
+     'ted lasso', 'vice versa', 'inside out', 'wall e', 'finding nemo'
+    ].forEach(function (ph) { if (texte.indexOf(ph) >= 0) score += 3; });
+    return score;
+  }
   /* Registre léger anime/cinéma : comptes vérifiés le 2026-12-23, sans
      charger les packs. Démasquage local seulement si >= 20 questions.
      Le pack (questions + images + crédits) arrive à la demande. */
@@ -546,86 +662,118 @@
   /* ---------- génération des 300 fiches ---------- */
   function construireFiches() {
     var fiches = [];
-    ['F', 'A', 'C'].forEach(function (lettre) {
-      MOTEURS.forEach(function (moteur, mi) {
-        for (var v = 0; v < 5; v++) {
-          var numero = mi * 5 + v + 1;
-          var code = lettre + String(numero).padStart(3, '0');
-          var speciale = VARIANTES_FOOT[code] || null;
-          var def = lettre === 'F' ? DEFINITIONS_F[code] : null;
-          var nom = speciale ? speciale[0] : VARIANTES_PDF[lettre][numero - 1];
-          var sujet = (lettre === 'F' && numero <= 15) ? SUJETS.F[v] : nom;
-          var description = speciale ? speciale[1]
-            : def ? def[0]
-            : moteur.description + ' Variante « ' + nom + ' » (' + UNIVERS[lettre].nom + ').';
-          var statut = 'masquee', raison = '', statutOnline = 'masquee', raisonOnline = '';
-          if (lettre === 'F') {
-            var verif = verifierDonnees(code);
-            if (verif.ok) { statut = 'local'; raison = verif.raison; }
-            else raison = verif.raison;
-            if (statut === 'local' && ONLINE_PROUVE[code]) {
-              statutOnline = 'online';
-              raisonOnline = 'Online prouvé : salon par code, chacun son téléphone, serveur autorité (tests API réels).';
-            } else if (moteur.code === 'M14') {
-              statutOnline = 'masquee';
-              raisonOnline = 'Online exclu : droits images non détenus, aucune banque serveur inventée. Local seulement.';
-            } else if (moteur.code === 'M15') {
-              statutOnline = 'masquee';
-              raisonOnline = code === 'F074' ? 'Online exclu : hymnes du domaine public jouables en local seulement, aucune banque serveur audio.' : 'Online exclu : droits sons non détenus, aucun extrait audio avec droits d’utilisation.';
-            } else if (moteur.code === 'M20') {
-              statutOnline = 'masquee';
-              raisonOnline = 'Pas de salon moteurs : les rôles secrets relèvent du système imposteur séparé. Local seulement ici.';
-            } else if (statut === 'local') {
-              statutOnline = 'branchement';
-              raisonOnline = 'En ligne bientôt : banque prête, application serveur et preuve en attente. Local jouable maintenant.';
-            } else {
-              raisonOnline = 'Online masqué : la variante est masquée en local (' + raison + ')';
-            }
-          } else {
-            var verifAC = verifierDonnees(code);
-            if (verifAC.ok) { statut = 'local'; raison = verifAC.raison; }
-            else raison = verifAC.raison;
-            if (statut === 'local' && ONLINE_PROUVE[code]) {
-              statutOnline = 'online';
-              raisonOnline = 'Online prouvé : salon par code, chacun son ' +
-                'téléphone, serveur autorité (banque 6 371, tests API réels).';
-            } else if (statut === 'local' && moteur.code === 'M14') {
-              statutOnline = 'masquee';
-              raisonOnline = 'Online exclu : droits images non détenus, aucune banque serveur inventée. Local seulement.';
-            } else if (statut === 'local' && moteur.code === 'M15') {
-              statutOnline = 'masquee';
-              raisonOnline = code === 'F074' ? 'Online exclu : hymnes du domaine public jouables en local seulement, aucune banque serveur audio.' : 'Online exclu : droits sons non détenus, aucun extrait audio avec droits d’utilisation.';
-            } else if (statut === 'local' && moteur.code === 'M20') {
-              statutOnline = 'masquee';
-              raisonOnline = 'Pas de salon moteurs : les rôles secrets relèvent du système imposteur séparé. Local seulement ici.';
-            } else if (statut === 'local') {
-              statutOnline = 'branchement';
-              raisonOnline = 'En ligne bientôt : banque prête, application serveur et preuve en attente. Local jouable maintenant.';
-            } else raisonOnline = 'En ligne masqué : variante masquée en local.';
-          }
-          fiches.push({
-            code: code, nom: nom, univers: UNIVERS[lettre].cle, universNom: UNIVERS[lettre].nom,
-            icone: UNIVERS[lettre].icone, moteur: moteur.code, moteurNom: moteur.nom,
-            interaction: moteur.interaction, variante: v + 1, sujet: sujet,
-            description: texteJoueur(description), statut: statut, raison: texteJoueur(raison),
-            statutOnline: statutOnline, raisonOnline: texteJoueur(raisonOnline),
-            points: texteJoueur(POINTS_TEXTE[moteur.code] || 'Points du moteur, annoncés avant la partie.'),
-          });
+    /* Le stade : inchangé. */
+    MOTEURS.forEach(function (moteur, mi) {
+      for (var v = 0; v < 5; v++) {
+        var numero = mi * 5 + v + 1;
+        var code = 'F' + String(numero).padStart(3, '0');
+        var speciale = VARIANTES_FOOT[code] || null;
+        var def = DEFINITIONS_F[code];
+        var nom = speciale ? speciale[0] : VARIANTES_PDF.F[numero - 1];
+        var sujet = numero <= 15 ? SUJETS.F[v] : nom;
+        var description = speciale ? speciale[1]
+          : def ? def[0]
+          : moteur.description + ' Variante « ' + nom + ' » (Football).';
+        var statut = 'masquee', raison = '', statutOnline = 'masquee', raisonOnline = '';
+        var verif = verifierDonnees(code);
+        if (verif.ok) { statut = 'local'; raison = verif.raison; }
+        else raison = verif.raison;
+        if (statut === 'local' && ONLINE_PROUVE[code]) {
+          statutOnline = 'online';
+          raisonOnline = 'En ligne réel : salon par code, chacun son téléphone.';
+        } else if (moteur.code === 'M14') {
+          statutOnline = 'masquee';
+          raisonOnline = 'Local seulement : images non détenues en ligne.';
+        } else if (moteur.code === 'M15') {
+          statutOnline = 'masquee';
+          raisonOnline = code === 'F074'
+            ? 'Local seulement : hymnes jouables sur ce téléphone.'
+            : 'Local seulement : aucun son avec droits.';
+        } else if (moteur.code === 'M20') {
+          statutOnline = 'masquee';
+          raisonOnline = 'Local seulement : rôles secrets sur un téléphone.';
+        } else if (statut === 'local') {
+          statutOnline = 'branchement';
+          raisonOnline = 'En ligne bientôt. Local jouable maintenant.';
+        } else {
+          raisonOnline = 'Bientôt.';
         }
-      });
+        fiches.push({
+          code: code, nom: nom, univers: 'football', universNom: 'Le stade',
+          icone: '⚽', moteur: moteur.code, moteurNom: moteur.nom,
+          interaction: moteur.interaction, variante: v + 1, sujet: sujet,
+          description: texteJoueur(description), statut: statut, raison: texteJoueur(raison),
+          statutOnline: statutOnline, raisonOnline: texteJoueur(raisonOnline),
+          points: texteJoueur(POINTS_TEXTE[moteur.code] || 'Points du moteur, annoncés avant la partie.'),
+          codesSources: [code],
+        });
+      }
+    });
+    /* Connaissance générale : une fiche mixte par numéro, le doublon
+       anime/cinéma de même mécanique est supprimé de l’affichage. */
+    MOTEURS.forEach(function (moteur, mi) {
+      for (var v = 0; v < 5; v++) {
+        var numero = mi * 5 + v + 1;
+        var suffixe = String(numero).padStart(3, '0');
+        var codeA = 'A' + suffixe, codeC = 'C' + suffixe;
+        var okA = verifierDonnees(codeA).ok, okC = verifierDonnees(codeC).ok;
+        var code = okA ? codeA : codeC;
+        var sources = [];
+        if (okA) sources.push(codeA);
+        if (okC) sources.push(codeC);
+        if (!sources.length) sources = [codeA, codeC];
+        var nom = VARIANTES_CULTURE[numero - 1];
+        var statut = (okA || okC) ? 'local' : 'masquee';
+        var totalQ = (okA ? (DATA_AC[codeA] || 0) : 0) + (okC ? (DATA_AC[codeC] || 0) : 0);
+        var raison = statut === 'local'
+          ? totalQ + ' questions films, séries et animés cultes, mélangées en local.'
+          : 'Bientôt : aucun son avec droits pour ce jeu.';
+        var statutOnline = 'masquee', raisonOnline = 'Local seulement pour l’instant.';
+        if (statut === 'local' && ONLINE_PROUVE[code]) {
+          statutOnline = 'online';
+          raisonOnline = 'En ligne réel, un côté à la fois pour l’instant ' +
+            '(' + (code[0] === 'A' ? 'animés' : 'films et séries') +
+            '). En local, tout est mélangé.';
+        } else if (statut === 'local' && moteur.code === 'M14') {
+          raisonOnline = 'Local seulement : images non détenues en ligne.';
+        } else if (statut === 'local' && moteur.code === 'M20') {
+          raisonOnline = 'Local seulement : rôles secrets sur un téléphone.';
+        } else if (statut !== 'local') {
+          raisonOnline = 'Bientôt.';
+        }
+        fiches.push({
+          code: code, nom: nom, univers: 'culture',
+          universNom: 'Connaissance générale', icone: '🧠',
+          moteur: moteur.code, moteurNom: moteur.nom,
+          interaction: moteur.interaction, variante: v + 1, sujet: nom,
+          description: texteJoueur(moteur.description +
+            ' Films, séries et animés cultes, mélangés. Les plus populaires d’abord.'),
+          statut: statut, raison: texteJoueur(raison),
+          statutOnline: statutOnline, raisonOnline: texteJoueur(raisonOnline),
+          points: texteJoueur(POINTS_TEXTE[moteur.code] || 'Points du moteur, annoncés avant la partie.'),
+          codesSources: sources,
+        });
+      }
     });
     return fiches;
   }
   var FICHES = construireFiches();
   var PAR_CODE = {};
   FICHES.forEach(function (f) { PAR_CODE[f.code] = f; });
+  /* Anciens codes anime/cinéma + futur code G : alias vers la fiche
+     mixte du même numéro (anciens liens, salons et recherches). */
+  FICHES.forEach(function (f) {
+    if (f.univers !== 'culture') return;
+    var suffixe = f.code.slice(1);
+    ['A', 'C', 'G'].forEach(function (l) {
+      if (!PAR_CODE[l + suffixe]) PAR_CODE[l + suffixe] = f;
+    });
+  });
 
   /* Compteurs accueil, calculés depuis les fiches réelles. */
   function compteursUnivers() {
-    var c = {};
-    Object.keys(UNIVERS).forEach(function (l) {
-      c[UNIVERS[l].cle] = { local: 0, online: 0, masquees: 0, total: 0 };
-    });
+    var c = { football: { local: 0, online: 0, masquees: 0, total: 0 },
+      culture: { local: 0, online: 0, masquees: 0, total: 0 } };
     FICHES.forEach(function (f) {
       c[f.univers].total++;
       if (f.statut === 'local') c[f.univers].local++;
@@ -637,6 +785,8 @@
 
   function rechercher(q, filtres) {
     filtres = filtres || {};
+    if (filtres.univers) filtres = Object.assign({}, filtres,
+      { univers: universFusion(filtres.univers) });
     var nq = norm(q).replace(/ /g, '');
     var qmots = norm(q).split(' ').filter(Boolean);
     var base = FICHES.filter(function (f) {
@@ -645,13 +795,20 @@
         (!filtres.statut || (filtres.statut === 'online' || filtres.statut === 'branchement' ? f.statutOnline === filtres.statut : f.statut === filtres.statut));
     });
     if (!nq) return base;
+    if (/^[facg]\d{3}$/.test(nq)) {
+      var exacte = PAR_CODE[nq.toUpperCase()];
+      return exacte && base.indexOf(exacte) >= 0 ? [exacte] : [];
+    }
     var notes = base.map(function (f) {
       var codeN = norm(f.code);
-      var texte = norm(f.code + ' ' + f.nom + ' ' + f.moteur + ' ' + f.moteurNom + ' ' + f.universNom + ' ' + f.sujet);
+      var texte = norm(f.code + ' ' + (f.codesSources || []).join(' ') + ' ' + f.nom + ' ' + f.moteur + ' ' + f.moteurNom + ' ' + f.universNom + ' ' + f.sujet +
+        (f.univers === 'culture' ? ' culture anime cinema film serie connaissance generale' : ''));
       var score = 0;
       if (codeN === nq) score = 1000;
       else if (codeN.indexOf(nq) === 0) score = 800;
-      else if (/^[fac]\d{1,3}$/.test(nq) && codeN === nq[0] + nq.slice(1).padStart(3, '0')) score = 1000;
+      else if (/^[facg]\d{1,3}$/.test(nq) &&
+        (f.codesSources || [f.code]).concat(['G' + f.code.slice(1)])
+          .indexOf((nq[0] + nq.slice(1).padStart(3, '0')).toUpperCase()) >= 0) score = 1000;
       else if (texte.replace(/ /g, '').indexOf(nq) >= 0) score = 500;
       else {
         var mots = texte.split(' ');
@@ -668,19 +825,22 @@
 
   function validerCatalogue() {
     var erreurs = [], codes = {};
-    if (FICHES.length !== 300) erreurs.push('total ' + FICHES.length + ' ≠ 300');
+    if (FICHES.length !== 200) erreurs.push('total ' + FICHES.length + ' ≠ 200');
     FICHES.forEach(function (f) {
       if (codes[f.code]) erreurs.push('code en double ' + f.code);
       codes[f.code] = 1;
       if (!/^[FAC]\d{3}$/.test(f.code)) erreurs.push('code invalide ' + f.code);
+      if (f.univers === 'culture' && (!f.codesSources || !f.codesSources.length))
+        erreurs.push('fiche culture sans source ' + f.code);
       if (!f.nom || !f.description || !f.raison) erreurs.push('fiche incomplète ' + f.code);
       if (f.statut !== 'local' && f.statut !== 'masquee') erreurs.push('statut inconnu ' + f.code);
       if (f.statut === 'local' && !verifierDonnees(f.code).ok) erreurs.push('jouable sans données ' + f.code);
       if (['online', 'branchement', 'masquee'].indexOf(f.statutOnline) < 0)
         erreurs.push('statutOnline inconnu ' + f.code);
-      if (f.statut === 'local' && f.code[0] !== 'F' &&
-          (DATA_AC[f.code] || 0) < SEUIL_QUESTIONS)
-        erreurs.push('local A/C sous le seuil de questions ' + f.code);
+      if (f.statut === 'local' && f.univers === 'culture' &&
+          !(f.codesSources || []).some(function (c) {
+            return (DATA_AC[c] || 0) >= SEUIL_QUESTIONS; }))
+        erreurs.push('local culture sous le seuil de questions ' + f.code);
       if (f.statutOnline === 'online' && (f.statut !== 'local' ||
           ['M14', 'M15', 'M20'].indexOf(f.moteur) >= 0))
         erreurs.push('online annoncé hors fiches locales prouvées ' + f.code);
@@ -689,9 +849,8 @@
       if (f.statutOnline === 'branchement' &&
           ['M14', 'M15', 'M20'].indexOf(f.moteur) >= 0)
         erreurs.push('branchement sur moteur exclu ' + f.code);
-      if (f.statutOnline === 'branchement' && f.code[0] !== 'F' &&
-          (DATA_AC[f.code] || 0) < SEUIL_QUESTIONS)
-        erreurs.push('branchement A/C sous le seuil de questions ' + f.code);
+      if (f.statutOnline === 'branchement' && f.univers === 'culture')
+        erreurs.push('branchement culture non honnête ' + f.code);
       if (['M14', 'M15', 'M20'].indexOf(f.moteur) >= 0 && f.statutOnline !== 'masquee')
         erreurs.push('moteur exclu online annoncé ' + f.code);
       if (f.statut === 'local' && f.statutOnline === 'masquee' &&
@@ -699,32 +858,38 @@
         erreurs.push('local jouable sans statut online honnête ' + f.code);
       if (!f.raisonOnline) erreurs.push('raisonOnline manquante ' + f.code);
     });
-    ['F', 'A', 'C'].forEach(function (l) {
-      var n = FICHES.filter(function (f) { return f.code[0] === l; }).length;
-      if (n !== 100) erreurs.push('univers ' + l + ' : ' + n + ' ≠ 100');
+    ['football', 'culture'].forEach(function (u) {
+      var n = FICHES.filter(function (f) { return f.univers === u; }).length;
+      if (n !== 100) erreurs.push('univers ' + u + ' : ' + n + ' ≠ 100');
     });
     MOTEURS.forEach(function (m) {
       var n = FICHES.filter(function (f) { return f.moteur === m.code; }).length;
-      if (n !== 15) erreurs.push('moteur ' + m.code + ' : ' + n + ' ≠ 15');
+      if (n !== 10) erreurs.push('moteur ' + m.code + ' : ' + n + ' ≠ 10');
     });
     return erreurs;
   }
 
   /* ---------- nom en autocomplétion, tolérance aux fautes ---------- */
   function nomsPool(code) {
-    if (code && (code[0] === 'A' || code[0] === 'C' || DATA_F_EXTRA[code])) {
-      var pack = packAC(code[0]);
-      if (!pack || !pack.questions[code]) return [];
-      var noms = {};
-      Object.keys(pack.questions).forEach(function (c) {
-        pack.questions[c].forEach(function (q) {
-          (q.valides || []).forEach(function (v) { noms[v] = 1; });
-          if (typeof q.reponse === 'string' && ['vrai', 'faux'].indexOf(q.reponse) < 0)
-            noms[q.reponse] = 1;
-          if (Array.isArray(q.reponse)) q.reponse.forEach(function (v) { noms[v] = 1; });
+    if (code && (code[0] === 'A' || code[0] === 'C' || code[0] === 'G' || DATA_F_EXTRA[code])) {
+      var fichePool = PAR_CODE[code];
+      var lettres = fichePool && fichePool.univers === 'culture'
+        ? ['A', 'C'] : [code[0]];
+      var noms = {}, trouve = false;
+      lettres.forEach(function (lettre) {
+        var pack = packAC(lettre);
+        if (!pack) return;
+        trouve = true;
+        Object.keys(pack.questions).forEach(function (c) {
+          pack.questions[c].forEach(function (q) {
+            (q.valides || []).forEach(function (v) { noms[v] = 1; });
+            if (typeof q.reponse === 'string' && ['vrai', 'faux'].indexOf(q.reponse) < 0)
+              noms[q.reponse] = 1;
+            if (Array.isArray(q.reponse)) q.reponse.forEach(function (v) { noms[v] = 1; });
+          });
         });
       });
-      return Object.keys(noms);
+      return trouve ? Object.keys(noms) : [];
     }
     if (!F) return [];
     var joueurs = poolJoueursTous().map(function (e) { return e.nom; });
@@ -899,14 +1064,27 @@
       credit: credit.credit || '', page: credit.pageCommons || credit.sourceUrl || '',
       attributionRequise: !!credit.attributionRequise };
   }
-  function genererAC(code, rng) {
+  function choisirQuestionPopulaire(liste, niveau, rng) {
+    if (!liste.length) return null;
+    var notees = liste.map(function (q) {
+      return { q: q, score: scorePopulaire(q) }; });
+    var populaires = notees.filter(function (x) { return x.score > 0; });
+    /* Facile : que des populaires quand le jeu en a assez pour varier.
+       Sinon tirage pondéré : populaires d’abord, reste en appoint. */
+    if (niveau === 'facile' && populaires.length >= 8)
+      return choix(populaires, rng).q;
+    var part = niveau === 'facile' ? 0.85 : niveau === 'expert' ? 0.45 : 0.7;
+    if (populaires.length && rng() < part) return choix(populaires, rng).q;
+    return choix(liste, rng);
+  }
+  function genererAC(code, rng, niveau, brutChoisi) {
     var pack = packAC(code[0]);
     if (!pack || !pack.questions[code] || pack.questions[code].length < SEUIL_QUESTIONS)
       return null;
-    var brut = choix(pack.questions[code], rng);
+    var brut = brutChoisi || choisirQuestionPopulaire(pack.questions[code], niveau, rng);
     if (!brut) return null;
     var fiche = PAR_CODE[code];
-    var q = { entiteId: brut.entiteId || brut.id || (code + '-' + brut.question),
+    var q = { entiteId: code[0] + ':' + (brut.entiteId || brut.id || (code + '-' + brut.question)),
       question: brut.question, source: sourceAC(code, brut),
       explication: brut.explication || null, imageAC: imageAC(code, brut) };
     if (fiche.moteur === 'M01') {
@@ -1057,6 +1235,21 @@
     } else return null;
     return q;
   }
+  /* Fiche culture : mélange réel anime + cinéma en local. On tire
+     d’abord le côté (moitié-moitié quand les deux existent), puis une
+     question populaire de ce côté. */
+  function genererCulture(fiche, niveau, rng) {
+    var sources = (fiche.codesSources || [fiche.code]).filter(function (c) {
+      var pack = packAC(c[0]);
+      return pack && pack.questions[c] &&
+        pack.questions[c].length >= SEUIL_QUESTIONS;
+    });
+    if (!sources.length) return null;
+    var code = sources.length > 1 && rng() < 0.5 ? sources[1] : sources[0];
+    var q = genererAC(code, rng, niveau || 'facile');
+    if (q) q.codeSource = code;
+    return q;
+  }
   function genererManche(code, niveau, rng, eviter) {
     eviter = eviter || {};
     for (var essai = 0; essai < 60; essai++) {
@@ -1072,8 +1265,12 @@
     return null;
   }
   function genererUneBrute(code, niveau, rng) {
-    if (code[0] === 'A' || code[0] === 'C' || DATA_F_EXTRA[code])
-      return genererAC(code, rng);
+    if (code[0] === 'A' || code[0] === 'C' || code[0] === 'G' || DATA_F_EXTRA[code]) {
+      var ficheGen = PAR_CODE[code];
+      if (ficheGen && ficheGen.univers === 'culture')
+        return genererCulture(ficheGen, niveau, rng);
+      return genererAC(code, rng, niveau);
+    }
     var j, c, e, s, l, vrai, affiche, autre;
     switch (code) {
       case 'F001':
@@ -1873,11 +2070,18 @@
     var fiche = PAR_CODE[config.code];
     if (!fiche) throw new Error('Code inconnu : ' + config.code);
     if (fiche.statut !== 'local') throw new Error(fiche.code + ' masquée : ' + fiche.raison);
-    if ((fiche.code[0] !== 'F' || DATA_F_EXTRA[fiche.code]) && !packAC(fiche.code[0]))
+    if (fiche.univers === 'culture') {
+      var packsManquants = (fiche.codesSources || []).some(function (c) {
+        return !packAC(c[0]); });
+      if (packsManquants)
+        throw new Error('Les questions ' + fiche.universNom + ' ne sont pas encore ' +
+          'chargées sur cet appareil. Reviens à la fiche du jeu pour les charger.');
+    } else if ((fiche.code[0] !== 'F' || DATA_F_EXTRA[fiche.code]) && !packAC(fiche.code[0]))
       throw new Error('Les questions ' + fiche.universNom + ' ne sont pas encore ' +
         'chargées sur cet appareil. Reviens à la fiche du jeu pour les charger.');
     var manches = [3, 5, 10].indexOf(config.manches) >= 0 ? config.manches : 5;
-    var niveau = ['facile', 'normal', 'expert'].indexOf(config.niveau) >= 0 ? config.niveau : 'normal';
+    var niveau = ['facile', 'normal', 'expert'].indexOf(config.niveau) >= 0 ? config.niveau
+      : (fiche.univers === 'culture' ? 'facile' : 'normal');
     var mode = MODES.indexOf(config.mode) >= 0 ? config.mode : 'tour';
     var chronoSec = Math.max(0, Math.min(120, Number(config.chronoSec) || 0));
     var joueurs = (config.joueurs || []).map(function (n) { return String(n).trim().slice(0, 20); }).filter(Boolean);
@@ -2563,7 +2767,9 @@
       resultat: function () {
         var cl = api.classement();
         var egalite = cl.length > 1 && cl[0].score === cl[1].score;
-        return { code: fiche.code, jeuNom: fiche.code + ' · ' + fiche.nom, univers: fiche.univers,
+        return { code: fiche.code,
+          jeuNom: fiche.univers === 'culture' ? fiche.nom : fiche.code + ' · ' + fiche.nom,
+          univers: fiche.univers,
           mode: mode, niveau: niveau, manches: manches, egalite: egalite,
           vainqueur: egalite ? null : cl[0], classement: cl,
           dureeMs: Date.now() - etat.debut, historique: etat.historique.slice() };
@@ -2697,7 +2903,8 @@
   function ouvrirCatalogue(filtresInit) {
     if (typeof arreterOnline === 'function') arreterOnline();
     if (filtresInit) {
-      ui.filtres = { q: filtresInit.q || '', univers: filtresInit.univers || '',
+      ui.filtres = { q: filtresInit.q || '',
+        univers: universFusion(filtresInit.univers || ''),
         moteur: filtresInit.moteur || '', statut: filtresInit.statut || '' };
       ui.affiches = 30;
     }
@@ -2705,15 +2912,15 @@
     var enLigne = FICHES.filter(function (f) { return f.statutOnline === 'online'; }).length;
     var masquees = FICHES.filter(function (f) { return f.statut === 'masquee'; }).length;
     var f = montrer(
-      '<div class="c300-hero c300-hero-' + (ui.filtres.univers || 'tous') + '"><h2>' + ({football:'⚽ Le stade',anime:'★ L’arène shōnen',cinema:'🎬 La salle obscure'}[ui.filtres.univers] || '🎮 Tous les jeux') + '</h2>' +
+      '<div class="c300-hero c300-hero-' + (ui.filtres.univers || 'tous') + '"><h2>' + ({football:'⚽ Le stade',culture:'🧠 Connaissance générale'}[ui.filtres.univers] || '🎮 Tous les jeux') + '</h2>' +
       '<p class="c300-intro"><b>' + jouables + ' jeux prêts</b> · ' + enLigne +
       ' en ligne · ' + masquees + ' bientôt. Choisis, joue, revanche.</p></div>' +
       '<label class="sr" for="c300-rech">Rechercher par code ou par nom</label>' +
       '<input class="rech-input" id="c300-rech" type="search" autocomplete="off" placeholder="Rechercher un jeu…">' +
       '<div class="filtres c300-filtres-compact">' +
       '<label>Univers<select id="c300-univers"><option value="">Tous</option>' +
-      '<option value="football">⚽ Football</option><option value="anime">★ Anime & Manga</option>' +
-      '<option value="cinema">🎬 Cinéma & Séries</option></select></label>' +
+      '<option value="football">⚽ Le stade</option>' +
+      '<option value="culture">🧠 Connaissance générale</option></select></label>' +
       '<label>Statut<select id="c300-statut"><option value="">Tous</option>' +
       '<option value="local">📱 Local</option><option value="online">🌐 En ligne</option>' +
       '<option value="masquee">Bientôt</option></select></label></div>' +
@@ -2818,7 +3025,22 @@
      service worker après le premier chargement. Échec = repli honnête,
      la fiche reste lisible et le bouton réessaie. */
   var dataACChargement = {}, dataACEssais = {};
-  function chargerDataAC(code, suite) {
+  function chargerDataAC(code, suite, sourceSeule) {
+    var ficheCharge = PAR_CODE[code];
+    if (!sourceSeule && ficheCharge && ficheCharge.univers === 'culture') {
+      var lettres = [];
+      (ficheCharge.codesSources || []).forEach(function (c) {
+        if (lettres.indexOf(c[0]) < 0) lettres.push(c[0]); });
+      var restantes = lettres.length, okTout = true;
+      if (!restantes) { suite(false); return; }
+      lettres.forEach(function (l) {
+        chargerDataAC(l + code.slice(1), function (ok) {
+          if (!ok) okTout = false;
+          if (--restantes === 0) suite(okTout);
+        }, true);
+      });
+      return;
+    }
     var lettre = code[0];
     if (code === 'F074' && !global.EMOVIE_DATA_AUDIO_FOOT &&
         typeof document !== 'undefined') {
@@ -2879,9 +3101,13 @@
   }
   function htmlProvenanceAC(fiche) {
     if (fiche.code[0] === 'F' && !DATA_F_EXTRA[fiche.code]) return '';
+    var credits = fiche.univers === 'culture'
+      ? (fiche.codesSources || [fiche.code]).map(function (c) {
+          return provenanceAC(c); }).join(' ')
+      : provenanceAC(fiche.code);
     return '<div id="c300-image-fiche" class="c300-hero"><p class="c300-meta">Chargement de l’illustration…</p></div>' +
       '<details class="c300-credits"><summary>Crédits</summary><p>' +
-      esc(provenanceAC(fiche.code)) + '</p></details>';
+      esc(credits) + '</p></details>';
   }
   function peindreImageFiche(fiche) {
     var zone = document.querySelector('#c300-image-fiche');
@@ -2914,13 +3140,24 @@
       (fiche.moteur === 'M14'
         ? '<p class="c300-indice">🖼️ L’image se dévoile progressivement.</p>'
         : '') +
+      (fiche.univers === 'culture'
+        ? '<p class="c300-indice">⭐ Les plus cultes d’abord · facile par défaut.</p>' +
+          (peutSalonOnline(fiche)
+            ? '<p class="c300-indice">🌐 En ligne : un côté à la fois pour l’instant. En local, tout est mélangé.</p>'
+            : '')
+        : '') +
       '<div class="filtres c300-filtres-compact">' +
       '<label>Manches<select id="c300-manches"><option>3</option><option selected>5</option><option>10</option></select></label>' +
       '<label>Chrono par réponse<select id="c300-chrono">' +
-      chronoOptions(fiche.moteur).map(function (o) { return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('') +
+      chronoOptions(fiche.moteur).map(function (o) {
+        return '<option value="' + o[0] + '"' +
+          (o[0] === reglagesDefaut(fiche).chronoSec ? ' selected' : '') +
+          '>' + o[1] + '</option>'; }).join('') +
       '</select></label>' +
-      '<label>Niveau<select id="c300-niveau"><option value="facile">Facile</option>' +
-      '<option value="normal" selected>Normal</option><option value="expert">Expert</option></select></label>' +
+      '<label>Niveau<select id="c300-niveau">' +
+      '<option value="facile"' + (fiche.univers === 'culture' ? ' selected' : '') + '>Facile</option>' +
+      '<option value="normal"' + (fiche.univers === 'culture' ? '' : ' selected') + '>Normal</option>' +
+      '<option value="expert">Expert</option></select></label>' +
       '<label>Mode local<select id="c300-mode">' +
       '<option value="tour">Chacun son tour</option><option value="simultane">Simultané secret (même question, téléphone passé)</option>' +
       '<option value="equipes">Équipes (2 équipes, tour par tour)</option><option value="solo">Solo</option></select></label></div>' +
@@ -2966,7 +3203,7 @@
       }
       ecranTour(true);
       };
-      if (fiche.code[0] !== 'F') {
+      if (fiche.univers === 'culture' || fiche.code[0] !== 'F') {
         f.querySelector('#c300-erreur').textContent = 'Chargement des questions…';
         chargerDataAC(fiche.code, function (ok) {
           f.querySelector('#c300-erreur').textContent = ok ? '' :
@@ -3636,6 +3873,11 @@
       boutons.forEach(function (b) { if (b.isConnected) b.disabled = false; }); });
   }
   function reglagesDefaut(fiche) {
+    if (fiche && fiche.univers === 'culture') {
+      var opts = chronoOptions(fiche.moteur);
+      return { manches: 5, niveau: 'facile',
+        chronoSec: opts[2] ? opts[2][0] : opts[0][0] };
+    }
     return { manches: 5, niveau: 'normal', chronoSec: chronoOptions(fiche.moteur)[0][0] };
   }
   /* ----- client générique catalogue300 : type_reponse + donnees_publiques
@@ -3865,6 +4107,7 @@
   }
   function ouvrirOnline(code) {
     var fiche = PAR_CODE[code];
+    if (fiche) code = fiche.code; /* doublon Cxxx -> fiche mixte canonique */
     if (!peutSalonOnline(fiche)) { ouvrirCatalogue(); return; }
     /* Autocomplétion A/C online : pack chargé à la demande, jamais requis
        pour répondre (le serveur valide, tolérance aux fautes incluse). */
@@ -3916,7 +4159,8 @@
         var r = await verrouiller(f, rpcOnline('qiduel_create_room', { p_pseudo: p, p_game_id: 'catalogue300',
           p_visibility: 'prive', p_players_min: 2, p_players_max: 12,
           p_teams_mode: 'individuel', p_variant: code,
-          p_round_seconds: reg.chronoSec, p_difficulty: 2 }));
+          p_round_seconds: reg.chronoSec,
+          p_difficulty: fiche.univers === 'culture' ? 1 : 2 }));
         online.roomId = r.room_id; online.codeSalon = r.code; online.fiche = code;
         online.reglages = reg; online.signature = null; sauverSalonOnline();
         rendreOnline(false); demarrerPollOnline();
@@ -4224,7 +4468,7 @@
         online.reglages = reg2; online.reglagesBrouillon = null; sauverSalonOnline();
         await verrouiller(f, (async function () {
           if (snap.statut === 'lobby') await rpcOnline('qiduel_start_game', { p_room: online.roomId });
-          await rpcOnline('emovie_moteur_demarrer', { p_room: online.roomId, p_code: fiche.code,
+          await rpcOnline('emovie_moteur_demarrer', { p_room: online.roomId, p_code: online.fiche || fiche.code,
             p_manches: reg2.manches, p_niveau: reg2.niveau, p_chrono_sec: reg2.chronoSec });
         })());
         online.signature = null; rendreOnline(false);
@@ -4234,7 +4478,7 @@
     };
     if ((b = f.querySelector('#c300-on-revanche'))) b.onclick = function () {
       var reg3 = online.reglages || reglagesDefaut(fiche);
-      agir(function () { return rpcOnline('emovie_moteur_demarrer', { p_room: online.roomId, p_code: fiche.code,
+      agir(function () { return rpcOnline('emovie_moteur_demarrer', { p_room: online.roomId, p_code: online.fiche || fiche.code,
         p_manches: reg3.manches, p_niveau: reg3.niveau, p_chrono_sec: reg3.chronoSec }); }); };
     if ((b = f.querySelector('#c300-on-suivante'))) b.onclick = function () {
       agir(function () { return rpcOnline('emovie_moteur_suivante', { p_room: online.roomId }); }); };
@@ -4431,7 +4675,8 @@
     htmlQuestionOnline: htmlQuestionOnline, reglagesDefaut: reglagesDefaut,
     chronoOptions: chronoOptions,
     DATA_AC: DATA_AC, DATA_F_EXTRA: DATA_F_EXTRA, ONLINE_PROUVE: ONLINE_PROUVE, SEUIL_QUESTIONS: SEUIL_QUESTIONS, provenanceAC: provenanceAC,
-    packAC: packAC, chargerDataAC: chargerDataAC,
+    packAC: packAC, chargerDataAC: chargerDataAC, universFusion: universFusion,
+    scorePopulaire: scorePopulaire, VARIANTES_CULTURE: VARIANTES_CULTURE,
     ouvrir: ouvrirCatalogue, ouvrirFiche: ouvrirFiche, ouvrirOnline: ouvrirOnline,
     ouvrirSalonOnline: ouvrirSalonOnline, fermer: fermer };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

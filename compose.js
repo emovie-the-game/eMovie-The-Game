@@ -99,6 +99,13 @@
       { id: 'experience', nom: 'Expérience', aide: 'Prime pour chaque acteur né avant 1975 dans la base.' },
       { id: 'jeunesse', nom: 'Nouvelle génération', aide: 'Prime pour chaque acteur né en 1990 ou après dans la base.' },
     ],
+    /* v78 fusion : thèmes génériques films/séries/animés cultes. */
+    culture: [
+      { id: 'groupe', nom: 'Même œuvre ou saga', aide: 'Prime si tes noms viennent de la même œuvre que ton premier choix.' },
+      { id: 'categorie', nom: 'Même genre ou rôle', aide: 'Prime si tes noms partagent le genre ou le rôle de ton premier choix.' },
+      { id: 'heros', nom: 'Que des héros', aide: 'Prime pour chaque héros ou personnage principal.' },
+      { id: 'soutien', nom: 'Force du soutien', aide: 'Prime pour chaque soutien, antagoniste ou spécialiste.' },
+    ],
   };
   function hashNom(nom) { var h = 0; for (var i = 0; i < nom.length; i++) h = (h * 31 + nom.charCodeAt(i)) >>> 0; return h; }
   function construirePoolAnime(pack) {
@@ -191,6 +198,20 @@
     sources = sources || {};
     if (univers === 'anime') return construirePoolAnime(sources.anime || global.EMOVIE_DATA_ANIME);
     if (univers === 'cinema') return construirePoolCinema(sources.cinema || global.EMOVIE_DATA_CINEMA);
+    if (univers === 'culture') {
+      /* Mélange réel : héros d’animés + stars/personnages de films et
+         séries, entrelacés, doublons de nom retirés. */
+      var pa = construirePoolAnime(sources.anime || global.EMOVIE_DATA_ANIME);
+      var pc = construirePoolCinema(sources.cinema || global.EMOVIE_DATA_CINEMA);
+      var vus = {}, out = [], i = 0;
+      while (i < pa.length || i < pc.length) {
+        [pa[i], pc[i]].forEach(function (e) {
+          if (!e || vus[norm(e.label)]) return;
+          vus[norm(e.label)] = 1; out.push(e); });
+        i++;
+      }
+      return out;
+    }
     return construirePool(sources.football || global.QIDUEL_FOOT);
   }
   function liguesDisponibles(pool) {
@@ -214,7 +235,9 @@
       throw new Error('Le vote public demande 2 compositions : choisis 2 joueurs ou un autre critère');
     if (critere === 'duel' && joueurs.length < 2)
       throw new Error('Le duel direct demande 2 joueurs');
-    var univers = ['football', 'anime', 'cinema'].indexOf(opts.univers) >= 0 ? opts.univers : 'football';
+    var univers = opts.univers === 'football' ? 'football'
+      : (opts.univers === 'culture' || opts.univers === 'anime' ||
+         opts.univers === 'cinema') ? 'culture' : 'football';
     return { taille: taille, joueurs: joueurs, mode: mode, critere: critere, univers: univers,
       ligue: opts.ligue || 'toutes',
       epoque: ['actifs', 'legendes', 'mixte'].indexOf(opts.epoque) >= 0 ? opts.epoque
@@ -647,7 +670,7 @@
     return s;
   }
   function exemples(pool, univers) {
-    if (univers === 'anime' || univers === 'cinema') {
+    if (univers === 'anime' || univers === 'cinema' || univers === 'culture') {
       var parGroupe = {};
       pool.forEach(function (e) { (parGroupe[e.club] = parGroupe[e.club] || []).push(e); });
       var groupe = Object.keys(parGroupe).sort(function (a, b) {
@@ -655,14 +678,14 @@
       var synergie = (parGroupe[groupe] || []).slice(0, 5);
       var stars = pool.slice().sort(function (a, b) { return b.forceJeu - a.forceJeu; }).slice(0, 5);
       return [
-        { titre: univers === 'anime' ? 'Synergie collective, même œuvre' : 'Casting équilibré, postes variés',
-          joueurs: univers === 'anime' ? synergie
+        { titre: univers === 'cinema' ? 'Casting équilibré, postes variés' : 'Synergie collective, même œuvre',
+          joueurs: univers !== 'cinema' ? synergie
             : ['cerveau', 'bras droit', 'spécialiste', 'pilote', 'négociateur'].map(function (poste) {
                 return pool.filter(function (e) { return e.ligne === poste; })
                   .sort(function (a, b) { return b.forceJeu - a.forceJeu; })[0]; }).filter(Boolean),
-          faille: univers === 'anime'
-            ? '⚠️ Même œuvre partout : peu de variété.'
-            : '⚠️ Équilibré, mais moins de stars.' },
+          faille: univers === 'cinema'
+            ? '⚠️ Équilibré, mais moins de stars.'
+            : '⚠️ Même œuvre partout : peu de variété.' },
         { titre: 'Empilement de stars', joueurs: stars,
           faille: '⚠️ Stars partout : budget qui explose.' },
       ];
@@ -694,9 +717,11 @@
         exemple: 'Ex. sûr connu… ou mystère qui peut tout changer ?' },
       { icone: '🕵️', nom: 'À l’aveugle', lignes: [
         '3 profils cachés par place.',
-        'Indices : poste, pays, âge, championnat.',
+        univers === 'culture' ? 'Indices : œuvre, genre, rôle.'
+          : 'Indices : poste, pays, âge, championnat.',
         'Le nom se révèle après ton choix.'],
-        exemple: 'Ex. attaquant, 24 ans, Espagne : tu tentes ?' },
+        exemple: univers === 'culture' ? 'Ex. héros culte, grande saga : tu tentes ?'
+          : 'Ex. attaquant, 24 ans, Espagne : tu tentes ?' },
       { icone: '🐍', nom: 'Draft croisé', lignes: [
         'Pool commun, ordre serpent J1-J2-J2-J1.',
         'Un nom pris disparaît pour l’autre.',
@@ -770,6 +795,19 @@
           c.palmares.championnats, 'titres', c.nom + ' : ' + c.palmares.championnats + ' titre(s) de champion.', null, c.nom);
       });
       return out;
+    }
+    if (univers === 'culture') {
+      /* Mélange réel des questions nombres animés + films/séries. */
+      var qa = questionsZero('anime', sources);
+      var qc = questionsZero('cinema', sources);
+      var melange = [], i2 = 0;
+      while (i2 < qa.length || i2 < qc.length) {
+        if (i2 < qa.length) melange.push(qa[i2]);
+        if (i2 < qc.length) melange.push(qc[i2]);
+        i2++;
+      }
+      melange.forEach(function (q, i) { q.id = 'zero-culture-' + i; });
+      return melange;
     }
     var pack = univers === 'anime' ? (sources.anime || global.EMOVIE_DATA_ANIME)
       : (sources.cinema || global.EMOVIE_DATA_CINEMA);

@@ -29,8 +29,8 @@
   const optionsJeuxOnline = () => JEUX_ONLINE.map((j) =>
     '<option value="' + j.valeur + '">' + esc(j.nom) + ' (' + j.min + '–' + j.max + ')</option>').join('');
   const optionsUniversOnline = () =>
-    '<option value="football">⚽ Le stade</option><option value="anime">★ L’arène shōnen</option>' +
-    '<option value="cinema">🎬 La salle obscure</option>';
+    '<option value="football">⚽ Le stade</option>' +
+    '<option value="culture">🧠 Connaissance générale</option>';
   function choixOnline(valeur, univers) {
     const jeu = JEUX_ONLINE.find((j) => j.valeur === valeur) || JEUX_ONLINE[0];
     const [gameId, variante] = jeu.valeur.split('|');
@@ -38,11 +38,15 @@
        quel que soit l'univers choisi dans le formulaire générique. */
     const mission3 = ['culture-ldc', 'xi-ldc', 'culture-worldcup', 'xi-worldcup']
       .includes(variante);
+    /* Culture : le serveur online garde anime/cinéma séparés, on
+       choisit un côté par salon. QCM catalogue : A006 canonique. */
+    const culture = ['culture', 'anime', 'cinema'].includes(univers);
     const u = mission3 ? 'football'
-      : ['football', 'anime', 'cinema'].includes(univers) ? univers : 'football';
+      : culture ? (Math.random() < 0.5 ? 'anime' : 'cinema')
+      : 'football';
     return { jeu, gameId, univers: u,
       variante: gameId === 'soiree' ? variante + '|' + u
-        : gameId === 'catalogue300' ? ({ football: 'F', anime: 'A', cinema: 'C' }[u] + variante)
+        : gameId === 'catalogue300' ? (culture ? 'A' : 'F') + variante
         : variante };
   }
   const bandeauOnline = etat.branche ? '' :

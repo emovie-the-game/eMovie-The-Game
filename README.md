@@ -1,17 +1,24 @@
 # eMovie : The Game
 
-Mini-jeux multijoueurs football, anime et cinéma, entre amis. En ligne
+Mini-jeux multijoueurs football et culture pop, entre amis. En ligne
 chacun son téléphone, ou en local sur un seul appareil.
 
-Accueil : trois univers (Le stade, L'arène shōnen, La salle obscure),
+Accueil : trois univers (Le stade, Connaissance générale, La soirée),
 entrée unique vers le catalogue de jeux filtré par univers. Le reste
 (bibliothèque, défis, cartes, missions, carrière, anciens jeux) vit
 dans la navigation « Plus ».
 
-Catalogue : 300 fiches (20 moteurs × 5 variantes × 3 univers).
-90 jouables en local (63 football, 12 anime, 15 cinéma), 56 football
-aussi en ligne par salon à code. Anime/cinéma en ligne : en attente
-de la banque serveur, aucun salon inventé.
+v78 fusion : anime + cinéma/séries = Connaissance générale. Les jeux
+doublons de même mécanique sont supprimés de l'affichage (une version
+mixte gardée, anciens codes A/C aliasés). En local, les questions
+films, séries et animés cultes sont mélangées, populaires d'abord,
+facile par défaut. En ligne, la banque serveur reste séparée
+anime/cinéma : un côté à la fois par salon, dit honnêtement au joueur,
+aucun faux mélange online.
+
+Catalogue : 200 fiches (20 moteurs × 5 variantes × 2 univers catalogue).
+191 jouables en local (96 football, 95 Connaissance générale),
+170 aussi en ligne par salon à code (85 + 85).
 
 Données anime : Kitsu API, vérifiées le 2026-12-23, licence
 FAIR_USE_REVIEW, usage interne non commercial, revue droits requise

@@ -5,8 +5,8 @@
 const QIDUEL_CATALOGUE = (() => {
   const UNIVERS = {
     football: { nom: 'Football', icone: '⚽', couleur: '#22C55E', categories: ['Connaissance footballistique','Déduction et bluff','Classement et prise de risque','Stratégie et construction d\'équipe','Mémoire et rapidité','Duels et compétition','Créativité et opinion','Quiz football','Carrière et parcours','Joueurs mystères','Clubs et compétitions','Tactique et composition','Mercato et transferts','Statistiques','Défis et duels','Classements','Jeux de bluff'] },
-    anime: { nom: 'Anime & Manga', icone: '★', couleur: '#F472B6', categories: ['Quiz anime','Personnages mystères','Pouvoirs et capacités','Comparaisons','Univers et organisations','Combats imaginaires','Classements','Défis de mémoire','Jeux de bluff','Culture manga'] },
-    cinema: { nom: 'Cinéma & Séries', icone: '🎬', couleur: '#FBBF24', categories: ['Quiz cinéma','Personnages mystères','Acteurs et réalisateurs','Films et séries','Citations et répliques','Scènes cultes','Classements','Comparaisons','Défis de mémoire','Jeux de bluff'] },
+    /* v78 fusion : anime + cinéma/séries = un seul univers. */
+    culture: { nom: 'Connaissance générale', icone: '🧠', couleur: '#F472B6', categories: ['Quiz culture','Personnages mystères','Pouvoirs et capacités','Comparaisons','Univers et organisations','Combats imaginaires','Classements','Défis de mémoire','Jeux de bluff','Culture pop','Acteurs et réalisateurs','Films et séries','Citations et répliques','Scènes cultes'] },
   };
   const STATUTS = {
     disponible: { libelle: 'Disponible', lancable: true },
@@ -29,26 +29,23 @@ const QIDUEL_CATALOGUE = (() => {
     ['club-ou-pays','Club ou sélection ?','football','Clubs et compétitions','🌍',2,12,5,1,['online','local','equipes'],['chronometre','survie','inverse'],'developpement',68,'Un joueur, un maillot : club ou sélection nationale ?','quiz-chrono','clubs sélections maillots'],
     ['parcours-legende','Parcours de légende','football','Carrière et parcours','🛤️',2,8,8,2,['online','local','individuel'],['classique','sans-indices','difficile'],'bientot',74,'Retrouve le joueur à travers les clubs de sa carrière.','indices-progressifs','carrière parcours clubs'],
     ['compo-parfaite','Compo parfaite','football','Défis et duels','🧩',2,8,9,2,['online','local','equipes'],['classique','classement-aveugle','equipes'],'developpement',72,'Un poste à la fois, construis le onze que tes amis envieront.','composition-vote','composition onze tactique'],
-    ['qui-suis-je-anime','Qui suis-je ?','anime','Personnages mystères','★',2,12,6,1,['online','local','equipes','individuel'],['classique','sans-indices','chronometre'],'bientot',94,'Indices progressifs sur un personnage culte.','indices-progressifs','personnage devine indices'],
-    ['limposteur-anime',"L'imposteur",'anime','Jeux de bluff','🕵️',4,12,10,2,['online','local','equipes'],['imposteur','classique','inverse'],'nouveau',91,'Un rôle secret parmi vous. Démasquez-le avant la fin.','bluff','imposteur rôle secret démasquer'],
-    ['pouvoir-ou-bluff','Pouvoir ou bluff ?','anime','Pouvoirs et capacités','⚡',3,10,8,2,['online','local','equipes'],['classique','imposteur','difficile'],'developpement',84,'Cette technique existe vraiment ou elle est inventée ?','bluff','pouvoirs techniques capacités'],
-    ['combat-imaginaire','Combat imaginaire','anime','Combats imaginaires','🥊',2,8,8,2,['online','local','individuel'],['classique','classement-aveugle','equipes'],'bientot',89,'Deux héros, un vote : qui gagne le combat de rêve ?','composition-vote','combat versus héros vote'],
-    ['top-pouvoirs','Top pouvoirs','anime','Classements','🔥',2,10,9,2,['online','local','individuel'],['classement-aveugle','classique','expert'],'developpement',80,'Classe les pouvoirs du plus faible au plus dévastateur.','classement','classement pouvoirs top'],
-    ['quiz-anime-express','Quiz anime express','anime','Quiz anime','⏱️',2,12,5,1,['online','local','individuel'],['chronometre','elimination','survie'],'developpement',83,'Arcs, héros, openings : réponds avant tout le monde.','quiz-chrono','quiz rapide anime'],
-    ['organisation-secrete','Organisation secrète','anime','Univers et organisations','🏯',3,10,8,3,['online','local','equipes'],['classique','sans-indices','expert'],'bientot',71,'Membres, symboles, objectifs : nomme l’organisation cachée.','indices-progressifs','organisations clans univers'],
-    ['memoire-shonen','Mémoire shōnen','anime','Défis de mémoire','🧠',2,8,6,2,['online','local','individuel'],['chronometre','survie','difficile'],'developpement',69,'Retiens la suite de héros et restitue-la sans faute.','memoire','mémoire suite héros'],
-    ['culture-manga','Culture manga','anime','Culture manga','📚',2,12,7,2,['online','local','equipes'],['classique','expert','elimination'],'bientot',75,'Auteurs, tomes, magazines : le vrai fan se révèle.','quiz-chrono','manga auteurs tomes'],
-    ['plus-fort-que','Plus fort que…','anime','Comparaisons','💪',2,10,6,2,['online','local','individuel'],['chronometre','inverse','classement-aveugle'],'developpement',78,'Compare deux personnages, tranche, assume ton choix.','plus-ou-moins','comparaison force duel'],
-    ['replique-culte','Réplique culte','cinema','Citations et répliques','🎬',2,8,6,2,['online','local','individuel'],['chronometre','elimination','expert'],'bientot',92,'Une citation, quatre films. Le plus rapide rafle la manche.','quiz-chrono','citation réplique film'],
-    ['affiche-floue','Affiche floue','cinema','Films et séries','🎞️',2,8,6,2,['online','local','equipes'],['classique','sans-indices','survie'],'indisponible',85,'L’affiche se dévoile peu à peu. Sauras-tu la reconnaître ?','indices-progressifs','affiche film flou'],
-    ['personnage-mystere-cine','Personnage mystère','cinema','Personnages mystères','🎭',2,12,6,2,['online','local','equipes','individuel'],['classique','sans-indices','chronometre'],'developpement',86,'Un héros de film ou de série à deviner par indices.','indices-progressifs','personnage film série devine'],
-    ['acteur-ou-role','Acteur ou rôle ?','cinema','Acteurs et réalisateurs','🌟',2,10,7,2,['online','local','individuel'],['chronometre','inverse','difficile'],'bientot',77,'Qui joue qui ? Associe acteurs, rôles et réalisateurs.','quiz-chrono','acteurs rôles réalisateurs'],
-    ['scene-culte','Scène culte','cinema','Scènes cultes','🍿',3,10,8,2,['online','local','equipes'],['classique','imposteur','classement-aveugle'],'developpement',81,'Décris la scène sans la nommer, tes amis doivent trouver.','bluff','scène culte description'],
-    ['quiz-cine-express','Quiz ciné express','cinema','Quiz cinéma','⏱️',2,12,5,1,['online','local','individuel'],['chronometre','elimination','survie'],'developpement',80,'Films et séries en questions éclair, chrono serré.','quiz-chrono','quiz rapide cinéma'],
-    ['top-films','Top films','cinema','Classements','🏆',2,10,9,2,['online','local','individuel'],['classement-aveugle','classique','equipes'],'bientot',84,'Classe les films à l’aveugle, défends ton classement.','classement','classement films top aveugle'],
-    ['memoire-repliques','Mémoire des répliques','cinema','Défis de mémoire','🧠',2,8,6,3,['online','local','individuel'],['survie','difficile','sans-indices'],'developpement',67,'Retiens les répliques et restitue-les dans l’ordre.','memoire','mémoire répliques citations'],
-    ['imposteur-cine',"L'imposteur cinéma",'cinema','Jeux de bluff','🕵️',4,12,10,2,['online','local','equipes'],['imposteur','classique','inverse'],'bientot',88,'Un joueur ne connaît pas le film secret. Trouve-le.','bluff','imposteur film secret'],
-    ['mieux-note-que','Mieux noté que…','cinema','Comparaisons','⭐',2,10,6,2,['online','local','individuel'],['chronometre','inverse','expert'],'developpement',73,'Deux films, une note : lequel est le mieux noté ?','plus-ou-moins','comparaison notes films'],
+    /* Connaissance générale : doublons anime/cinéma supprimés
+       (personnage mystère, imposteur, quiz express, mémoire, top,
+       comparaisons n’existent plus qu’en version mixte). */
+    ['qui-suis-je','Qui suis-je ?','culture','Personnages mystères','🧠',2,12,6,1,['online','local','equipes','individuel'],['classique','sans-indices','chronometre'],'bientot',94,'Indices progressifs sur un héros culte, animé, film ou série.','indices-progressifs','personnage devine indices anime film serie'],
+    ['limposteur-culture',"L'imposteur",'culture','Jeux de bluff','🕵️',4,12,10,1,['online','local','equipes'],['imposteur','classique','inverse'],'nouveau',91,'Un rôle secret parmi vous. Démasquez-le avant la fin.','bluff','imposteur rôle secret démasquer'],
+    ['pouvoir-ou-bluff','Pouvoir ou bluff ?','culture','Pouvoirs et capacités','⚡',3,10,8,1,['online','local','equipes'],['classique','imposteur','difficile'],'developpement',84,'Cette technique existe vraiment ou elle est inventée ?','bluff','pouvoirs techniques capacités'],
+    ['combat-imaginaire','Combat imaginaire','culture','Combats imaginaires','🥊',2,8,8,1,['online','local','individuel'],['classique','classement-aveugle','equipes'],'bientot',89,'Deux héros cultes, un vote : qui gagne le combat de rêve ?','composition-vote','combat versus héros vote'],
+    ['top-culture','Top culture pop','culture','Classements','🔥',2,10,9,1,['online','local','individuel'],['classement-aveugle','classique','expert'],'developpement',84,'Classe héros, films et séries à l’aveugle, défends ton top.','classement','classement top films anime aveugle'],
+    ['quiz-culture-express','Quiz culture express','culture','Quiz culture','⏱️',2,12,5,1,['online','local','individuel'],['chronometre','elimination','survie'],'developpement',83,'Films, séries et animés cultes en questions éclair.','quiz-chrono','quiz rapide anime cinema serie'],
+    ['organisation-secrete','Organisation secrète','culture','Univers et organisations','🏯',3,10,8,2,['online','local','equipes'],['classique','sans-indices','expert'],'bientot',71,'Membres, symboles, objectifs : nomme l’organisation cachée.','indices-progressifs','organisations clans univers'],
+    ['memoire-culture','Mémoire culture pop','culture','Défis de mémoire','🧠',2,8,6,1,['online','local','individuel'],['chronometre','survie','difficile'],'developpement',69,'Retiens la suite de héros cultes et restitue-la sans faute.','memoire','mémoire suite héros répliques'],
+    ['culture-pop','Culture pop','culture','Culture pop','📚',2,12,7,1,['online','local','equipes'],['classique','expert','elimination'],'bientot',75,'Œuvres cultes, auteurs et studios : le vrai fan se révèle.','quiz-chrono','manga auteurs films series culture'],
+    ['plus-fort-que','Plus fort que…','culture','Comparaisons','💪',2,10,6,1,['online','local','individuel'],['chronometre','inverse','classement-aveugle'],'developpement',78,'Compare deux héros ou deux œuvres cultes, tranche, assume.','plus-ou-moins','comparaison force duel notes'],
+    ['replique-culte','Réplique culte','culture','Citations et répliques','🎬',2,8,6,1,['online','local','individuel'],['chronometre','elimination','expert'],'bientot',92,'Une citation culte, quatre œuvres. Le plus rapide rafle la manche.','quiz-chrono','citation réplique film anime'],
+    ['affiche-floue','Affiche floue','culture','Films et séries','🎞️',2,8,6,1,['online','local','equipes'],['classique','sans-indices','survie'],'indisponible',85,'L’affiche se dévoile peu à peu. Sauras-tu la reconnaître ?','indices-progressifs','affiche film anime flou'],
+    ['acteur-ou-role','Acteur ou rôle ?','culture','Acteurs et réalisateurs','🌟',2,10,7,1,['online','local','individuel'],['chronometre','inverse','difficile'],'bientot',77,'Qui joue qui ? Associe acteurs, rôles et réalisateurs.','quiz-chrono','acteurs rôles réalisateurs'],
+    ['scene-culte','Scène culte','culture','Scènes cultes','🍿',3,10,8,1,['online','local','equipes'],['classique','imposteur','classement-aveugle'],'developpement',81,'Décris la scène sans la nommer, tes amis doivent trouver.','bluff','scène culte description'],
   ];
   /* PROMPT 014 : 43 mini-jeux football, 7 catégories. Dernier champ = numéro. */
   const BRUT43 = [
@@ -154,8 +151,10 @@ const QIDUEL_CATALOGUE = (() => {
     return s;
   }
   function filtrer(jeux, f = {}) {
+    const univers = (f.univers === 'anime' || f.univers === 'cinema')
+      ? 'culture' : f.univers;
     return jeux.filter((j) =>
-      (!f.univers || j.univers === f.univers) &&
+      (!univers || j.univers === univers) &&
       (!f.categorie || j.categorie === f.categorie) &&
       (!f.joueurs || (j.joueursMin <= f.joueurs && f.joueurs <= j.joueursMax)) &&
       (!f.difficulte || j.difficulte === Number(f.difficulte)) &&

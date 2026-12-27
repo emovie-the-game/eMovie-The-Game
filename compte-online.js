@@ -75,7 +75,10 @@ const EMOVIE_COMPTE = (() => {
   function evenementProgression(type, univers, id) {
     const brut = String(type || '').trim().toLowerCase();
     const t = brut === 'defaite' || brut === 'egalite' ? 'partie' : brut;
-    const u = String(univers || '').trim().toLowerCase();
+    /* Culture fusionnée côté joueur, banque serveur séparée :
+       l’événement part dans le seau anime existant. */
+    const brutU = String(univers || '').trim().toLowerCase();
+    const u = brutU === 'culture' ? 'anime' : brutU;
     if (!t || !UNIVERS.includes(u)) return null;
     return {
       id: String(id || (t + '|' + u + '|' + Date.now().toString(36) + '|' + Math.random().toString(36).slice(2, 8))),
@@ -1002,9 +1005,31 @@ const EMOVIE_COMPTE = (() => {
   /* ---------- Classement mondial ---------- */
   async function classementMondial(univers, limite = 50) {
     try {
+      const lim = Math.min(100, Math.max(1, Number(limite) || 50));
+      if (univers === 'culture') {
+        /* Serveur séparé anime/cinéma : deux appels, fusion par joueur. */
+        const [ra, rc] = await Promise.all(['anime', 'cinema'].map((u) =>
+          rpc('emovie_classement_mondial', { p_univers: u, p_limite: lim })));
+        const parJoueur = new Map();
+        [...normaliserClassement(ra), ...normaliserClassement(rc)]
+          .forEach((l) => {
+            const cle = l.userId || l.idPublic || l.pseudo;
+            const avant = parJoueur.get(cle);
+            if (!avant) parJoueur.set(cle, { ...l });
+            else {
+              avant.points += l.points;
+              avant.victoires += l.victoires;
+              avant.parties += l.parties;
+            }
+          });
+        const lignes = [...parJoueur.values()]
+          .sort((a, b) => b.points - a.points).slice(0, lim)
+          .map((l, i) => ({ ...l, position: i + 1, rang: i + 1 }));
+        return { ok: true, lignes, message: '' };
+      }
       const data = await rpc('emovie_classement_mondial', {
         p_univers: UNIVERS.includes(univers) ? univers : null,
-        p_limite: Math.min(100, Math.max(1, Number(limite) || 50)),
+        p_limite: lim,
       });
       return { ok: true, lignes: normaliserClassement(data), message: '' };
     } catch (e) {

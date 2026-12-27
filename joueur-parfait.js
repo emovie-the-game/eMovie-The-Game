@@ -111,7 +111,16 @@
       { id: 'polyvalence', nom: 'Polyvalence', icone: '🌀' },
       { id: 'style', nom: 'Style', icone: '🎩' } ]
   };
-  var POOLS = { football: FOOT, anime: ANIME, cinema: CINEMA };
+  /* v78 fusion : pool culture = héros d’animés + personnages cultes
+     de films/séries, mélangés au tirage. */
+  var CULTURE = ANIME.concat(CINEMA);
+  CATEGORIES.culture = [
+    { id: 'puissance', nom: 'Puissance', icone: '💥' },
+    { id: 'vitesse', nom: 'Vitesse', icone: '⚡' },
+    { id: 'tactique', nom: 'Tactique', icone: '♟️' },
+    { id: 'charisme', nom: 'Charisme', icone: '✨' },
+    { id: 'polyvalence', nom: 'Polyvalence', icone: '🌀' } ];
+  var POOLS = { football: FOOT, anime: ANIME, cinema: CINEMA, culture: CULTURE };
   var BUDGET = 20;
 
   function rngSeed(seed) { var h = 2166136261, s = String(seed == null ? Date.now() : seed), i;
@@ -122,16 +131,16 @@
   function melanger(a, rng) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) {
     var k = Math.floor(rng() * (i + 1)), t = a[i]; a[i] = a[k]; a[k] = t; } return a; }
 
-  /* variante : 'stats' (foot budget) | 'aveugle' (3 univers) |
-     'duel' (anime/cinéma, choix parmi 3). 2 joueurs même téléphone. */
+  /* variante : 'stats' (foot budget) | 'aveugle' (stade ou culture) |
+     'duel' (culture, choix parmi 3). 2 joueurs même téléphone. */
   function creer(opts) {
     opts = opts || {};
     var joueurs = (opts.joueurs || []).map(function (x) { return String(x || '').trim(); }).filter(Boolean);
     if (joueurs.length !== 2) throw new Error('Il faut exactement 2 joueurs.');
     var variante = ['stats', 'aveugle', 'duel'].indexOf(opts.variante) >= 0 ? opts.variante : 'stats';
     var univers = variante === 'stats' ? 'football'
-      : variante === 'duel' ? (opts.univers === 'cinema' ? 'cinema' : 'anime')
-      : (POOLS[opts.univers] ? opts.univers : 'football');
+      : (opts.univers === 'football' && variante === 'aveugle') ? 'football'
+      : 'culture'; /* anciens anime/cinéma -> culture mélangé */
     var rng = rngSeed(opts.seed);
     var s = { joueurs: joueurs, variante: variante, univers: univers,
       categories: CATEGORIES[univers], budgets: [BUDGET, BUDGET],
@@ -228,7 +237,8 @@
     }
     return s;
   }
-  var api = { FOOT: FOOT, ANIME: ANIME, CINEMA: CINEMA, CATEGORIES: CATEGORIES,
+  var api = { FOOT: FOOT, ANIME: ANIME, CINEMA: CINEMA, CULTURE: CULTURE,
+    POOLS: POOLS, CATEGORIES: CATEGORIES,
     BUDGET: BUDGET, creer: creer, assigner: assigner, passer: passer,
     voter: voter, peutPayer: peutPayer };
   global.EMOVIE_PARFAIT = api;

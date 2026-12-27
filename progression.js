@@ -3,7 +3,7 @@
    récompenses, inventaire. Local réel depuis résultats validés uniquement,
    synchronisé avec le compte quand il répond, jamais de faux gain. */
 const QIDUEL_PROG = (() => {
-  const UNIVERS = { football:{nom:'Football',icone:'⚽'}, anime:{nom:'Anime & Manga',icone:'⭐'}, cinema:{nom:'Cinéma & Séries',icone:'🎬'} };
+  const UNIVERS = { football:{nom:'Le stade',icone:'⚽'}, culture:{nom:'Connaissance générale',icone:'🧠'} };
   const PLAFOND_JOUR = 400, PLAFOND_PARTIE = 120;
   /* Seuils croissants : niveau n à 100*(n-1)^2 XP, titres par palier. */
   const TITRES_NIVEAU = [[1,'Recrue'],[2,'Duelliste'],[3,'Challenger'],[5,'Stratège'],[7,'Visionnaire'],[10,'Champion'],[14,'Maître du Quiz'],[18,'Légende eMovie'],[25,'Mythe vivant']];
@@ -56,11 +56,10 @@ const QIDUEL_PROG = (() => {
     ['cent-parties','Cent parties','💯','progression','epique','Jouer 100 parties',s=>s.parties>=100],
     ['serie-5','Série de cinq','🔥','performance','rare','5 victoires de suite',s=>s.meilleureSerie>=5],
     ['expert-football','Expert football','⚽','collection','rare','10 parties football',s=>(s.parUnivers.football||0)>=10],
-    ['maitre-animes','Maître des animes','🥷','collection','rare','10 parties anime',s=>(s.parUnivers.anime||0)>=10],
-    ['cinephile','Cinéphile confirmé','🎬','collection','rare','10 parties cinéma',s=>(s.parUnivers.cinema||0)>=10],
+    ['culture-pop','Culture pop confirmée','🧠','collection','rare','10 parties Connaissance générale',s=>((s.parUnivers.culture||0)+(s.parUnivers.anime||0)+(s.parUnivers.cinema||0))>=10],
     ['champion-bluff','Champion du bluff','🎭','competition','epique','Gagner L’imposteur', (s,h)=>h.some(x=>x.jeuId==='imposteur'&&x.issue==='victoire')],
     ['stratege','Stratège','🧠','competition','rare','Gagner Meilleur trio', (s,h)=>h.some(x=>x.jeuId==='meilleur-trio'&&x.issue==='victoire')],
-    ['polyvalent','Joueur polyvalent','🌌','collection','rare','Jouer dans les 3 univers',s=>Object.keys(s.parUnivers).length>=3],
+    ['polyvalent','Joueur polyvalent','🌌','collection','rare','Jouer au Stade et en Connaissance générale',s=>(s.parUnivers.football||0)>0&&((s.parUnivers.culture||0)+(s.parUnivers.anime||0)+(s.parUnivers.cinema||0))>0],
     ['invincible','Invincible','🛡️','performance','legendaire','10 victoires de suite',s=>s.meilleureSerie>=10],
     ['explorateur','Explorateur','🧭','progression','commun','Tester 3 jeux différents',s=>Object.keys(s.parJeu).length>=3],
     ['niveau-5','Niveau 5','👑','progression','rare','Atteindre le niveau 5',s=>s.niveau>=5],
@@ -100,7 +99,7 @@ const QIDUEL_PROG = (() => {
     ['quot-2-jeux','quotidienne','Tester 2 mini-jeux différents',2,25,(h)=>new Set(h.map(x=>x.jeuId)).size],
     ['quot-inviter','quotidienne','Inviter un ami',1,15,(h,a)=>a.invitations||0],
     ['hebdo-5-victoires','hebdomadaire','Remporter 5 victoires',5,80,(h)=>h.filter(x=>x.issue==='victoire').length],
-    ['hebdo-3-univers','hebdomadaire','Découvrir les 3 univers',3,70,(h)=>new Set(h.map(x=>x.univers)).size],
+    ['hebdo-3-univers','hebdomadaire','Stade + Connaissance générale',2,70,(h)=>new Set(h.map(x=>(x.univers==='anime'||x.univers==='cinema')?'culture':x.univers)).size],
     ['hebdo-equipe','hebdomadaire','Parties à 4 joueurs ou plus',2,60,(h)=>h.filter(x=>(x.joueurs||0)>=4).length],
     ['spec-serie-3','speciale','Série de 3 victoires',3,100,(h)=>{let m=0,c=0;[...h].reverse().forEach(x=>{c=x.issue==='victoire'?c+1:0;m=Math.max(m,c);});return m;}],
     ['spec-badge','speciale','Débloquer un badge',1,50,(h,a)=>a.badges||0],
@@ -159,9 +158,10 @@ const QIDUEL_PROG = (() => {
   function xpBonus(etat){ const e = objet(etat);
     return tableau(e.journalXP).reduce((a, j) =>
       a + (j && typeof j === 'object' ? Math.max(-100000, Math.min(100000, nombre(j.xp))) : 0), 0); }
-  function xpUnivers(historique = []){ const u = { football:0, anime:0, cinema:0 };
+  function xpUnivers(historique = []){ const u = { football:0, culture:0 };
     historiqueSain(historique).forEach(h => {
-      if (u[h.univers] !== undefined) u[h.univers] += Math.max(0, nombre(h.xp)); }); return u; }
+      const cle = (h.univers==='anime'||h.univers==='cinema') ? 'culture' : h.univers;
+      if (u[cle] !== undefined) u[cle] += Math.max(0, nombre(h.xp)); }); return u; }
 
   const api = { UNIVERS, PLAFOND_JOUR, PLAFOND_PARTIE, seuil, niveau, titreNiveau, progressionNiveau,
     niveauUnivers, calculerXP, BADGES, badges, TITRES, titres, MISSIONS, missions, jourCle, semaineCle,

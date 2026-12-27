@@ -1037,3 +1037,16 @@ nav.bas{grid-template-columns:repeat(6,1fr)}
 @media(max-width:380px){#c300-liste{gap:9px}#c300-liste .soiree-jeu{min-height:198px}}
 @media(min-width:700px){#c300-liste{grid-template-columns:repeat(3,1fr)}}
 @media(min-width:1100px){#c300-liste{grid-template-columns:repeat(4,1fr)}}
+
+/* v78 fusion : Connaissance générale (anime + cinéma/séries) */
+.univ-culture{border-color:rgba(244,114,182,.55);background:radial-gradient(380px 190px at 88% 0,rgba(244,114,182,.30),transparent 60%),radial-gradient(300px 170px at 0 100%,rgba(251,191,36,.22),transparent 60%),linear-gradient(145deg,rgba(190,24,93,.34),rgba(124,58,237,.24) 55%,rgba(180,83,9,.20))}
+.univ-culture .pastille{background:linear-gradient(90deg,var(--anime),var(--cine));color:#1a1024}
+.univ-culture .go{color:var(--anime)}
+.univ-culture .univ-compteur{border-color:rgba(244,114,182,.34)}
+.univ-culture::after{display:none}
+.soiree-univers{grid-template-columns:repeat(2,1fr)!important}
+.soiree-univ-culture{background:radial-gradient(220px 120px at 85% 0,rgba(244,114,182,.36),transparent 60%),radial-gradient(200px 110px at 0 100%,rgba(251,191,36,.30),transparent 60%),linear-gradient(150deg,rgba(190,24,93,.42),rgba(124,58,237,.28) 55%,rgba(180,83,9,.30))}
+.soiree-jeu-culture:before{background:linear-gradient(90deg,#f472b6,#fbbf24)}
+.c300-culture:before{background:linear-gradient(90deg,var(--accent-anime),var(--accent-cinema))}
+.c300-hero-culture{background:radial-gradient(360px 180px at 88% 0,rgba(244,114,182,.36),transparent 60%),radial-gradient(300px 160px at 0 100%,rgba(251,191,36,.28),transparent 60%),linear-gradient(145deg,rgba(190,24,93,.44),rgba(124,58,237,.30) 55%,rgba(180,83,9,.32))}
+@media(min-width:1100px){.univers{grid-template-columns:repeat(3,1fr)}}

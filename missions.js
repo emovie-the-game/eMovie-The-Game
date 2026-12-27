@@ -55,7 +55,7 @@ const EMOVIE_MISSIONS = (() => {
       || (Array.isArray(x.joueurs) && x.joueurs.length >= 3)).length },
     points:       { nom:'points marqués',      mesure:h => Math.max(0, h.reduce((a,x) => a + nombre(x.score), 0)) },
     serieVictoires:{ nom:'victoires consécutives', mesure:h => { let m=0,c=0; [...h].reverse().forEach(x => { c = x.issue==='victoire' ? c+1 : 0; m = Math.max(m,c); }); return m; } },
-    univers:      { nom:'univers découverts',  mesure:h => new Set(h.map(x => chaine(x.univers,40)).filter(Boolean)).size },
+    univers:      { nom:'univers découverts',  mesure:h => new Set(h.map(x => { const u=chaine(x.univers,40); return (u==='anime'||u==='cinema')?'culture':u; }).filter(Boolean)).size },
     football:     { nom:'parties football',    mesure:h => h.filter(x => (x.univers || 'football') === 'football').length },
   };
 
@@ -89,7 +89,7 @@ const EMOVIE_MISSIONS = (() => {
     ['h-points-2000','Avalanche de points','Marque 2 000 points cette semaine.','points',2000,{xp:140,points:60},2],
     ['h-parties-20','Marathon','Termine 20 parties cette semaine.','parties',20,{xp:150},2],
     ['h-duels-5','Gladiateur','Remporte 5 duels cette semaine.','duelsGagnes',5,{xp:170,pack:'premium'},3],
-    ['h-univers-3','Trois mondes','Joue dans les 3 univers cette semaine.','univers',3,{xp:110,points:40},1],
+    ['h-univers-3','Deux mondes','Joue au Stade et en Connaissance générale cette semaine.','univers',2,{xp:110,points:40},1],
     ['h-serie-5','Intouchable','Enchaîne 5 victoires consécutives.','serieVictoires',5,{xp:180,pack:'premium'},3],
     ['h-strategie-4','Directeur sportif','Joue 4 jeux de stratégie ou de mercato.','strategie',4,{xp:130},2],
   ].map(([id,titre,description,metrique,objectif,recompense,difficulte]) =>

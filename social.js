@@ -7,17 +7,17 @@ const QIDUEL_SOCIAL = (() => {
   const AVATARS = [
     {id:'q-duel',icone:'⚔️',nom:'eMovie Duel',categorie:'eMovie',rarete:'commun',niveau:1},
     {id:'ballon',icone:'⚽',nom:'Ballon',categorie:'Football',rarete:'commun',niveau:1},
-    {id:'etoile',icone:'⭐',nom:'Étoile',categorie:'Anime',rarete:'commun',niveau:1},
-    {id:'clap',icone:'🎬',nom:'Clap',categorie:'Cinéma',rarete:'commun',niveau:1},
+    {id:'etoile',icone:'⭐',nom:'Étoile',categorie:'Culture pop',rarete:'commun',niveau:1},
+    {id:'clap',icone:'🎬',nom:'Clap',categorie:'Culture pop',rarete:'commun',niveau:1},
     {id:'gardien',icone:'🧤',nom:'Gardien',categorie:'Football',rarete:'rare',niveau:2},
-    {id:'ninja',icone:'🥷',nom:'Ninja',categorie:'Anime',rarete:'rare',niveau:2},
-    {id:'oscar',icone:'🏆',nom:'Trophée',categorie:'Cinéma',rarete:'rare',niveau:2},
+    {id:'ninja',icone:'🥷',nom:'Ninja',categorie:'Culture pop',rarete:'rare',niveau:2},
+    {id:'oscar',icone:'🏆',nom:'Trophée',categorie:'Culture pop',rarete:'rare',niveau:2},
     {id:'legende',icone:'👑',nom:'Légende',categorie:'eMovie',rarete:'epique',niveau:4},
-    {id:'dragon',icone:'🐉',nom:'Dragon',categorie:'Anime',rarete:'epique',niveau:4},
+    {id:'dragon',icone:'🐉',nom:'Dragon',categorie:'Culture pop',rarete:'epique',niveau:4},
     {id:'buteur',icone:'🎯',nom:'Buteur',categorie:'Football',rarete:'legendaire',niveau:6},
   ];
   const CADRES=[{id:'aucun',nom:'Aucun',niveau:1},{id:'corail',nom:'Corail',niveau:1},{id:'cyan',nom:'Cyan',niveau:1},{id:'lime',nom:'Lime victoire',niveau:3},{id:'or',nom:'Or légende',niveau:5}];
-  const BANNIERES=[{id:'arene',nom:'Arène violette',css:'linear-gradient(120deg,#7C3AED,#160B2E)'},{id:'duel',nom:'Corail contre cyan',css:'linear-gradient(100deg,#FF5A5F,#241243 52%,#22D3EE)'},{id:'stade',nom:'Stade',css:'linear-gradient(120deg,#14532d,#22C55E)'},{id:'shonen',nom:'Shōnen',css:'linear-gradient(120deg,#831843,#F472B6)'},{id:'cinema',nom:'Salle obscure',css:'linear-gradient(120deg,#451a03,#FBBF24)'}];
+  const BANNIERES=[{id:'arene',nom:'Arène violette',css:'linear-gradient(120deg,#7C3AED,#160B2E)'},{id:'duel',nom:'Corail contre cyan',css:'linear-gradient(100deg,#FF5A5F,#241243 52%,#22D3EE)'},{id:'stade',nom:'Stade',css:'linear-gradient(120deg,#14532d,#22C55E)'},{id:'shonen',nom:'Culture pop rose',css:'linear-gradient(120deg,#831843,#F472B6)'},{id:'cinema',nom:'Culture pop or',css:'linear-gradient(120deg,#451a03,#FBBF24)'}];
   const STATUTS=['en-ligne','hors-ligne','en-partie','disponible','occupe'];
   const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
   /* Échappement HTML complet, attributs compris : guillemets, apostrophe
@@ -32,7 +32,7 @@ const QIDUEL_SOCIAL = (() => {
     [...historique].reverse().forEach(h=>{s.tempsMs+=h.dureeMs||0;s.xp+=h.xp||0;s.meilleurScore=Math.max(s.meilleurScore,h.score||0);
       if(h.issue==='victoire'){s.victoires++;serie++;}else if(h.issue==='defaite'){s.defaites++;serie=0;}else{s.egalites++;}
       s.meilleureSerie=Math.max(s.meilleureSerie,serie);
-      s.parJeu[h.jeuId]=(s.parJeu[h.jeuId]||0)+1;s.parUnivers[h.univers]=(s.parUnivers[h.univers]||0)+1;});
+      s.parJeu[h.jeuId]=(s.parJeu[h.jeuId]||0)+1;const u=(h.univers==='anime'||h.univers==='cinema')?'culture':h.univers;s.parUnivers[u]=(s.parUnivers[u]||0)+1;});
     s.serieActuelle=serie;s.tauxVictoire=s.parties?Math.round(100*s.victoires/s.parties):0;s.niveau=niveau(s.xp);
     s.jeuxPreferes=Object.entries(s.parJeu).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([jeuId,parties])=>({jeuId,parties}));
     return s;
@@ -40,7 +40,7 @@ const QIDUEL_SOCIAL = (() => {
   function badges(st){const b=[];const add=(id,nom,icone,ok)=>{if(ok)b.push({id,nom,icone});};
     add('premier-duel','Premier duel','⚔️',st.parties>=1);add('premiere-victoire','Première victoire','🏆',st.victoires>=1);
     add('serie-3','Série de 3','🔥',st.meilleureSerie>=3);add('habitue','Habitué · 10 parties','🎮',st.parties>=10);
-    add('trois-univers','Trois univers','🌌',Object.keys(st.parUnivers).length>=3);add('niveau-5','Niveau 5','👑',st.niveau>=5);return b;}
+    add('trois-univers','Stade + Culture','🌌',(st.parUnivers.football||0)>0&&(st.parUnivers.culture||0)>0);add('niveau-5','Niveau 5','👑',st.niveau>=5);return b;}
   function avatarDebloque(a,st){return st.niveau>=a.niveau;}
   function enregistrerResultat(etat,r){
     const moi=r.classement.find(c=>norm(c.pseudo)===norm(etat.profil.pseudo));

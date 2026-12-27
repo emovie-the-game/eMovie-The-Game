@@ -58,25 +58,25 @@
 
   var FORMATS = [
     { id: 'trio-encheres', nom: 'Compose ton Trio', icone: '🔱', priorite: 1,
-      univers: ['football', 'anime', 'cinema'], min: 1, max: 2, duree: '3 min', compose: 3,
+      univers: ['football', 'culture'], min: 1, max: 2, duree: '3 min', compose: 3,
       scoring: 'debat', catalogue: ['F091', 'F092'],
       regle: 'Un nom apparaît, vous enchérissez. Ou A contre B : tu choisis, l’autre reçoit celui qui reste.' },
     { id: 'compose5-stats', nom: 'Compose ton Five', icone: '🖐️', priorite: 1,
-      univers: ['football', 'anime', 'cinema'], min: 1, max: 2, duree: '4 min', compose: 5,
+      univers: ['football', 'culture'], min: 1, max: 2, duree: '4 min', compose: 5,
       scoring: 'debat', catalogue: ['F091', 'F093'],
       regle: 'Cinq places, enchères visibles ou choix forcé A/B. Le pool peut enchaîner légendes et profils faibles.' },
     /* Football : remplacé par Objectif (même mécanique du plus proche,
-       en draft de 3 joueurs) — Zéro reste anime/cinéma. */
+       en draft de 3 joueurs) — Zéro reste Connaissance générale. */
     { id: 'objectif', nom: 'Objectif', icone: '🎯', priorite: 1,
       univers: ['football'], min: 2, max: 2, duree: '3 min', objectif: true,
       scoring: 'objectif',
       regle: 'Un objectif s’affiche : buts, sélections, trophées ou passes D. Chacun draft 3 joueurs à tour de rôle, le total le plus proche marque. Exact = 2 points. Premier à 3.' },
     { id: 'joueur-parfait', nom: 'Le Joueur Parfait', icone: '👑', priorite: 1,
-      univers: ['football', 'anime', 'cinema'], min: 2, max: 2, duree: '4 min', parfait: true,
+      univers: ['football', 'culture'], min: 2, max: 2, duree: '4 min', parfait: true,
       scoring: 'objectif',
       regle: '5 cases, un nom à la fois. Stats & Budget foot (20 €), Draft à l’aveugle ou Duel de postes : compose le profil parfait, case par case.' },
     { id: 'rapproche-zero', nom: 'Rapproche du Zéro', icone: '🎯', priorite: 1,
-      univers: ['anime', 'cinema'], min: 1, max: 2, duree: '2 min', zero: true,
+      univers: ['culture'], min: 1, max: 2, duree: '2 min', zero: true,
       duel: 'zero', scoring: 'objectif', catalogue: ['F021', 'A021', 'C024'],
       regle: 'Devine le vrai nombre en secret. Le plus proche marque 1 point de manche (égalité : 1 point chacun) et ton écart s’ajoute au total. Duel même téléphone, solo contre l’IA ou duel en ligne.' },
     { id: 'xi-aveugle', nom: 'XI à l’aveugle', icone: '🧩', priorite: 1,
@@ -110,57 +110,57 @@
       mission3: { jeu: 'xi', theme: 'worldcup' },
       regle: 'Compose ton XI de légendes de Coupe du monde : à l’aveugle, en draft ou avec un budget. Aucun joueur en double, la meilleure alchimie gagne.' },
     { id: 'meilleur-five-dates', nom: 'Meilleur five des dates', icone: '📅', priorite: 1,
-      univers: ['football', 'anime', 'cinema'], min: 1, max: 8, duree: '3 min',
+      univers: ['football', 'culture'], min: 1, max: 8, duree: '3 min',
       scoring: 'objectif', catalogue: ['F034', 'A023', 'C009'],
       regle: 'Cinq noms, dates cachées. Classe-les du plus ancien au plus récent : naissance, début ou sortie selon l’univers.' },
     { id: 'bracket-debat', nom: 'Bracket débat', icone: '🏆', priorite: 1,
-      univers: ['football', 'anime', 'cinema'], min: 2, max: 12, duree: '5 min',
+      univers: ['football', 'culture'], min: 2, max: 12, duree: '5 min',
       scoring: 'debat', catalogue: ['F039', 'A039', 'C039'],
       regle: 'Huit noms, duels un contre un, débat court puis vote au toucher. Le vainqueur monte, le classement final est un vote du groupe, pas un fait.' },
     /* Masqué (doublon de Rapproche du Zéro : estimer un nombre) :
        retiré de l’affichage, moteur local conservé pour l’historique. */
     { id: 'pourcentage-ressemblance', nom: 'Pourcentage de ressemblance', icone: '💯', priorite: 1, masque: true,
-      univers: ['anime', 'football', 'cinema'], min: 1, max: 8, duree: '2 min',
+      univers: ['culture', 'football'], min: 1, max: 8, duree: '2 min',
       scoring: 'objectif', catalogue: ['A021', 'F024', 'C009'],
       regle: 'Deux profils : estime leur pourcentage de points communs vérifiés. Le plus proche gagne.' },
     /* Masqué (remplacé par Le Joueur Parfait : budget + cases) :
        retiré de l’affichage, moteur local conservé pour l’historique. */
     { id: 'encheres-puissance20', nom: 'Enchères de puissance', icone: '⚡', priorite: 1, masque: true,
-      univers: ['anime'], min: 2, max: 8, duree: '4 min', scoring: 'objectif',
+      univers: ['culture'], min: 2, max: 8, duree: '4 min', scoring: 'objectif',
       catalogue: ['A092'],
       regle: 'Budget 20, quatre slots. La « puissance » est une force de jeu calculée sur la présence dans le lot vérifié, pas une puissance canonique.' },
     /* Masqué (doublon de Rapproche du Zéro : estimer un chiffre) :
        retiré de l’affichage, moteur local conservé pour l’historique. */
     { id: 'plus-titres-risque', nom: 'Le plus proche, pari à risque', icone: '🎲', priorite: 1, masque: true,
-      univers: ['football', 'anime', 'cinema'], min: 1, max: 8, duree: '3 min',
+      univers: ['football', 'culture'], min: 1, max: 8, duree: '3 min',
       scoring: 'objectif', catalogue: ['F021', 'A021', 'C021'],
       regle: 'Estime le chiffre, mise des points de jeu : le plus proche double sa mise, les autres la perdent. Jamais d’argent réel. Au foot, titres et capacités vérifiés remplacent les buts en sélection, absents de la base.' },
     { id: 'equipe-lettre', nom: 'Compose avec la lettre', icone: '🔤', priorite: 1,
-      univers: ['football', 'anime', 'cinema'], min: 1, max: 8, duree: '3 min',
+      univers: ['football', 'culture'], min: 1, max: 8, duree: '3 min',
       scoring: 'objectif', catalogue: ['F061', 'A061', 'C061'],
       regle: 'Une lettre imposée : cite cinq noms valides de l’univers qui commencent par elle, sans répéter ceux des autres.' },
     { id: 'audio-off', nom: 'Sans entendre', icone: '🔇', priorite: 2, masque: true,
-      univers: ['football', 'anime', 'cinema'], min: 1, max: 8, duree: '2 min',
+      univers: ['football', 'culture'], min: 1, max: 8, duree: '2 min',
       scoring: 'objectif', catalogue: ['F006', 'A006', 'C006'],
       regle: 'Aucun indice sonore, un seul indice visuel ou texte, chrono court. Réponds au toucher.' },
     { id: 'connexions', nom: 'Connexions', icone: '🔗', priorite: 2,
-      univers: ['football', 'anime', 'cinema'], min: 1, max: 8, duree: '3 min',
+      univers: ['football', 'culture'], min: 1, max: 8, duree: '3 min',
       scoring: 'objectif', catalogue: ['F056', 'A056', 'C056'],
       regle: 'Douze cartes, quatre partagent un critère caché. Indices progressifs, chrono, distracteurs piégeux.' },
     { id: 'tirs-buts', nom: '1v1 Tirs aux buts', icone: '🥅', priorite: 2, masque: true,
-      univers: ['football', 'anime', 'cinema'], min: 2, max: 2, duree: '3 min',
+      univers: ['football', 'culture'], min: 2, max: 2, duree: '3 min',
       scoring: 'objectif', catalogue: ['F006', 'A006', 'C006'],
       regle: 'Duel alterné : bonne réponse = but, erreur = tir arrêté. Cinq tirs chacun, mort subite si égalité.' },
     { id: 'imposteur-dessin', nom: 'Imposteur dessin', icone: '🎨', priorite: 2,
-      univers: ['football', 'anime', 'cinema'], min: 3, max: 10, duree: '5 min',
+      univers: ['football', 'culture'], min: 3, max: 10, duree: '5 min',
       scoring: 'vote', catalogue: ['F096', 'A096', 'C096'],
       regle: 'Tous connaissent le nom secret sauf l’imposteur. Chacun dessine un indice sans écrire, puis vote secret.' },
     { id: 'classement-aveugle', nom: 'Classement à l’aveugle', icone: '📊', priorite: 2,
-      univers: ['football', 'anime', 'cinema'], min: 1, max: 8, duree: '3 min',
+      univers: ['football', 'culture'], min: 1, max: 8, duree: '3 min',
       scoring: 'objectif', catalogue: ['F088', 'A088', 'C088'],
       regle: 'Sept noms un par un, place-les de 1 à 7 selon la valeur vérifiable annoncée, sans voir la suite.' },
     { id: 'pas-meme', nom: 'Ne dis pas la même chose', icone: '🙊', priorite: 2,
-      univers: ['anime', 'football', 'cinema'], min: 2, max: 10, duree: '2 min',
+      univers: ['culture', 'football'], min: 2, max: 10, duree: '2 min',
       scoring: 'objectif', catalogue: ['A046', 'F051', 'C051'],
       regle: 'Une catégorie, chacun écrit un nom en secret. Nom valide et unique = points, doublon = zéro.' },
   ];
@@ -170,8 +170,7 @@
   var ONLINE_UNIVERS = {
     'xi-aveugle': ['football'],
     'valeur-clubs': ['football'], 'mercato': ['football'],
-    'encheres-puissance20': ['anime'],
-    'meilleur-five-dates': ['anime', 'cinema'] };
+    'meilleur-five-dates': ['culture'] };
   FORMATS.forEach(function (f) {
     /* Compose Trio/Five : online réel 2 joueurs via emovie_compose_*.
        XI à l’aveugle + Rapproche du Zéro : duels online 2 joueurs via
@@ -182,7 +181,31 @@
     f.serverId = f.id === 'imposteur-dessin' ? 'imposteur-texte' : f.id;
   });
   function onlineDispo(fmt, univers) {
-    return !!(fmt && fmt.online && fmt.onlineUnivers.indexOf(univers) >= 0);
+    return !!(fmt && fmt.online && fmt.onlineUnivers.indexOf(universUi(univers)) >= 0);
+  }
+  /* v78 fusion : côté joueur 2 univers Soirée (stade, culture).
+     Le serveur online garde anime/cinéma séparés : universServeur
+     choisit un côté par salon, stocké pour tout le salon. En local,
+     culture = mélange réel des deux packs. */
+  function universUi(u) {
+    return (u === 'anime' || u === 'cinema' || u === 'culture' ||
+      u === 'connaissance' || u === 'general') ? 'culture' : 'football';
+  }
+  function nomUnivers(u) {
+    return universUi(u) === 'culture'
+      ? '🧠 Connaissance générale' : '⚽ Le stade';
+  }
+  function universServeur(u) {
+    if (universUi(u) !== 'culture') return 'football';
+    if (ui.onlineUniversServeur === 'anime' ||
+        ui.onlineUniversServeur === 'cinema') return ui.onlineUniversServeur;
+    ui.onlineUniversServeur = Math.random() < 0.5 ? 'anime' : 'cinema';
+    return ui.onlineUniversServeur;
+  }
+  function noteOnlineCulture(u) {
+    return universUi(u) === 'culture'
+      ? '<p class="c300-indice">🌐 En ligne : un côté à la fois pour l’instant. En local, tout est mélangé.</p>'
+      : '';
   }
 
   /* ---------- decks depuis les données vérifiées existantes ---------- */
@@ -248,8 +271,34 @@
   function construireDeck(univers, sources) {
     sources = sources || {};
     if (univers === 'football') return deckFootball(sources.football || global.QIDUEL_FOOT);
-    if (univers === 'anime') return deckPack('anime', sources.anime || global.EMOVIE_DATA_ANIME);
-    return deckPack('cinema', sources.cinema || global.EMOVIE_DATA_CINEMA);
+    if (univers === 'anime')
+      return deckPack('anime', sources.anime || global.EMOVIE_DATA_ANIME);
+    if (univers === 'cinema')
+      return deckPack('cinema', sources.cinema || global.EMOVIE_DATA_CINEMA);
+    /* Connaissance générale : mélange réel, entités/questions des deux
+       côtés entrelacées, doublons de nom retirés. */
+    var da = deckPack('anime', sources.anime || global.EMOVIE_DATA_ANIME);
+    var dc = deckPack('cinema', sources.cinema || global.EMOVIE_DATA_CINEMA);
+    function entrelacer(a, b) {
+      var out = [], i = 0;
+      while (i < a.length || i < b.length) {
+        if (i < a.length) out.push(a[i]);
+        if (i < b.length) out.push(b[i]);
+        i++;
+      }
+      return out;
+    }
+    var vus = {}, entites = [];
+    entrelacer(da.entites, dc.entites).forEach(function (e) {
+      var cle = norm(e.label);
+      if (vus[cle]) return;
+      vus[cle] = 1; entites.push(e);
+    });
+    return { id: 'soiree-culture', univers: 'culture', entites: entites,
+      questions: entrelacer(da.questions, dc.questions),
+      numeriques: entrelacer(da.numeriques, dc.numeriques),
+      source: da.source + ' · ' + dc.source,
+      licence: da.licence + ' · ' + dc.licence, verifieLe: '2026-12-27' };
   }
 
   /* ---------- scoring pur, testable ---------- */
@@ -293,6 +342,7 @@
   function creerSession(opts) {
     var format = PAR_FORMAT[opts.format]; if (!format) throw new Error('Format inconnu');
     if (format.mission3) throw new Error('Format Mission3 : passe par son lobby dédié');
+    opts = Object.assign({}, opts, { univers: universUi(opts.univers) });
     if (format.univers.indexOf(opts.univers) < 0) throw new Error('Univers non disponible pour ce format');
     var joueurs = (opts.joueurs || []).map(function (n) { return String(n).trim(); }).filter(Boolean);
     if (joueurs.length < format.min || joueurs.length > format.max)
@@ -474,7 +524,7 @@
       pourChaque(function (j) { s.file.push(prompt(s, j, 'vote', 'Qui est l’imposteur ?',
         'Vote en secret après avoir vu les dessins.', { items: s.joueurs.map(function (n, i) { return { id: String(i), label: n }; }) })); });
     } else if (id === 'pas-meme') {
-      var cats = { football: 'un club ou un joueur', anime: 'un personnage ou un anime', cinema: 'un film ou un acteur' };
+      var cats = { football: 'un club ou un joueur', culture: 'un héros, un film, une série ou un animé culte' };
       s.challenge.categorie = cats[s.univers];
       pourChaque(function (j) { s.file.push(prompt(s, j, 'text', 'Ne dis pas la même chose',
         'Écris ' + s.challenge.categorie + '. Unique = points, doublon = zéro.', {})); });
@@ -797,6 +847,16 @@
       return charger('football.js', function (ok) {
         if (ok && global.QIDUEL_FOOT) suiteFoot(); else suite(false); });
     }
+    if (univers === 'culture') {
+      var restants = 2, okTout = true;
+      ['anime', 'cinema'].forEach(function (u) {
+        chargerPack(u, function (ok) {
+          if (!ok) okTout = false;
+          if (--restants === 0) suite(okTout);
+        });
+      });
+      return;
+    }
     var cle = univers === 'anime' ? 'EMOVIE_DATA_ANIME' : 'EMOVIE_DATA_CINEMA';
     var cleImg = univers === 'anime' ? 'EMOVIE_ANIME_IMAGES_V48' : 'EMOVIE_IMAGES_CINEMA_V48';
     var suiteImg = function () {
@@ -812,11 +872,11 @@
   function ouvrir() {
     var f = montrer('<div class="soiree-hero"><span class="pastille soiree-pastille">ENTRE AMIS</span>' +
       '<h2>🎉 La soirée</h2><p>Un téléphone, des duels, des revanches.</p>' +
-      '<div class="soiree-hero-badges"><span>📱 Même téléphone</span><span>🌐 En ligne</span><span>⚽ ★ 🎬</span></div></div>' +
+      '<div class="soiree-hero-badges"><span>📱 Même téléphone</span><span>🌐 En ligne</span><span>⚽ 🧠</span></div></div>' +
       (salonOnlineSauve() ? '<button class="btn btn-creer" type="button" id="soiree-reprendre-salon">↩ Reprendre mon salon en ligne (' +
         esc(salonOnlineSauve().code || '') + ')</button>' : '') +
       '<div class="soiree-univers" role="tablist" aria-label="Univers de la soirée">' +
-      [['football', '⚽', 'Le stade', 'FOOTBALL'], ['anime', '★', 'L’arène shōnen', 'ANIME'], ['cinema', '🎬', 'La salle obscure', 'CINÉMA']].map(function (u) {
+      [['football', '⚽', 'Le stade', 'FOOTBALL'], ['culture', '🧠', 'Connaissance générale', 'FILMS · SÉRIES · ANIMÉS']].map(function (u) {
         return '<button type="button" class="soiree-univ soiree-univ-' + u[0] + (ui.univers === u[0] ? ' actif' : '') +
           '" data-soiree-univers="' + u[0] + '" role="tab" aria-selected="' + (ui.univers === u[0]) + '">' +
           '<span class="soiree-univ-ic" aria-hidden="true">' + u[1] + '</span><b>' + u[2] + '</b><small>' + u[3] + '</small></button>'; }).join('') + '</div>' +
@@ -860,14 +920,15 @@
     if (fmt.mission3) return ecranLobbyMission3(fmt);
     var noms = joueursLocaux();
     while (noms.length < Math.max(2, fmt.min)) noms.push('Joueur ' + (noms.length + 1));
-    var f = montrer('<p class="c300-meta">' + esc(ui.univers) + ' · ' + fmt.duree + '</p>' +
+    var f = montrer('<p class="c300-meta">' + nomUnivers(ui.univers) + ' · ' + fmt.duree + '</p>' +
       '<h2>' + fmt.icone + ' ' + esc(fmt.nom) + '</h2><p>' + esc(texteJoueur(fmt.regle)) + '</p>' +
       '<label>Mode<select class="rech-input" id="soiree-mode">' +
       '<option value="local">📱 Pass-and-play, un téléphone</option>' +
       '<option value="online"' + (onlineDispo(fmt, ui.univers) ? '' : ' disabled') +
       '>🌐 Salon en ligne, chacun son téléphone</option></select></label>' +
       (onlineDispo(fmt, ui.univers)
-        ? '<p class="c300-meta">🌐 En ligne disponible pour cet univers.</p>'
+        ? '<p class="c300-meta">🌐 En ligne disponible pour cet univers.</p>' +
+          noteOnlineCulture(ui.univers)
         : '<p class="c300-meta">📱 Local seulement ici : ' +
           (fmt.id === 'audio-off' ? 'aucune source audio pour le salon en ligne.'
             : 'le salon en ligne de ce format vit dans un autre univers.') + '</p>') +
@@ -928,7 +989,11 @@
     var initiales = String(e.label || '?').split(/\s+/).map(function (x) { return x[0]; })
       .join('').slice(0, 2).toUpperCase();
     var pack = ui.univers === 'anime' ? global.EMOVIE_DATA_ANIME
-      : ui.univers === 'cinema' ? global.EMOVIE_DATA_CINEMA : null;
+      : ui.univers === 'cinema' ? global.EMOVIE_DATA_CINEMA
+      : ui.univers === 'culture'
+        ? (e.image && String(e.image).indexOf('A/') === 0
+            ? global.EMOVIE_DATA_ANIME : global.EMOVIE_DATA_CINEMA)
+        : null;
     if (e.imageSrc)
       return '<span class="compose-visuel' + (grand ? ' grand' : '') + '"><img src="' +
         e.imageSrc + '" alt="' + esc(e.label) + '" loading="lazy"></span>';
@@ -940,7 +1005,8 @@
           '% ' + (at.rows * 100) + '%;background-position:' + (cx * 100 / (at.cols - 1)) + '% ' +
           (at.rows > 1 ? cy * 100 / (at.rows - 1) : 0) + '%" role="img" aria-label="' +
           esc(e.label) + '"></span>'; } }
-    if (e.image && pack && pack.images && pack.images[e.image] && ui.univers !== 'anime')
+    if (e.image && pack && pack.images && pack.images[e.image] &&
+        !(ui.univers === 'anime' || (ui.univers === 'culture' && String(e.image).indexOf('A/') === 0)))
       return '<span class="compose-visuel' + (grand ? ' grand' : '') + '"><img src="' +
         pack.images[e.image] + '" alt=""></span>';
     if (e.imageAtlas != null && global.EMOVIE_VISUELS_DATA) {
@@ -994,8 +1060,7 @@
         document.querySelector('#compose-retour').onclick = ouvrir; return; }
       ui.composePool = pool;
       var noms = joueursLocaux(), ligues = C.liguesDisponibles(pool);
-      var universNom = ui.univers === 'anime' ? '★ L’arène shōnen'
-        : ui.univers === 'cinema' ? '🎬 La salle obscure' : '⚽ Le stade';
+      var universNom = nomUnivers(ui.univers);
       var themes = C.THEMES_PAR_UNIVERS[ui.univers];
       var f = montrer(
         '<p class="c300-meta">' + universNom + ' · 📱 Même téléphone</p>' +
@@ -1123,8 +1188,9 @@
         verrouiller(f, authOnline().then(function (sess) { ui.onlineMe = sess.user && sess.user.id;
           return rpc('qiduel_create_room', { p_pseudo: p, p_game_id: 'soiree',
             p_visibility: 'prive', p_players_min: 2, p_players_max: 2,
-            p_teams_mode: 'individuel', p_variant: fmt.serverId + '|' + ui.univers,
-            p_round_seconds: 30, p_difficulty: 2 }); })
+            p_teams_mode: 'individuel', p_variant: fmt.serverId + '|' + cfg.univers,
+            p_round_seconds: 30,
+            p_difficulty: universUi(ui.univers) === 'culture' ? 1 : 2 }); })
           .then(function (r) {
             ui.online = { roomId: r.room_id || r.id, code: r.code, manches: 1,
               hote: true, compose: true, config: cfg };
@@ -1603,7 +1669,9 @@
         .then(function (r) {
           ui.online = { roomId: r.room_id || r.id, code: r.code,
             manches: cfg.tours || 1, hote: true, duel: true, config: cfg };
-          ui.format = fmt.id; ui.univers = cfg.univers;
+          ui.format = fmt.id; ui.univers = universUi(cfg.univers);
+          if (cfg.univers === 'anime' || cfg.univers === 'cinema')
+            ui.onlineUniversServeur = cfg.univers;
           sauverSalonOnline();
           return rpc('emovie_duel_configurer',
             { p_room: ui.online.roomId, p_config: cfg })
@@ -2656,10 +2724,8 @@
     var variantes = [
       ['stats', 'football', '💰 Stats & Budget', '⚽ Le stade · 20 € · Vitesse, Finition, Passe, Dribble, Physique'],
       ['aveugle', 'football', '🙈 Draft à l’aveugle · Foot', 'Un joueur révélé, place-le sans voir la suite'],
-      ['aveugle', 'anime', '🙈 Draft à l’aveugle · Anime', 'Un héros révélé, place-le sans voir la suite'],
-      ['aveugle', 'cinema', '🙈 Draft à l’aveugle · Cinéma', 'Un personnage révélé, place-le sans voir la suite'],
-      ['duel', 'anime', '★ Duel de postes · Anime', 'Choisis parmi 3 héros à chaque tour'],
-      ['duel', 'cinema', '🎬 Duel de postes · Cinéma', 'Choisis parmi 3 personnages à chaque tour']];
+      ['aveugle', 'culture', '🙈 Draft à l’aveugle · Culture', 'Un héros culte révélé, place-le sans voir la suite'],
+      ['duel', 'culture', '🧠 Duel de postes · Culture', 'Choisis parmi 3 héros cultes à chaque tour']];
     var f = montrer('<p class="c300-meta">👑 Duel 1 contre 1 · 📱 même téléphone</p>' +
       '<h2 class="compose-titre">👑 Le Joueur Parfait</h2>' +
       '<div class="compose-regle-flux"><span>1 · Un nom</span><b>→</b>' +
@@ -2786,8 +2852,7 @@
     montrer('<h2>🎯 Rapproche du Zéro</h2><p>Chargement…</p>');
     chargerPack(ui.univers, function () {
       var noms = joueursLocaux();
-      var universNom = ui.univers === 'anime' ? '★ L’arène shōnen'
-        : ui.univers === 'cinema' ? '🎬 La salle obscure' : '⚽ Le stade';
+      var universNom = nomUnivers(ui.univers);
       var f = montrer(
         '<p class="c300-meta">' + universNom + ' · réponses secrètes</p>' +
         '<h2 class="compose-titre">🎯 Rapproche du Zéro</h2>' +
@@ -2814,7 +2879,7 @@
         htmlGuideZero() +
         '<p class="c300-erreur" id="zero-erreur" role="alert"></p>' +
         '<button class="btn btn-creer" type="button" id="zero-lancer">▶ Jouer</button>' +
-        htmlSectionOnlineDuel('zero', noms[0], '') +
+        noteOnlineCulture(ui.univers) + htmlSectionOnlineDuel('zero', noms[0], '') +
         '<button class="suggestion" type="button" id="zero-retour">Retour</button>');
       var modeChoisi = 'duel';
       function majReglagesOnlineZero() {
@@ -2847,8 +2912,8 @@
         } catch (e) { f.querySelector('#zero-erreur').textContent = '⚠️ ' + e.message; }
       };
       brancherOnlineDuel(f, 'zero', fmt, function () {
-        return { jeu: 'zero', univers: ui.univers,
-          tours: Number(f.querySelector('#zero-tours').value) || 3 }; });
+        return configDuelOnline('zero', ui.univers,
+          Number(f.querySelector('#zero-tours').value) || 3); });
     });
   }
   function htmlScoresZero(s) {
@@ -3316,10 +3381,13 @@
     var fmt = formatDepuisServeur(parts[0]) || PAR_FORMAT[info.format];
     if (!fmt || !fmt.online) return false;
     ui.format = fmt.id;
-    ui.univers = fmt.mission3 ? 'football'
-      : ['football', 'anime', 'cinema'].indexOf(parts[1]) >= 0 ? parts[1]
-      : (['football', 'anime', 'cinema'].indexOf(info.univers) >= 0 ? info.univers
-        : fmt.onlineUnivers[0]);
+    var universSalon = ['football', 'anime', 'cinema', 'culture']
+      .indexOf(parts[1]) >= 0 ? parts[1]
+      : (['football', 'anime', 'cinema', 'culture'].indexOf(info.univers) >= 0
+        ? info.univers : fmt.onlineUnivers[0]);
+    if (universSalon === 'anime' || universSalon === 'cinema')
+      ui.onlineUniversServeur = universSalon;
+    ui.univers = fmt.mission3 ? 'football' : universUi(universSalon);
     ui.mode = 'online';
     /* Reprise / routage générique : onlineMe résolu AVANT l'écran, sinon
        moi/monTour/hôte sont faux au premier rendu. */
@@ -3342,7 +3410,7 @@
       if (fmt.duel || info.duel) {
         var cfgDuel = info.config && info.config.jeu ? info.config
           : configDuelOnline(fmt.duel || (info.config && info.config.jeu),
-              ui.univers, info.manches);
+              universSalon, info.manches);
         ui.online = { roomId: info.roomId, code: info.code,
           manches: cfgDuel.tours || info.manches || 1,
           hote: false, duel: true, config: cfgDuel };
@@ -3361,6 +3429,7 @@
     var fmt = PAR_FORMAT[ui.format];
     var f = montrer('<h2>🌐 ' + esc(fmt.nom) + ' en ligne</h2>' +
       '<p>Crée un salon, partage le code, chacun joue sur son téléphone.</p>' +
+      noteOnlineCulture(ui.univers) +
       '<label>Ton pseudo<input class="rech-input" id="soiree-on-pseudo" value="' + esc(pseudo) + '"></label>' +
       '<button class="btn btn-creer" type="button" id="soiree-on-creer">Créer un salon</button>' +
       '<label>Code d’un ami<input class="rech-input" id="soiree-on-code" maxlength="6" style="text-transform:uppercase"></label>' +
@@ -3377,7 +3446,9 @@
       verrouiller(f, authOnline().then(function (sess) { ui.onlineMe = sess.user && sess.user.id;
         return rpc('qiduel_create_room', { p_pseudo: p, p_game_id: 'soiree', p_visibility: 'prive',
         p_players_min: Math.max(2, fmt.min), p_players_max: fmt.max, p_teams_mode: 'individuel',
-        p_variant: fmt.serverId + '|' + ui.univers, p_round_seconds: 30, p_difficulty: 2 }); })
+        p_variant: fmt.serverId + '|' + universServeur(ui.univers),
+        p_round_seconds: 30,
+        p_difficulty: universUi(ui.univers) === 'culture' ? 1 : 2 }); })
         .then(function (r) { ui.online = { roomId: r.room_id, code: r.code, manches: manches, hote: true };
           sauverSalonOnline(); ecranSalonOnline(); }))
         .catch(erreur).finally(function () { ui.onlineEnvoi = false; }); };
@@ -3401,8 +3472,14 @@
      et envoyer des actions avec action_id unique. Aucun faux salon :
      si les RPC ne sont pas déployées, l’erreur est affichée telle quelle. */
   function configComposeOnline(fmt, mode, devoilement, budget, univers) {
+    /* Serveur séparé : culture -> un côté anime/cinéma par salon. */
+    var universCfg = univers === 'football' ? 'football'
+      : (univers === 'anime' || univers === 'cinema')
+        ? (ui.onlineUniversServeur = univers)
+        : universUi(univers) === 'culture' ? universServeur(univers)
+        : 'football';
     return { taille: fmt && fmt.compose === 3 ? 3 : 5,
-      univers: ['football', 'anime', 'cinema'].indexOf(univers) >= 0 ? univers : 'football',
+      univers: universCfg,
       mode: mode === 'choix-force' ? 'choix-force' : 'encheres',
       devoilement: devoilement === 'indices' ? 'indices' : 'devoile',
       budget: Number(budget) > 0 ? Number(budget) : 500 };
@@ -3580,7 +3657,9 @@
       var cfg = normaliserConfigCompose(etat.config || o.config,
         fmtVar && fmtVar.compose ? fmtVar : PAR_FORMAT[ui.format], universVar);
       o.config = cfg;
-      ui.univers = cfg.univers;
+      if (cfg.univers === 'anime' || cfg.univers === 'cinema')
+        ui.onlineUniversServeur = cfg.univers;
+      ui.univers = universUi(cfg.univers);
       ui.format = cfg.taille === 3 ? 'trio-encheres' : 'compose5-stats';
       var fmt = PAR_FORMAT[ui.format];
       sauverSalonOnline();
@@ -3612,8 +3691,7 @@
       o.hote = hote;
       var autre = joueurs.filter(function (j) { return !j.moi; })[0] || null;
       var phase = etat.erreur ? 'erreur' : (etat.phase || 'aucune');
-      var universNom = cfg.univers === 'anime' ? '★ L’arène shōnen'
-        : cfg.univers === 'cinema' ? '🎬 La salle obscure' : '⚽ Le stade';
+      var universNom = nomUnivers(cfg.univers);
       var modeNom = cfg.mode === 'choix-force' ? '⚔️ Choix forcé' : '🔨 Enchères visibles';
       chargerPoolComposeOnline(cfg.univers, function (poolInfo) {
         if (gen !== ui.onlineGen || ui.online !== o) return;
@@ -3651,10 +3729,9 @@
           if (hote) {
             corps += '<h3>Réglages de l’hôte</h3>' +
               '<label>Univers<select class="rech-input" id="compose-on-univers">' +
-              [['football', '⚽ Le stade'], ['anime', '★ L’arène shōnen'],
-               ['cinema', '🎬 La salle obscure']].map(function (u) {
+              [['football', '⚽ Le stade'], ['culture', '🧠 Connaissance générale']].map(function (u) {
                 return '<option value="' + u[0] + '"' +
-                  (cfg.univers === u[0] ? ' selected' : '') + '>' + u[1] + '</option>'; }).join('') +
+                  (universUi(cfg.univers) === u[0] ? ' selected' : '') + '>' + u[1] + '</option>'; }).join('') +
               '</select></label>' +
               '<label>Format<select class="rech-input" id="compose-on-format">' +
               '<option value="3"' + (cfg.taille === 3 ? ' selected' : '') +
@@ -4056,9 +4133,14 @@
   }
   function configDuelOnline(jeu, univers, tours, mode, budget) {
     jeu = jeu === 'zero' ? 'zero' : 'xi';
+    var universDuel = jeu === 'xi' ? 'football'
+      : univers === 'football' ? 'football'
+      : (univers === 'anime' || univers === 'cinema')
+        ? (ui.onlineUniversServeur = univers)
+        : universUi(univers) === 'culture' ? universServeur(univers)
+        : 'football';
     var cfg = { jeu: jeu,
-      univers: jeu === 'xi' ? 'football'
-        : (['football', 'anime', 'cinema'].indexOf(univers) >= 0 ? univers : 'football'),
+      univers: universDuel,
       tours: jeu === 'xi' ? 11
         : ([1, 2, 3, 4, 5, 7, 10].indexOf(Number(tours)) >= 0 ? Number(tours) : 3) };
     if (jeu === 'xi' && mode === 'budget') {
@@ -4192,7 +4274,9 @@
         (PAR_FORMAT[ui.format] && PAR_FORMAT[ui.format].duel) || 'xi';
       var cfg = configDuelOnline(jeu, cfgBrute.univers || universVar, cfgBrute.tours);
       o.config = cfg; o.duel = true;
-      ui.univers = cfg.univers;
+      if (cfg.univers === 'anime' || cfg.univers === 'cinema')
+        ui.onlineUniversServeur = cfg.univers;
+      ui.univers = universUi(cfg.univers);
       ui.format = cfg.jeu === 'zero' ? 'rapproche-zero' : 'xi-aveugle';
       var fmt = PAR_FORMAT[ui.format];
       sauverSalonOnline();
@@ -4221,8 +4305,7 @@
       o.hote = hote;
       var autre = joueurs.filter(function (j) { return !j.moi; })[0] || null;
       var phase = etat.erreur ? 'erreur' : (etat.phase || 'configuration');
-      var universNom = cfg.univers === 'anime' ? '★ L’arène shōnen'
-        : cfg.univers === 'cinema' ? '🎬 La salle obscure' : '⚽ Le stade';
+      var universNom = nomUnivers(cfg.univers);
       var toursTotal = etat.tours_total || cfg.tours;
       var tourAffiche = Math.max(1, Math.min(toursTotal, Number(etat.tour) || 1));
       var xi = etat.xi || {}, zero = etat.zero || {};
@@ -4260,10 +4343,9 @@
           corps += '<h3>Réglages de l’hôte</h3>';
           if (cfg.jeu === 'zero') {
             corps += '<label>Univers<select class="rech-input" id="duel-on-univers">' +
-              [['football', '⚽ Le stade'], ['anime', '★ L’arène shōnen'],
-               ['cinema', '🎬 La salle obscure']].map(function (u) {
+              [['football', '⚽ Le stade'], ['culture', '🧠 Connaissance générale']].map(function (u) {
                 return '<option value="' + u[0] + '"' +
-                  (cfg.univers === u[0] ? ' selected' : '') + '>' + u[1] + '</option>'; }).join('') +
+                  (universUi(cfg.univers) === u[0] ? ' selected' : '') + '>' + u[1] + '</option>'; }).join('') +
               '</select></label>' +
               '<label>Manches<select class="rech-input" id="duel-on-tours">' +
               [1, 2, 3, 4, 5, 7, 10].map(function (n) {
@@ -5274,8 +5356,14 @@
       var partsVar = String(roomSnap.variant || '').split('|');
       var fmtSnap = formatDepuisServeur(partsVar[0]);
       if (fmtSnap) { ui.format = fmtSnap.id; fmt = fmtSnap; }
-      if (['football', 'anime', 'cinema'].indexOf(partsVar[1]) >= 0) ui.univers = partsVar[1];
-      if (etat.univers) ui.univers = etat.univers;
+      if (['football', 'anime', 'cinema', 'culture'].indexOf(partsVar[1]) >= 0) {
+        if (partsVar[1] === 'anime' || partsVar[1] === 'cinema')
+          ui.onlineUniversServeur = partsVar[1];
+        ui.univers = universUi(partsVar[1]); }
+      if (etat.univers) {
+        if (etat.univers === 'anime' || etat.univers === 'cinema')
+          ui.onlineUniversServeur = etat.univers;
+        ui.univers = universUi(etat.univers); }
       if (fmt.compose) { o.compose = true; sauverSalonOnline();
         ecranSalonComposeOnline(); return; }
       if (fmt.duel) { o.duel = true;
@@ -5421,13 +5509,13 @@
             ? rpc('qiduel_start_game', { p_room: o.roomId }) : Promise.resolve(null);
           return depart.then(function () {
             return rpc('emovie_soiree_demarrer', { p_room: o.roomId,
-              p_format: fmt.serverId, p_univers: ui.univers, p_manches: o.manches }); }); }); };
+              p_format: fmt.serverId, p_univers: universServeur(ui.univers), p_manches: o.manches }); }); }); };
       var forcer = f.querySelector('#soiree-on-forcer');
       if (forcer) forcer.onclick = function () {
         if (etat.phase === 'termine') { ui.onlineSlots = {};
           agirSimple(function () {
             return rpc('emovie_soiree_demarrer', { p_room: o.roomId, p_format: fmt.serverId,
-              p_univers: ui.univers, p_manches: o.manches }); }); }
+              p_univers: universServeur(ui.univers), p_manches: o.manches }); }); }
         else agirSimple(function () {
           return rpc('emovie_soiree_forcer', { p_room: o.roomId }); }); };
       f.querySelector('#soiree-on-quitter').onclick = function () {
@@ -5524,6 +5612,7 @@
     scoreAssignation: scoreAssignation, scoreRisque: scoreRisque, ressemblance: ressemblance,
     scoreClassement: scoreClassement, genererConnexions: genererConnexions, scoreMercato: scoreMercato, ouvrir: ouvrir, fermer: fermer,
     onlineDispo: onlineDispo, ouvrirSalonOnline: ouvrirSalonOnline,
+    universUi: universUi, nomUnivers: nomUnivers,
     configDuelOnline: configDuelOnline, configMission3Online: configMission3Online,
     formatMission3: formatMission3, compose: global.EMOVIE_COMPOSE || null };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
