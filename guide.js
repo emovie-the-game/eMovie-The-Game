@@ -52,7 +52,7 @@
     { chapitre: 'Bienvenue', icone: '🎬', cible: '.hero .actions', titre: 'Bienvenue dans eMovie',
       texte: 'Football et culture pop entre amis. Crée une partie, rejoins un salon avec un code, ou joue en local sur un seul téléphone. Tu peux passer ce guide à tout moment.' },
     { chapitre: 'Bienvenue', icone: '🌍', cible: '.univers', titre: 'Trois univers',
-      texte: 'Le stade ⚽, Connaissance générale 🧠 (films, séries et animés cultes) et La soirée 🎉. Touche un univers pour découvrir ses jeux, en local 📱 ou en ligne 🌐.' },
+      texte: 'Le stade ⚽, Pop Culture 🍿 (films, séries et animés cultes), Connaissance générale 🧠 bientôt et La soirée 🎉. Touche un univers pour découvrir ses jeux, en local 📱 ou en ligne 🌐.' },
     { chapitre: 'Mode Soirée', icone: '🎉', cible: '#btn-soiree', titre: 'Mode Soirée',
       texte: 'Le cœur du jeu entre amis : formats rapides en pass-and-play sur un téléphone, ou en duel/salon en ligne chacun sur son appareil.',
       avant: function () { fermerFeuilles(); } },

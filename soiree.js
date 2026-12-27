@@ -66,7 +66,7 @@
       scoring: 'debat', catalogue: ['F091', 'F093'],
       regle: 'Cinq places, enchères visibles ou choix forcé A/B. Le pool peut enchaîner légendes et profils faibles.' },
     /* Football : remplacé par Objectif (même mécanique du plus proche,
-       en draft de 3 joueurs) — Zéro reste Connaissance générale. */
+       en draft de 3 joueurs) — Zéro reste Pop Culture. */
     { id: 'compose11', nom: 'Compose ton XI', icone: '⚽', priorite: 1,
       univers: ['football'], min: 1, max: 2, duree: '8 min', compose: 11,
       scoring: 'debat', catalogue: ['F091', 'F093'],
@@ -197,7 +197,7 @@
   }
   function nomUnivers(u) {
     return universUi(u) === 'culture'
-      ? '🧠 Connaissance générale' : '⚽ Le stade';
+      ? '🍿 Pop Culture' : '⚽ Le stade';
   }
   function universServeur(u) {
     if (universUi(u) !== 'culture') return 'football';
@@ -279,7 +279,7 @@
       return deckPack('anime', sources.anime || global.EMOVIE_DATA_ANIME);
     if (univers === 'cinema')
       return deckPack('cinema', sources.cinema || global.EMOVIE_DATA_CINEMA);
-    /* Connaissance générale : mélange réel, entités/questions des deux
+    /* Pop Culture : mélange réel, entités/questions des deux
        côtés entrelacées, doublons de nom retirés. */
     var da = deckPack('anime', sources.anime || global.EMOVIE_DATA_ANIME);
     var dc = deckPack('cinema', sources.cinema || global.EMOVIE_DATA_CINEMA);
@@ -876,11 +876,11 @@
   function ouvrir() {
     var f = montrer('<div class="soiree-hero"><span class="pastille soiree-pastille">ENTRE AMIS</span>' +
       '<h2>🎉 La soirée</h2><p>Un téléphone, des duels, des revanches.</p>' +
-      '<div class="soiree-hero-badges"><span>📱 Même téléphone</span><span>🌐 En ligne</span><span>⚽ 🧠</span></div></div>' +
+      '<div class="soiree-hero-badges"><span>📱 Même téléphone</span><span>🌐 En ligne</span><span>⚽ 🍿</span></div></div>' +
       (salonOnlineSauve() ? '<button class="btn btn-creer" type="button" id="soiree-reprendre-salon">↩ Reprendre mon salon en ligne (' +
         esc(salonOnlineSauve().code || '') + ')</button>' : '') +
       '<div class="soiree-univers" role="tablist" aria-label="Univers de la soirée">' +
-      [['football', '⚽', 'Le stade', 'FOOTBALL'], ['culture', '🧠', 'Connaissance générale', 'FILMS · SÉRIES · ANIMÉS']].map(function (u) {
+      [['football', '⚽', 'Le stade', 'FOOTBALL'], ['culture', '🍿', 'Pop Culture', 'FILMS · SÉRIES · ANIMÉS']].map(function (u) {
         return '<button type="button" class="soiree-univ soiree-univ-' + u[0] + (ui.univers === u[0] ? ' actif' : '') +
           '" data-soiree-univers="' + u[0] + '" role="tab" aria-selected="' + (ui.univers === u[0]) + '">' +
           '<span class="soiree-univ-ic" aria-hidden="true">' + u[1] + '</span><b>' + u[2] + '</b><small>' + u[3] + '</small></button>'; }).join('') + '</div>' +
@@ -3847,7 +3847,7 @@
           if (hote) {
             corps += '<h3>Réglages de l’hôte</h3>' +
               '<label>Univers<select class="rech-input" id="compose-on-univers">' +
-              [['football', '⚽ Le stade'], ['culture', '🧠 Connaissance générale']].map(function (u) {
+              [['football', '⚽ Le stade'], ['culture', '🍿 Pop Culture']].map(function (u) {
                 return '<option value="' + u[0] + '"' +
                   (universUi(cfg.univers) === u[0] ? ' selected' : '') + '>' + u[1] + '</option>'; }).join('') +
               '</select></label>' +
@@ -4460,7 +4460,7 @@
           corps += '<h3>Réglages de l’hôte</h3>';
           if (cfg.jeu === 'zero') {
             corps += '<label>Univers<select class="rech-input" id="duel-on-univers">' +
-              [['football', '⚽ Le stade'], ['culture', '🧠 Connaissance générale']].map(function (u) {
+              [['football', '⚽ Le stade'], ['culture', '🍿 Pop Culture']].map(function (u) {
                 return '<option value="' + u[0] + '"' +
                   (universUi(cfg.univers) === u[0] ? ' selected' : '') + '>' + u[1] + '</option>'; }).join('') +
               '</select></label>' +

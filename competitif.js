@@ -57,7 +57,7 @@ const QIDUEL_COMP = (() => {
     const s = new Date(debut.getTime()+(numero-1)*70*864e5), f = new Date(s.getTime()+70*864e5-1);
     return { id:'saison-'+numero, numero, nom:'Saison '+numero+' · Arène inaugurale', theme:'Corail contre cyan',
       debut:s.toISOString(), fin:f.toISOString(),
-      objectifs:['Jouer 10 parties classées','Atteindre la division Argent','Gagner au Stade et en Connaissance générale'],
+      objectifs:['Jouer 10 parties classées','Atteindre la division Argent','Gagner au Stade et en Pop Culture'],
       recompenses:['Titre de saison','Cadre de saison','Badge saisonnier selon division'] };
   };
   function etatInitial(){ return { version:1, joueurs:{}, resultats:[], equipes:{}, confrontations:{},
@@ -569,14 +569,14 @@ const QIDUEL_COMP = (() => {
       corps=`<p class="salon-alerte">🌍 Le classement mondial est dans l’onglet <b>Mondial</b>. Ci-dessous, ton classement sur cet appareil, alimenté par les parties validées ici.</p>
       <div class="comp-filtres">
         <label>Période<select id="c-periode"><option value="saison">Saison</option><option value="semaine">Hebdomadaire</option><option value="mois">Mensuel</option><option value="">Tout</option></select></label>
-        <label>Univers<select id="c-univers"><option value="">Tous</option><option value="football">⚽ Le stade</option><option value="culture">🧠 Connaissance générale</option></select></label>
+        <label>Univers<select id="c-univers"><option value="">Tous</option><option value="football">⚽ Le stade</option><option value="culture">🍿 Pop Culture</option></select></label>
         <label>Mini-jeu<select id="c-jeu"><option value="">Tous</option>${jeux.map(j=>`<option value="${esc(j.id)}">${esc(j.nom)}${j.classe===false?' · occasionnel':' · classé'}</option>`).join('')}</select></label>
         <label>Spécialité<select id="c-spec"><option value="">Toutes</option>${Object.values(SPECIALITES).flat().map(s=>`<option>${esc(s)}</option>`).join('')}</select></label>
         <label class="case"><input type="checkbox" id="c-amis" ${filtre.amis?'checked':''}> Amis et moi</label>
       </div>${tableHtml(liste,'Aucune partie classée sur cette période. Termine un prototype local pour ouvrir le classement.')}
       <h3>Classement par équipe</h3>${equipesClassement(etat).length?equipesClassement(etat).map((e,i)=>`<p class="salon-note">${i+1}. <b>${esc(e.nom)}</b> · ${e.points} pts · ${e.victoires} V · série ${e.serie}</p>`).join(''):'<p class="salon-note">Assigne les équipes dans Tournois & défis, puis joue : les records collectifs apparaîtront ici.</p>'}`;
     } else if(onglet==='mondial'){
-      const universChips=[['','Tous'],['football','⚽ Le stade'],['culture','🧠 Connaissance générale']];
+      const universChips=[['','Tous'],['football','⚽ Le stade'],['culture','🍿 Pop Culture']];
       corps=`<p class="salon-note">Les meilleurs joueurs eMovie, tous appareils confondus. Ton rang se construit avec tes parties synchronisées.</p>
       <div class="comp-onglets mondial-univers">${universChips.map(([id,nom])=>`<button type="button" data-mondial-univers="${id}" class="${mondialUnivers===id?'chip-actif':''}">${nom}</button>`).join('')}</div>
       <div id="comp-mondial" aria-live="polite"><p class="salon-note">Chargement du classement mondial…</p></div>`;
@@ -591,7 +591,7 @@ const QIDUEL_COMP = (() => {
       <h3>Profil compétitif</h3><div class="profil-stats">
         <div><b>${moi.points}</b><span>points</span></div><div><b>${moi.meilleurRang||'—'}</b><span>meilleur rang</span></div>
         <div><b>${moi.victoires}</b><span>victoires classées</span></div><div><b>${moi.parties?Math.round(100*moi.victoires/moi.parties):0}%</b><span>ratio V</span></div>
-        ${Object.entries(moi.parUnivers).reduce((acc,[u,v])=>{const cle=(u==='anime'||u==='cinema')?'culture':u;acc[cle]=(acc[cle]||0)+v.points;return acc;},{}).football!=null||Object.keys(moi.parUnivers).length?Object.entries(Object.entries(moi.parUnivers).reduce((acc,[u,v])=>{const cle=(u==='anime'||u==='cinema')?'🧠 Connaissance générale':u==='football'?'⚽ Le stade':u;acc[cle]=(acc[cle]||0)+v.points;return acc;},{})).map(([u,pts])=>`<div><b>${pts}</b><span>${esc(u)}</span></div>`).join(''):''}
+        ${Object.entries(moi.parUnivers).reduce((acc,[u,v])=>{const cle=(u==='anime'||u==='cinema')?'culture':u;acc[cle]=(acc[cle]||0)+v.points;return acc;},{}).football!=null||Object.keys(moi.parUnivers).length?Object.entries(Object.entries(moi.parUnivers).reduce((acc,[u,v])=>{const cle=(u==='anime'||u==='cinema')?'🍿 Pop Culture':u==='football'?'⚽ Le stade':u;acc[cle]=(acc[cle]||0)+v.points;return acc;},{})).map(([u,pts])=>`<div><b>${pts}</b><span>${esc(u)}</span></div>`).join(''):''}
         <div><b>${moi.meilleureSerie}</b><span>meilleure série</span></div></div>`;
     } else if(onglet==='tournois'){
       const noms=locaux();

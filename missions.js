@@ -89,7 +89,7 @@ const EMOVIE_MISSIONS = (() => {
     ['h-points-2000','Avalanche de points','Marque 2 000 points cette semaine.','points',2000,{xp:140,points:60},2],
     ['h-parties-20','Marathon','Termine 20 parties cette semaine.','parties',20,{xp:150},2],
     ['h-duels-5','Gladiateur','Remporte 5 duels cette semaine.','duelsGagnes',5,{xp:170,pack:'premium'},3],
-    ['h-univers-3','Deux mondes','Joue au Stade et en Connaissance générale cette semaine.','univers',2,{xp:110,points:40},1],
+    ['h-univers-3','Deux mondes','Joue au Stade et en Pop Culture cette semaine.','univers',2,{xp:110,points:40},1],
     ['h-serie-5','Intouchable','Enchaîne 5 victoires consécutives.','serieVictoires',5,{xp:180,pack:'premium'},3],
     ['h-strategie-4','Directeur sportif','Joue 4 jeux de stratégie ou de mercato.','strategie',4,{xp:130},2],
   ].map(([id,titre,description,metrique,objectif,recompense,difficulte]) =>

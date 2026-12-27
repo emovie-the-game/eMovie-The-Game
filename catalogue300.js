@@ -2,7 +2,7 @@
 /* eMovie : The Game — Catalogue de jeux.
    v78 fusion : 2 univers catalogue × 20 moteurs (M01–M20) × 5 variantes
    = 200 fiches affichées : F001–F100 (Le stade) et 100 fiches
-   « Connaissance générale » (films, séries et animés cultes mélangés).
+   « Pop Culture » (films, séries et animés cultes mélangés).
    Chaque fiche culture garde le code canonique Axxx (ou Cxxx quand seul
    le cinéma avait des données) ; le doublon Cxxx/Axxx de même numéro
    (même mécanique) est supprimé de l’affichage et aliasé vers la fiche
@@ -113,7 +113,7 @@
 
   var UNIVERS = {
     F: { cle: 'football', nom: 'Football', icone: '⚽' },
-    G: { cle: 'culture', nom: 'Connaissance générale', icone: '🧠' },
+    G: { cle: 'culture', nom: 'Pop Culture', icone: '🍿' },
     /* A/C : sources internes des packs et de la banque serveur, plus
        des univers affichés depuis la fusion v78. */
     A: { cle: 'anime', nom: 'Anime & Manga', icone: '★' },
@@ -132,7 +132,7 @@
     A: ['Personnages', 'Œuvres', 'Pouvoirs', 'Organisations', 'Arcs'],
     C: ['Films', 'Personnages', 'Acteurs', 'Réalisateurs', 'Séries'],
   };
-  /* Noms globaux des 100 fiches Connaissance générale (même ordre que
+  /* Noms globaux des 100 fiches Pop Culture (même ordre que
      les codes 001–100) : un seul jeu par mécanique, films, séries et
      animés mélangés. Textes courts, aucun jargon. */
   var VARIANTES_CULTURE = [
@@ -715,7 +715,7 @@
         });
       }
     });
-    /* Connaissance générale : une fiche mixte par numéro, le doublon
+    /* Pop Culture : une fiche mixte par numéro, le doublon
        anime/cinéma de même mécanique est supprimé de l’affichage. */
     MOTEURS.forEach(function (moteur, mi) {
       for (var v = 0; v < 5; v++) {
@@ -749,7 +749,7 @@
         }
         fiches.push({
           code: code, nom: nom, univers: 'culture',
-          universNom: 'Connaissance générale', icone: '🧠',
+          universNom: 'Pop Culture', icone: '🍿',
           moteur: moteur.code, moteurNom: moteur.nom,
           interaction: moteur.interaction, variante: v + 1, sujet: nom,
           description: texteJoueur(moteur.description +
@@ -2917,7 +2917,7 @@
     var enLigne = FICHES.filter(function (f) { return f.statutOnline === 'online'; }).length;
     var masquees = FICHES.filter(function (f) { return f.statut === 'masquee'; }).length;
     var f = montrer(
-      '<div class="c300-hero c300-hero-' + (ui.filtres.univers || 'tous') + '"><h2>' + ({football:'⚽ Le stade',culture:'🧠 Connaissance générale'}[ui.filtres.univers] || '🎮 Tous les jeux') + '</h2>' +
+      '<div class="c300-hero c300-hero-' + (ui.filtres.univers || 'tous') + '"><h2>' + ({football:'⚽ Le stade',culture:'🍿 Pop Culture'}[ui.filtres.univers] || '🎮 Tous les jeux') + '</h2>' +
       '<p class="c300-intro"><b>' + jouables + ' jeux prêts</b> · ' + enLigne +
       ' en ligne · ' + masquees + ' bientôt. Choisis, joue, revanche.</p></div>' +
       '<label class="sr" for="c300-rech">Rechercher par code ou par nom</label>' +
@@ -2925,7 +2925,7 @@
       '<div class="filtres c300-filtres-compact">' +
       '<label>Univers<select id="c300-univers"><option value="">Tous</option>' +
       '<option value="football">⚽ Le stade</option>' +
-      '<option value="culture">🧠 Connaissance générale</option></select></label>' +
+      '<option value="culture">🍿 Pop Culture</option></select></label>' +
       '<label>Statut<select id="c300-statut"><option value="">Tous</option>' +
       '<option value="local">📱 Local</option><option value="online">🌐 En ligne</option>' +
       '<option value="masquee">Bientôt</option></select></label></div>' +

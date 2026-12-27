@@ -30,7 +30,7 @@
     '<option value="' + j.valeur + '">' + esc(j.nom) + ' (' + j.min + '–' + j.max + ')</option>').join('');
   const optionsUniversOnline = () =>
     '<option value="football">⚽ Le stade</option>' +
-    '<option value="culture">🧠 Connaissance générale</option>';
+    '<option value="culture">🍿 Pop Culture</option>';
   function choixOnline(valeur, univers) {
     const jeu = JEUX_ONLINE.find((j) => j.valeur === valeur) || JEUX_ONLINE[0];
     const [gameId, variante] = jeu.valeur.split('|');

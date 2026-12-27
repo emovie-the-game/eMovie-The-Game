@@ -6,7 +6,7 @@ const QIDUEL_CATALOGUE = (() => {
   const UNIVERS = {
     football: { nom: 'Football', icone: '⚽', couleur: '#22C55E', categories: ['Connaissance footballistique','Déduction et bluff','Classement et prise de risque','Stratégie et construction d\'équipe','Mémoire et rapidité','Duels et compétition','Créativité et opinion','Quiz football','Carrière et parcours','Joueurs mystères','Clubs et compétitions','Tactique et composition','Mercato et transferts','Statistiques','Défis et duels','Classements','Jeux de bluff'] },
     /* v78 fusion : anime + cinéma/séries = un seul univers. */
-    culture: { nom: 'Connaissance générale', icone: '🧠', couleur: '#F472B6', categories: ['Quiz culture','Personnages mystères','Pouvoirs et capacités','Comparaisons','Univers et organisations','Combats imaginaires','Classements','Défis de mémoire','Jeux de bluff','Culture pop','Acteurs et réalisateurs','Films et séries','Citations et répliques','Scènes cultes'] },
+    culture: { nom: 'Pop Culture', icone: '🍿', couleur: '#F472B6', categories: ['Quiz culture','Personnages mystères','Pouvoirs et capacités','Comparaisons','Univers et organisations','Combats imaginaires','Classements','Défis de mémoire','Jeux de bluff','Culture pop','Acteurs et réalisateurs','Films et séries','Citations et répliques','Scènes cultes'] },
   };
   const STATUTS = {
     disponible: { libelle: 'Disponible', lancable: true },
@@ -29,7 +29,7 @@ const QIDUEL_CATALOGUE = (() => {
     ['club-ou-pays','Club ou sélection ?','football','Clubs et compétitions','🌍',2,12,5,1,['online','local','equipes'],['chronometre','survie','inverse'],'developpement',68,'Un joueur, un maillot : club ou sélection nationale ?','quiz-chrono','clubs sélections maillots'],
     ['parcours-legende','Parcours de légende','football','Carrière et parcours','🛤️',2,8,8,2,['online','local','individuel'],['classique','sans-indices','difficile'],'bientot',74,'Retrouve le joueur à travers les clubs de sa carrière.','indices-progressifs','carrière parcours clubs'],
     ['compo-parfaite','Compo parfaite','football','Défis et duels','🧩',2,8,9,2,['online','local','equipes'],['classique','classement-aveugle','equipes'],'developpement',72,'Un poste à la fois, construis le onze que tes amis envieront.','composition-vote','composition onze tactique'],
-    /* Connaissance générale : doublons anime/cinéma supprimés
+    /* Pop Culture : doublons anime/cinéma supprimés
        (personnage mystère, imposteur, quiz express, mémoire, top,
        comparaisons n’existent plus qu’en version mixte). */
     ['qui-suis-je','Qui suis-je ?','culture','Personnages mystères','🧠',2,12,6,1,['online','local','equipes','individuel'],['classique','sans-indices','chronometre'],'bientot',94,'Indices progressifs sur un héros culte, animé, film ou série.','indices-progressifs','personnage devine indices anime film serie'],

@@ -328,7 +328,7 @@ const VARIANTES_PROCHES = {
   'quiz-foot-express':'F006','carriere-ou-bluff':'F036','mercato-fou':'F092',
   'stats-duel':'F019','club-ou-pays':'F002','parcours-legende':'F031',
   'compo-parfaite':'F091',
-  /* Connaissance générale : anciens ids anime/cinéma -> fiche mixte. */
+  /* Pop Culture : anciens ids anime/cinéma -> fiche mixte. */
   'qui-suis-je':'A001','qui-suis-je-anime':'A001','personnage-mystere-cine':'A001',
   'limposteur-culture':'A096','limposteur-anime':'A096','imposteur-cine':'A096',
   'pouvoir-ou-bluff':'A005','combat-imaginaire':'A093',
