@@ -2590,12 +2590,43 @@
     }
     return ui.feuille;
   }
-  function montrer(html) {
+  /* Re-rendu même écran (poll salon) : préserver scroll, focus,
+     saisie et sélection texte — un autre joueur qui répond ne doit
+     jamais renvoyer ce joueur en haut de page. */
+  function montrer(html, preserver) {
     var f = feuille();
+    var etatAvant = null;
+    if (preserver && f.classList.contains('ouvert')) {
+      var actif = document.activeElement;
+      etatAvant = { scrollTop: f.scrollTop, scrollLeft: f.scrollLeft,
+        valeurs: {}, actifId: null, debut: null, fin: null };
+      f.querySelectorAll('input[id], textarea[id], select[id]').forEach(function (el) {
+        etatAvant.valeurs[el.id] = el.type === 'checkbox' || el.type === 'radio'
+          ? el.checked : el.value;
+      });
+      if (actif && actif.id && f.contains(actif)) {
+        etatAvant.actifId = actif.id;
+        try { etatAvant.debut = actif.selectionStart; etatAvant.fin = actif.selectionEnd; } catch (e) {}
+      }
+    }
     f.innerHTML = html;
     f.classList.add('ouvert');
     var fond = document.querySelector('#fond'); if (fond) fond.classList.add('ouvert');
-    f.scrollTop = 0;
+    if (etatAvant) {
+      Object.keys(etatAvant.valeurs).forEach(function (id) {
+        var el = f.querySelector('#' + CSS.escape(id));
+        if (!el) return;
+        if (el.type === 'checkbox' || el.type === 'radio') el.checked = !!etatAvant.valeurs[id];
+        else if (el.value !== etatAvant.valeurs[id]) el.value = etatAvant.valeurs[id];
+      });
+      if (etatAvant.actifId) {
+        var cible = f.querySelector('#' + CSS.escape(etatAvant.actifId));
+        if (cible) { cible.focus({ preventScroll: true });
+          if (etatAvant.debut != null) try {
+            cible.setSelectionRange(etatAvant.debut, etatAvant.fin); } catch (e) {} }
+      }
+      f.scrollTop = etatAvant.scrollTop; f.scrollLeft = etatAvant.scrollLeft;
+    } else f.scrollTop = 0;
     return f;
   }
   function fermer() {
@@ -4155,7 +4186,9 @@
       esc(online.pollErreur || '') + '</p>' +
       '<button class="btn btn-local" type="button" id="c300-on-quitter">Quitter le salon</button> ' +
       '<button class="fermer" type="button" id="c300-on-fermer">Fermer (reprendre plus tard)</button>';
-    var f = montrer(corps);
+    var cleRendu = [cleManche, etat.phase].join('|');
+    var f = montrer(corps, online.dernierCleRendu === cleRendu);
+    online.dernierCleRendu = cleRendu;
     if (reponseFocus) { var champApres = f.querySelector('#c300-on-reponse');
       if (champApres) { champApres.focus({ preventScroll: true });
         try { champApres.setSelectionRange(champApres.value.length, champApres.value.length); } catch (e) {} } }

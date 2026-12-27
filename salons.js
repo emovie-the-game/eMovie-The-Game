@@ -338,6 +338,10 @@
     const ancienChat = $('#chat-texte');
     if (ancienChat) chatBrouillon = ancienChat.value;
     const chatFocus = ancienChat && document.activeElement === ancienChat;
+    const feuilleSalon = $('#feuille-salon');
+    const scrollSalon = feuilleSalon && feuilleSalon.classList.contains('ouvert')
+      ? feuilleSalon.scrollTop : null;
+    const selChat = chatFocus ? [ancienChat.selectionStart, ancienChat.selectionEnd] : null;
     $('#salon-contenu').innerHTML =
       '<h2 id="t-salon">Salon ' + esc(snap.code) + '</h2>' +
       '<p class="salon-note">' + esc(snap.parametres.jeuId) + ' · ' + esc(snap.parametres.visibilite) + ' · ' +
@@ -361,7 +365,9 @@
       catch { toast(lien); }
     });
     if (chatFocus) { const c = $('#chat-texte'); c.focus({ preventScroll: true });
-      c.setSelectionRange(c.value.length, c.value.length); }
+      try { c.setSelectionRange(selChat ? selChat[0] : c.value.length,
+        selChat ? selChat[1] : c.value.length); } catch {} }
+    if (scrollSalon != null && feuilleSalon) feuilleSalon.scrollTop = scrollSalon;
     $('#chat-texte').addEventListener('input', (e) => { chatBrouillon = e.target.value; });
     let envoiLobby = false;
     $('#s-pret').addEventListener('click', async () => {

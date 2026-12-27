@@ -4,7 +4,7 @@
    Tant que config.js est vide : aucun faux salon, message honnête. */
 (function (global) {
   var branche = typeof QIDUEL_ONLINE !== 'undefined' && QIDUEL_ONLINE.supabaseUrl && QIDUEL_ONLINE.publishableKey;
-  var session = null, roomId = null, codeSalon = null, timer = null, dernierEtat = null;
+  var session = null, roomId = null, codeSalon = null, timer = null, dernierEtat = null; var dernierCleRenduIo = null;
   var pollEnCours = false, pollEchecs = 0, pollProchain = 0, pollErreur = '';
   var indiceBrouillon = '', envoiEnCours = false;
   try {
@@ -344,12 +344,21 @@
       '<p class="salon-note" id="io-poll-erreur" role="status">' + esc(pollErreur) + '</p>' +
       '<button class="btn btn-local" type="button" id="io-quitter">Quitter le salon</button>' +
       '<button class="fermer" type="button" id="io-fermer">Fermer (reprendre plus tard)</button>';
+    var cleRenduIo = [phase, etat.manche].join('|');
+    var preserverIo = dernierCleRenduIo === cleRenduIo && f.classList.contains('ouvert');
+    var scrollIo = preserverIo ? f.scrollTop : 0;
+    var selIo = null;
+    if (preserverIo && ancienIndice && indiceFocus) {
+      try { selIo = [ancienIndice.selectionStart, ancienIndice.selectionEnd]; } catch (e) {} }
+    dernierCleRenduIo = cleRenduIo;
     f.innerHTML = corps;
+    if (preserverIo) f.scrollTop = scrollIo;
     var champIndice = f.querySelector('#io-indice');
     if (champIndice) {
       champIndice.addEventListener('input', function () { indiceBrouillon = champIndice.value; });
       if (indiceFocus) { champIndice.focus({ preventScroll: true });
-        champIndice.setSelectionRange(champIndice.value.length, champIndice.value.length); }
+        try { champIndice.setSelectionRange(selIo ? selIo[0] : champIndice.value.length, selIo ? selIo[1] : champIndice.value.length); } catch (e) {}
+        if (preserverIo) f.scrollTop = scrollIo; }
     }
     function erreur(e) { var z = f.querySelector('#io-erreur'); if (z) z.textContent = '⚠️ ' + erreurJoueur(e); }
     async function agir(action) {
