@@ -514,9 +514,11 @@
   function forceClub(j) { var c = clubDe(j); return c ? c.force : 0; }
   function poolJoueurs(niveau) {
     if (!F) return [];
-    var min = niveau === 'facile' ? 5 : niveau === 'expert' ? 4 : 4.5;
+    /* Base v79 déjà curée : facile = 240 vedettes, autres niveaux =
+       vedettes + 10 profils challenge. Numéro non exigé (inconnu = omis). */
     return F.JOUEURS.filter(function (j) {
-      return j.nom && j.club && clubDe(j) && j.nationalite && j.poste && j.age != null && j.numero != null && forceClub(j) >= min;
+      return j.nom && j.club && clubDe(j) && j.nationalite && j.poste && j.age != null
+        && (niveau !== 'facile' || j.vedette !== false);
     });
   }
   /* Tous les joueurs complets, sans filtre de force : listes de réponses
@@ -530,8 +532,12 @@
   }
   function poolClubs(niveau) {
     if (!F) return [];
-    var min = niveau === 'facile' ? 4.5 : 4;
-    return F.CLUBS.filter(function (c) { return c.nom && c.ville && c.pays && ligueDeClub(c) && c.force >= min; });
+    /* Tous les clubs restent utilisables en challenge, même sans joueur
+       gardé ; facile privilégie top 20 UEFA et clubs populaires. */
+    return F.CLUBS.filter(function (c) {
+      return c.nom && c.ville && c.pays && ligueDeClub(c)
+        && (niveau !== 'facile' || c.uefaRang != null || c.force >= 4.5);
+    });
   }
   function poolClubsPalmares() {
     if (!F) return [];
@@ -1278,15 +1284,14 @@
         return { entiteId: j.id, reponse: j.nom, source: sourceDe(j),
           question: 'Qui est ce joueur ? Révèle les indices un par un, ou réponds dès que tu sais.',
           indices: ['Nationalité : ' + j.nationalite, 'Poste : ' + (j.posteLabel || j.poste),
-            'Championnat : ' + ligueDeClub(clubDe(j)), 'Âge : ' + j.age + ' ans · numéro ' + j.numero,
+            'Championnat : ' + ligueDeClub(clubDe(j)), 'Âge : ' + j.age + ' ans' + (j.numero != null ? ' · numéro ' + j.numero : ''),
             'Club : ' + clubDe(j).nom] };
       case 'F002':
         c = choix(poolClubs(niveau), rng); if (!c) return null;
-        var eff = F.JOUEURS.filter(function (x) { return x.club === c.id; }).length;
         return { entiteId: c.id, reponse: c.nom, source: sourceDe(c),
           question: 'Quel est ce club ? Révèle les indices un par un, ou réponds dès que tu sais.',
           indices: ['Pays : ' + c.pays, 'Compétition : ' + ligueDeClub(c), 'Ville : ' + c.ville,
-            'Joueurs de ce club dans la bibliothèque : ' + eff,
+            c.uefaRang ? 'Top 20 UEFA : n°' + c.uefaRang : 'Couleur du club : ' + c.couleur,
             c.palmares ? 'Titres de champion : ' + c.palmares.championnats + ' · coupes nationales : ' + c.palmares.coupes
               : 'Initiales du club : ' + initiales(c.nom)] };
       case 'F003':
