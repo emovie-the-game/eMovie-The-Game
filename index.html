@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="emovie-version" content="v84">
+<meta name="emovie-version" content="v85">
 <title>eMovie : The Game — Football et culture pop entre amis</title>
 <meta name="description" content="eMovie : The Game : mini-jeux multijoueurs football, films, séries, animés et musique cultes, en ligne chacun son téléphone ou en local.">
 <meta name="theme-color" content="#160B2E">
@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.svg">
 <meta property="og:type" content="website">
 <meta property="og:title" content="eMovie : The Game">
-<meta property="og:description" content="Le stade, Pop Culture, Connaissance générale (bientôt) et La soirée : mini-jeux multijoueurs entre amis, en ligne ou en local.">
+<meta property="og:description" content="Le stade, Pop Culture, Connaissance générale et La soirée : mini-jeux multijoueurs entre amis, en ligne ou en local.">
 <meta property="og:image" content="https://emovie-the-game.github.io/eMovie-The-Game/og-emovie.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://emovie-the-game.github.io/eMovie-The-Game/og-emovie.jpg">
@@ -19,7 +19,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="eMovie">
-<link rel="stylesheet" href="styles.css?v=84">
+<link rel="stylesheet" href="styles.css?v=85">
 </head>
 <body>
 
@@ -36,7 +36,7 @@
 
   <div class="hero">
     <h1>Prêt pour le <span class="c">duel</span> <span class="y">?</span></h1>
-    <p>Le stade, Pop Culture, Connaissance générale bientôt, La soirée : joue avec tes amis, en ligne ou sur le même téléphone.</p>
+    <p>Le stade, Pop Culture, Connaissance générale, La soirée : joue avec tes amis, en ligne ou sur le même téléphone.</p>
     <div class="actions">
       <button class="btn btn-creer" type="button" data-ouvrir="feuille-creer">＋ Créer une partie</button>
       <button class="btn btn-rejoindre" type="button" data-ouvrir="feuille-rejoindre">→ Rejoindre une partie</button>
@@ -72,14 +72,14 @@
           <p class="go">Jouer →</p>
         </div>
       </article>
-      <article class="univ univ-connaissance univ-bientot" aria-disabled="true" aria-label="Connaissance générale : en cours de développement, pas encore disponible">
+      <article class="univ univ-connaissance" id="btn-connaissance" tabindex="0" role="button" aria-label="Voir les jeux Connaissance générale">
         <div class="univ-img univ-connaissance-img" aria-hidden="true"><span>🧠</span><i>🌍 📚</i></div>
         <div class="univ-txt">
-          <span class="pastille">BIENTÔT</span>
+          <span class="pastille">CULTURE GÉNÉRALE</span>
           <h3>Connaissance générale</h3>
-          <p>En cours de développement.</p>
-          <div class="univ-compteurs" aria-label="Connaissance générale pas encore disponible"><span class="univ-compteur">🚧 Pas encore disponible</span></div>
-          <p class="go go-bientot">Bientôt →</p>
+          <p>Histoire, géo, sciences et bluff.</p>
+          <div class="univ-compteurs" aria-label="Jeux Connaissance générale disponibles"><span class="univ-compteur"><b>7</b> 📱 Local</span></div>
+          <p class="go">Jouer →</p>
         </div>
       </article>
       <article class="univ univ-soiree" id="btn-soiree" tabindex="0" role="button" aria-label="Ouvrir le Mode Soirée">
@@ -88,12 +88,13 @@
           <span class="pastille">ENTRE AMIS</span>
           <h3>La soirée</h3>
           <p>Duels, enchères et défis sur un téléphone ou en ligne.</p>
-          <div class="univ-compteurs" aria-label="Jeux soirée disponibles"><span class="univ-compteur"><b>19</b> 📱 Local</span><span class="univ-compteur univ-compteur-online"><b>16</b> 🌐 En ligne</span></div>
+          <div class="univ-compteurs" aria-label="Jeux soirée disponibles"><span class="univ-compteur"><b>13</b> 📱 Local</span><span class="univ-compteur univ-compteur-online"><b>10</b> 🌐 En ligne</span></div>
           <p class="go">Jouer →</p>
         </div>
       </article>
     </div>
     <button class="btn btn-local btn-tous-jeux" type="button" id="btn-catalogue300">🎮 Voir tous les jeux</button>
+    <button class="btn btn-local btn-tous-jeux" type="button" id="btn-mini-jeux20">🧩 20 mini-jeux multijoueurs</button>
     <a class="lien-groupe" href="https://chat.whatsapp.com/FGoDhgBmRoG11D3TPrdK5R" target="_blank" rel="noopener"><span aria-hidden="true">💬</span> Rejoindre le groupe eMovie</a>
   </section>
 
@@ -153,7 +154,7 @@
   <div class="reglage"><div><label for="reg-anim"><b>Réduire les animations</b></label><span id="desc-anim">Transitions et défilements doux coupés, jeu plus calme.</span></div><input type="checkbox" id="reg-anim" aria-describedby="desc-anim"></div>
   <div class="reglage"><div><label for="reg-guide"><b>Guide intégré</b></label><span id="desc-guide">Parcours complet sur les vrais boutons : soirée, catalogue, local, en ligne, partage. Passable, reprenable, relançable quand tu veux.</span></div><input type="checkbox" id="reg-guide" aria-describedby="desc-guide" checked></div>
   <button class="btn btn-local" type="button" id="btn-relancer-guide">🧭 Revoir le guide</button>
-  <p>eMovie : The Game — Le stade, Pop Culture, Connaissance générale (bientôt) et La soirée, entre amis, en ligne ou en local.</p>
+  <p>eMovie : The Game — Le stade, Pop Culture, Connaissance générale et La soirée, entre amis, en ligne ou en local.</p>
   <button class="fermer" type="button" data-fermer>Fermer</button>
 </section>
 <section class="feuille" id="feuille-notifs" aria-labelledby="t-notifs" role="dialog" aria-modal="true" aria-hidden="true" tabindex="-1">
@@ -163,26 +164,26 @@
 </section>
 <section class="ecran-partie" id="ecran-partie" aria-label="Partie en cours"><div id="partie-contenu"></div></section>
 <p class="toast" id="toast" role="status" aria-live="polite"></p>
-<script src="texte-joueur.js?v=84" defer></script>
-<script src="compteurs-catalogue.js?v=84" defer></script>
-<script src="logo-assets.js?v=84" defer></script>
-<script src="config.js?v=84" defer></script>
-<script src="catalogue.js?v=84" defer></script>
-<script src="notifications.js?v=84" defer></script>
-<script src="lobbies.js?v=84" defer></script>
-<script src="engine.js?v=84" defer></script>
-<script src="prototypes.js?v=84" defer></script>
-<script src="app.js?v=84" defer></script>
-<script src="play.js?v=84" defer></script>
-<script src="salons.js?v=84" defer></script>
-<script src="imposteur-online.js?v=84" defer></script>
-<script src="progression.js?v=84" defer></script>
-<script src="social.js?v=84" defer></script>
-<script src="compte-online.js?v=84" defer></script>
-<script src="competitif.js?v=84" defer></script>
-<script src="partage-resultat.js?v=84" defer></script>
-<script src="guide.js?v=84" defer></script>
-<script src="hors-ligne.js?v=84" defer></script>
+<script src="texte-joueur.js?v=85" defer></script>
+<script src="compteurs-catalogue.js?v=85" defer></script>
+<script src="logo-assets.js?v=85" defer></script>
+<script src="config.js?v=85" defer></script>
+<script src="catalogue.js?v=85" defer></script>
+<script src="notifications.js?v=85" defer></script>
+<script src="lobbies.js?v=85" defer></script>
+<script src="engine.js?v=85" defer></script>
+<script src="prototypes.js?v=85" defer></script>
+<script src="app.js?v=85" defer></script>
+<script src="play.js?v=85" defer></script>
+<script src="salons.js?v=85" defer></script>
+<script src="imposteur-online.js?v=85" defer></script>
+<script src="progression.js?v=85" defer></script>
+<script src="social.js?v=85" defer></script>
+<script src="compte-online.js?v=85" defer></script>
+<script src="competitif.js?v=85" defer></script>
+<script src="partage-resultat.js?v=85" defer></script>
+<script src="guide.js?v=85" defer></script>
+<script src="hors-ligne.js?v=85" defer></script>
 <script>
 /* Chargeurs de modules à la demande : un seul téléchargement par fichier
    même en cas de double tap, erreur réseau dite au joueur (toast) et
@@ -316,6 +317,18 @@ window.EMOVIE_OUVRIR_VARIANTE = function (code) {
     });
   });
 };
+function ouvrirMiniJeux20(filtre) {
+  chargerScripts(['mini-jeux20.js'], function () {
+    if (window.EMOVIE_MINIJEUX20) window.EMOVIE_MINIJEUX20.ouvrir(filtre);
+  });
+}
+document.getElementById('btn-mini-jeux20').addEventListener('click', function () { ouvrirMiniJeux20('tous'); });
+var carteConnaissance = document.getElementById('btn-connaissance');
+if (carteConnaissance) {
+  carteConnaissance.addEventListener('click', function () { ouvrirMiniJeux20('connaissance'); });
+  carteConnaissance.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ouvrirMiniJeux20('connaissance'); } });
+}
 document.getElementById('btn-competitions').addEventListener('click', function () {
   ouvrirModule('competitions', 'EMOVIE_COMPETITIONS', ['competitions.js']);
 });
