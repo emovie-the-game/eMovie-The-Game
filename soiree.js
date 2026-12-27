@@ -67,6 +67,10 @@
       regle: 'Cinq places, enchères visibles ou choix forcé A/B. Le pool peut enchaîner légendes et profils faibles.' },
     /* Football : remplacé par Objectif (même mécanique du plus proche,
        en draft de 3 joueurs) — Zéro reste Connaissance générale. */
+    { id: 'compose11', nom: 'Compose ton XI', icone: '⚽', priorite: 1,
+      univers: ['football'], min: 1, max: 2, duree: '8 min', compose: 11,
+      scoring: 'debat', catalogue: ['F091', 'F093'],
+      regle: 'Onze places, enchères visibles ou choix forcé A/B. Équipe complète : plus d’enchère, les suivants vont automatiquement à l’autre. Verdict officiel /100.' },
     { id: 'objectif', nom: 'Objectif', icone: '🎯', priorite: 1,
       univers: ['football'], min: 2, max: 2, duree: '3 min', objectif: true,
       scoring: 'objectif',
@@ -1067,7 +1071,7 @@
         '<h2 class="compose-titre">' + fmt.icone + ' ' + esc(fmt.nom) + '</h2>' +
         (ui.univers === 'football'
           ? htmlTerrainCompose([], {}, fmt.compose,
-              '⚽ Ton ' + (fmt.compose === 3 ? 'Trio' : 'Five') +
+              '⚽ Ton ' + (fmt.compose === 11 ? 'XI' : fmt.compose === 3 ? 'Trio' : 'Five') +
               ' se remplit sur le terrain', false, null) : '') +
         '<div class="compose-modes" role="radiogroup" aria-label="Mode">' +
         '<button type="button" class="compose-mode actif" data-compose-mode="encheres">' +
@@ -1085,8 +1089,10 @@
         '<option value="devoile" selected>Entièrement dévoilé : portrait, nom, infos</option>' +
         '<option value="indices">Indices courts seulement, sans nom ni portrait</option></select></label>' +
         '<label id="compose-budget-zone">Budget de chacun<select class="rech-input" id="compose-budget">' +
-        '<option value="300">300 M€</option><option value="500" selected>500 M€</option>' +
-        '<option value="800">800 M€</option></select></label>' +
+        [300, 500, 800, 1000, 1500].map(function (b) {
+          return '<option value="' + b + '"' +
+            (b === (fmt.compose === 11 ? 1000 : 500) ? ' selected' : '') + '>' + b + ' M€</option>'; }).join('') +
+        '</select></label>' +
         '<details class="compose-guide"><summary>Anciens modes et options</summary>' +
         '<label>Mode ancien<select class="rech-input" id="compose-ancien">' +
         '<option value="">Non, garder le mode choisi au-dessus</option>' +
@@ -1244,17 +1250,31 @@
         comp.length + '/' + cfg.taille + '</small></h3><ol>' + slots + '</ol></article>';
     }).join('') + '</div>';
   }
+  function htmlNoteJugement(nom, n) {
+    if (!n) return '';
+    if (!n.criteres) return '<article class="compose-carte"><h4>' + esc(nom) + ' — ' +
+      n.total + '/30</h4><p>Ancienne grille de cette partie.</p></article>';
+    var noms = { qualite: 'Qualité individuelle', equilibre: 'Équilibre',
+      theme: 'Respect du thème', originalite: 'Originalité', coherence: 'Cohérence globale' };
+    return '<article class="compose-carte"><h4>' + esc(nom) + ' — ' + n.total + '/100</h4><p>' +
+      Object.keys(noms).map(function (k) {
+        return noms[k] + ' : <b>' + n.criteres[k] + '/' + n.ponderations[k] + '</b>';
+      }).join('<br>') + '</p>' +
+      '<p>✅ ' + esc((n.pointsForts || []).join(', ')) + '<br>⚠️ ' +
+      esc((n.faiblesses || []).join(', ')) +
+      ((n.validation && n.validation.erreurs && n.validation.erreurs.length)
+        ? '<br>⛔ ' + n.validation.erreurs.map(esc).join(' · ') : '') +
+      '</p></article>';
+  }
   function htmlGrilleCompose(s) {
     var cfg = s.config;
-    var troisiemeNom = cfg.mode === 'theme' ? 'Thème-prime'
-      : (cfg.mode === 'budget' || cfg.surenchere) ? 'Budget tenu'
-      : cfg.mode === 'joker' ? 'Autour du joker' : 'Diversité';
-    return '<div class="compose-grille"><h3>Grille sans complaisance, 3 critères /10</h3>' +
-      cfg.joueurs.map(function (nom, j) { var n = s.notes[j];
-        return '<article class="compose-carte"><h4>' + esc(nom) + ' — ' + n.total + '/30</h4>' +
-          '<p>Cohérence tactique : <b>' + n.coherence + '/10</b><br>' +
-          'Niveau brut (valeurs de jeu) : <b>' + n.niveau + '/10</b><br>' +
-          troisiemeNom + ' : <b>' + n.troisieme + '/10</b></p></article>'; }).join('') + '</div>';
+    return '<div class="compose-grille"><h3>🏆 Jugement officiel /100</h3>' +
+      (s.jugement ? '<p>' + esc(s.jugement.texte) + '</p><ol>' +
+        s.jugement.classement.map(function (e) {
+          return '<li>' + e.rang + '. ' + esc(e.joueur) + ' — <b>' + e.total + '/100</b></li>';
+        }).join('') + '</ol>' : '') +
+      cfg.joueurs.map(function (nom, j) { return htmlNoteJugement(nom, s.notes[j]); }).join('') +
+      '<details><summary>Analyse détaillée</summary><p>Même grille pour tous, calcul reproductible depuis les compositions. Égalité après qualité, équilibre puis thème = égalité officielle.</p></details></div>';
   }
   /* Verdict Compose : 2 tableaux changeables (onglets Gagnant/Perdant),
      un seul terrain pleine largeur à la fois + liste noms/prix lisible.
@@ -1335,12 +1355,12 @@
       .sort(function (a, b) { return (b === g) - (a === g); });
     return htmlOngletsVerdictCompose(ordre.map(function (j) {
       var nom = cfg.joueurs[j], entites = C.composition(s, j);
-      var role = cfg.joueurs.length < 2 ? '' : j === g ? '🏆 Gagnant · ' : 'Perdant · ';
+      var role = cfg.joueurs.length < 2 ? '' : g == null ? '🤝 Égalité · ' : j === g ? '🏆 Gagnant · ' : 'Perdant · ';
       var corps = cfg.univers === 'football'
         ? htmlTerrainCompose(entites, s.prixPayes, cfg.taille,
             '⚽ ' + nom, false, null)
         : '';
-      return { titre: role + nom + (s.notes && s.notes[j] ? ' · ' + s.notes[j].total + '/30' : ''),
+      return { titre: role + nom + (s.notes && s.notes[j] ? ' · ' + s.notes[j].total + (s.notes[j].criteres ? '/100' : '/30') : ''),
         html: corps + htmlListeVerdictCompose(entites, s.prixPayes) };
     }));
   }
@@ -1353,12 +1373,12 @@
     return htmlOngletsVerdictCompose(ordre.map(function (j) {
       var ids = (etat.compositions || [])[j.index] || [];
       var entites = ids.map(function (id) { return entiteComposeOnline(id, parId); });
-      var role = joueurs.length < 2 ? '' : j.index === g ? '🏆 Gagnant · ' : 'Perdant · ';
+      var role = joueurs.length < 2 ? '' : g == null ? '🤝 Égalité · ' : j.index === g ? '🏆 Gagnant · ' : 'Perdant · ';
       var corps = (cfg.univers || ui.univers) === 'football'
         ? htmlTerrainCompose(entites, etat.prix_payes, cfg.taille,
             '⚽ ' + j.pseudo + (j.moi ? ' (toi)' : ''), false, null) : '';
       var n = notes && notes[j.index];
-      return { titre: role + j.pseudo + (n ? ' · ' + n.total + '/30' : ''),
+      return { titre: role + j.pseudo + (n ? ' · ' + n.total + (n.criteres ? '/100' : '/30') : ''),
         html: corps + htmlListeVerdictCompose(entites, etat.prix_payes) };
     }));
   }
@@ -1558,8 +1578,10 @@
       if (!s._historique) { s._historique = true;
         try { var h = JSON.parse(global.localStorage.getItem('emovie-soiree-historique') || '[]');
           h.unshift({ date: new Date().toISOString(), format: fmt.id, univers: cfg.univers,
+            gagnant: s.verdict.gagnant, taille: cfg.taille,
             classement: cfg.joueurs.map(function (nom, j) {
-              return { pseudo: nom, score: s.notes[j].total }; }) });
+              return { pseudo: nom, score: s.notes[j].total,
+                criteres: s.notes[j].criteres || null }; }) });
           global.localStorage.setItem('emovie-soiree-historique', JSON.stringify(h.slice(0, 30))); } catch (e) {} }
       var ff = montrer('<p class="c300-meta">' + esc(fmt.nom) + ' · ' +
         esc(C.MODES.filter(function (m) { return m.id === cfg.mode; })[0].nom) + ' · ' +
@@ -1774,8 +1796,9 @@
   }
   var COMPOSE_TERRAIN = {
     3: [['DEF','Défense',27,71],['MIL','Milieu',50,44],['ATT','Attaque',73,17]],
-    5: [['GB','Gardien',50,88],['DEF','Défense',27,66],['MIL','Milieu',73,50],
-        ['ATT','Attaque',27,27],['ATT','Attaque',73,13]] };
+    5: [['DEF','Défense',27,71],['DEF','Défense',73,71],['MIL','Milieu',27,44],
+        ['MIL','Milieu',73,44],['ATT','Attaque',50,14]],
+    11: XI_TERRAIN };
   function rangLigneCompose(e) {
     return { Gardiens: 0, Défense: 1, Milieu: 2, Attaque: 3 }[e && e.ligne] != null
       ? { Gardiens: 0, Défense: 1, Milieu: 2, Attaque: 3 }[e.ligne] : 2;
@@ -3478,7 +3501,7 @@
         ? (ui.onlineUniversServeur = univers)
         : universUi(univers) === 'culture' ? universServeur(univers)
         : 'football';
-    return { taille: fmt && fmt.compose === 3 ? 3 : 5,
+    return { taille: fmt && [3,5,11].indexOf(fmt.compose) >= 0 ? fmt.compose : 5,
       univers: universCfg,
       mode: mode === 'choix-force' ? 'choix-force' : 'encheres',
       devoilement: devoilement === 'indices' ? 'indices' : 'devoile',
@@ -3487,7 +3510,7 @@
   function normaliserConfigCompose(cfg, fmt, univers) {
     cfg = cfg || {};
     return configComposeOnline(
-      cfg.taille === 3 || cfg.taille === 5 ? { compose: cfg.taille } : fmt,
+      [3,5,11].indexOf(cfg.taille) >= 0 ? { compose: cfg.taille } : fmt,
       cfg.mode, cfg.devoilement, cfg.budget, cfg.univers || univers);
   }
   function erreurRpcCompose(e) {
@@ -3575,15 +3598,14 @@
     var notes = etat.notes;
     if (notes && !Array.isArray(notes)) notes = [notes[0], notes[1]];
     if (!notes || !notes[0] || typeof notes[0] !== 'object') return '';
-    var troisiemeNom = cfg.mode === 'encheres' ? 'Budget tenu' : 'Diversité';
-    return '<div class="compose-grille"><h3>Grille sans complaisance, 3 critères /10</h3>' +
-      joueurs.map(function (j) {
-        var n = notes[j.index]; if (!n) return '';
-        return '<article class="compose-carte"><h4>' + esc(j.pseudo) + ' — ' +
-          n.total + '/30</h4><p>Cohérence tactique : <b>' + n.coherence +
-          '/10</b><br>Niveau brut (valeurs de jeu) : <b>' + n.niveau + '/10</b><br>' +
-          troisiemeNom + ' : <b>' + n.troisieme + '/10</b></p></article>';
-      }).join('') + '</div>';
+    var verdict = etat.verdict || {};
+    return '<div class="compose-grille"><h3>🏆 Jugement officiel /100</h3>' +
+      (verdict.explication || verdict.texte ? '<p>' + esc(verdict.explication || verdict.texte) + '</p>' : '') +
+      (verdict.classement ? '<ol>' + verdict.classement.map(function (e) {
+        return '<li>' + e.rang + '. ' + esc(e.joueur) + ' — <b>' + e.total + '/100</b></li>';
+      }).join('') + '</ol>' : '') +
+      joueurs.map(function (j) { return htmlNoteJugement(j.pseudo, notes[j.index]); }).join('') +
+      '</div>';
   }
   /* Contrat serveur emovie_compose_etat -> forme rendue ici :
      phase configuration/revelation/abandon, joueurs user_id avec
@@ -3737,7 +3759,9 @@
               '<option value="3"' + (cfg.taille === 3 ? ' selected' : '') +
               '>🔱 Compose ton Trio</option>' +
               '<option value="5"' + (cfg.taille === 5 ? ' selected' : '') +
-              '>🖐️ Compose ton Five</option></select></label>' +
+              '>🖐️ Compose ton Five</option>' +
+              '<option value="11"' + (cfg.taille === 11 ? ' selected' : '') +
+              '>⚽ Compose ton XI</option></select></label>' +
               '<label>Mode<select class="rech-input" id="compose-on-mode">' +
               '<option value="encheres"' + (cfg.mode === 'encheres' ? ' selected' : '') +
               '>🔨 Enchères visibles</option>' +
@@ -3751,7 +3775,7 @@
               '>Indices courts seulement, sans nom ni portrait</option></select></label>' +
               '<label id="compose-on-budget-zone">Budget de chacun' +
               '<select class="rech-input" id="compose-on-budget">' +
-              [300, 500, 800].concat([300, 500, 800].indexOf(cfg.budget) >= 0 ? [] : [cfg.budget])
+              [300, 500, 800, 1000, 1500].concat([300, 500, 800, 1000, 1500].indexOf(cfg.budget) >= 0 ? [] : [cfg.budget])
                 .map(function (b) {
                   return '<option value="' + b + '"' + (cfg.budget === b ? ' selected' : '') +
                     '>' + b + ' M€</option>'; }).join('') +
@@ -3990,7 +4014,7 @@
         function configFormulaire() {
           var u = f.querySelector('#compose-on-univers');
           if (!u) return cfg;
-          return { taille: Number(f.querySelector('#compose-on-format').value) === 3 ? 3 : 5,
+          return { taille: [3,5,11].indexOf(Number(f.querySelector('#compose-on-format').value)) >= 0 ? Number(f.querySelector('#compose-on-format').value) : 5,
             univers: u.value, mode: f.querySelector('#compose-on-mode').value,
             devoilement: f.querySelector('#compose-on-devoilement').value,
             budget: Number(f.querySelector('#compose-on-budget').value) };

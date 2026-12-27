@@ -1,6 +1,6 @@
 'use strict';
-/* eMovie — Compose ton Five / Compose ton Trio.
-   Un seul moteur configurable, deux entrées joueur. Données : base
+/* eMovie — Compose ton Trio / Five / XI.
+   Un seul moteur configurable, trois entrées joueur. Données : base
    football vérifiée existante (football.js). Force et coût sont des
    valeurs de jeu eMovie étiquetées, jamais des notes officielles ni
    des valeurs marchandes. Aucune statistique inventée. */
@@ -225,10 +225,10 @@
   function miseDepart(cfg) { return 0; } /* aucune mise préétablie : enchère libre */
   function normaliserConfig(opts) {
     opts = opts || {};
-    var taille = opts.taille === 3 ? 3 : 5;
+    var taille = [3,5,11].indexOf(opts.taille) >= 0 ? opts.taille : 5;
     var joueurs = (opts.joueurs || []).map(function (n) { return String(n).trim(); }).filter(Boolean);
     if (joueurs.length < 1 || joueurs.length > 2)
-      throw new Error('Compose ton ' + (taille === 5 ? 'Five' : 'Trio') + ' : 1 ou 2 joueurs');
+      throw new Error('Compose ton ' + (taille === 11 ? 'XI' : taille === 5 ? 'Five' : 'Trio') + ' : 1 ou 2 joueurs');
     var mode = MODES.some(function (m) { return m.id === opts.mode; }) ? opts.mode : 'encheres';
     var critere = CRITERES.some(function (c) { return c.id === opts.critere; }) ? opts.critere : 'niveau';
     if (critere === 'vote' && joueurs.length < 2)
@@ -250,8 +250,8 @@
         ? opts.theme : (THEMES_PAR_UNIVERS[univers] || THEMES)[0].id,
       surenchere: opts.surenchere !== false && joueurs.length === 2 &&
         (mode === 'draft' || mode === 'budget'),
-      budget: mode === 'encheres' ? clamp(Math.round(opts.budgetTotal || 500), 100, 5000)
-        : mode === 'draft' ? (taille === 5 ? 560 : 340) : (taille === 5 ? 460 : 280) };
+      budget: mode === 'encheres' ? clamp(Math.round(opts.budgetTotal || (taille === 11 ? 1000 : 500)), 100, 5000)
+        : mode === 'draft' ? (taille === 11 ? 1150 : taille === 5 ? 560 : 340) : (taille === 11 ? 1000 : taille === 5 ? 460 : 280) };
   }
   function poolFiltre(pool, cfg) {
     return pool.filter(function (e) {
@@ -267,9 +267,9 @@
       throw new Error('Pas assez de joueurs dans ce pool (' + pool.length + ' pour ' + besoin +
         ' places) : élargis le championnat ou l’époque');
     if (cfg.defenseurMin) {
-      var ok = pool.filter(function (e) { return cfg.taille === 5 ? e.socle5 : e.socle3; });
+      var ok = pool.filter(function (e) { return cfg.taille >= 5 ? e.socle5 : e.socle3; });
       if (ok.length < cfg.joueurs.length)
-        throw new Error('Pas assez de ' + (cfg.taille === 5 ? 'défenseurs' : 'profils défensifs/milieux') +
+        throw new Error('Pas assez de ' + (cfg.taille >= 5 ? 'défenseurs' : 'profils défensifs/milieux') +
           ' dans ce pool : élargis les contraintes');
     }
     if (cfg.pasDoublonClub) {
@@ -336,11 +336,30 @@
     if (!e) return 'Joueur introuvable dans le pool';
     if (s.pris[e.id] != null) return e.label + ' est déjà pris';
     if (comp.length >= cfg.taille) return 'Composition déjà complète';
+    /* Postes idéaux Dawells : Trio 1 DEF/1 MIL/1 ATT, Five 2/2/1,
+       XI 1 GB/4 DEF/3 MIL/3 ATT. En choix libre, on ne propose pas
+       un DEF de trop quand un MIL/ATT est encore requis. */
+    if (cfg.univers === 'football' && ['draft','budget','aveugle','theme'].indexOf(cfg.mode) >= 0) {
+      var quotas = cfg.taille === 11 ? { Gardiens: 1, Défense: 4, Milieu: 3, Attaque: 3 }
+        : cfg.taille === 5 ? { Défense: 2, Milieu: 2, Attaque: 1 }
+        : { Défense: 1, Milieu: 1, Attaque: 1 };
+      var ligneQuota = cfg.taille < 11 && e.ligne === 'Gardiens' ? 'Défense' : e.ligne;
+      var dejaLigne = comp.filter(function (x) {
+        return (cfg.taille < 11 && x.ligne === 'Gardiens' ? 'Défense' : x.ligne) === ligneQuota; }).length;
+      if (quotas[ligneQuota] != null && dejaLigne >= quotas[ligneQuota]) {
+        var manquantes = Object.keys(quotas).filter(function (l) {
+          return comp.filter(function (x) {
+            return (cfg.taille < 11 && x.ligne === 'Gardiens' ? 'Défense' : x.ligne) === l;
+          }).length < quotas[l]; });
+        return 'Poste déjà rempli (' + ligneQuota + ') : il te faut encore ' +
+          manquantes.join(' / ');
+      }
+    }
     if (cfg.pasDoublonClub && comp.some(function (x) { return x.club === e.club; }))
       return 'Doublon de club interdit : ' + e.club + ' est déjà dans ta composition';
     var restantesApres = cfg.taille - comp.length - 1;
     if (cfg.defenseurMin) {
-      var test = function (e) { return cfg.taille === 5 ? e.socle5 : e.socle3; };
+      var test = function (e) { return cfg.taille >= 5 ? e.socle5 : e.socle3; };
       var deja = comp.some(test);
       if (!deja && !test(e) && restantesApres === 0)
         return 'Il te faut au moins un profil de socle : dernier slot réservé';
@@ -456,6 +475,29 @@
   function preparerCible(s) {
     s.enchere = null; s.paire = null;
     if (compositionsPleines(s)) { terminer(s); return s; }
+    /* Règle Dawells : équipe complète = plus aucune enchère/choix.
+       Tous les joueurs suivants entrent automatiquement, dans l'ordre
+       de la file, dans l'autre équipe (3, 4, 5 ou 11 selon la tactique
+       qui a laissé l'adversaire prendre les premiers). */
+    if (s.config.joueurs.length === 2) {
+      var plein = s.compositions.findIndex(function (c) { return c.length >= s.config.taille; });
+      if (plein >= 0) {
+        var autre = 1 - plein, restants = s.config.taille - s.compositions[autre].length;
+        s.autoAttributions = s.autoAttributions || [];
+        var candidates = s.file.slice(s.cibleIndex).concat(s.file.slice(0, s.cibleIndex))
+          .concat(s.pool).filter(function (e, i, a) {
+            return s.pris[e.id] == null && a.findIndex(function (x) { return x.id === e.id; }) === i; });
+        if (candidates.length < restants) throw new Error('Pool épuisé avant compositions complètes');
+        candidates.slice(0, restants).forEach(function (e) {
+          attribuer(s, autre, e.id, 0);
+          s.autoAttributions.push({ id: e.id, joueur: autre, raison: 'equipe-adverse-complete' });
+        });
+        s.phase = 'vente';
+        s.vente = { id: candidates[restants - 1].id, gagnant: autre, prix: 0,
+          automatique: true, ids: candidates.slice(0, restants).map(function (e) { return e.id; }) };
+        return s;
+      }
+    }
     while (s.cibleIndex < s.file.length && s.pris[s.file[s.cibleIndex].id] != null) s.cibleIndex++;
     if (s.cibleIndex >= s.file.length) throw new Error('Pool épuisé avant compositions complètes');
     var designe = s.config.joueurs.length === 1 ? 0 : s.designation % 2;
@@ -493,8 +535,8 @@
     if (!s.enchere) return 'Aucune enchère en cours';
     if (s.enchere.repondant !== j) return 'Ce n’est pas à toi de répondre';
     if (!isFinite(prix) || Math.round(prix) !== prix) return 'Prix invalide : nombre entier de M€';
-    if (prix >= 0 && s.compositions[j].length >= s.config.taille)
-      return 'Composition déjà complète : offre un prix négatif, accepte ou joue ton joker';
+    if (s.compositions[j].length >= s.config.taille)
+      return 'Composition déjà complète : tu ne peux plus enchérir, les suivants vont automatiquement à l’autre équipe';
     if (s.enchere.prix != null && s.enchere.prix < 0 && prix >= s.enchere.prix)
       return 'Contre-offre négative : ' + (s.enchere.prix - 1) + ' M€ ou moins (ex. -10 → -20)';
     if (s.enchere.prix != null && s.enchere.prix >= 0 && prix <= s.enchere.prix)
@@ -530,7 +572,7 @@
        prend le joueur + l'argent, le meneur paie la compensation. */
     var preneur = c.prix < 0 ? j : c.meneur;
     if (s.compositions[preneur].length >= s.config.taille)
-      throw new Error('Composition déjà complète : contre-offre négative ou joue ton joker');
+      throw new Error('Composition déjà complète : les suivants vont automatiquement à l’autre équipe');
     attribuer(s, preneur, c.id, c.prix);
     if (c.prix < 0) s.depenses[c.meneur] += -c.prix;
     s.vente = { id: c.id, gagnant: preneur, prix: c.prix, accepteur: j };
@@ -540,6 +582,7 @@
     if (s.phase !== 'enchere') throw new Error('Aucune enchère en cours');
     var c = s.enchere;
     if (c.repondant !== j) throw new Error('Ce n’est pas à toi de répondre');
+    if (s.compositions[j].length >= s.config.taille) throw new Error('Composition déjà complète : tu ne peux plus agir sur les enchères');
     if (!s.jokersEnchere[j]) throw new Error('Joker déjà utilisé');
     s.jokersEnchere[j]--;
     s.pris[c.id] = -1;
@@ -551,7 +594,9 @@
   }
   function continuerVente(s) {
     if (s.phase !== 'vente') throw new Error('Aucune vente en cours');
+    var auto = s.vente && s.vente.automatique;
     s.vente = null;
+    if (auto || compositionsPleines(s)) { terminer(s); return s; }
     return cibleSuivante(s);
   }
   function choisirForce(s, j, choix) {
@@ -576,97 +621,245 @@
     return preparerCible(s);
   }
 
-  function noter(comp, cfg) {
-    var lignes = {}; comp.forEach(function (e) { lignes[e.ligne] = 1; });
-    var nbLignes = Object.keys(lignes).length;
-    var coherence = clamp(Math.round(nbLignes / Math.min(cfg.taille, 4) * 6 +
-      (comp.some(function (e) { return cfg.taille === 5 ? e.socle5 : e.socle3; }) ? 2 : 0) +
-      (nbLignes >= 3 ? 1 : 0) + (nbLignes >= 2 ? 1 : 0)), 0, 10);
-    var force = comp.reduce(function (t, e) { return t + e.forceJeu; }, 0);
-    var niveau = clamp(Math.round(force / comp.length / 10), 0, 10);
-    var cout = comp.reduce(function (t, e) { return t + e.cout; }, 0);
-    var troisieme, prime = 0;
-    if (cfg.mode === 'theme') {
-      var ref = comp[0];
-      comp.forEach(function (e) {
-        var ok = cfg.theme === 'ligue' || cfg.theme === 'categorie' ? e.ligue === ref.ligue
-          : cfg.theme === 'groupe' || cfg.theme === 'poste' ? e.club === ref.club
-          : cfg.theme === 'nationalite' ? e.nationalite === ref.nationalite && e.nationalite !== '—'
-          : cfg.theme === 'heros' ? e.ligne === 'principal'
-          : cfg.theme === 'soutien' ? e.ligne !== 'principal'
-          : cfg.theme === 'jeunesse' ? (cfg.univers === 'cinema'
-              ? (e.naissance != null && e.naissance >= 1990) : (e.age != null && e.age <= 23))
-          : cfg.univers === 'cinema' ? (e.naissance != null && e.naissance < 1975)
-          : (e.epoque === 'legende' || (e.age != null && e.age >= 30));
-        if (ok) prime++;
-      });
-      troisieme = clamp(Math.round(prime / comp.length * 10), 0, 10);
-    } else if (cfg.mode === 'budget') {
-      troisieme = cout <= cfg.budget ? clamp(Math.round(6 + 4 * cout / cfg.budget), 0, 10) : 0;
-    } else if (cfg.mode === 'joker') {
-      var joker = comp[0];
-      var liens = comp.slice(1).filter(function (e) {
-        return e.club === joker.club || e.ligue === joker.ligue || e.nationalite === joker.nationalite;
-      }).length;
-      troisieme = clamp(5 + liens * 2, 0, 10);
-    } else {
-      var clubs = {}; comp.forEach(function (e) { clubs[e.club] = 1; });
-      troisieme = clamp(Math.round(Object.keys(clubs).length / comp.length * 10), 0, 10);
-    }
-    return { coherence: coherence, niveau: niveau, troisieme: troisieme,
-      total: coherence + niveau + troisieme, force: force, cout: cout, prime: prime };
+  /* ---------- Jugement officiel Compose 3 / 5 / 11 ----------
+     Grille unique, reproductible, sans IA ni statistique inventée :
+     seules les données déjà dans la base (poste/ligne, club, ligue,
+     nationalité, époque, palmarès quand il existe) et les valeurs de
+     jeu eMovie étiquetées sont utilisées. Donnée absente = signalée,
+     jamais remplacée par un chiffre inventé. */
+  var PONDERATIONS_JUGEMENT = {
+    3: { qualite: 40, equilibre: 20, theme: 20, originalite: 10, coherence: 10 },
+    5: { qualite: 35, equilibre: 25, theme: 20, originalite: 10, coherence: 10 },
+    11: { qualite: 30, equilibre: 30, theme: 20, originalite: 10, coherence: 10 }
+  };
+  var CRITERES_JUGEMENT = [
+    { id: 'qualite', nom: 'Qualité individuelle' },
+    { id: 'equilibre', nom: 'Équilibre de l’équipe' },
+    { id: 'theme', nom: 'Respect du thème' },
+    { id: 'originalite', nom: 'Originalité' },
+    { id: 'coherence', nom: 'Cohérence globale' }
+  ];
+  function arrondi1(v) { return Math.round(v * 10) / 10; }
+  function forceEntite(e) {
+    if (e && isFinite(e.forceJeu)) return Number(e.forceJeu);
+    if (e && isFinite(e.valeur)) return clamp(Number(e.valeur), 0, 100);
+    if (e && isFinite(e.noteJeu)) return clamp(Number(e.noteJeu) * 10, 0, 100);
+    return null;
   }
+  function compterPar(comp, cle) {
+    var out = {}; comp.forEach(function (e) { var k = e && e[cle]; if (k) out[k] = (out[k] || 0) + 1; }); return out;
+  }
+  function partMax(comp, cle) {
+    var c = compterPar(comp, cle), vals = Object.keys(c).map(function (k) { return c[k]; });
+    return comp.length && vals.length ? Math.max.apply(null, vals) / comp.length : 0;
+  }
+  function themeRespecte(e, cfg, ref) {
+    if (!e || !ref) return false;
+    if (cfg.theme === 'ligue' || cfg.theme === 'categorie') return e.ligue === ref.ligue;
+    if (cfg.theme === 'groupe' || cfg.theme === 'poste') return e.club === ref.club;
+    if (cfg.theme === 'nationalite') return e.nationalite && e.nationalite !== '—' && e.nationalite === ref.nationalite;
+    if (cfg.theme === 'heros') return e.ligne === 'principal';
+    if (cfg.theme === 'soutien') return e.ligne !== 'principal';
+    if (cfg.theme === 'jeunesse') return cfg.univers === 'cinema'
+      ? (e.naissance != null && e.naissance >= 1990) : (e.age != null && e.age <= 23);
+    if (cfg.theme === 'experience') return cfg.univers === 'cinema'
+      ? (e.naissance != null && e.naissance < 1975)
+      : (e.epoque === 'legende' || (e.age != null && e.age >= 30));
+    return false;
+  }
+  function validerComposition(comp, cfg, opts) {
+    opts = opts || {}; comp = comp || [];
+    var erreurs = [], penalites = [], invalide = false;
+    function faute(texte, points, bloquante) {
+      erreurs.push(texte); penalites.push({ texte: texte, points: points });
+      if (bloquante) invalide = true;
+    }
+    if (comp.length !== cfg.taille)
+      faute('Composition incomplète : ' + comp.length + '/' + cfg.taille, 25, true);
+    var vus = {}, doublons = 0;
+    comp.forEach(function (e) {
+      var cle = e && (e.id || norm(e.label || ''));
+      if (!e || !e.label) faute('Joueur manquant ou donnée incomplète', 10, true);
+      else if (vus[cle]) doublons++; else vus[cle] = 1;
+      if (e && forceEntite(e) == null) erreurs.push('Valeur de jeu absente pour ' + e.label + ' (non inventée)');
+      if (e && cfg.ligue && cfg.ligue !== 'toutes' && e.ligue !== cfg.ligue)
+        faute(e.label + ' hors championnat imposé', 10, true);
+      if (e && cfg.epoque === 'actifs' && e.epoque && e.epoque !== 'actuel')
+        faute(e.label + ' hors époque imposée', 10, true);
+      if (e && cfg.epoque === 'legendes' && e.epoque && e.epoque !== 'legende')
+        faute(e.label + ' hors époque imposée', 10, true);
+    });
+    if (doublons) faute(doublons + ' doublon(s) dans la composition', 15 * doublons, true);
+    if (cfg.pasDoublonClub && Object.keys(compterPar(comp, 'club')).length < comp.length)
+      faute('Doublon de groupe interdit', 8, false);
+    if (cfg.defenseurMin && comp.length && !comp.some(function (e) {
+        return cfg.taille >= 5 ? e.socle5 || e.ligne === 'Défense'
+          : e.socle3 || ['Défense','Milieu','Gardiens'].indexOf(e.ligne) >= 0; }))
+      faute('Socle défensif/milieu absent', 8, false);
+    var depense = opts.depense != null ? opts.depense
+      : comp.reduce(function (t, e) { return t + (e.cout || 0); }, 0);
+    if ((cfg.mode === 'budget' || cfg.mode === 'encheres' || cfg.surenchere) &&
+        cfg.budget != null && depense > cfg.budget)
+      faute('Budget dépassé : ' + depense + ' / ' + cfg.budget, 10, true);
+    return { valide: !invalide, erreurs: erreurs, penalites: penalites,
+      penalite: Math.min(40, penalites.reduce(function (t, x) { return t + x.points; }, 0)),
+      depense: depense };
+  }
+  function jugerComposition(comp, cfg, opts) {
+    opts = opts || {}; comp = (comp || []).filter(Boolean);
+    var pond = PONDERATIONS_JUGEMENT[cfg.taille] || PONDERATIONS_JUGEMENT[5];
+    var validation = validerComposition(comp, cfg, opts);
+    var forces = comp.map(forceEntite).filter(function (f) { return f != null; });
+    var moy = forces.length ? forces.reduce(function (a, b) { return a + b; }, 0) / forces.length : 0;
+    var ecart = forces.length ? Math.sqrt(forces.reduce(function (t, f) {
+      return t + Math.pow(f - moy, 2); }, 0) / forces.length) : 0;
+    var palmares = comp.filter(function (e) { return e.palmares || e.epoque === 'legende'; }).length;
+    var qualite = clamp((moy - 35) / 64 * 82 + Math.min(10, palmares / Math.max(1, comp.length) * 10)
+      + clamp(8 - ecart / 4, 0, 8), 0, 100);
+    var lignes = compterPar(comp, 'ligne');
+    if (cfg.taille < 11 && lignes.Gardiens) {
+      lignes['Défense'] = (lignes['Défense'] || 0) + lignes.Gardiens;
+      delete lignes.Gardiens;
+    }
+    var ideales = cfg.taille === 11 ? { Gardiens: 1/11, Défense: 4/11, Milieu: 3/11, Attaque: 3/11 }
+      : cfg.taille === 5 ? { Défense: .4, Milieu: .4, Attaque: .2 }
+      : { Défense: 1/3, Milieu: 1/3, Attaque: 1/3 };
+    var distance = 0, lignesIdeales = Object.keys(ideales);
+    var foot = cfg.univers === 'football' || comp.some(function (e) { return ideales[e.ligne] != null; });
+    if (foot) {
+      lignesIdeales.forEach(function (l) {
+        distance += Math.abs((lignes[l] || 0) / Math.max(1, comp.length) - ideales[l]); });
+      Object.keys(lignes).forEach(function (l) {
+        if (ideales[l] == null) distance += lignes[l] / Math.max(1, comp.length); });
+    } else {
+      distance = 1 - Object.keys(lignes).length / Math.max(1, Math.min(comp.length, 4));
+    }
+    var postes = compterPar(comp, 'poste');
+    var doublonPoste = Object.keys(postes).reduce(function (t, k) {
+      return t + Math.max(0, postes[k] - (cfg.taille === 11 ? 2 : 1)); }, 0);
+    var lignesManquantes = foot ? lignesIdeales.filter(function (l) { return !lignes[l]; }).length : 0;
+    var equilibre = clamp(100 - distance * 70 - doublonPoste * (cfg.taille === 11 ? 7 : 4)
+      - lignesManquantes * 10, 0, 100);
+    var theme;
+    if (cfg.mode === 'theme' && comp.length) {
+      theme = comp.filter(function (e) { return themeRespecte(e, cfg, comp[0]); }).length / comp.length * 100;
+    } else {
+      var liens = Math.max(partMax(comp, 'club'), partMax(comp, 'ligue'), partMax(comp, 'nationalite'));
+      theme = clamp(55 + liens * 45, 0, 100);
+      if (cfg.ligue && cfg.ligue !== 'toutes')
+        theme = comp.filter(function (e) { return e.ligue === cfg.ligue; }).length / Math.max(1, comp.length) * 100;
+    }
+    if ((cfg.mode === 'budget' || cfg.mode === 'encheres') && cfg.budget)
+      theme = clamp(theme * .8 + (validation.depense <= cfg.budget ? 20 : 0), 0, 100);
+    var clubs = Object.keys(compterPar(comp, 'club')).length;
+    var malins = comp.filter(function (e) { var f = forceEntite(e); return f != null && f >= 65 && f <= 88; }).length;
+    var originalite = clamp(clubs / Math.max(1, comp.length) * 45
+      + malins / Math.max(1, comp.length) * 40
+      + Object.keys(lignes).length / Math.max(1, Math.min(comp.length, 4)) * 15
+      - (moy > 92 ? 18 : moy > 89 ? 8 : 0), 0, 100);
+    var paires = 0, liensPaires = 0, i, k;
+    for (i = 0; i < comp.length; i++) for (k = i + 1; k < comp.length; k++) {
+      paires++;
+      if (comp[i].club && comp[i].club === comp[k].club) liensPaires += 1;
+      else if (comp[i].ligue && comp[i].ligue === comp[k].ligue) liensPaires += .55;
+      else if (comp[i].nationalite && comp[i].nationalite !== '—' &&
+               comp[i].nationalite === comp[k].nationalite) liensPaires += .45;
+      if (comp[i].epoque && comp[i].epoque === comp[k].epoque) liensPaires += .15;
+    }
+    var coherence = clamp(42 + (paires ? liensPaires / paires * 42 : 0)
+      + Object.keys(lignes).length / Math.max(1, Math.min(comp.length, 4)) * 16
+      - (foot ? distance * 18 + lignesManquantes * 7 : 0), 0, 100);
+    var bruts = { qualite: qualite, equilibre: equilibre, theme: theme,
+      originalite: originalite, coherence: coherence };
+    var criteres = {}, total = 0;
+    CRITERES_JUGEMENT.forEach(function (c) {
+      criteres[c.id] = arrondi1(bruts[c.id] / 100 * pond[c.id]);
+      total += criteres[c.id];
+    });
+    total = arrondi1(clamp(total - validation.penalite, 0, 100));
+    var tries = CRITERES_JUGEMENT.slice().sort(function (a, b) {
+      return bruts[b.id] / pond[b.id] - bruts[a.id] / pond[a.id]; });
+    var decisifs = comp.slice().sort(function (a, b) {
+      return (forceEntite(b) || 0) - (forceEntite(a) || 0); }).slice(0, 2)
+      .map(function (e) { return e.label; });
+    return { total: total, criteres: criteres, bruts: Object.keys(bruts).reduce(function (o, k) {
+        o[k] = arrondi1(bruts[k]); return o; }, {}),
+      ponderations: pond, validation: validation, valide: validation.valide,
+      force: forces.reduce(function (a, b) { return a + b; }, 0),
+      forceMoyenne: arrondi1(moy), cout: validation.depense,
+      pointsForts: tries.slice(0, 2).map(function (c) { return c.nom; }),
+      faiblesses: tries.slice(-2).reverse().map(function (c) { return c.nom; }),
+      decisifs: decisifs,
+      /* Compatibilité anciennes grilles /10, sans les utiliser pour gagner. */
+      coherence: Math.round(bruts.coherence / 10), niveau: Math.round(bruts.qualite / 10),
+      troisieme: Math.round(bruts.theme / 10), prime: 0 };
+  }
+  function jugerPartie(compositions, cfg, opts) {
+    opts = opts || {};
+    var entrees = compositions.map(function (comp, j) {
+      var note = jugerComposition(comp, cfg, { depense: (opts.depenses || [])[j] });
+      return Object.assign({ joueur: cfg.joueurs[j], index: j,
+        composition: comp.map(function (e) { return e.label; }) }, note);
+    });
+    var classement = entrees.slice().sort(function (a, b) {
+      return (b.valide - a.valide) || b.total - a.total ||
+        b.criteres.qualite - a.criteres.qualite ||
+        b.criteres.equilibre - a.criteres.equilibre ||
+        b.criteres.theme - a.criteres.theme || a.index - b.index;
+    });
+    classement.forEach(function (e, i) {
+      var avant = classement[i - 1];
+      e.rang = avant && avant.valide === e.valide && avant.total === e.total &&
+        avant.criteres.qualite === e.criteres.qualite &&
+        avant.criteres.equilibre === e.criteres.equilibre &&
+        avant.criteres.theme === e.criteres.theme ? avant.rang : i + 1;
+    });
+    var premier = classement[0], second = classement[1];
+    var egalite = !!(second && premier.rang === second.rang);
+    var gagnant = premier && premier.valide && !egalite ? premier.index : null;
+    var differences = [];
+    if (second) CRITERES_JUGEMENT.forEach(function (c) {
+      var d = arrondi1(premier.criteres[c.id] - second.criteres[c.id]);
+      if (d) differences.push(c.nom + ' ' + (d > 0 ? '+' : '') + d); });
+    var texte;
+    if (!premier || !premier.valide) texte = 'Aucune composition valide : pas de vainqueur officiel.';
+    else if (egalite) texte = 'Égalité officielle à ' + premier.total + '/100 après les départages. Revanche obligatoire.';
+    else if (!second) texte = premier.joueur + ' termine à ' + premier.total + '/100. ' +
+      'Points forts : ' + premier.pointsForts.join(', ') + '.';
+    else texte = premier.joueur + ' remporte cette manche ' + premier.total +
+      '/100 contre ' + second.total + '/100. Différences : ' +
+      (differences.join(', ') || 'départage aux critères') +
+      '. Joueurs décisifs : ' + premier.decisifs.join(', ') + '.';
+    return { classement: classement, notes: entrees, gagnant: gagnant,
+      egalite: egalite, texte: texte, explication: texte,
+      differences: differences, ponderations: PONDERATIONS_JUGEMENT[cfg.taille] };
+  }
+  function noter(comp, cfg, opts) { return jugerComposition(comp, cfg, opts); }
   function terminer(s) {
-    s.notes = s.config.joueurs.map(function (_, j) {
-      var n = noter(composition(s, j), s.config);
-      if (budgetActif(s)) { n.cout = s.depenses[j];
-        if (s.config.mode === 'budget' || s.config.mode === 'encheres' || s.config.surenchere)
-          n.troisieme = n.cout <= s.config.budget
-            ? clamp(Math.round(6 + 4 * n.cout / s.config.budget), 0, 10) : 0;
-        n.total = n.coherence + n.niveau + n.troisieme; }
-      return n; });
+    s.jugement = jugerPartie(s.config.joueurs.map(function (_, j) {
+      return composition(s, j); }), s.config, { depenses: s.depenses });
+    s.notes = s.jugement.notes;
     if (s.config.critere === 'vote' && s.config.joueurs.length === 2) {
       s.phase = 'vote'; return s;
     }
     s.phase = 'fini'; s.verdict = verdict(s); return s;
   }
-  function comparer(s, cle) {
-    var a = s.notes[0][cle], b = s.notes[1][cle];
-    return a === b ? null : (a > b ? 0 : 1);
-  }
   function verdict(s) {
-    var cfg = s.config;
-    if (cfg.joueurs.length === 1) {
-      var t = s.notes[0].total;
-      return { gagnant: 0, texte: t >= 24 ? 'Composition de patron : équilibrée, forte, propre.'
-        : t >= 18 ? 'Composition solide, avec une faille assumée.'
-        : 'Composition bancale : le débat va être rude, et c’est le jeu.' };
-    }
-    var g = null, pourquoi = '';
-    if (cfg.critere === 'coherence') {
-      g = comparer(s, 'coherence'); pourquoi = 'cohérence tactique';
-      if (g == null) { g = comparer(s, 'total'); pourquoi = 'note totale après égalité de cohérence'; }
-    } else if (cfg.critere === 'niveau') {
-      g = comparer(s, 'force'); pourquoi = 'niveau brut (valeurs de jeu)';
-      if (g == null) { g = comparer(s, 'total'); pourquoi = 'note totale après égalité de niveau'; }
-    } else if (cfg.critere === 'duel') {
-      var c0 = composition(s, 0), c1 = composition(s, 1), v0 = 0, v1 = 0;
-      c0.forEach(function (e, i) { if (e.forceJeu > c1[i].forceJeu) v0++;
-        else if (e.forceJeu < c1[i].forceJeu) v1++; });
-      s.duel = { victoires: [v0, v1] };
-      g = v0 === v1 ? comparer(s, 'total') : (v0 > v1 ? 0 : 1);
-      pourquoi = 'duel direct slot par slot (' + v0 + '–' + v1 + ')' +
-        (v0 === v1 ? ', départagé à la note totale' : '');
-    }
-    if (g == null) return { gagnant: null, texte: 'Égalité parfaite au critère choisi. Revanche obligatoire.' };
-    return { gagnant: g, texte: cfg.joueurs[g] + ' gagne au critère : ' + pourquoi + '.' };
+    var j = s.jugement || jugerPartie(s.config.joueurs.map(function (_, x) {
+      return composition(s, x); }), s.config, { depenses: s.depenses });
+    s.jugement = j; s.notes = j.notes;
+    return { gagnant: j.gagnant, egalite: j.egalite, texte: j.texte,
+      explication: j.explication, classement: j.classement,
+      differences: j.differences };
   }
   function voter(s, j) {
     if (s.phase !== 'vote') throw new Error('Aucun vote en cours');
     if (j !== 0 && j !== 1) throw new Error('Vote invalide');
     s.phase = 'fini';
     s.verdict = { gagnant: j, texte: s.config.joueurs[j] +
-      ' gagne au vote public. La grille reste affichée : le public tranche, les chiffres parlent.' };
+      ' gagne au vote public. Jugement officiel : ' + s.jugement.texte,
+      explication: s.jugement.explication, classement: s.jugement.classement,
+      differences: s.jugement.differences, votePublic: true };
     return s;
   }
   function exemples(pool, univers) {
@@ -703,7 +896,7 @@
     ];
   }
   function guide(taille, univers) {
-    var nom = taille === 5 ? 'Five' : 'Trio';
+    var nom = taille === 11 ? 'XI' : taille === 5 ? 'Five' : 'Trio';
     var modes = [
       { icone: '🔨', nom: 'Enchères', lignes: [
         'Un nom apparaît, prix libre dès 0 M€.',
@@ -728,7 +921,7 @@
         'Surenchère possible si elle est activée.'],
         exemple: 'Ex. tu prends la star, il prend les deux suivants.' },
       { icone: '💰', nom: 'Budget-Cap', lignes: [
-        'Plafond : ' + (taille === 5 ? '460' : '280') + ' points de jeu.',
+        'Plafond : ' + (taille === 11 ? '1000' : taille === 5 ? '460' : '280') + ' points de jeu.',
         'Chaque choix affiche son coût.',
         'Impossible de finir = choix refusé.'],
         exemple: 'Ex. une star… puis des choix malins pas chers.' },
@@ -743,9 +936,9 @@
         'Tu construis le reste autour de lui.'],
         exemple: 'Ex. un défenseur imposé, à toi de l’entourer.' },
       { icone: '🏆', nom: 'Verdict', lignes: [
-        '3 notes /10 : cohérence, niveau, bonus.',
-        'Le critère choisi avant décide du gagnant.',
-        'Égalité : note totale, puis revanche.'],
+        'Note /100 : qualité, équilibre, thème, originalité, cohérence.',
+        'Équipe complète : plus d’enchère, les suivants vont à l’autre.',
+        'Égalité après départages : égalité officielle.'],
         exemple: 'Ex. moins de stars, mais équipe plus cohérente.' },
     ];
     return { titre: 'Compose ton ' + nom + ' — en 30 secondes', modes: modes,
@@ -920,7 +1113,10 @@
     utiliserJokerEnchere: utiliserJokerEnchere, raisonPrix: raisonPrix,
     prixMaxEnchere: prixMaxEnchere, prixMinEnchere: prixMinEnchere,
     choisirForce: choisirForce, continuerForce: continuerForce, continuerVente: continuerVente, miseDepart: miseDepart,
-    passerSurenchere: passerSurenchere, raisonSurenchere: raisonSurenchere, noter: noter, composition: composition, joueurActuel: joueurActuel,
+    passerSurenchere: passerSurenchere, raisonSurenchere: raisonSurenchere, noter: noter,
+    jugerComposition: jugerComposition, jugerPartie: jugerPartie,
+    validerComposition: validerComposition, PONDERATIONS_JUGEMENT: PONDERATIONS_JUGEMENT,
+    CRITERES_JUGEMENT: CRITERES_JUGEMENT, composition: composition, joueurActuel: joueurActuel,
     coutComposition: coutComposition, indicesAveugle: indicesAveugle,
     exemples: exemples, guide: guide, actionAuto: actionAuto, parId: parId,
     questionsZero: questionsZero, creerPartieZero: creerPartieZero,

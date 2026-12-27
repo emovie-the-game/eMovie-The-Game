@@ -70,12 +70,39 @@
   }
   function score(s,j){
     var total=Object.keys(s.compositions[j]).reduce(function(a,slot){return a+valeurJoueur(s.data,s.compositions[j][slot]);},0);
-    return {total:Math.round(total),score:Math.min(100,Math.round(18+Math.log10(Math.max(10,total))*26))};
+    var jugement=null;
+    if(global.EMOVIE_COMPOSE&&global.EMOVIE_COMPOSE.jugerComposition){
+      var comp=Object.keys(s.compositions[j]).map(function(slotId){
+        var slot=s.data.slots.filter(function(x){return x.id===slotId;})[0]||{};
+        var id=s.compositions[j][slotId],joueur=s.data.joueurs[id]||{};
+        var fam=slot.famille||joueur.famille||'';
+        return {id:id,label:joueur.nom||id,poste:fam,
+          ligne:fam==='GB'?'Gardiens':['DG','DC','DD'].indexOf(fam)>=0?'Défense':['MDF','MC'].indexOf(fam)>=0?'Milieu':'Attaque',
+          club:joueur.clubRef||joueur.club||joueur.equipe||'Ligue des champions',ligue:'Ligue des champions',
+          nationalite:joueur.nationalite||'—',epoque:'legende',
+          forceJeu:clampValeur(valeurJoueur(s.data,id)),cout:valeurJoueur(s.data,id)};});
+      jugement=global.EMOVIE_COMPOSE.jugerComposition(comp,
+        {taille:11,joueurs:[s.joueurs[j]],univers:'football',mode:'draft',ligue:'Ligue des champions'});
+    }
+    return {total:Math.round(total),jugement:jugement,
+      score:jugement?jugement.total:Math.min(100,Math.round(18+Math.log10(Math.max(10,total))*26))};
   }
+  function clampValeur(v){return Math.max(0,Math.min(100,Math.round(v)));}
   function verdict(s){
-    var a=score(s,0),b=score(s,1),g=a.score===b.score?(a.total===b.total?null:(a.total>b.total?0:1)):(a.score>b.score?0:1);
-    return {gagnant:g,scores:[a,b],texte:g===null?'Égalité parfaite : même score Ligue des champions. Revanche obligatoire.':
-      s.joueurs[g]+' gagne avec le XI le plus fort pour la Ligue des champions ('+Math.max(a.score,b.score)+' contre '+Math.min(a.score,b.score)+').'};
+    var a=score(s,0),b=score(s,1),g=null;
+    if(a.jugement&&b.jugement){
+      var cl=[a,b].map(function(x,i){return {index:i,total:x.score,criteres:x.jugement.criteres};})
+        .sort(function(x,y){return y.total-x.total||y.criteres.qualite-x.criteres.qualite||
+          y.criteres.equilibre-x.criteres.equilibre||y.criteres.theme-x.criteres.theme;});
+      g=cl[0].total===cl[1].total&&cl[0].criteres.qualite===cl[1].criteres.qualite&&
+        cl[0].criteres.equilibre===cl[1].criteres.equilibre&&
+        cl[0].criteres.theme===cl[1].criteres.theme?null:cl[0].index;
+    }else g=a.score===b.score?(a.total===b.total?null:(a.total>b.total?0:1)):(a.score>b.score?0:1);
+    return {gagnant:g,egalite:g===null,scores:[a,b],
+      classement:[a,b].map(function(x,i){return {joueur:s.joueurs[i],index:i,total:x.score,
+        criteres:x.jugement?x.jugement.criteres:null};}).sort(function(x,y){return y.total-x.total;}),
+      texte:g===null?'Égalité officielle : même jugement /100 après départages. Revanche obligatoire.':
+      s.joueurs[g]+' gagne le jugement officiel Ligue des champions ('+Math.max(a.score,b.score)+'/100 contre '+Math.min(a.score,b.score)+'/100).'};
   }
   function tourIA(s){
     /* IA active: ouvre une case (joker si dernier tiers et disponible),

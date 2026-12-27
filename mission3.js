@@ -589,7 +589,21 @@
     });
     var total = Math.round(noteMoyenne * 10 + alchimie * 2
       + Math.min(60, stats.titres * 2) + Math.min(40, stats.buts / 10));
+    var jugement = null;
+    if (global.EMOVIE_COMPOSE && global.EMOVIE_COMPOSE.jugerComposition) {
+      jugement = global.EMOVIE_COMPOSE.jugerComposition(places.map(function (p) {
+        return { id: p.j.id || p.j.nom, label: p.j.nom, poste: p.slot.ligne,
+          ligne: p.slot.ligne === 'GB' ? 'Gardiens' : p.slot.ligne === 'DEF' ? 'Défense'
+            : p.slot.ligne === 'MIL' ? 'Milieu' : 'Attaque',
+          club: p.j.equipe, ligue: etat.theme, nationalite: p.j.nationalite,
+          epoque: 'legende', forceJeu: p.j.noteJeu * 10, cout: p.j.valeur || 0,
+          palmares: p.j.titres }; }),
+        { taille: 11, joueurs: [joueur.nom], univers: 'football', mode: 'draft',
+          ligue: etat.theme, budget: etat.budget || null },
+        { depense: joueur.valeurTotale });
+    }
     return { joueur: joueur.nom, formation: joueur.formation, places: places.length,
+      jugement: jugement, total100: jugement ? jugement.total : null,
       noteMoyenne: Math.round(noteMoyenne * 10) / 10, alchimie: alchimie,
       horsPoste: horsPoste, valeurTotale: joueur.valeurTotale,
       budgetRestant: etat.mode === 'budget' ? joueur.budgetRestant : null,
@@ -604,15 +618,32 @@
   }
   function verdictXI(etat) {
     var scores = etat.joueurs.map(function (_, i) { return scoreXI(etat, i); });
-    var tries = scores.slice().sort(function (a, b) { return b.total - a.total; });
-    tries.forEach(function (s) { s.mention = mention(s.total); });
-    var meilleur = tries[0].total;
-    return { classement: tries,
-      gagnants: tries.filter(function (s) { return s.total === meilleur; })
-        .map(function (s) { return s.joueur; }),
+    var tries = scores.slice().sort(function (a, b) {
+      return (b.total100 != null ? b.total100 : b.total) -
+             (a.total100 != null ? a.total100 : a.total) ||
+        ((b.jugement && b.jugement.criteres.qualite) || 0) -
+        ((a.jugement && a.jugement.criteres.qualite) || 0) ||
+        ((b.jugement && b.jugement.criteres.equilibre) || 0) -
+        ((a.jugement && a.jugement.criteres.equilibre) || 0) ||
+        ((b.jugement && b.jugement.criteres.theme) || 0) -
+        ((a.jugement && a.jugement.criteres.theme) || 0);
+    });
+    tries.forEach(function (s, i) { s.mention = mention(s.total); s.rang = i + 1; });
+    var meilleur = tries[0].total100 != null ? tries[0].total100 : tries[0].total;
+    var gagnants = tries.filter(function (s) {
+      return (s.total100 != null ? s.total100 : s.total) === meilleur &&
+        (!s.jugement || !tries[0].jugement ||
+         (s.jugement.criteres.qualite === tries[0].jugement.criteres.qualite &&
+          s.jugement.criteres.equilibre === tries[0].jugement.criteres.equilibre &&
+          s.jugement.criteres.theme === tries[0].jugement.criteres.theme));
+    }).map(function (s) { return s.joueur; });
+    return { classement: tries, gagnants: gagnants,
+      egalite: gagnants.length > 1,
+      texte: gagnants.length > 1 ? 'Égalité officielle à ' + meilleur + '/100.'
+        : gagnants[0] + ' gagne le XI avec ' + meilleur + '/100.',
       resume: tries.map(function (s) {
-        return s.joueur + ' : ' + s.total + ' pts (' + s.mention
-          + ', note ' + s.noteMoyenne + ', alchimie ' + s.alchimie + ')';
+        return s.joueur + ' : ' + (s.total100 != null ? s.total100 + '/100' : s.total + ' pts') +
+          ' (' + s.mention + ', note ' + s.noteMoyenne + ', alchimie ' + s.alchimie + ')';
       }).join(' · ') };
   }
 
@@ -628,7 +659,9 @@
     }
     if (etat.kind === 'xi') {
       return etat.joueurs.map(function (_, i) { return scoreXI(etat, i); })
-        .sort(function (a, b) { return b.total - a.total; })
+        .sort(function (a, b) {
+          return (b.total100 != null ? b.total100 : b.total) -
+                 (a.total100 != null ? a.total100 : a.total); })
         .map(function (l, i) { l.rang = i + 1; return l; });
     }
     throw new Error('État inconnu');
