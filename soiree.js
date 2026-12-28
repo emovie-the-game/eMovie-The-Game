@@ -78,7 +78,7 @@
     { id: 'joueur-parfait', nom: 'Le Joueur Parfait', icone: '👑', priorite: 1,
       univers: ['football', 'culture'], min: 2, max: 2, duree: '4 min', parfait: true,
       scoring: 'objectif',
-      regle: '5 cases, un nom à la fois. Stats & Budget foot (20 €), Draft à l’aveugle ou Duel de postes : compose le profil parfait, case par case.' },
+      regle: '5 cases, un nom à la fois, 1 Joker chacun et aucun Passer illimité. Même téléphone à 2 ou salon en ligne.' },
     { id: 'rapproche-zero', nom: 'Rapproche du Zéro', icone: '🎯', priorite: 1,
       univers: ['culture'], min: 1, max: 2, duree: '2 min', zero: true,
       duel: 'zero', scoring: 'objectif', catalogue: ['F021', 'A021', 'C024'],
@@ -154,7 +154,7 @@
        XI à l’aveugle + Rapproche du Zéro : duels online 2 joueurs via
        emovie_duel_* (XI football, Zéro 3 univers). Formats masqués :
        plus proposés, ni en local affiché ni en ligne. */
-    f.online = !f.masque && f.id !== 'audio-off' && f.id !== 'loto-foot' && !f.objectif && !f.parfait;
+    f.online = !f.masque && f.id !== 'audio-off' && f.id !== 'loto-foot' && !f.objectif;
     f.onlineUnivers = ONLINE_UNIVERS[f.id] || f.univers;
     f.serverId = f.id === 'imposteur-dessin' ? 'imposteur-texte' : f.id;
   });
@@ -2811,125 +2811,508 @@
     f.querySelector('#obj-quitter').onclick = ouvrir;
   }
 
-  /* ---------- Le Joueur Parfait : Stats & Budget / Aveugle / Duel ----------
-     Local même téléphone prouvé. Pas de salon en ligne pour ce format :
-     badge « Local seulement » honnête, aucun faux online. */
+  /* ---------- Le Joueur Parfait : local 2 + salon en ligne 2 ----------
+     Joker unique par joueur, aucun Passer illimité. En ligne, le salon
+     Supabase existant synchronise les actions des deux téléphones :
+     même graine, mêmes actions dans le même ordre, moteur déterministe.
+     Aucun score n'est accepté d'un client : il est recalculé partout. */
   function parfaitApi() { return global.EMOVIE_PARFAIT; }
-  function ecranLobbyParfait(fmt) {
+  var PARFAIT_VARIANTES = [
+    ['stats', 'football', '💰 Stats & Budget', '⚽ Le stade · 20 € · 5 notes à équilibrer'],
+    ['aveugle', 'football', '🙈 Draft à l’aveugle · Foot', 'Un joueur révélé, place-le sans voir la suite'],
+    ['aveugle', 'culture', '🙈 Draft à l’aveugle · Culture', 'Un héros culte révélé, place-le sans voir la suite'],
+    ['duel', 'culture', '🧠 Duel de postes · Culture', 'Choisis parmi 3 héros cultes à chaque tour']];
+  function parfaitInitiales(nom) {
+    return String(nom || '?').split(/\s+/).map(function (m) { return m[0]; })
+      .join('').slice(0, 2).toUpperCase();
+  }
+  function ecranLobbyParfait(fmt, etat) {
+    etat = etat || {};
     var noms = joueursLocaux();
-    var variantes = [
-      ['stats', 'football', '💰 Stats & Budget', '⚽ Le stade · 20 € · Vitesse, Finition, Passe, Dribble, Physique'],
-      ['aveugle', 'football', '🙈 Draft à l’aveugle · Foot', 'Un joueur révélé, place-le sans voir la suite'],
-      ['aveugle', 'culture', '🙈 Draft à l’aveugle · Culture', 'Un héros culte révélé, place-le sans voir la suite'],
-      ['duel', 'culture', '🧠 Duel de postes · Culture', 'Choisis parmi 3 héros cultes à chaque tour']];
-    var f = montrer('<p class="c300-meta">👑 Duel 1 contre 1 · 📱 même téléphone</p>' +
-      '<h2 class="compose-titre">👑 Le Joueur Parfait</h2>' +
-      '<div class="compose-regle-flux"><span>1 · Un nom</span><b>→</b>' +
-      '<span>2 · Une case</span><b>→</b><span>3 · Face-à-face</span></div>' +
-      '<p class="compose-sous">5 cases chacun. Case gagnée = <b>1 point</b> · profil complet = <b>+2 bonus</b>.</p>' +
-      '<div class="compose-modes obj-variantes" role="radiogroup" aria-label="Variante">' +
-      variantes.map(function (v, i) {
-        return '<button type="button" class="compose-mode' + (i === 0 ? ' actif' : '') +
-          '" data-parfait-variante="' + v[0] + '" data-parfait-univers="' + v[1] +
+    var mode = etat.mode || 'local';
+    var choix = PARFAIT_VARIANTES[etat.varianteIdx || 0];
+    var f = montrer('<section class="parfait-lobby">' +
+      '<div class="parfait-hero"><span class="parfait-couronne" aria-hidden="true">👑</span>' +
+      '<p>DUEL 1 CONTRE 1</p><h2>Le Joueur Parfait</h2>' +
+      '<div class="parfait-regles-chips"><span>⭐ 5 cases</span><span>🃏 1 Joker chacun</span>' +
+      '<span>🏆 Case = 1 pt</span><span>✨ Profil complet = +2</span></div></div>' +
+      '<div class="parfait-modes" role="radiogroup" aria-label="Mode de jeu">' +
+      '<button type="button" class="parfait-mode' + (mode === 'local' ? ' actif' : '') +
+      '" data-parfait-mode="local"><b>📱 Même téléphone</b><span>2 joueurs, on se passe l’appareil</span></button>' +
+      '<button type="button" class="parfait-mode' + (mode === 'online' ? ' actif' : '') +
+      '" data-parfait-mode="online"><b>🌐 En ligne</b><span>Salon privé, chacun son téléphone</span></button></div>' +
+      '<h3 class="parfait-sous-titre">Choisis ta variante</h3>' +
+      '<div class="compose-modes parfait-variantes" role="radiogroup" aria-label="Variante">' +
+      PARFAIT_VARIANTES.map(function (v, i) {
+        return '<button type="button" class="compose-mode parfait-variante' +
+          (v === choix ? ' actif' : '') + '" data-parfait-variante="' + i +
           '"><strong>' + v[2] + '</strong><span>' + v[3] + '</span></button>'; }).join('') + '</div>' +
-      '<div class="compose-noms">' +
-      '<label>Joueur 1<input class="rech-input" id="parfait-nom1" maxlength="20" value="' + esc(noms[0] || 'Joueur 1') + '"></label>' +
-      '<label>Joueur 2<input class="rech-input" id="parfait-nom2" maxlength="20" value="' + esc(noms[1] || 'Joueur 2') + '"></label></div>' +
+      (mode === 'local'
+        ? '<div class="compose-noms parfait-noms">' +
+          '<label>Joueur 1<input class="rech-input" id="parfait-nom1" maxlength="20" value="' +
+          esc(etat.nom1 || noms[0] || 'Joueur 1') + '"></label>' +
+          '<label>Joueur 2<input class="rech-input" id="parfait-nom2" maxlength="20" value="' +
+          esc(etat.nom2 || noms[1] || 'Joueur 2') + '"></label></div>' +
+          '<button class="btn btn-creer parfait-grand-btn" type="button" id="parfait-lancer">▶ Jouer à 2</button>'
+        : '<section class="compose-online parfait-online"><h3>🌐 Salon en ligne · 2 joueurs</h3>' +
+          '<label>Ton pseudo<input class="rech-input" id="parfait-on-pseudo" maxlength="20" value="' +
+          esc(etat.nom1 || noms[0] || 'Joueur 1') + '"></label>' +
+          '<button class="btn btn-creer" type="button" id="parfait-on-creer">Créer un salon</button>' +
+          '<div class="parfait-ou"><span>ou</span></div>' +
+          '<label>Code d’un ami<input class="rech-input parfait-code-input" id="parfait-on-code" maxlength="6" autocomplete="off" placeholder="ABC123"></label>' +
+          '<button class="btn btn-rejoindre" type="button" id="parfait-on-rejoindre">Rejoindre le salon</button></section>') +
       '<p class="c300-erreur" id="parfait-erreur" role="alert"></p>' +
-      '<button class="btn btn-creer" type="button" id="parfait-lancer">▶ Jouer</button>' +
-      '<button class="suggestion" type="button" id="parfait-retour">Retour</button>');
-    var choix = variantes[0];
-    f.querySelectorAll('[data-parfait-variante]').forEach(function (b, i) {
-      b.onclick = function () { choix = variantes[i];
+      '<button class="suggestion" type="button" id="parfait-retour">Retour</button></section>');
+    function lireEtat(m) {
+      var n1 = f.querySelector('#parfait-nom1'), n2 = f.querySelector('#parfait-nom2');
+      var pseudo = f.querySelector('#parfait-on-pseudo');
+      return { mode: m, varianteIdx: PARFAIT_VARIANTES.indexOf(choix),
+        nom1: (n1 && n1.value) || (pseudo && pseudo.value) || etat.nom1,
+        nom2: (n2 && n2.value) || etat.nom2 };
+    }
+    f.querySelectorAll('[data-parfait-mode]').forEach(function (b) {
+      b.onclick = function () { ecranLobbyParfait(fmt, lireEtat(b.dataset.parfaitMode)); }; });
+    f.querySelectorAll('[data-parfait-variante]').forEach(function (b) {
+      b.onclick = function () { choix = PARFAIT_VARIANTES[Number(b.dataset.parfaitVariante)];
         f.querySelectorAll('[data-parfait-variante]').forEach(function (x) {
           x.classList.toggle('actif', x === b); }); }; });
     f.querySelector('#parfait-retour').onclick = ouvrir;
-    f.querySelector('#parfait-lancer').onclick = function () {
+    function erreur(e) { f.querySelector('#parfait-erreur').textContent = '⚠️ ' + erreurJoueur(e); }
+    var lancer = f.querySelector('#parfait-lancer');
+    if (lancer) lancer.onclick = function () {
       try {
         var joueurs = [f.querySelector('#parfait-nom1').value.trim() || 'Joueur 1',
           f.querySelector('#parfait-nom2').value.trim() || 'Joueur 2'];
+        if (joueurs[0].toLowerCase() === joueurs[1].toLowerCase())
+          throw new Error('Choisissez deux pseudos différents.');
         ui.parfait = parfaitApi().creer({ joueurs: joueurs, variante: choix[0], univers: choix[1] });
-        ui.parfaitFmt = fmt; ui.parfaitChoix = null;
+        ui.parfaitFmt = fmt; ui.parfaitChoix = null; ui.parfaitOnline = null;
         try { global.localStorage.setItem('qiduel-joueurs-locaux', JSON.stringify(joueurs)); } catch (e) {}
         ecranParfait();
-      } catch (e) { f.querySelector('#parfait-erreur').textContent = '⚠️ ' + e.message; } };
+      } catch (e) { erreur(e); } };
+    var creer = f.querySelector('#parfait-on-creer');
+    if (creer) creer.onclick = function () {
+      if (ui.onlineEnvoi) return;
+      var p = f.querySelector('#parfait-on-pseudo').value.trim();
+      if (!p) return erreur(new Error('Pseudo requis'));
+      var cfg = { variante: choix[0], univers: choix[1] };
+      ui.onlineEnvoi = true;
+      verrouiller(f, authOnline().then(function (sess) {
+        ui.onlineMe = sess.user && sess.user.id;
+        return rpc('qiduel_create_room', { p_pseudo: p, p_game_id: 'soiree',
+          p_visibility: 'prive', p_players_min: 2, p_players_max: 2,
+          p_teams_mode: 'individuel',
+          p_variant: 'joueur-parfait|' + cfg.univers,
+          p_round_seconds: 30, p_difficulty: 2 }); })
+        .then(function (r) {
+          ui.format = fmt.id; ui.univers = universUi(cfg.univers); ui.mode = 'online';
+          ui.online = { roomId: r.room_id || r.id, code: r.code, manches: 1,
+            hote: true, parfait: true, config: cfg };
+          ui.parfaitFmt = fmt; sauverSalonOnline(); ecranSalonParfaitOnline();
+        })).catch(erreur).finally(function () { ui.onlineEnvoi = false; }); };
+    var rejoindre = f.querySelector('#parfait-on-rejoindre');
+    if (rejoindre) rejoindre.onclick = function () {
+      if (ui.onlineEnvoi) return;
+      var p = f.querySelector('#parfait-on-pseudo').value.trim();
+      var c = f.querySelector('#parfait-on-code').value.trim().toUpperCase();
+      if (!p) return erreur(new Error('Pseudo requis'));
+      if (!c) return erreur(new Error('Code du salon requis'));
+      ui.onlineEnvoi = true;
+      verrouiller(f, authOnline().then(function (sess) {
+        ui.onlineMe = sess.user && sess.user.id;
+        return rpc('qiduel_join_room', { p_code: c, p_pseudo: p }); })
+        .then(function (r) {
+          ui.format = fmt.id; ui.mode = 'online';
+          ui.online = { roomId: r.room_id || r.id, code: r.code || c, manches: 1,
+            hote: false, parfait: true, config: null };
+          ui.parfaitFmt = fmt; sauverSalonOnline(); ecranSalonParfaitOnline();
+        })).catch(erreur).finally(function () { ui.onlineEnvoi = false; }); };
   }
-  function htmlCasesParfait(s, reveler) {
+  function htmlCasesParfait(s, reveler, moi) {
     return '<div class="parfait-face">' + s.joueurs.map(function (nom, j) {
-      return '<section><h3>' + esc(nom) +
-        (s.variante === 'stats' ? ' · 💰 ' + s.budgets[j] + ' €' : '') +
-        (s.phase === 'choix' && s.tour === j ? ' · à toi' : '') + '</h3>' +
+      var actif = s.phase === 'choix' && s.tour === j;
+      return '<section class="parfait-joueur' + (actif ? ' actif' : '') +
+        (moi === j ? ' moi' : '') + '"><header><span class="parfait-avatar">' +
+        esc(parfaitInitiales(nom)) + '</span><div><h3>' + esc(nom) +
+        (moi === j ? ' <small>(toi)</small>' : '') + '</h3><p>' +
+        (s.variante === 'stats' ? '💰 ' + s.budgets[j] + ' € · ' : '') +
+        (s.jokers[j] ? '🃏 Joker prêt' : '🃏 Joker utilisé') + '</p></div>' +
+        (actif ? '<span class="parfait-tour">À toi</span>' : '') + '</header>' +
         s.categories.map(function (cat, i) {
           var x = s.cases[j][i];
           var gagne = reveler && s.detail && s.detail[i].gagnant === j;
           var vote = reveler && s.votes && s.votes[i] === j;
-          return '<article class="parfait-case' + (x ? ' plein' : '') +
-            ((gagne || vote) ? ' gagne' : '') + '">' +
-            '<small>' + cat.icone + ' ' + esc(cat.nom) + '</small>' +
+          var dernier = s.dernier && s.dernier.type === 'assigner' &&
+            s.dernier.joueur === j && s.dernier.caseIdx === i;
+          return '<article class="parfait-case' + (x ? ' plein' : ' vide') +
+            ((gagne || vote) ? ' gagne' : '') + (dernier ? ' dernier' : '') + '">' +
+            '<small>' + cat.icone + ' ' + esc(cat.nom) +
+            ((gagne || vote) ? ' <span class="parfait-check">✓</span>' : '') + '</small>' +
             (x ? '<b>' + esc(x.nom) + '</b><small>' + esc(x.meta) + '</small>' +
-              (s.variante === 'stats' && reveler ? '<strong>' + x.notes[cat.id] + '</strong>' : '')
-              : '<b>—</b>') + '</article>'; }).join('') + '</section>'; }).join('') + '</div>';
+              (s.variante === 'stats' && reveler
+                ? '<strong>' + x.notes[cat.id] + '</strong>' : '')
+              : '<b class="parfait-case-vide">À remplir</b>') + '</article>'; }).join('') +
+        '</section>'; }).join('') + '</div>';
   }
-  function ecranParfait() {
-    var P = parfaitApi(), s = ui.parfait;
+  function htmlCarteParfait(s, x, selectionnee, cliquable) {
+    var meilleure = null;
+    if (s.variante === 'stats') s.categories.forEach(function (c) {
+      if (!meilleure || x.notes[c.id] > x.notes[meilleure.id]) meilleure = c; });
+    return '<button type="button" class="parfait-carte' +
+      (selectionnee ? ' actif' : '') + '" data-parfait-entite="' + esc(x.id) + '"' +
+      (cliquable ? '' : ' disabled') + '>' +
+      '<span class="parfait-carte-haut"><span class="parfait-portrait">' +
+      esc(parfaitInitiales(x.nom)) + '</span>' +
+      (s.variante === 'stats' ? '<span class="parfait-prix">' + x.cout + ' €</span>' : '') +
+      '</span><b>' + esc(x.nom) + '</b><small>' + esc(x.meta) + '</small>' +
+      (s.variante === 'stats'
+        ? '<span class="parfait-stats">' + s.categories.map(function (c) {
+            return '<span class="parfait-stat' +
+              (meilleure && c.id === meilleure.id ? ' top' : '') + '"><i>' +
+              c.icone + ' ' + esc(c.nom) + '</i><span class="parfait-barre"><em style="transform:scaleX(' +
+              (x.notes[c.id] / 100) + ')"></em></span><strong>' + x.notes[c.id] + '</strong></span>';
+          }).join('') + '</span>' : '') + '</button>';
+  }
+  function htmlFeedbackParfait(s) {
+    var d = s.dernier;
+    if (!d) return '';
+    if (d.type === 'assigner') return '<p class="parfait-feedback" role="status">✨ <b>' +
+      esc(s.joueurs[d.joueur]) + '</b> place <b>' + esc(d.entite.nom) + '</b> en ' +
+      esc(s.categories[d.caseIdx].nom) + '.</p>';
+    if (d.type === 'joker') return '<p class="parfait-feedback joker" role="status">🃏 <b>' +
+      esc(s.joueurs[d.joueur]) + '</b> brûle son Joker et retire.</p>';
+    return '';
+  }
+  function htmlParfait(s, ctx) {
+    ctx = ctx || {};
+    var moi = ctx.online ? ctx.moi : null;
+    var remplis = s.cases[0].filter(Boolean).length + s.cases[1].filter(Boolean).length;
+    var tete = '<section class="parfait-partie">' +
+      '<div class="parfait-partie-tete"><span>👑 Le Joueur Parfait</span>' +
+      '<span>' + (ctx.online ? '🌐 En ligne · ' + esc(ctx.code || '')
+        : '📱 Même téléphone · 2 joueurs') + '</span></div>' +
+      '<div class="parfait-progression" aria-label="Progression"><span style="transform:scaleX(' +
+      (remplis / 10) + ')"></span></div><p class="parfait-progression-texte">' +
+      remplis + '/10 cases remplies · 🃏 1 Joker chacun, aucun Passer</p>' +
+      htmlFeedbackParfait(s);
     if (s.phase === 'vote' || s.phase === 'fini') {
-      var f = montrer('<p class="c300-meta">👑 Face-à-face</p>' +
-        '<h2 class="compose-titre">' + (s.phase === 'fini' ? '🏆 ' + esc(s.verdict.texte)
-          : 'Qui gagne chaque case ?') + '</h2>' +
-        htmlCasesParfait(s, true) +
+      var score = s.phase === 'fini'
+        ? '<div class="parfait-score-final"><div><b>' + s.points[0] + '</b><span>' +
+          esc(s.joueurs[0]) + '</span></div><strong>—</strong><div><b>' + s.points[1] +
+          '</b><span>' + esc(s.joueurs[1]) + '</span></div></div>' : '';
+      var confettis = s.phase === 'fini' && s.verdict.gagnant >= 0
+        ? '<div class="parfait-confettis" aria-hidden="true">' +
+          '<i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>' : '';
+      return tete + '<div class="parfait-verdict">' + confettis +
+        '<p class="parfait-verdict-label">' +
+        (s.phase === 'fini' ? 'FACE-À-FACE TERMINÉ' : 'À VOUS DE JUGER') + '</p>' +
+        '<h2>' + (s.phase === 'fini' ? '🏆 ' + esc(s.verdict.texte)
+          : 'Qui gagne chaque case ?') + '</h2>' + score + '</div>' +
+        htmlCasesParfait(s, true, moi) +
         (s.phase === 'vote' ? s.categories.map(function (cat, i) {
-          if (s.votes[i] !== null) return '';
+          if (!ctx.online && s.votes[i] !== null) return '';
+          var monVote = ctx.online ? s.votesJoueurs[moi][i] : null;
+          var autreVote = ctx.online ? s.votesJoueurs[1 - moi][i] !== null : false;
           return '<div class="parfait-vote"><b>' + cat.icone + ' ' + esc(cat.nom) + '</b>' +
-            '<button type="button" data-parfait-vote="' + i + ':0">' + esc(s.joueurs[0]) + '</button>' +
-            '<button type="button" data-parfait-vote="' + i + ':-1">Égalité</button>' +
-            '<button type="button" data-parfait-vote="' + i + ':1">' + esc(s.joueurs[1]) + '</button></div>';
-        }).join('') : '<p class="compose-sous">Score : <b>' + s.points[0] + ' — ' + s.points[1] +
-          '</b> (bonus profil complet inclus)</p>' +
-          '<button class="btn btn-creer" type="button" id="parfait-revanche">Revanche</button>' +
-          '<button class="suggestion" type="button" id="parfait-autre">Autre format</button>'));
-      f.querySelectorAll('[data-parfait-vote]').forEach(function (b) {
-        b.onclick = function () { var t = b.dataset.parfaitVote.split(':');
-          P.voter(s, Number(t[0]), Number(t[1])); ecranParfait(); }; });
-      var rev = f.querySelector('#parfait-revanche');
-      if (rev) rev.onclick = function () { ecranLobbyParfait(ui.parfaitFmt); };
-      var autre = f.querySelector('#parfait-autre');
-      if (autre) autre.onclick = ouvrir;
-      return;
+            (ctx.online && monVote !== null
+              ? '<span class="parfait-vote-envoye">✅ Ton vote est envoyé' +
+                (autreVote ? '' : ' · en attente de l’autre…') + '</span>'
+              : '<div class="parfait-vote-btns">' +
+                '<button type="button" data-parfait-vote="' + i + ':0">' + esc(s.joueurs[0]) + '</button>' +
+                '<button type="button" data-parfait-vote="' + i + ':-1">Égalité</button>' +
+                '<button type="button" data-parfait-vote="' + i + ':1">' + esc(s.joueurs[1]) + '</button></div>') +
+            '</div>';
+        }).join('')
+        : '<p class="compose-sous">Bonus profil complet inclus · ' +
+          'Jokers restants : ' + s.jokers[0] + ' / ' + s.jokers[1] + '</p>' +
+          (ctx.online && !ctx.hote
+            ? '<p class="parfait-attente">⏳ L’hôte peut lancer la revanche…</p>'
+            : '<button class="btn btn-creer parfait-grand-btn" type="button" id="parfait-revanche">🔁 Revanche</button>') +
+          '<button class="suggestion" type="button" id="parfait-autre">' +
+          (ctx.online ? 'Quitter le salon' : 'Autre format') + '</button>') +
+        '<p class="c300-erreur" id="parfait-erreur" role="alert"></p></section>';
     }
     var entites = s.variante === 'duel' ? s.choix3 : [s.proposition];
-    var f2 = montrer('<p class="c300-meta">👑 Le Joueur Parfait · à ' + esc(s.joueurs[s.tour]) + ' de jouer</p>' +
-      htmlCasesParfait(s, false) +
-      '<h3>' + (s.variante === 'duel' ? 'Choisis un nom, puis sa case'
+    var monTour = !ctx.online || moi === s.tour;
+    var choix = ui.parfaitChoix && entites.some(function (x) { return x.id === ui.parfaitChoix; })
+      ? ui.parfaitChoix : entites[0].id;
+    ui.parfaitChoix = choix;
+    var entiteChoisie = entites.filter(function (x) { return x.id === choix; })[0];
+    return tete +
+      '<div class="parfait-tour-banner' + (monTour ? ' moi' : '') + '">' +
+      (ctx.online
+        ? (monTour ? '🔥 À toi de jouer !' : '⏳ Au tour de ' + esc(s.joueurs[s.tour]) + '…')
+        : '🔥 À ' + esc(s.joueurs[s.tour]) + ' de jouer') + '</div>' +
+      htmlCasesParfait(s, false, moi) +
+      '<h3 class="parfait-action-titre">' +
+      (s.variante === 'duel' ? 'Choisis un nom, puis sa case'
         : s.variante === 'aveugle' ? 'Place-le dans une case, sans voir la suite'
-        : 'Achète-le pour une case, ou passe') + '</h3>' +
-      '<div class="obj-cartes parfait-cartes">' + entites.map(function (x) {
-        return '<button type="button" class="obj-carte' +
-          (ui.parfaitChoix === x.id ? ' actif' : '') + '" data-parfait-entite="' + esc(x.id) + '">' +
-          '<span class="obj-initiales">' + esc(x.nom.split(' ').map(function (m) { return m[0]; }).slice(0, 2).join('')) + '</span>' +
-          '<b>' + esc(x.nom) + '</b><small>' + esc(x.meta) + '</small>' +
-          (s.variante === 'stats' ? '<strong>' + x.cout + ' €</strong><small>' +
-            s.categories.map(function (c) { return c.icone + ' ' + x.notes[c.id]; }).join(' · ') + '</small>' : '') +
-          '</button>'; }).join('') + '</div>' +
+        : 'Achète-le pour une case') + '</h3>' +
+      '<div class="parfait-cartes' + (entites.length === 1 ? ' seule' : '') + '">' +
+      entites.map(function (x) {
+        return htmlCarteParfait(s, x, choix === x.id, monTour); }).join('') + '</div>' +
       '<div class="parfait-actions">' + s.categories.map(function (cat, i) {
+        var note = s.variante === 'stats' && entiteChoisie
+          ? ' <strong>' + entiteChoisie.notes[cat.id] + '</strong>' : '';
         return '<button type="button" data-parfait-case="' + i + '"' +
-          (s.cases[s.tour][i] ? ' disabled' : '') + '>' + cat.icone + ' ' + esc(cat.nom) + '</button>';
+          (s.cases[s.tour][i] || !monTour ? ' disabled' : '') + '>' +
+          cat.icone + ' ' + esc(cat.nom) + note + '</button>';
       }).join('') + '</div>' +
+      '<button type="button" class="parfait-joker" id="parfait-joker"' +
+      (!monTour || !s.jokers[s.tour] ? ' disabled' : '') + '>' +
+      (s.jokers[s.tour]
+        ? '🃏 Utiliser mon Joker <span>écarter et retirer</span>'
+        : '🃏 Joker déjà utilisé <span>il faut placer</span>') + '</button>' +
       '<p class="c300-erreur" id="parfait-erreur" role="alert"></p>' +
-      (s.variante !== 'duel' ? '<button class="suggestion" type="button" id="parfait-passer">Passer</button>' : '') +
-      '<button class="suggestion" type="button" id="parfait-quitter">Quitter</button>');
-    if (!ui.parfaitChoix && entites.length === 1) ui.parfaitChoix = entites[0].id;
-    f2.querySelectorAll('[data-parfait-entite]').forEach(function (b) {
-      b.onclick = function () { ui.parfaitChoix = b.dataset.parfaitEntite; ecranParfait(); }; });
-    f2.querySelectorAll('[data-parfait-case]').forEach(function (b) {
+      '<button class="suggestion" type="button" id="parfait-quitter">' +
+      (ctx.online ? 'Quitter le salon' : 'Quitter') + '</button></section>';
+  }
+  function brancherParfait(f, s, ctx) {
+    function erreur(e) {
+      var z = f.querySelector('#parfait-erreur');
+      if (z) z.textContent = '⚠️ ' + erreurJoueur(e);
+    }
+    f.querySelectorAll('[data-parfait-entite]').forEach(function (b) {
+      b.onclick = function () { ui.parfaitChoix = b.dataset.parfaitEntite;
+        if (ctx.online) ecranSalonParfaitOnline(true); else ecranParfait(true); }; });
+    f.querySelectorAll('[data-parfait-case]').forEach(function (b) {
       b.onclick = function () {
-        try { P.assigner(s, s.tour, Number(b.dataset.parfaitCase), ui.parfaitChoix);
-          ui.parfaitChoix = null; ecranParfait();
-        } catch (e) { f2.querySelector('#parfait-erreur').textContent = '⚠️ ' + e.message; } }; });
-    var passer = f2.querySelector('#parfait-passer');
-    if (passer) passer.onclick = function () {
-      try { P.passer(s, s.tour); ui.parfaitChoix = null; ecranParfait(); }
-      catch (e) { f2.querySelector('#parfait-erreur').textContent = '⚠️ ' + e.message; } };
-    f2.querySelector('#parfait-quitter').onclick = ouvrir;
+        ctx.agir({ k: 'assign', c: Number(b.dataset.parfaitCase), e: ui.parfaitChoix })
+          .catch(erreur); }; });
+    var joker = f.querySelector('#parfait-joker');
+    if (joker) joker.onclick = function () { ctx.agir({ k: 'joker' }).catch(erreur); };
+    f.querySelectorAll('[data-parfait-vote]').forEach(function (b) {
+      b.onclick = function () { var t = b.dataset.parfaitVote.split(':');
+        ctx.agir({ k: 'vote', c: Number(t[0]), g: Number(t[1]) }).catch(erreur); }; });
+    var rev = f.querySelector('#parfait-revanche');
+    if (rev) rev.onclick = function () { ctx.revanche().catch(erreur); };
+    var autre = f.querySelector('#parfait-autre');
+    if (autre) autre.onclick = function () { ctx.quitter(); };
+    var quitter = f.querySelector('#parfait-quitter');
+    if (quitter) quitter.onclick = function () { ctx.quitter(); };
+  }
+  function appliquerActionParfait(s, joueur, a) {
+    var P = parfaitApi();
+    if (a.k === 'assign') return P.assigner(s, joueur, a.c, a.e);
+    if (a.k === 'joker') return P.joker(s, joueur);
+    if (a.k === 'vote') return s.votesJoueurs && a.online
+      ? P.voterJoueur(s, joueur, a.c, a.g) : P.voter(s, a.c, a.g);
+    throw new Error('Action inconnue.');
+  }
+  function ecranParfait(preserver) {
+    var s = ui.parfait;
+    var f = montrer(htmlParfait(s, { online: false }), !!preserver);
+    brancherParfait(f, s, {
+      agir: function (a) {
+        return Promise.resolve().then(function () {
+          appliquerActionParfait(s, s.tour, a);
+          ui.parfaitChoix = null; ecranParfait(); }); },
+      revanche: function () {
+        return Promise.resolve().then(function () { ecranLobbyParfait(ui.parfaitFmt); }); },
+      quitter: ouvrir
+    });
+  }
+  /* ----- Salon en ligne : synchro déterministe par le salon existant ----- */
+  function parfaitSnapshot(snap) {
+    var room = snap.room || {};
+    var joueurs = (snap.players || snap.joueurs || []).map(function (j) {
+      return { id: j.user_id || j.id, pseudo: j.pseudo, role: j.role,
+        pret: !!(j.ready || j.pret), connexion: j.connection || j.connexion }; });
+    var chat = (snap.chat || []).map(function (m) {
+      return { pseudo: m.pseudo, body: m.body || m.texte || m.text || '',
+        a: m.created_at || m.a || '' }; })
+      .sort(function (a, b) { return String(a.a).localeCompare(String(b.a)); });
+    return { room: room, statut: room.status || snap.statut,
+      code: room.code || snap.code, variante: room.variant || '',
+      me: snap.me || ui.onlineMe, joueurs: joueurs, chat: chat };
+  }
+  function parfaitMessages(snap) {
+    return snap.chat.filter(function (m) {
+      return String(m.body).indexOf('👑JP92|') === 0; }).map(function (m) {
+        try { return { pseudo: m.pseudo,
+          data: JSON.parse(String(m.body).slice('👑JP92|'.length)) }; }
+        catch (e) { return null; } }).filter(Boolean);
+  }
+  function parfaitEtatDepuisSalon(snap) {
+    if (!snap.joueurs) snap = parfaitSnapshot(snap);
+    var P = parfaitApi(), etat = null, config = null;
+    var hote = snap.joueurs.filter(function (j) { return j.role === 'hote'; })[0];
+    parfaitMessages(snap).forEach(function (m) {
+      var d = m.data;
+      if (d.t === 'start') {
+        if (!hote || m.pseudo !== hote.pseudo) return;
+        if (etat && etat.phase !== 'fini') return;
+        if (!Array.isArray(d.joueurs) || d.joueurs.length !== 2) return;
+        try {
+          etat = P.creer({ joueurs: d.joueurs, variante: d.v, univers: d.u, seed: d.seed });
+          config = { variante: d.v, univers: d.u, seed: d.seed };
+        } catch (e) { etat = null; }
+        return;
+      }
+      if (!etat || d.t !== 'a' || d.seq !== etat.seq + 1) return;
+      var joueur = snap.joueurs.findIndex(function (j) { return j.pseudo === m.pseudo; });
+      if (joueur < 0 || d.j !== joueur) return;
+      try { appliquerActionParfait(etat, joueur,
+        { k: d.k, c: d.c, e: d.e, g: d.g, online: true }); } catch (e) {}
+    });
+    return { etat: etat, config: config };
+  }
+  function parfaitEnvoyer(data) {
+    return rpc('qiduel_send_chat', { p_room: ui.online.roomId,
+      p_body: '👑JP92|' + JSON.stringify(data) });
+  }
+  function ecranSalonParfaitOnline(preserver) {
+    var o = ui.online;
+    if (!o) return;
+    if (ui.timer) clearInterval(ui.timer);
+    var gen = ++ui.onlineGen;
+    authOnline().then(function (sess) {
+      ui.onlineMe = (sess.user && sess.user.id) || ui.onlineMe;
+      return rpc('qiduel_room_snapshot', { p_room: o.roomId });
+    }).then(function (snapBrut) {
+      if (gen !== ui.onlineGen || ui.online !== o) return;
+      var snap = parfaitSnapshot(snapBrut);
+      if (snap.me) ui.onlineMe = snap.me;
+      if (statutFermeOnline(snap.statut)) {
+        ecranSortieOnline(o.code || snap.code, snap.statut); return; }
+      if (snap.code) o.code = snap.code;
+      var moi = snap.joueurs.findIndex(function (j) {
+        return ui.onlineMe != null && String(j.id) === String(ui.onlineMe); });
+      var hote = moi >= 0 && snap.joueurs[moi].role === 'hote';
+      o.hote = hote;
+      var reconstruit = parfaitEtatDepuisSalon(snap);
+      var etat = reconstruit.etat;
+      if (reconstruit.config) o.config = reconstruit.config;
+      sauverSalonOnline();
+      var signature = JSON.stringify([snap.statut,
+        snap.joueurs.map(function (j) { return [j.pseudo, j.pret, j.role, j.connexion]; }),
+        snap.chat.map(function (m) { return m.body; })]);
+      function poll() {
+        ui.timer = setInterval(function () {
+          if (!ui.online || !ui.online.parfait) return;
+          pollTickOnline(function () {
+            return rpc('qiduel_room_snapshot', { p_room: o.roomId }).then(function (r) {
+              var s2 = parfaitSnapshot(r);
+              rpc('qiduel_heartbeat', { p_room: o.roomId }).catch(function () {});
+              var sig2 = JSON.stringify([s2.statut,
+                s2.joueurs.map(function (j) { return [j.pseudo, j.pret, j.role, j.connexion]; }),
+                s2.chat.map(function (m) { return m.body; })]);
+              if (sig2 !== signature) ecranSalonParfaitOnline(true);
+            }); });
+        }, 1500);
+      }
+      function quitter() {
+        if (ui.onlineEnvoi) return; ui.onlineEnvoi = true;
+        arreterPollOnline();
+        verrouiller(ui.feuille, rpc('qiduel_leave_room', { p_room: o.roomId })
+          .catch(function () {}))
+          .then(function () { ui.onlineEnvoi = false; ui.online = null;
+            sauverSalonOnline(); ouvrir(); });
+      }
+      if (!etat) {
+        var cfg = o.config || { variante: 'stats', univers: 'football' };
+        var varianteNom = (PARFAIT_VARIANTES.filter(function (v) {
+          return v[0] === cfg.variante && v[1] === cfg.univers; })[0] || [])[2] || 'Stats & Budget';
+        var pretMoi = moi >= 0 && snap.joueurs[moi].pret;
+        var tousPrets = snap.joueurs.length === 2 &&
+          snap.joueurs.every(function (j) { return j.pret || j.role === 'hote'; });
+        var f = montrer('<section class="parfait-lobby"><div class="parfait-hero">' +
+          '<span class="parfait-couronne">👑</span><p>SALON EN LIGNE · 2 JOUEURS</p>' +
+          '<h2>Le Joueur Parfait</h2><div class="parfait-code">' + esc(o.code || '') + '</div>' +
+          '<p class="parfait-code-aide">Partage ce code à ton ami</p></div>' +
+          '<ul class="liste-joueurs parfait-salon-joueurs">' + snap.joueurs.map(function (j, i) {
+            return '<li><span class="pastille-joueur">' + esc(parfaitInitiales(j.pseudo)) +
+              '</span>' + esc(j.pseudo) + (i === moi ? ' (toi)' : '') +
+              '<span class="parfait-salon-statut">' +
+              (j.role === 'hote' ? '👑 Hôte' : j.pret ? '✅ Prêt' : '⏳ Pas prêt') +
+              '</span></li>'; }).join('') +
+          (snap.joueurs.length < 2
+            ? '<li class="parfait-salon-attente">⏳ En attente du deuxième joueur…</li>' : '') +
+          '</ul><p class="parfait-salon-variante">' +
+          (hote ? 'Variante : <b>' + esc(varianteNom) + '</b> · 🃏 1 Joker chacun'
+                : 'L’hôte choisit la variante · 🃏 1 Joker chacun') + '</p>' +
+          (hote
+            ? '<div class="parfait-variantes-salon">' + PARFAIT_VARIANTES.map(function (v) {
+                return '<button type="button" class="suggestion' +
+                  (v[0] === cfg.variante && v[1] === cfg.univers ? ' actif' : '') +
+                  '" data-parfait-salon-variante="' + v[0] + '|' + v[1] + '">' +
+                  v[2] + '</button>'; }).join('') + '</div>' +
+              '<button class="btn btn-creer parfait-grand-btn" type="button" id="parfait-on-lancer"' +
+              (tousPrets ? '' : ' disabled') + '>▶ Lancer le duel</button>' +
+              (tousPrets ? '' : '<p class="parfait-attente">Il faut 2 joueurs, et ton ami doit se déclarer prêt.</p>')
+            : '<button class="btn btn-creer parfait-grand-btn" type="button" id="parfait-on-pret"' +
+              (pretMoi ? ' disabled' : '') + '>' +
+              (pretMoi ? '✅ Tu es prêt' : '✅ Je suis prêt') + '</button>' +
+              '<p class="parfait-attente">En attente du lancement par l’hôte…</p>') +
+          '<p class="c300-erreur" id="parfait-erreur" role="alert"></p>' +
+          '<p class="c300-meta" data-poll-erreur role="status">' + esc(ui.pollErreur || '') + '</p>' +
+          '<button class="suggestion" type="button" id="parfait-on-quitter">Quitter le salon</button></section>',
+          !!preserver);
+        function erreurSalon(e) {
+          var z = f.querySelector('#parfait-erreur');
+          if (z) z.textContent = '⚠️ ' + erreurJoueur(e);
+        }
+        f.querySelectorAll('[data-parfait-salon-variante]').forEach(function (b) {
+          b.onclick = function () {
+            var t = b.dataset.parfaitSalonVariante.split('|');
+            o.config = { variante: t[0], univers: t[1] };
+            sauverSalonOnline(); ecranSalonParfaitOnline(true); }; });
+        var pret = f.querySelector('#parfait-on-pret');
+        if (pret) pret.onclick = function () {
+          if (ui.onlineEnvoi) return; ui.onlineEnvoi = true;
+          verrouiller(f, rpc('qiduel_set_ready', { p_room: o.roomId, p_ready: true }))
+            .then(function () { ecranSalonParfaitOnline(true); })
+            .catch(erreurSalon).finally(function () { ui.onlineEnvoi = false; }); };
+        var lancer = f.querySelector('#parfait-on-lancer');
+        if (lancer) lancer.onclick = function () {
+          if (ui.onlineEnvoi) return; ui.onlineEnvoi = true;
+          var depart = snap.statut === 'lobby'
+            ? rpc('qiduel_start_game', { p_room: o.roomId }) : Promise.resolve(null);
+          verrouiller(f, depart.then(function () {
+            return parfaitEnvoyer({ t: 'start', v: cfg.variante, u: cfg.univers,
+              seed: Date.now() + '-' + Math.floor(Math.random() * 1e9),
+              joueurs: snap.joueurs.map(function (j) { return j.pseudo; }) }); }))
+            .then(function () { ecranSalonParfaitOnline(); })
+            .catch(erreurSalon).finally(function () { ui.onlineEnvoi = false; }); };
+        f.querySelector('#parfait-on-quitter').onclick = quitter;
+        poll();
+        return;
+      }
+      ui.parfait = etat;
+      var f2 = montrer(htmlParfait(etat, { online: true, moi: moi, hote: hote, code: o.code }),
+        !!preserver);
+      brancherParfait(f2, etat, {
+        agir: function (a) {
+          if (ui.onlineEnvoi) return Promise.resolve();
+          var joueur = a.k === 'vote' ? moi : etat.tour;
+          if (joueur !== moi) return Promise.reject(new Error('Ce n’est pas ton tour.'));
+          ui.onlineEnvoi = true;
+          var msg = { t: 'a', seq: etat.seq + 1, j: moi, k: a.k, c: a.c, e: a.e, g: a.g };
+          return verrouiller(f2, parfaitEnvoyer(msg))
+            .then(function () { ui.parfaitChoix = null; ecranSalonParfaitOnline(true); })
+            .finally(function () { ui.onlineEnvoi = false; }); },
+        revanche: function () {
+          if (!hote || ui.onlineEnvoi) return Promise.resolve();
+          ui.onlineEnvoi = true;
+          return verrouiller(f2, parfaitEnvoyer({ t: 'start',
+            v: etat.variante, u: etat.univers,
+            seed: Date.now() + '-' + Math.floor(Math.random() * 1e9),
+            joueurs: etat.joueurs }))
+            .then(function () { ui.parfaitChoix = null; ecranSalonParfaitOnline(); })
+            .finally(function () { ui.onlineEnvoi = false; }); },
+        quitter: quitter
+      });
+      poll();
+    }).catch(function (e) {
+      if (gen !== ui.onlineGen || ui.online !== o) return;
+      montrer('<h2>🌐 Salon Le Joueur Parfait</h2><p role="alert">⚠️ ' +
+        esc(erreurJoueur(e)) + '</p>' +
+        '<button class="suggestion" type="button" id="parfait-on-oublier">Oublier ce salon</button>' +
+        '<button class="fermer" type="button" id="parfait-on-fermer">Fermer</button>');
+      document.querySelector('#parfait-on-oublier').onclick = function () {
+        ui.online = null; sauverSalonOnline(); ouvrir(); };
+      document.querySelector('#parfait-on-fermer').onclick = fermer;
+    });
   }
 
   function htmlGuideZero() {
@@ -3462,7 +3845,7 @@
         roomId: ui.online.roomId, code: ui.online.code, manches: ui.online.manches,
         format: ui.format, univers: ui.univers,
         compose: !!ui.online.compose, duel: !!ui.online.duel,
-        mission3: !!ui.online.mission3,
+        mission3: !!ui.online.mission3, parfait: !!ui.online.parfait,
         config: ui.online.config || null }));
       else global.localStorage.removeItem('emovie-soiree-salon');
     } catch (e) {}
@@ -3487,6 +3870,12 @@
     /* Reprise / routage générique : onlineMe résolu AVANT l'écran, sinon
        moi/monTour/hôte sont faux au premier rendu. */
     var aller = function () {
+      if (fmt.parfait || info.parfait) {
+        ui.online = { roomId: info.roomId, code: info.code, manches: 1,
+          hote: false, parfait: true, config: info.config || null };
+        ui.parfaitFmt = fmt;
+        sauverSalonOnline(); ecranSalonParfaitOnline(); return;
+      }
       if (fmt.compose || info.compose) {
         ui.online = { roomId: info.roomId, code: info.code, manches: info.manches || 1,
           hote: false, compose: true, config: info.config || null };
@@ -5465,6 +5854,8 @@
         if (etat.univers === 'anime' || etat.univers === 'cinema')
           ui.onlineUniversServeur = etat.univers;
         ui.univers = universUi(etat.univers); }
+      if (fmt.parfait) { o.parfait = true; ui.parfaitFmt = fmt; sauverSalonOnline();
+        ecranSalonParfaitOnline(); return; }
       if (fmt.compose) { o.compose = true; sauverSalonOnline();
         ecranSalonComposeOnline(); return; }
       if (fmt.duel) { o.duel = true;
@@ -5713,6 +6104,7 @@
     scoreAssignation: scoreAssignation, scoreRisque: scoreRisque, ressemblance: ressemblance,
     scoreClassement: scoreClassement, genererConnexions: genererConnexions, scoreMercato: scoreMercato, ouvrir: ouvrir, fermer: fermer,
     onlineDispo: onlineDispo, ouvrirSalonOnline: ouvrirSalonOnline,
+    parfaitEtatDepuisSalon: parfaitEtatDepuisSalon,
     universUi: universUi, nomUnivers: nomUnivers,
     configDuelOnline: configDuelOnline, configMission3Online: configMission3Online,
     formatMission3: formatMission3, compose: global.EMOVIE_COMPOSE || null };

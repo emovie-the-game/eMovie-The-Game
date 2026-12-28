@@ -147,7 +147,9 @@
       cases: [ [null, null, null, null, null], [null, null, null, null, null] ],
       pool: melanger(POOLS[univers], rng), tour: 0, phase: 'choix',
       proposition: null, choix3: null, votes: [null, null, null, null, null],
-      points: null, verdict: null, passes: 0 };
+      points: null, verdict: null, passes: 0, jokers: [1, 1],
+      votesJoueurs: [[null,null,null,null,null],[null,null,null,null,null]],
+      dernier: null, seq: 0 };
     avancer(s);
     return s;
   }
@@ -157,6 +159,14 @@
     if (plein(s, 0) && plein(s, 1)) return terminer(s);
     if (plein(s, s.tour)) s.tour = 1 - s.tour;
     if (!s.pool.length) return terminer(s);
+    if (s.variante === 'stats') {
+      /* Sans Passer illimité, la proposition doit toujours être
+         achetable sans casser la réserve des cases restantes. Les
+         profils trop chers restent dans le pool pour plus tard. */
+      var idx = s.pool.findIndex(function (x) { return peutPayer(s, s.tour, x); });
+      if (idx < 0) return terminer(s);
+      if (idx > 0) s.pool.unshift(s.pool.splice(idx, 1)[0]);
+    }
     if (s.variante === 'duel') { s.choix3 = s.pool.slice(0, 3); s.proposition = null; }
     else { s.proposition = s.pool[0]; s.choix3 = null; }
     return s;
@@ -175,23 +185,31 @@
       : s.proposition;
     if (!entite) throw new Error('Choix inconnu.');
     if (!peutPayer(s, joueur, entite))
-      throw new Error('Budget trop juste : passe ou vise moins cher.');
+      throw new Error('Budget trop juste : utilise ton Joker ou vise une autre case.');
     s.cases[joueur][caseIdx] = entite;
     if (s.variante === 'stats') s.budgets[joueur] -= entite.cout;
     s.pool = s.pool.filter(function (x) { return x.id !== entite.id; });
     s.passes = 0;
+    s.dernier = { type: 'assigner', joueur: joueur, caseIdx: caseIdx,
+      entite: entite, seq: ++s.seq };
     s.tour = 1 - s.tour;
     return avancer(s);
   }
-  function passer(s, joueur) {
+  /* Joker unique par joueur, à la place du Passer illimité : écarte
+     la proposition (ou les 3 choix du Duel) et retire immédiatement,
+     sans changer de tour. Ensuite, il faut placer. */
+  function joker(s, joueur) {
     if (s.phase !== 'choix') throw new Error('Partie terminée.');
     if (joueur !== s.tour) throw new Error('Ce n’est pas ton tour.');
-    if (s.variante === 'duel') throw new Error('Choisis parmi les 3.');
-    s.pool = s.pool.slice(1);
+    if (!s.jokers[joueur]) throw new Error('Joker déjà utilisé : à toi de placer.');
+    var ecartes = s.variante === 'duel' ? s.choix3.slice() : [s.proposition];
+    s.jokers[joueur]--;
+    s.pool = s.pool.slice(ecartes.length);
     s.passes++;
-    s.tour = 1 - s.tour;
+    s.dernier = { type: 'joker', joueur: joueur, entites: ecartes, seq: ++s.seq };
     return avancer(s);
   }
+  function passer(s, joueur) { return joker(s, joueur); }
   function terminer(s) {
     s.proposition = null; s.choix3 = null;
     if (s.variante === 'stats') {
@@ -222,6 +240,7 @@
     if (s.phase !== 'vote') throw new Error('Pas de vote maintenant.');
     if ([-1, 0, 1].indexOf(gagnant) < 0) throw new Error('Vote invalide.');
     s.votes[caseIdx] = gagnant;
+    s.dernier = { type: 'vote', caseIdx: caseIdx, gagnant: gagnant, seq: ++s.seq };
     if (s.votes.every(function (v) { return v !== null; })) {
       var pts = [0, 0];
       s.votes.forEach(function (v) {
@@ -237,10 +256,29 @@
     }
     return s;
   }
+  /* En ligne, chaque joueur vote de son côté. Même vote = verdict ;
+     votes différents = égalité sur la case. Aucun faux arbitre. */
+  function voterJoueur(s, joueur, caseIdx, gagnant) {
+    if (s.phase !== 'vote') throw new Error('Pas de vote maintenant.');
+    if ([0, 1].indexOf(joueur) < 0 || caseIdx < 0 || caseIdx > 4 ||
+        [-1, 0, 1].indexOf(gagnant) < 0) throw new Error('Vote invalide.');
+    if (s.votesJoueurs[joueur][caseIdx] !== null)
+      throw new Error('Vote déjà envoyé pour cette case.');
+    s.votesJoueurs[joueur][caseIdx] = gagnant;
+    s.dernier = { type: 'vote-joueur', joueur: joueur, caseIdx: caseIdx,
+      gagnant: gagnant, seq: ++s.seq };
+    if (s.votesJoueurs.every(function (v) {
+      return v.every(function (x) { return x !== null; }); })) {
+      for (var i = 0; i < 5; i++)
+        voter(s, i, s.votesJoueurs[0][i] === s.votesJoueurs[1][i]
+          ? s.votesJoueurs[0][i] : -1);
+    }
+    return s;
+  }
   var api = { FOOT: FOOT, ANIME: ANIME, CINEMA: CINEMA, CULTURE: CULTURE,
     POOLS: POOLS, CATEGORIES: CATEGORIES,
     BUDGET: BUDGET, creer: creer, assigner: assigner, passer: passer,
-    voter: voter, peutPayer: peutPayer };
+    joker: joker, voter: voter, voterJoueur: voterJoueur, peutPayer: peutPayer };
   global.EMOVIE_PARFAIT = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
