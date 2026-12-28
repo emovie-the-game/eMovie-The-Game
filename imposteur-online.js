@@ -198,7 +198,7 @@
     if (global.EMOVIE_PRESENCE && roomId) global.EMOVIE_PRESENCE.demarrer(roomId, rpc);
     clearInterval(timer);
     timer = setInterval(function () {
-      if (f.classList.contains('ouvert') && !pollEnCours && Date.now() >= pollProchain)
+      if (!document.hidden && f.classList.contains('ouvert') && !pollEnCours && Date.now() >= pollProchain)
         rendreSalon(f, true);
     }, 2000);
     if (!global.__emovieImposteurFermeture) {

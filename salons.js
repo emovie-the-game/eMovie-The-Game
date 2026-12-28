@@ -5,6 +5,14 @@
    faux salon, aucun faux joueur : l'étape de branchement est affichée. */
 (() => {
   const L = QIDUEL_LOBBIES;
+  /* Libellés joueurs des variantes du catalogue (jamais d'identifiant brut). */
+  const LIB_VAR = { classique: 'Classique', chronometre: 'Chronométré',
+    elimination: 'Élimination', inverse: 'Inverse', difficile: 'Difficile',
+    expert: 'Expert', equipes: 'Équipes', individuel: 'Individuel',
+    imposteur: 'Imposteur', 'sans-indices': 'Sans indices', survie: 'Survie',
+    'classement-aveugle': 'Classement aveugle' };
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const etat = L.etatOnline(typeof QIDUEL_ONLINE !== 'undefined' ? QIDUEL_ONLINE : null);
   const jeuxLancables = () => QIDUEL_CATALOGUE.JEUX.filter((j) => QIDUEL_CATALOGUE.estLancable(j));
   const optionsJeux = (sel) => jeuxLancables().map((j) =>
@@ -402,7 +410,7 @@
     });
   }
   async function rafraichirLobby() {
-    if (!salonOnline || pollEnCours || Date.now() < pollProchain) return;
+    if (document.hidden || !salonOnline || pollEnCours || Date.now() < pollProchain) return;
     pollEnCours = true;
     const room = salonOnline;
     try {

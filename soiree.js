@@ -3821,7 +3821,7 @@
   }
   /* Poll commun : anti-chevauchement, backoff, erreur discrète. */
   function pollTickOnline(verifier) {
-    if (!ui.online || !ui.feuille || !ui.feuille.classList.contains('ouvert') ||
+    if (document.hidden || !ui.online || !ui.feuille || !ui.feuille.classList.contains('ouvert') ||
         ui.pollEnCours || Date.now() < ui.pollProchain) return;
     ui.pollEnCours = true;
     var gen = ui.onlineGen;

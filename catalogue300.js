@@ -3215,9 +3215,9 @@
       callbacks.forEach(function (cb) { cb(ok); });
     };
     var script = document.createElement('script');
-    script.src = lettre === 'A' ? 'data-anime.js'
+    script.src = (lettre === 'A' ? 'data-anime.js'
       : lettre === 'C' ? 'data-cinema.js'
-      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js';
+      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js') + '?v=1.0.4';
     var scriptFini = false;
     script.onload = function () {
       if (scriptFini) return; scriptFini = true;
@@ -3226,7 +3226,7 @@
       var imgCle = lettre === 'A' ? 'EMOVIE_ANIME_IMAGES_V48' : 'EMOVIE_IMAGES_CINEMA_V48';
       if (imgSrc && !global[imgCle]) { var si = document.createElement('script');
         var imgFini = false;
-        si.src = imgSrc;
+        si.src = imgSrc + '?v=1.0.4';
         si.onload = function () { if (!imgFini) { imgFini = true; finir(!!packAC(lettre)); } };
         si.onerror = function () { if (!imgFini) { imgFini = true; finir(!!packAC(lettre)); } };
         document.body.appendChild(si); return; }
@@ -4326,7 +4326,7 @@
       global.EMOVIE_PRESENCE.demarrer(online.roomId, rpcOnline);
     if (online.timer) clearInterval(online.timer);
     online.timer = setInterval(function () {
-      if (ui.feuille && ui.feuille.classList.contains('ouvert') &&
+      if (!document.hidden && ui.feuille && ui.feuille.classList.contains('ouvert') &&
           !online.pollEnCours && Date.now() >= online.pollProchain)
         rendreOnline(true);
     }, 1500);
