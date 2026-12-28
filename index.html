@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="emovie-version" content="v96">
+<meta name="emovie-version" content="v97">
 <title>eMovie : The Game — Football et culture pop entre amis</title>
 <meta name="description" content="eMovie : The Game : mini-jeux multijoueurs football, films, séries, animés et musique cultes, en ligne chacun son téléphone ou en local.">
 <meta name="theme-color" content="#160B2E">
@@ -19,7 +19,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="eMovie">
-<link rel="stylesheet" href="styles.css?v=96">
+<link rel="stylesheet" href="styles.css?v=97">
 </head>
 <body>
 
@@ -48,6 +48,24 @@
       <button type="submit">Entrer</button>
     </form>
   </div>
+
+  <section class="rech-accueil" aria-labelledby="t-recherche">
+    <div class="sec-head"><span class="slash" aria-hidden="true"><i class="a"></i><i class="b"></i></span><h2 id="t-recherche">🔎 Trouve ton jeu</h2></div>
+    <form id="form-recherche-accueil" role="search">
+      <label class="sr" for="recherche-accueil">Rechercher un jeu, une expérience ou un mode</label>
+      <div class="rech-barre rech-barre-accueil"><span aria-hidden="true">🔎</span>
+        <input id="recherche-accueil" type="search" autocomplete="off" enterkeyhint="search" placeholder="Compose, antidraft, quiz, bombe…">
+        <button type="submit">Chercher</button>
+      </div>
+    </form>
+    <div class="rech-chips">
+      <button type="button" class="rech-chip" data-rech-accueil="Joueur Parfait">👑 Joueur Parfait</button>
+      <button type="button" class="rech-chip" data-rech-accueil="Compose ton XI">⚽ Compose ton XI</button>
+      <button type="button" class="rech-chip" data-rech-accueil="5 Indices">🎯 5 Indices</button>
+      <button type="button" class="rech-chip" data-rech-accueil="Antidraft">🧵 Antidraft</button>
+      <button type="button" class="rech-chip" data-rech-accueil="Top 10">🏆 Top 10</button>
+    </div>
+  </section>
 
   <section aria-labelledby="t-univers">
     <div class="sec-head"><span class="slash" aria-hidden="true"><i class="a"></i><i class="b"></i></span><h2 id="t-univers">Choisis ton univers</h2></div>
@@ -164,26 +182,26 @@
 </section>
 <section class="ecran-partie" id="ecran-partie" aria-label="Partie en cours"><div id="partie-contenu"></div></section>
 <p class="toast" id="toast" role="status" aria-live="polite"></p>
-<script src="texte-joueur.js?v=96" defer></script>
-<script src="compteurs-catalogue.js?v=96" defer></script>
-<script src="logo-assets.js?v=96" defer></script>
-<script src="config.js?v=96" defer></script>
-<script src="catalogue.js?v=96" defer></script>
-<script src="notifications.js?v=96" defer></script>
-<script src="lobbies.js?v=96" defer></script>
-<script src="engine.js?v=96" defer></script>
-<script src="prototypes.js?v=96" defer></script>
-<script src="app.js?v=96" defer></script>
-<script src="play.js?v=96" defer></script>
-<script src="salons.js?v=96" defer></script>
-<script src="imposteur-online.js?v=96" defer></script>
-<script src="progression.js?v=96" defer></script>
-<script src="social.js?v=96" defer></script>
-<script src="compte-online.js?v=96" defer></script>
-<script src="competitif.js?v=96" defer></script>
-<script src="partage-resultat.js?v=96" defer></script>
-<script src="guide.js?v=96" defer></script>
-<script src="hors-ligne.js?v=96" defer></script>
+<script src="texte-joueur.js?v=97" defer></script>
+<script src="compteurs-catalogue.js?v=97" defer></script>
+<script src="logo-assets.js?v=97" defer></script>
+<script src="config.js?v=97" defer></script>
+<script src="catalogue.js?v=97" defer></script>
+<script src="notifications.js?v=97" defer></script>
+<script src="lobbies.js?v=97" defer></script>
+<script src="engine.js?v=97" defer></script>
+<script src="prototypes.js?v=97" defer></script>
+<script src="app.js?v=97" defer></script>
+<script src="play.js?v=97" defer></script>
+<script src="salons.js?v=97" defer></script>
+<script src="imposteur-online.js?v=97" defer></script>
+<script src="progression.js?v=97" defer></script>
+<script src="social.js?v=97" defer></script>
+<script src="compte-online.js?v=97" defer></script>
+<script src="competitif.js?v=97" defer></script>
+<script src="partage-resultat.js?v=97" defer></script>
+<script src="guide.js?v=97" defer></script>
+<script src="hors-ligne.js?v=97" defer></script>
 <script>
 /* Chargeurs de modules à la demande : un seul téléchargement par fichier
    même en cas de double tap, erreur réseau dite au joueur (toast) et
@@ -202,7 +220,7 @@ function chargerScript(src) {
     var s = document.createElement('script');
     /* Version dans l'URL : jamais de JS neuf avec un CSS ancien
        (cache HTTP GitHub Pages ~10 min) ni l'inverse. */
-    s.src = src + (src.indexOf('?') >= 0 ? '&' : '?') + 'v=87';
+    s.src = src + (src.indexOf('?') >= 0 ? '&' : '?') + 'v=97';
     s.dataset.emovieSrc = src;
     s.onload = function () { resolve(); };
     s.onerror = function () {
@@ -276,14 +294,27 @@ document.getElementById('btn-soiree').addEventListener('keydown', function (e) {
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ouvrirSoiree(); } });
 document.getElementById('nav-soiree').addEventListener('click', function (e) {
   e.preventDefault(); ouvrirSoiree(); });
-['btn-recherche-catalogue','btn-recherche-plus'].forEach(function (id) {
-  var b = document.getElementById(id);
-  if (b) b.addEventListener('click', function () {
-    document.getElementById('feuille-plus').classList.remove('ouvert');
-    actionUnique('catalogue300', function () {
-      return chargerCatalogue300(function () { window.EMOVIE_CATALOGUE300.ouvrir({}); });
+function ouvrirRecherche(q) {
+  document.getElementById('feuille-plus').classList.remove('ouvert');
+  actionUnique('recherche', function () {
+    return chargerCatalogue300(function () {
+      return chargerScripts(['mini-jeux20.js','xi-aveugle-data.js','compose.js','objectif.js','joueur-parfait.js','mission3-data.js','mission3.js','soiree.js','recherche.js'], function () {
+        window.EMOVIE_RECHERCHE.ouvrir(q || '');
+      });
     });
   });
+}
+window.EMOVIE_OUVRIR_RECHERCHE = ouvrirRecherche;
+['btn-recherche-catalogue','btn-recherche-plus'].forEach(function (id) {
+  var b = document.getElementById(id);
+  if (b) b.addEventListener('click', function () { ouvrirRecherche(''); });
+});
+document.getElementById('form-recherche-accueil').addEventListener('submit', function (e) {
+  e.preventDefault();
+  ouvrirRecherche(document.getElementById('recherche-accueil').value);
+});
+document.querySelectorAll('[data-rech-accueil]').forEach(function (b) {
+  b.addEventListener('click', function () { ouvrirRecherche(b.dataset.rechAccueil); });
 });
 document.getElementById('btn-catalogue300').addEventListener('click', function () {
   actionUnique('catalogue300', function () {
