@@ -813,8 +813,34 @@
    {id:'equipe',nom:'Construis ton équipe',icone:'👕',accent:'#4ade80',desc:'Budget, enchères, liens et XI de légende.',regle:'Compose le cinq le plus cohérent.',codes:codesFoot(91,95)},
    {id:'deduction',nom:'Déduction Football',icone:'🤫',accent:'#fb923c',desc:'Imposteur, undercover et mot secret.',regle:'Discute, bluffe, vote pour démasquer.',codes:codesFoot(96,100)}
   ];
-  EXPERIENCES_FOOT.forEach(function(e){e.modes=e.codes.map(function(c){return PAR_CODE[c];}).filter(Boolean);
-    e.modes.forEach(function(f){f.experienceId=e.id;f.experienceNom=e.nom;});});
+  EXPERIENCES_FOOT.forEach(function(e){e.univers='football';e.type=e.id;});
+  /* v93 Pop Culture restructurée comme Le stade : 100 fiches/modes
+     regroupés en 15 expériences. Codes, moteurs, données et salons
+     inchangés ; chaque mode reste jouable, anciens liens valides.
+     Films, séries, animés et musique restent mélangés en local ;
+     en ligne, un côté à la fois (dit honnêtement sur la fiche). */
+  function codesPop(a,b){var r=[];for(var i=a;i<=b;i++)r.push('A'+String(i).padStart(3,'0'));return r;}
+  var EXPERIENCES_POP=[
+   {id:'pop-mystere',type:'mystere',nom:'Mystère Pop',icone:'🕵️',accent:'#f472b6',desc:'Indices progressifs, une cible culte à démasquer.',regle:'Trouve tôt, marque plus : les indices font baisser la récompense.',codes:codesPop(1,5)},
+   {id:'pop-quiz',type:'quiz',nom:'Quiz Pop Culture',icone:'⚡',accent:'#38bdf8',desc:'QCM éclair et vrai ou faux cultes sous chrono.',regle:'10 questions, rapidité récompensée, séries à protéger.',codes:codesPop(6,15)},
+   {id:'pop-estimation',type:'estimation',nom:'Estimation Pop',icone:'🎯',accent:'#f59e0b',desc:'Épisodes, budgets, années et recettes à estimer.',regle:'Le plus proche de la vraie valeur marque le plus.',codes:codesPop(16,25)},
+   {id:'pop-intrus',type:'intrus',nom:'Intrus Pop',icone:'🧩',accent:'#a78bfa',desc:'Trois se ressemblent, un seul casse la famille.',regle:'Trouve l’intrus avant les autres.',codes:codesPop(26,30)},
+   {id:'pop-chronologies',type:'carrieres',nom:'Sagas et chronologies',icone:'🛤️',accent:'#fb7185',desc:'Arcs, sorties, parcours et tubes dans l’ordre.',regle:'Remets chaque histoire dans le bon ordre.',codes:codesPop(31,40)},
+   {id:'pop-connexions',type:'connexions',nom:'Connexions Pop',icone:'🕸️',accent:'#2dd4bf',desc:'Critères croisés et chaînes de noms liés.',regle:'Chaque lien doit être réel, aucun doublon.',codes:codesPop(41,45).concat(['A056','A057','A059','A060'])},
+   {id:'pop-records',type:'records',nom:'Tops et listes cultes',icone:'🏆',accent:'#facc15',desc:'Classements cachés et listes en rafale.',regle:'Retrouve les noms avant tes trois erreurs.',codes:codesPop(46,55)},
+   {id:'pop-lettres',type:'lettres',nom:'Défis de lettres pop',icone:'🔤',accent:'#e879f9',desc:'Alphabet, dernière lettre et lettre culte.',regle:'Un nom valide, jamais deux fois le même.',codes:['A058','A061','A062','A063','A065']},
+   {id:'pop-identite',type:'identite',nom:'Identité cachée pop',icone:'👤',accent:'#818cf8',desc:'Pixel, silhouette, objet et décor à dévoiler.',regle:'Plus tu attends, moins tu marques.',codes:['A064'].concat(codesPop(66,70))},
+   {id:'pop-sons',type:'hymnes',nom:'Sons cultes',icone:'🎵',accent:'#34d399',desc:'Génériques, répliques et musiques mystères.',regle:'Écoute, réponds, ne laisse pas l’indice aux autres.',codes:codesPop(71,75)},
+   {id:'pop-emojis',type:'emojis',nom:'Pop Culture en émojis',icone:'😀',accent:'#fbbf24',desc:'Personnages, œuvres, scènes et artistes codés.',regle:'Décode la suite avant la fin du chrono.',codes:codesPop(76,80)},
+   {id:'pop-associations',type:'associations',nom:'Associations Pop',icone:'🃏',accent:'#60a5fa',desc:'Retrouve les bonnes paires cultes.',regle:'Bonne paire : elle reste. Erreur : elle se retourne.',codes:codesPop(81,85)},
+   {id:'pop-aveugle',type:'aveugle',nom:'Classement aveugle pop',icone:'🙈',accent:'#c084fc',desc:'Place chaque nom sans voir la suite.',regle:'Choix définitif : anticipe le classement final.',codes:codesPop(86,90)},
+   {id:'pop-casting',type:'equipe',nom:'Casting culte',icone:'🌟',accent:'#4ade80',desc:'Budget, enchères et cinq stars liées.',regle:'Compose le cinq le plus cohérent.',codes:codesPop(91,95)},
+   {id:'pop-deduction',type:'deduction',nom:'Déduction Pop',icone:'🤫',accent:'#fb923c',desc:'Imposteur, undercover et mot secret.',regle:'Discute, bluffe, vote pour démasquer.',codes:codesPop(96,100)}
+  ];
+  EXPERIENCES_POP.forEach(function(e){e.univers='culture';});
+  var EXPERIENCES=EXPERIENCES_FOOT.concat(EXPERIENCES_POP);
+  EXPERIENCES.forEach(function(e){e.modes=e.codes.map(function(c){return PAR_CODE[c];}).filter(Boolean);
+    e.modes.forEach(function(f){f.experienceId=e.id;f.experienceNom=e.nom;f.experienceType=e.type;});});
 
   /* Compteurs accueil, calculés depuis les fiches réelles. */
   function compteursUnivers() {
@@ -2974,21 +3000,21 @@
   function carteExperience(e){
     var jouables=e.modes.filter(function(f){return f.statut==='local';}).length;
     var online=e.modes.filter(peutSalonOnline).length;
-    return '<article class="c300-carte soiree-jeu soiree-jeu-football c300-football c300-experience" style="--exp-accent:'+e.accent+'">'+
+    return '<article class="c300-carte soiree-jeu soiree-jeu-'+e.univers+' c300-'+e.univers+' c300-experience" style="--exp-accent:'+e.accent+'">'+
       '<div class="soiree-jeu-tete"><span class="soiree-jeu-ic" aria-hidden="true">'+e.icone+'</span><span class="c300-badges">'+
-      '<span class="c300-badge c300-ok">'+jouables+' modes 📱</span>'+(online?'<span class="c300-badge c300-online-badge">'+online+' 🌐</span>':'<span class="c300-badge c300-masque">Local</span>')+'</span></div>'+
+      (jouables?'<span class="c300-badge c300-ok">'+jouables+' modes 📱</span>':'<span class="c300-badge c300-masque">Bientôt</span>')+(online?'<span class="c300-badge c300-online-badge">'+online+' 🌐</span>':'<span class="c300-badge c300-masque">Local</span>')+'</span></div>'+
       '<h3>'+esc(e.nom)+'</h3><p class="soiree-jeu-desc">'+esc(e.desc)+'</p>'+
-      '<div class="c300-actions-compact"><button class="btn btn-local soiree-jeu-btn" type="button" data-c300-experience="'+e.id+'">Voir les modes →</button></div></article>';
+      '<div class="c300-actions-compact">'+(jouables?'<button class="btn btn-local soiree-jeu-btn" type="button" data-c300-experience="'+e.id+'">Voir les modes →</button>':'<button class="btn soiree-jeu-btn" type="button" disabled>Bientôt</button>')+'</div></article>';
   }
   function ouvrirExperience(id){
-    var e=EXPERIENCES_FOOT.filter(function(x){return x.id===id;})[0]; if(!e)return;
+    var e=EXPERIENCES.filter(function(x){return x.id===id;})[0]; if(!e)return;
     ui.experienceId=id;
-    var f=montrer('<div class="c300-hero c300-hero-football c300-exp-hero" style="--exp-accent:'+e.accent+'"><p class="c300-meta">⚽ LE STADE · EXPÉRIENCE</p><h2>'+e.icone+' '+esc(e.nom)+'</h2><p class="c300-intro">'+esc(e.desc)+'</p><p class="c300-exp-regle">🎯 '+esc(e.regle)+'</p></div>'+
+    var f=montrer('<div class="c300-hero c300-hero-'+e.univers+' c300-exp-hero" style="--exp-accent:'+e.accent+'"><p class="c300-meta">'+(e.univers==='football'?'⚽ LE STADE':'🍿 POP CULTURE')+' · EXPÉRIENCE</p><h2>'+e.icone+' '+esc(e.nom)+'</h2><p class="c300-intro">'+esc(e.desc)+'</p><p class="c300-exp-regle">🎯 '+esc(e.regle)+'</p></div>'+
       '<p id="c300-compte" role="status">'+e.modes.length+' modes · choisis ton défi</p><div id="c300-liste">'+e.modes.map(carteFiche).join('')+'</div>'+
       '<button class="suggestion" type="button" id="c300-retour-exp">← Toutes les expériences</button> <button class="fermer" type="button" id="c300-fermer">Fermer</button>');
     f.querySelectorAll('[data-c300-jouer]').forEach(function(b){b.onclick=function(){ouvrirFiche(b.dataset.c300Jouer);};});
     f.querySelectorAll('[data-c300-online]').forEach(function(b){b.onclick=function(){ouvrirOnline(b.dataset.c300Online);};});
-    f.querySelector('#c300-retour-exp').onclick=function(){ui.experienceId=null;ouvrirCatalogue({univers:'football'});};
+    f.querySelector('#c300-retour-exp').onclick=function(){ui.experienceId=null;ouvrirCatalogue({univers:e.univers});};
     f.querySelector('#c300-fermer').onclick=fermer;
   }
   function ouvrirCatalogue(filtresInit) {
@@ -3005,7 +3031,7 @@
     var masquees = fichesHero.filter(function (f) { return f.statut === 'masquee'; }).length;
     var f = montrer(
       '<div class="c300-hero c300-hero-' + (ui.filtres.univers || 'tous') + '"><h2>' + ({football:'⚽ Le stade',culture:'🍿 Pop Culture'}[ui.filtres.univers] || '🎮 Tous les jeux') + '</h2>' +
-       '<p class="c300-intro">' + (ui.filtres.univers==='football' ? '<b>15 expériences</b> · ' + jouables + ' modes prêts · ' + enLigne + ' en ligne. Choisis une expérience, puis un mode.' : '<b>' + jouables + ' jeux prêts</b> · ' + enLigne + ' en ligne · ' + masquees + ' bientôt. Choisis, joue, revanche.') + '</p></div>' +
+       '<p class="c300-intro">' + (ui.filtres.univers ? '<b>15 expériences</b> · ' + jouables + ' modes prêts · ' + enLigne + ' en ligne. Choisis une expérience, puis un mode.' : '<b>30 expériences</b> · ' + jouables + ' modes prêts · ' + enLigne + ' en ligne. Choisis une expérience, puis un mode.') + '</p></div>' +
       '<label class="sr" for="c300-rech">Rechercher par code ou par nom</label>' +
       '<input class="rech-input" id="c300-rech" type="search" autocomplete="off" placeholder="Rechercher un jeu…">' +
       '<div class="filtres c300-filtres-compact">' +
@@ -3025,12 +3051,12 @@
     function rendre() {
       var res = rechercher(ui.filtres.q, ui.filtres);
       var codesRes = {}; res.forEach(function(x){codesRes[x.code]=1;});
-      var exps = ui.filtres.univers==='culture' ? [] : EXPERIENCES_FOOT.filter(function(e){
-        return modesExperience(e,ui.filtres.statut).length && (!ui.filtres.q || norm(e.nom+' '+e.desc).indexOf(norm(ui.filtres.q))>=0 || e.codes.some(function(c){return codesRes[c];}));});
-      var fiches = ui.filtres.univers==='football' ? [] : res.filter(function(x){return x.univers!=='football';});
-      var total = exps.length + fiches.length;
+      var exps = EXPERIENCES.filter(function(e){
+        return (!ui.filtres.univers || e.univers===ui.filtres.univers) && modesExperience(e,ui.filtres.statut).length && (!ui.filtres.q || norm(e.nom+' '+e.desc).indexOf(norm(ui.filtres.q))>=0 || e.modes.some(function(m){return codesRes[m.code];}));});
+      var fiches = [];
+      var total = exps.length;
       var compte = f.querySelector('#c300-compte');
-      compte.textContent = ui.filtres.univers==='football' ? exps.length+' expérience(s)' : total+' jeu(x)';
+      compte.textContent = exps.length+' expérience(s)';
       var html = exps.map(carteExperience).join('') + fiches.slice(0,ui.affiches).map(carteFiche).join('');
       f.querySelector('#c300-liste').innerHTML = html || '<p>Aucun jeu ne correspond. Essaie un autre mot.</p>';
       f.querySelector('#c300-plus').style.display = fiches.length > ui.affiches ? '' : 'none';
@@ -3966,12 +3992,14 @@
       boutons.forEach(function (b) { if (b.isConnected) b.disabled = false; }); });
   }
   function reglagesDefaut(fiche) {
+    var manchesExp={quiz:10,estimation:10,intrus:10,emojis:10,associations:5,aveugle:5,equipe:3,deduction:3};
+    var manches=manchesExp[fiche.experienceType||fiche.experienceId]||5;
     if (fiche && fiche.univers === 'culture') {
       var opts = chronoOptions(fiche.moteur);
-      return { manches: 5, niveau: 'facile',
+      return { manches: manches, niveau: 'facile',
         chronoSec: opts[2] ? opts[2][0] : opts[0][0] };
     }
-    var manchesExp={quiz:10,estimation:10,intrus:10,emojis:10,associations:5,aveugle:5,equipe:3,deduction:3}; return { manches: manchesExp[fiche.experienceId]||5, niveau: 'normal', chronoSec: chronoOptions(fiche.moteur)[0][0] };
+    return { manches: manches, niveau: 'normal', chronoSec: chronoOptions(fiche.moteur)[0][0] };
   }
   /* ----- client générique catalogue300 : type_reponse + donnees_publiques
      Contrat serveur (supabase/moteurs.sql) : emovie_moteur_etat renvoie
@@ -4772,7 +4800,7 @@
     DATA_AC: DATA_AC, DATA_F_EXTRA: DATA_F_EXTRA, ONLINE_PROUVE: ONLINE_PROUVE, SEUIL_QUESTIONS: SEUIL_QUESTIONS, provenanceAC: provenanceAC,
     packAC: packAC, chargerDataAC: chargerDataAC, universFusion: universFusion,
     scorePopulaire: scorePopulaire, VARIANTES_CULTURE: VARIANTES_CULTURE,
-    EXPERIENCES_FOOT: EXPERIENCES_FOOT, ouvrirExperience: ouvrirExperience, ouvrir: ouvrirCatalogue, ouvrirFiche: ouvrirFiche, ouvrirOnline: ouvrirOnline,
+    EXPERIENCES_FOOT: EXPERIENCES_FOOT, EXPERIENCES_POP: EXPERIENCES_POP, EXPERIENCES: EXPERIENCES, ouvrirExperience: ouvrirExperience, ouvrir: ouvrirCatalogue, ouvrirFiche: ouvrirFiche, ouvrirOnline: ouvrirOnline,
     ouvrirSalonOnline: ouvrirSalonOnline, fermer: fermer };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.EMOVIE_CATALOGUE300 = api;
