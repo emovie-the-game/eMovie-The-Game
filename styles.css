@@ -1130,3 +1130,97 @@ nav.bas{grid-template-columns:repeat(6,1fr)}
 .c300-regles{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px}
 .c300-regles li{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:10px 12px;line-height:1.35}
 .c300-regles b{color:#fbbf24}
+
+/* v88 — Animations premium : transform + opacity uniquement (60 fps),
+   aucun layout animé. Entrées courtes, feedback immédiat, reduced-motion
+   système ET réglage joueur (body.anim-reduites) coupent tout. */
+:root{--anim-rapide:.16s;--anim-douce:.32s;--anim-courbe:cubic-bezier(.22,1,.36,1)}
+@keyframes animMonte{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes animPop{0%{opacity:0;transform:scale(.92)}60%{opacity:1;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
+@keyframes animBonne{0%{transform:scale(1)}45%{transform:scale(1.05)}100%{transform:scale(1)}}
+@keyframes animSecoue{0%,100%{transform:none}20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}90%{transform:translateX(2px)}}
+@keyframes animPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.07);opacity:.86}}
+@keyframes animFlotte{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes animBrille{from{opacity:.25;transform:translateX(-120%) skewX(-18deg)}to{opacity:0;transform:translateX(240%) skewX(-18deg)}}
+@keyframes animBarre{from{transform:scaleX(0)}}
+/* Accueil : hero puis univers en cascade (une seule entrée, pas de boucle) */
+.hero{animation:animMonte .45s var(--anim-courbe) both}
+.hero h1{animation:animMonte .45s var(--anim-courbe) .05s both}
+.hero .actions .btn{animation:animMonte .4s var(--anim-courbe) both}
+.hero .actions .btn:nth-child(1){animation-delay:.10s}
+.hero .actions .btn:nth-child(2){animation-delay:.16s}
+.hero .actions .btn:nth-child(3){animation-delay:.22s}
+.univers .univ{animation:animMonte .45s var(--anim-courbe) both;transition:transform var(--anim-rapide) ease,opacity var(--anim-rapide) ease}
+.univers .univ:nth-child(1){animation-delay:.06s}
+.univers .univ:nth-child(2){animation-delay:.12s}
+.univers .univ:nth-child(3){animation-delay:.18s}
+.univers .univ:nth-child(4){animation-delay:.24s}
+.univers .univ:active{transform:scale(.985)}
+.univers .univ .univ-img{transition:transform var(--anim-douce) var(--anim-courbe)}
+.univers .univ:active .univ-img{transform:scale(1.06) rotate(-1.5deg)}
+@media(hover:hover){
+  .univers .univ:hover{transform:translateY(-3px)}
+  .univers .univ:hover .univ-img{transform:scale(1.05) rotate(-1.5deg)}
+  .jeu:hover,.c300-carte:hover{transform:translateY(-2px)}
+}
+/* Boutons : pression tactile partout, jamais de déplacement de layout */
+.btn,.jeu .jouer,.fermer,.suggestion,.icon-btn,.code-row button,.joueur-ligne button{
+  transition:transform var(--anim-rapide) ease,opacity var(--anim-rapide) ease}
+.btn:active,.jeu .jouer:active,.fermer:active,.suggestion:active,.icon-btn:active,
+.code-row button:active,.joueur-ligne button:active{transform:scale(.965)}
+.btn:disabled,.jeu .jouer:disabled{opacity:.5;transform:none}
+nav.bas a{transition:transform var(--anim-rapide) ease,opacity var(--anim-rapide) ease}
+nav.bas a:active{transform:scale(.92)}
+nav.bas a.actif .ic{animation:animPop .3s var(--anim-courbe) both}
+/* Transitions d'écrans : feuilles et écran de partie */
+.feuille.ouvert{animation:animMonte .3s var(--anim-courbe) both}
+.feuille-fond.ouvert{animation:animPop .2s ease both}
+.ecran-partie.ouvert #partie-contenu>*{animation:animMonte .3s var(--anim-courbe) both}
+.ecran-partie.ouvert #partie-contenu>*:nth-child(2){animation-delay:.04s}
+.ecran-partie.ouvert #partie-contenu>*:nth-child(3){animation-delay:.08s}
+.ecran-partie.ouvert #partie-contenu>*:nth-child(4){animation-delay:.12s}
+.toast.visible{animation:animPop .25s var(--anim-courbe) both}
+/* Questions et choix */
+.partie-grand,.c300-hero h2{animation:animMonte .3s var(--anim-courbe) both}
+.choix-partie button{transition:transform var(--anim-rapide) ease,opacity var(--anim-rapide) ease}
+.choix-partie button:active{transform:scale(.98)}
+.choix-partie button.choisi{animation:animBonne .35s var(--anim-courbe) both}
+.c300-figure{animation:animPop .35s var(--anim-courbe) both}
+.c300-indice{animation:animMonte .3s var(--anim-courbe) both}
+.c300-suggestions .suggestion{animation:animPop .25s var(--anim-courbe) both}
+/* Bonne / mauvaise réponse, verdict, score */
+.c300-verdict{animation:animPop .35s var(--anim-courbe) both}
+.c300-verdict.ok{animation:animBonne .45s var(--anim-courbe) both}
+.c300-verdict.rate{animation:animSecoue .4s ease both}
+.c300-points{animation:animPop .4s var(--anim-courbe) .08s both}
+.scores-partie span{animation:animPop .3s var(--anim-courbe) both}
+.scores-partie span:nth-child(2){animation-delay:.05s}
+.scores-partie span:nth-child(3){animation-delay:.10s}
+.scores-partie span:nth-child(4){animation-delay:.15s}
+.classement-partie>*{animation:animMonte .35s var(--anim-courbe) both}
+.classement-partie>*:nth-child(2){animation-delay:.07s}
+.classement-partie>*:nth-child(3){animation-delay:.14s}
+.classement-partie>*:nth-child(4){animation-delay:.21s}
+/* Chrono : scaleX (GPU), urgence pulsée sans layout */
+.chrono-barre{width:100%;transform-origin:left center;transition:transform .15s linear}
+.chrono-barre.urgent{background:linear-gradient(90deg,#ef4444,#f59e0b);animation:animPulse .6s ease-in-out infinite}
+/* Jugement Compose : barres en scaleX, cartes en cascade */
+.jugement-classement-barre i,.jugement-barre i,.jugement-total-barre i{
+  width:100%;transform-origin:left center;animation:animBarre .7s var(--anim-courbe) both}
+.jugement-hero{animation:animPop .4s var(--anim-courbe) both}
+.jugement-classement li{animation:animMonte .35s var(--anim-courbe) both}
+.jugement-classement li:nth-child(2){animation-delay:.07s}
+.jugement-classement li:nth-child(3){animation-delay:.14s}
+.jugement-classement li:nth-child(4){animation-delay:.21s}
+.jugement-carte{animation:animMonte .4s var(--anim-courbe) both}
+.jugement-carte:nth-child(2){animation-delay:.08s}
+.jugement-chip{animation:animPop .3s var(--anim-courbe) both}
+/* Cartes catalogue */
+.jeu,.c300-carte{transition:transform var(--anim-rapide) ease,opacity var(--anim-rapide) ease}
+.jeu:active,.c300-carte:active{transform:scale(.985)}
+/* Reduced motion : système ou réglage joueur, tout est coupé, rien ne bouge */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+body.anim-reduites *,body.anim-reduites *::before,body.anim-reduites *::after{
+  animation:none!important;transition:none!important;scroll-behavior:auto!important}

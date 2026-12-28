@@ -1,5 +1,5 @@
 'use strict';
-/* eMovie — mini-jeux multijoueurs (v87).
+/* eMovie — mini-jeux multijoueurs (v88 animations premium).
    Connaissance générale : 20 jeux (Duel des Savoirs → Finale des Génies,
    Bombe à Catégories comprise, aussi visible en Soirée). Football (7)
    dans Le stade, Pop Culture (8). Total catalogue : 35 formats.
@@ -590,12 +590,89 @@
         '@keyframes mjFlip{from{transform:rotateX(70deg);opacity:0}to{transform:none;opacity:1}}' +
         '#mj20 .mj-cible-pts{font-size:26px;font-weight:900;color:#FBBF24}' +
         '#mj20 .mj-chrono{height:10px;border-radius:999px;background:rgba(255,255,255,.15);overflow:hidden;margin:10px 0}' +
-        '#mj20 .mj-chrono i{display:block;height:100%;background:linear-gradient(90deg,#F59E0B,#EC4899);transition:width 1s linear}' +
-        '@media (prefers-reduced-motion:reduce){#mj20 *{transition:none!important;animation:none!important}}';
+        '#mj20 .mj-chrono i{display:block;height:100%;width:100%;transform-origin:left center;background:linear-gradient(90deg,#F59E0B,#EC4899);transition:transform 1s linear}' +
+        /* v88 animations premium : transform + opacity uniquement */
+        '#mj20 .mj-wrap{animation:mjMonte .32s cubic-bezier(.22,1,.36,1) both}' +
+        '#mj20 h2{animation:mjMonte .3s cubic-bezier(.22,1,.36,1) both}' +
+        '@keyframes mjMonte{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}' +
+        '@keyframes mjPop{0%{opacity:0;transform:scale(.92)}60%{opacity:1;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}' +
+        '@keyframes mjBonne{0%{transform:scale(1)}45%{transform:scale(1.05)}100%{transform:scale(1)}}' +
+        '@keyframes mjSecoue{0%,100%{transform:none}20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}90%{transform:translateX(2px)}}' +
+        '@keyframes mjPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.06);opacity:.85}}' +
+        '@keyframes mjFlotte{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}' +
+        '@keyframes mjPin{0%{opacity:0;transform:translate(-50%,-220%) scale(.6)}60%{opacity:1;transform:translate(-50%,-92%) scale(1.15)}100%{opacity:1;transform:translate(-50%,-100%) scale(1)}}' +
+        '@keyframes mjEtincelle{0%{opacity:0;transform:translateY(8px) scale(.5) rotate(0deg)}35%{opacity:1}100%{opacity:0;transform:translateY(-46px) scale(1.25) rotate(40deg)}}' +
+        '#mj20 .mj-carte{transition:transform .16s ease,opacity .16s ease;animation:mjMonte .35s cubic-bezier(.22,1,.36,1) both}' +
+        '#mj20 .mj-cartes .mj-carte:nth-child(2){animation-delay:.04s}#mj20 .mj-cartes .mj-carte:nth-child(3){animation-delay:.08s}' +
+        '#mj20 .mj-cartes .mj-carte:nth-child(4){animation-delay:.12s}#mj20 .mj-cartes .mj-carte:nth-child(5){animation-delay:.16s}' +
+        '#mj20 .mj-cartes .mj-carte:nth-child(6){animation-delay:.20s}#mj20 .mj-cartes .mj-carte:nth-child(7){animation-delay:.24s}' +
+        '#mj20 .mj-cartes .mj-carte:nth-child(8){animation-delay:.28s}' +
+        '#mj20 .mj-carte:active{transform:scale(.97)}#mj20 .mj-ic{display:inline-block;transition:transform .25s cubic-bezier(.22,1,.36,1)}' +
+        '#mj20 .mj-carte:active .mj-ic{transform:scale(1.18) rotate(-4deg)}' +
+        '#mj20 .mj-btn{transition:transform .16s ease,opacity .16s ease}#mj20 .mj-btn:active{transform:scale(.96)}' +
+        '#mj20 .mj-btn:disabled{transform:none}' +
+        '#mj20 .mj-choix button{transition:transform .16s ease,opacity .16s ease;animation:mjMonte .3s cubic-bezier(.22,1,.36,1) both}' +
+        '#mj20 .mj-choix button:nth-child(2){animation-delay:.05s}#mj20 .mj-choix button:nth-child(3){animation-delay:.10s}' +
+        '#mj20 .mj-choix button:nth-child(4){animation-delay:.15s}#mj20 .mj-choix button:nth-child(5){animation-delay:.20s}' +
+        '#mj20 .mj-choix button:nth-child(6){animation-delay:.25s}#mj20 .mj-choix button:active{transform:scale(.98)}' +
+        '#mj20 .mj-choix button.bon{animation:mjBonne .45s cubic-bezier(.22,1,.36,1) both}' +
+        '#mj20 .mj-choix button.mauvais{animation:mjSecoue .4s ease both}' +
+        '#mj20 .mj-scores span{display:inline-block;animation:mjPop .3s cubic-bezier(.22,1,.36,1) both}' +
+        '#mj20 .mj-scores span.actif{animation:mjPulse 1.6s ease-in-out infinite}' +
+        '#mj20 .mj-question{animation:mjMonte .3s cubic-bezier(.22,1,.36,1) both}' +
+        '#mj20 .mj-buzz button{transition:transform .14s ease,opacity .14s ease;animation:mjPop .35s cubic-bezier(.22,1,.36,1) both}' +
+        '#mj20 .mj-buzz button:nth-child(2){animation-delay:.07s}#mj20 .mj-buzz button:active{transform:scale(.95)}' +
+        '#mj20 .mj-pin{animation:mjPin .45s cubic-bezier(.22,1,.36,1) both}' +
+        '#mj20 .mj-grille16 button{transition:transform .16s ease,opacity .16s ease}#mj20 .mj-grille16 button:active{transform:scale(.94)}' +
+        '#mj20 .mj-grille16 button.sel{animation:mjPop .25s cubic-bezier(.22,1,.36,1) both}' +
+        '#mj20 .mj-grille16 button.trouve{animation:mjBonne .45s cubic-bezier(.22,1,.36,1) both}' +
+        '#mj20 .mj-secret .mj-gros{animation:mjFlotte 2.2s ease-in-out infinite}' +
+        '#mj20 .mj-gros{animation:mjPop .4s cubic-bezier(.22,1,.36,1) both}' +
+        '#mj20 .mj-territoires div{animation:mjPop .3s cubic-bezier(.22,1,.36,1) both}' +
+        '#mj20 .mj-indice{animation:none}#mj20 .mj-indice.nouveau{animation:mjFlip .5s cubic-bezier(.22,1,.36,1) both}' +
+        '#mj20 .mj-revelation .mj-indice{animation:mjMonte .35s cubic-bezier(.22,1,.36,1) both}' +
+        '#mj20 .mj-revelation .mj-indice:nth-child(2){animation-delay:.07s}#mj20 .mj-revelation .mj-indice:nth-child(3){animation-delay:.14s}' +
+        '#mj20 .mj-revelation .mj-indice:nth-child(4){animation-delay:.21s}#mj20 .mj-revelation .mj-indice:nth-child(5){animation-delay:.28s}' +
+        '#mj20 .mj-cible-pts{display:inline-block;animation:mjPop .4s cubic-bezier(.22,1,.36,1) both}' +
+        '#mj20 .mj-chrono i.urgent{background:linear-gradient(90deg,#EF4444,#F59E0B)}' +
+        '#mj20 .mj-chrono-sec{font-weight:900;color:#FBBF24}#mj20 .mj-chrono-sec.urgent{color:#F87171;display:inline-block;animation:mjPulse .6s ease-in-out infinite}' +
+        '#mj20 .mj-feedback{animation:mjPop .35s cubic-bezier(.22,1,.36,1) both;font-size:18px;font-weight:800}' +
+        '#mj20 .mj-feedback.bon{animation:mjBonne .45s cubic-bezier(.22,1,.36,1) both}' +
+        '#mj20 .mj-feedback.mauvais{animation:mjSecoue .4s ease both}' +
+        '#mj20 .mj-cible-hero{text-align:center;animation:mjPop .45s cubic-bezier(.22,1,.36,1) both}' +
+        '#mj20 .mj-cible-hero .mj-trophee{display:inline-block;font-size:56px;animation:mjFlotte 2s ease-in-out infinite}' +
+        '#mj20 .mj-etincelles{position:relative;height:0;text-align:center;pointer-events:none}' +
+        '#mj20 .mj-etincelles span{display:inline-block;margin:0 10px;font-size:22px;opacity:0;animation:mjEtincelle 1.1s ease-out both}' +
+        '#mj20 .mj-etincelles span:nth-child(2){animation-delay:.12s}#mj20 .mj-etincelles span:nth-child(3){animation-delay:.24s}' +
+        '#mj20 .mj-etincelles span:nth-child(4){animation-delay:.36s}#mj20 .mj-etincelles span:nth-child(5){animation-delay:.48s}' +
+        '#mj20 .mj-podium button.premier{background:linear-gradient(135deg,rgba(245,158,11,.5),rgba(236,72,153,.35));outline:2px solid #FBBF24;font-size:20px}' +
+        '#mj20 .mj-podium-titre{text-align:center}#mj20 .mj-podium-titre .mj-trophee{display:inline-block;font-size:52px;animation:mjFlotte 2s ease-in-out infinite}' +
+        '@media (prefers-reduced-motion:reduce){#mj20 *,#mj20 *::before,#mj20 *::after{transition:none!important;animation:none!important}}' +
+        'body.anim-reduites #mj20 *,body.anim-reduites #mj20 *::before,body.anim-reduites #mj20 *::after{transition:none!important;animation:none!important}';
       document.head.appendChild(st);
+      /* Anti-double-clic : un bouton d'action ne répond qu'une fois par
+         écran. Exceptions = clics légitimes répétés (jetons, grille à
+         bascule, ajouter un joueur, dépixeliser, écouter, envoyer un
+         indice, poser une question, filtres, valider avec saisie à
+         corriger). Le délai de 220 ms après chaque nouvel écran évite
+         qu'un double tap traverse et clique « Suivant » de l'écran
+         suivant sans l'avoir vu. */
+      d.addEventListener('click', function (e) {
+        var b = e.target && e.target.closest ? e.target.closest('button') : null;
+        if (!b || b.disabled) return;
+        if (b.matches('#mj-suite,#mj-suivant,#mj-revanche,#mj-lancer,#mj-jouer,' +
+            '#mj-pret,#mj-ok,#mj-go') && Date.now() < (d._mjPretA || 0)) {
+          e.preventDefault(); e.stopPropagation(); return;
+        }
+        if (b.matches('.mj-grille16 button,#mj-ajouter,#mj-net,#mj-ecouter,' +
+            '#mj-envoyer,#mj-question,#mj-val,[data-m],[data-mj-filtre],#mj-online')) return;
+        if (b.dataset.mjClique) { e.preventDefault(); e.stopPropagation(); return; }
+        b.dataset.mjClique = '1';
+      }, true);
     }
     d.innerHTML = '<div class="mj-wrap">' + html + '</div>';
     d.scrollTop = 0;
+    d._mjPretA = Date.now() + 220;
     return d;
   }
   function fermer() { var d = el(); if (d) d.remove(); S = null; }
@@ -687,10 +764,15 @@
   function finPartie(titre) {
     var cl = classement(S.scores);
     var egalite = cl.length > 1 && cl[0].score === cl[1].score;
-    var d = montrer('<h2>' + (egalite ? '🤝 Égalité officielle !' : '🏆 ' + esc(S.joueurs[cl[0].joueur]) + ' gagne !') + '</h2>' +
+    var d = montrer('<div class="mj-podium-titre"><span class="mj-trophee">' +
+      (egalite ? '🤝' : '🏆') + '</span><h2>' +
+      (egalite ? 'Égalité officielle !' : esc(S.joueurs[cl[0].joueur]) + ' gagne !') + '</h2></div>' +
+      (egalite ? '' : '<div class="mj-etincelles" aria-hidden="true"><span>✨</span><span>⭐</span><span>🎉</span><span>⭐</span><span>✨</span></div>') +
       '<p class="mj-note">' + esc(titre || '') + '</p>' +
-      '<div class="mj-choix">' + cl.map(function (c, i) {
-        return '<button disabled>' + (i + 1) + '. ' + esc(S.joueurs[c.joueur]) + ' — ' + c.score + ' pts</button>';
+      '<div class="mj-choix mj-podium">' + cl.map(function (c, i) {
+        var medaille = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1) + '.';
+        return '<button disabled' + (i === 0 && !egalite ? ' class="premier"' : '') + '>' +
+          medaille + ' ' + esc(S.joueurs[c.joueur]) + ' — ' + c.score + ' pts</button>';
       }).join('') + '</div>' +
       (S.soiree && S.soireeIdx < S.soiree.length - 1
         ? '<button class="mj-btn" id="mj-suivant">Jeu suivant : ' + esc(S.soiree[S.soireeIdx + 1].nom) + ' →</button>'
@@ -773,21 +855,22 @@
         zone.querySelectorAll('[data-choix]').forEach(function (b) {
           b.onclick = function () {
             var i = Number(b.dataset.choix);
+            zone.querySelectorAll('[data-choix]').forEach(function (x) { x.disabled = true; });
             if (i === q[2]) {
               var bonus = Math.max(0, 50 - Math.floor((Date.now() - debut) / 200));
               S.scores[joueur] += 100 + bonus;
               b.classList.add('bon');
-              zone.innerHTML += '<p>✅ Bonne réponse ! +' + (100 + bonus) + ' pts. ' + esc(q[3] || '') + '</p>' +
+              zone.innerHTML += '<p class="mj-feedback bon">✅ Bonne réponse ! +' + (100 + bonus) + ' pts. ' + esc(q[3] || '') + '</p>' +
                 '<button class="mj-btn" id="mj-suite">Suivant →</button>';
             } else {
               bloque[joueur] = true; b.classList.add('mauvais');
               var restants = S.joueurs.map(function (_, x) { return x; })
                 .filter(function (x) { return !bloque[x]; });
               if (!restants.length) {
-                zone.innerHTML += '<p>❌ Personne n’a trouvé. Réponse : <b>' + esc(q[1][q[2]]) + '</b>. ' + esc(q[3] || '') + '</p>' +
+                zone.innerHTML += '<p class="mj-feedback mauvais">❌ Personne n’a trouvé. Réponse : <b>' + esc(q[1][q[2]]) + '</b>. ' + esc(q[3] || '') + '</p>' +
                   '<button class="mj-btn" id="mj-suite">Suivant →</button>';
               } else {
-                zone.innerHTML += '<p>❌ Bloqué ! Un autre peut voler la question en buzzant.</p>';
+                zone.innerHTML += '<p class="mj-feedback mauvais">❌ Bloqué ! Un autre peut voler la question en buzzant.</p>';
                 d.querySelectorAll('[data-buzz]').forEach(function (bb) {
                   bb.disabled = !!bloque[Number(bb.dataset.buzz)]; });
                 return;
@@ -1736,11 +1819,14 @@
         function reveler(gagnant) {
           var pts = gagnant == null ? 0 : pointsCible(indice);
           if (gagnant != null) S.scores[gagnant] += pts;
-          var d2 = montrer('<h2>🎯 C’était : ' + esc(cible[0]) + '</h2>' + scoresHtml() +
-            '<p class="mj-question">' + (gagnant == null
+          var d2 = montrer('<div class="mj-cible-hero"><span class="mj-trophee">' +
+            (gagnant == null ? '🎯' : '🏆') + '</span><h2>C’était : ' + esc(cible[0]) + '</h2></div>' +
+            (gagnant == null ? '' : '<div class="mj-etincelles" aria-hidden="true"><span>✨</span><span>⭐</span><span>🎉</span><span>⭐</span><span>✨</span></div>') +
+            scoresHtml() +
+            '<p class="mj-question mj-feedback ' + (gagnant == null ? 'mauvais' : 'bon') + '">' + (gagnant == null
               ? 'Personne n’a trouvé cette fois.'
               : '🏆 ' + esc(S.joueurs[gagnant]) + ' marque +' + pts + ' pts (indice ' + (indice + 1) + '/5)') + '</p>' +
-            '<div class="mj-indices">' + cible[1].slice(0, indice + 1).map(function (x, i) {
+            '<div class="mj-indices mj-revelation">' + cible[1].slice(0, indice + 1).map(function (x, i) {
               return '<div class="mj-indice">💡 ' + (i + 1) + '. ' + esc(x) + '</div>'; }).join('') + '</div>' +
             '<button class="mj-btn" id="mj-suite">' +
             (ci + 1 >= cartes.length ? 'Podium →' : 'Cible suivante →') + '</button>' +
@@ -1758,11 +1844,12 @@
           var d3 = montrer('<h2>🎯 5 Indices, 1 Cible</h2>' + scoresHtml() +
             '<p class="mj-note">Manche ' + (ci + 1) + '/' + cartes.length + ' · ' + variante[1] +
             ' · à <b>' + esc(S.joueurs[S.tour]) + '</b></p>' +
-            '<p class="mj-cible-pts">Indice ' + (indice + 1) + '/5 · vaut ' + pointsCible(indice) + ' pts</p>' +
-            '<div class="mj-chrono"><i id="mj-barre" style="width:100%"></i></div>' +
+            '<p><span class="mj-cible-pts">Indice ' + (indice + 1) + '/5 · vaut ' + pointsCible(indice) +
+            ' pts</span> · <span class="mj-chrono-sec" id="mj-sec">⏱ 30 s</span></p>' +
+            '<div class="mj-chrono"><i id="mj-barre"></i></div>' +
             '<div class="mj-indices">' + cible[1].map(function (x, i) {
               return i <= indice
-                ? '<div class="mj-indice">💡 ' + (i + 1) + '. ' + esc(x) + '</div>'
+                ? '<div class="mj-indice ' + (i === indice ? 'nouveau' : 'ancien') + '">💡 ' + (i + 1) + '. ' + esc(x) + '</div>'
                 : '<div class="mj-indice verrou">🔒 Indice ' + (i + 1) + ' · ' + pointsCible(i) + ' pts</div>';
             }).join('') + '</div>' +
             '<input id="mj-rep" placeholder="' + variante[3] + '" list="mj-liste" autocomplete="off">' +
@@ -1770,30 +1857,48 @@
               return '<option value="' + esc(c[0]) + '">'; }).join('') + '</datalist>' +
             '<button class="mj-btn" id="mj-val">🎯 Proposer</button>' +
             '<button class="mj-btn alt" id="mj-passe">Passer cet indice</button><div id="mj-msg"></div>');
+          var termine = false;
           var timer = setInterval(function () {
+            if (termine) { clearInterval(timer); return; }
             secondes--;
             var barre = d3.querySelector('#mj-barre');
+            var sec = d3.querySelector('#mj-sec');
             if (!barre || !document.body.contains(d3)) { clearInterval(timer); return; }
-            barre.style.width = Math.max(0, secondes / 30 * 100) + '%';
-            if (secondes <= 0) { clearInterval(timer); indice++; bloques = {}; tour(); }
+            barre.style.transform = 'scaleX(' + Math.max(0, secondes / 30) + ')';
+            barre.classList.toggle('urgent', secondes <= 10);
+            if (sec) { sec.textContent = '⏱ ' + Math.max(0, secondes) + ' s';
+              sec.classList.toggle('urgent', secondes <= 10); }
+            if (secondes <= 0) { termine = true; clearInterval(timer);
+              indice++; bloques = {}; tour(); }
           }, 1000);
-          function bloquer(message) {
-            clearInterval(timer);
+          function verrouiller() {
+            termine = true; clearInterval(timer);
+            ['#mj-val', '#mj-passe', '#mj-rep'].forEach(function (sel) {
+              var x = d3.querySelector(sel); if (x) x.disabled = true; });
+          }
+          function bloquer(message, classe) {
+            if (termine) return;
+            verrouiller();
             bloques[S.tour] = true;
-            d3.querySelector('#mj-msg').innerHTML = '<p>' + message + '</p>' +
+            d3.querySelector('#mj-msg').innerHTML =
+              '<p class="mj-feedback ' + (classe || 'mauvais') + '">' + message + '</p>' +
               '<button class="mj-btn" id="mj-suite">Continuer →</button>';
             d3.querySelector('#mj-suite').onclick = function () {
               S.tour = (S.tour + 1) % S.joueurs.length; tour(); };
           }
           d3.querySelector('#mj-passe').onclick = function () {
-            bloquer('⏭️ ' + esc(S.joueurs[S.tour]) + ' passe cet indice.'); };
-          d3.querySelector('#mj-val').onclick = function () {
+            bloquer('⏭️ ' + esc(S.joueurs[S.tour]) + ' passe cet indice.', ''); };
+          function proposer() {
+            if (termine) return;
             var rep = d3.querySelector('#mj-rep').value;
             if (!rep.trim()) return;
-            if (reponseOk(rep, cible[0])) { clearInterval(timer); reveler(S.tour); }
+            if (reponseOk(rep, cible[0])) { verrouiller(); reveler(S.tour); }
             else bloquer('❌ Non, ce n’est pas ça. ' + esc(S.joueurs[S.tour]) +
               ' est bloqué sur cet indice.');
-          };
+          }
+          d3.querySelector('#mj-val').onclick = proposer;
+          d3.querySelector('#mj-rep').addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); proposer(); } });
         }
         tour();
       }

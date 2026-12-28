@@ -51,8 +51,9 @@
       const restant = Math.max(0, nombreP(partie.tempsRestantMs()));
       const barre = document.getElementById('chrono-barre');
       const texte = document.getElementById('chrono-texte');
-      if (barre) barre.style.width =
-        Math.min(100, Math.max(0, restant / (secondes * 10))) + '%';
+      if (barre) { barre.style.transform =
+        'scaleX(' + Math.min(1, Math.max(0, restant / (secondes * 1000))) + ')';
+        barre.classList.toggle('urgent', restant <= 10000); }
       if (texte) texte.textContent = '⏱ ' + Math.ceil(restant / 1000) + ' s';
       if (partie.tick()) { expire = true; arreterChrono();
         if (typeof onExpire === 'function') onExpire(); }

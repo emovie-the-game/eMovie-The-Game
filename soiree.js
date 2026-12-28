@@ -1262,7 +1262,7 @@
       return '<div class="jugement-critere"><span class="jugement-critere-nom">' +
         c.icone + ' ' + c.nom + '</span><span class="jugement-barre" role="img" aria-label="' +
         c.nom + ' ' + fmtNoteJugement(val) + ' sur ' + max + '"><i class="' + c.classe +
-        '" style="width:' + pct + '%"></i></span><b>' + fmtNoteJugement(val) +
+        '" style="transform:scaleX(' + (pct / 100) + ')"></i></span><b>' + fmtNoteJugement(val) +
         '<small>/' + max + '</small></b></div>';
     }).join('');
     function chips(liste, icone, classe) {
@@ -1278,8 +1278,8 @@
       (n.valide === false ? ' <span class="jugement-badge invalide">Invalide</span>' : '') +
       '</h4><strong class="jugement-score">' + fmtNoteJugement(n.total) +
       '<small>/100</small></strong></header>' +
-      '<div class="jugement-total-barre"><i style="width:' +
-      Math.max(0, Math.min(100, Number(n.total) || 0)) + '%"></i></div>' +
+      '<div class="jugement-total-barre"><i style="transform:scaleX(' +
+      (Math.max(0, Math.min(100, Number(n.total) || 0)) / 100) + ')"></i></div>' +
       '<div class="jugement-criteres">' + barres + '</div>' +
       ((n.pointsForts && n.pointsForts.length) || (n.faiblesses && n.faiblesses.length) ||
        (n.decisifs && n.decisifs.length) || erreurs.length
@@ -1324,8 +1324,8 @@
         var diff = Math.round(((e.note.total || 0) - (premier.note.total || 0)) * 10) / 10;
         return '<li class="' + (e.rang === 1 && valide ? 'premier' : '') + '">' +
           '<span class="jugement-rang">' + medaille + '</span><b>' + esc(e.joueur) + '</b>' +
-          '<span class="jugement-classement-barre"><i style="width:' +
-          Math.max(0, Math.min(100, Number(e.note.total) || 0)) + '%"></i></span>' +
+          '<span class="jugement-classement-barre"><i style="transform:scaleX(' +
+          (Math.max(0, Math.min(100, Number(e.note.total) || 0)) / 100) + ')"></i></span>' +
           '<strong>' + fmtNoteJugement(e.note.total) + '</strong>' +
           '<small>' + (diff ? fmtNoteJugement(diff) : '—') + '</small></li>';
       }).join('') + '</ol>' : '';

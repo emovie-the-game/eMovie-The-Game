@@ -3277,7 +3277,9 @@
       var restant = Math.max(0, ui.deadline - Date.now());
       var barre = document.querySelector('#c300-chrono-barre');
       var texte = document.querySelector('#c300-chrono-texte');
-      if (barre) barre.style.width = (100 * restant / (secondes * 1000)) + '%';
+      if (barre) { barre.style.transform =
+        'scaleX(' + Math.max(0, Math.min(1, restant / (secondes * 1000))) + ')';
+        barre.classList.toggle('urgent', restant <= 10000); }
       if (texte) texte.textContent = '⏱ ' + Math.ceil(restant / 1000) + ' s';
       if (restant <= 0) { arreterChrono(); onExpire(); }
     };
@@ -4687,7 +4689,9 @@
         var restant = Math.max(0, online.deadlineMs - (Date.now() + online.offsetMs));
         var barre = document.querySelector('#c300-on-chrono-barre');
         var texte = document.querySelector('#c300-on-chrono-texte');
-        if (barre) barre.style.width = (100 * restant / (online.chronoSec * 1000)) + '%';
+        if (barre) { barre.style.transform =
+          'scaleX(' + Math.max(0, Math.min(1, restant / (online.chronoSec * 1000))) + ')';
+          barre.classList.toggle('urgent', restant <= 10000); }
         if (texte) texte.textContent = '⏱ ' + Math.ceil(restant / 1000) + ' s (chrono serveur)';
         if (restant <= 0) { clearInterval(online.chronoTimer); online.chronoTimer = null;
           online.signature = null; rendreOnline(false); }
