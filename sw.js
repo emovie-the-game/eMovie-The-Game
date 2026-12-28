@@ -6,7 +6,7 @@
      conservés d'une version à l'autre pour rester jouable hors ligne.
    Réseau d'abord partout : en ligne, on sert toujours la version fraîche
    et on met le cache à jour ; hors ligne, on sert la copie gardée. */
-const CACHE = 'qiduel-v1.0.3';
+const CACHE = 'qiduel-v1.0.4';
 const PACKS = 'qiduel-packs-v1';
 const CACHES_GARDES = [CACHE, PACKS];
 
@@ -15,12 +15,12 @@ const CACHES_GARDES = [CACHE, PACKS];
    paresseux (catalogue, soirée, football, packs de données et visuels) :
    ceux-là entrent dans PACKS à leur premier usage réel. */
 const SHELL = [
-  'index.html', 'styles.css?v=1.0.3', 'manifest.webmanifest', 'icon-192.svg', 'icon-512.svg', 'icon-maskable-512.svg',
-  'texte-joueur.js?v=1.0.3', 'compteurs-catalogue.js?v=1.0.3', 'logo-assets.js?v=1.0.3', 'config.js?v=1.0.3',
-  'catalogue.js?v=1.0.3', 'notifications.js?v=1.0.3', 'lobbies.js?v=1.0.3', 'engine.js?v=1.0.3',
-  'prototypes.js?v=1.0.3', 'app.js?v=1.0.3', 'play.js?v=1.0.3', 'salons.js?v=1.0.3', 'imposteur-online.js?v=1.0.3',
-  'progression.js?v=1.0.3', 'social.js?v=1.0.3', 'compte-online.js?v=1.0.3', 'competitif.js?v=1.0.3',
-  'guide.js?v=1.0.3', 'partage-resultat.js?v=1.0.3', 'hors-ligne.js?v=1.0.3',
+  'index.html', 'styles.css?v=1.0.4', 'manifest.webmanifest', 'icon-192.svg', 'icon-512.svg', 'icon-maskable-512.svg',
+  'texte-joueur.js?v=1.0.4', 'compteurs-catalogue.js?v=1.0.4', 'logo-assets.js?v=1.0.4', 'config.js?v=1.0.4',
+  'catalogue.js?v=1.0.4', 'notifications.js?v=1.0.4', 'lobbies.js?v=1.0.4', 'engine.js?v=1.0.4',
+  'prototypes.js?v=1.0.4', 'app.js?v=1.0.4', 'play.js?v=1.0.4', 'salons.js?v=1.0.4', 'imposteur-online.js?v=1.0.4',
+  'progression.js?v=1.0.4', 'social.js?v=1.0.4', 'compte-online.js?v=1.0.4', 'competitif.js?v=1.0.4',
+  'guide.js?v=1.0.4', 'partage-resultat.js?v=1.0.4', 'hors-ligne.js?v=1.0.4',
 ];
 const SHELL_FICHIERS = new Set(SHELL.map((p) => p.split('?')[0].replace(/^\.\//, '') || 'index.html'));
 
@@ -53,7 +53,7 @@ self.addEventListener('install', (e) => {
      s'activer. Chaque entrée est précachée séparément. */
   e.waitUntil(
     caches.open(CACHE)
-      .then((c) => Promise.allSettled(SHELL.map((p) => c.add(p))))
+      .then((c) => Promise.allSettled(SHELL.map((p) => c.add(new Request(p, { cache: 'reload' })))))
       .then(() => self.skipWaiting())
       .catch(() => self.skipWaiting())
   );
@@ -83,7 +83,10 @@ self.addEventListener('fetch', (e) => {
   if (CHEMIN_SENSIBLE.test(url.pathname)) return;
   if (request.headers.get('authorization')) return;
 
-  e.respondWith(
+  /* URL versionnée de CETTE publication : immuable, cache d'abord. */
+  const immuable = url.searchParams.get('v') === CACHE.slice('qiduel-v'.length)
+    && request.mode !== 'navigate';
+  const reseau = () =>
     /* no-cache : revalider auprès du serveur au lieu de servir une
        copie HTTP périmée (cause du verdict v65 sans styles). */
     fetch(request, { cache: 'no-cache' })
@@ -91,7 +94,13 @@ self.addEventListener('fetch', (e) => {
         if (estCacheable(request, response)) {
           const copie = response.clone();
           caches.open(cachePour(url))
-            .then((c) => c.put(request, copie))
+            .then(async (c) => {
+              if (immuable) { /* retire les anciennes versions du même fichier */
+                const vieux = await c.keys(request, { ignoreSearch: true });
+                await Promise.all(vieux.filter((k) => k.url !== request.url).map((k) => c.delete(k)));
+              }
+              await c.put(request, copie);
+            })
             .catch(() => {});
         }
         return response;
@@ -107,8 +116,19 @@ self.addEventListener('fetch', (e) => {
           if (shell) return shell;
         }
         return new Response('', { status: 504, statusText: 'Hors ligne' });
-      })
-  );
+      });
+
+  e.respondWith((async () => {
+    const copie = await caches.match(request, { ignoreSearch: request.mode === 'navigate' });
+    if (immuable && copie) return copie;
+    const reponse = reseau();
+    if (!copie) return reponse;
+    /* Réseau qui traîne : au bout de 3 s, la copie gardée. */
+    let t;
+    const repli = new Promise((r) => { t = setTimeout(() => r(copie), 3000); });
+    e.waitUntil(reponse.then(() => {}));
+    return Promise.race([reponse, repli]).finally(() => clearTimeout(t));
+  })());
 });
 
 self.addEventListener('message', (e) => {
