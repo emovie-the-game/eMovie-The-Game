@@ -554,6 +554,8 @@
     return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
   function el() { return document.getElementById('mj20'); }
   function montrer(html) {
+    if (window.fermerAutresEcrans) window.fermerAutresEcrans('mj20');
+    document.querySelectorAll('#mj20').forEach(function (x, i) { if (i) x.remove(); });
     var d = el();
     if (!d) {
       d = document.createElement('section'); d.id = 'mj20';
@@ -647,6 +649,21 @@
         '#mj20 .mj-etincelles span:nth-child(4){animation-delay:.36s}#mj20 .mj-etincelles span:nth-child(5){animation-delay:.48s}' +
         '#mj20 .mj-podium button.premier{background:linear-gradient(135deg,rgba(245,158,11,.5),rgba(236,72,153,.35));outline:2px solid #FBBF24;font-size:20px}' +
         '#mj20 .mj-podium-titre{text-align:center}#mj20 .mj-podium-titre .mj-trophee{display:inline-block;font-size:52px;animation:mjFlotte 2s ease-in-out infinite}' +
+        '#mj20{padding:calc(14px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom))}' +
+        '#mj20 h2{font-size:clamp(23px,6vw,30px);line-height:1.12;margin:4px 0 10px;letter-spacing:-.02em}' +
+        '#mj20 .mj-meta{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}' +
+        '#mj20 .mj-meta span{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:7px 12px;font-weight:850;font-size:14px}' +
+        '#mj20 .mj-filtres{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px;scrollbar-width:none}' +
+        '#mj20 .mj-filtres::-webkit-scrollbar{display:none}' +
+        '#mj20 .mj-filtres .mj-btn{flex:0 0 auto;margin:0;padding:10px 15px;min-height:44px;font-size:15px;white-space:nowrap}' +
+        '#mj20 #mj-soiree5{display:block;width:100%;margin:2px 0 4px;padding:14px 16px}' +
+        '#mj20 .mj-cartes{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}' +
+        '@media(min-width:640px){#mj20 .mj-cartes{grid-template-columns:repeat(3,minmax(0,1fr))}}' +
+        '#mj20 .mj-carte{padding:13px;min-height:0;border-radius:20px;background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.035));box-shadow:0 12px 28px rgba(0,0,0,.22)}' +
+        '#mj20 .mj-carte b{font-size:16px;line-height:1.15;margin:7px 0 5px}' +
+        '#mj20 .mj-carte small{font-size:13.5px;line-height:1.35}' +
+        '#mj20 .mj-carte .mj-carte-meta{margin-top:9px;font-weight:850;opacity:.95}' +
+        '#mj20 .mj-ic{font-size:27px}' +
         '@media (prefers-reduced-motion:reduce){#mj20 *,#mj20 *::before,#mj20 *::after{transition:none!important;animation:none!important}}' +
         'body.anim-reduites #mj20 *,body.anim-reduites #mj20 *::before,body.anim-reduites #mj20 *::after{transition:none!important;animation:none!important}';
       document.head.appendChild(st);
@@ -675,7 +692,7 @@
     d._mjPretA = Date.now() + 220;
     return d;
   }
-  function fermer() { var d = el(); if (d) d.remove(); S = null; }
+  function fermer() { document.querySelectorAll('#mj20').forEach(function (d) { d.remove(); }); S = null; }
   function nomsLocaux() {
     try { var n = JSON.parse(global.localStorage.getItem('qiduel-joueurs-locaux') || '[]');
       if (Array.isArray(n) && n.length) return n; } catch (e) {}
@@ -688,25 +705,24 @@
   }
   function ouvrir(filtre) {
     filtre = filtre || 'tous';
-    var titres = { tous:'🎮 Mini-jeux multijoueurs', connaissance:'🧠 Connaissance générale — 20 jeux',
+    var titres = { tous:'🎮 Mini-jeux multijoueurs', connaissance:'🧠 Connaissance générale',
       football:'⚽ Le stade — mini-jeux', culture:'🍿 Pop Culture — mini-jeux', soiree:'🎉 La soirée — mini-jeux' };
-    var filtres = [['tous','Tous'],['connaissance','🧠 Culture générale'],['football','⚽ Football'],['culture','🍿 Pop Culture'],['soiree','🎉 Soirée']];
+    var filtres = [['tous','Tous'],['connaissance','🧠 Connaissance générale'],['football','⚽ Le stade'],['culture','🍿 Pop Culture'],['soiree','🎉 La soirée']];
     var liste = JEUX.filter(function (j) {
       return filtre === 'tous' || j.univers === filtre ||
         (filtre === 'soiree' && j.id === 'bombe-categories'); });
     var d = montrer('<h2>' + titres[filtre] + '</h2>' +
-      '<p class="mj-note">2 joueurs minimum, un seul téléphone : buzzer partagé ou passe l’appareil. ' +
-      '🌐 En ligne : ces formats arrivent en salon dès que le serveur les sert — pas de faux salon en attendant.</p>' +
-      '<div>' + filtres.map(function (f) {
+      '<div class="mj-meta"><span>🎮 ' + liste.length + ' jeux</span><span>👥 2+ joueurs</span><span>📱 Un téléphone</span></div>' +
+      '<div class="mj-filtres">' + filtres.map(function (f) {
         return '<button class="mj-btn ' + (f[0] === filtre ? '' : 'alt') + '" data-mj-filtre="' + f[0] + '">' + f[1] + '</button>';
       }).join('') + '</div>' +
       '<button class="mj-btn" id="mj-soiree5">' + (filtre === 'connaissance'
-        ? '🧠 Soirée connaissance : 5 mini-jeux au sort'
-        : '🎉 Soirée jeux : 5 mini-jeux au sort') + '</button>' +
+        ? '🧠 Soirée Connaissance générale · 5 jeux au sort'
+        : '🎉 Soirée jeux · 5 jeux au sort') + '</button>' +
       '<div class="mj-cartes">' + liste.map(function (j) {
         return '<button class="mj-carte" data-mj-jeu="' + j.id + '"><span class="mj-ic">' + j.icone + '</span><b>' +
-          esc(j.nom) + '</b><small>' + esc(j.regle) + '</small><small>👥 ' + j.min + '–' + j.max +
-          ' · ⏱ ' + j.duree + ' · 📱 Local</small></button>';
+          esc(j.nom) + '</b><small>' + esc(j.regle) + '</small><small class="mj-carte-meta">👥 ' + j.min + '–' + j.max +
+          ' · ⏱ ' + j.duree + '</small></button>';
       }).join('') + '</div>' +
       '<button class="mj-btn alt" id="mj-fermer">Fermer</button>');
     d.querySelector('#mj-fermer').onclick = fermer;
@@ -723,7 +739,7 @@
     while (noms.length < min) noms.push('Joueur ' + (noms.length + 1));
     var d = montrer('<h2>' + (soiree5 ? '🎉 Soirée jeux' : jeu.icone + ' ' + esc(jeu.nom)) + '</h2>' +
       '<p class="mj-note">' + (soiree5 ? '5 mini-jeux tirés au sort, classement cumulé.' : esc(jeu.regle)) + '</p>' +
-      '<p class="mj-note">📱 Local, un téléphone · 👥 ' + min + '–' + max + ' joueurs · 🌐 salon en ligne pas encore servi pour ce format.</p>' +
+      '<div class="mj-meta"><span>📱 Un téléphone</span><span>👥 ' + min + '–' + max + ' joueurs</span></div>' +
       '<div id="mj-joueurs">' + noms.slice(0, Math.max(min, Math.min(max, noms.length))).map(function (n, i) {
         return '<label>Joueur ' + (i + 1) + '<input class="mj-nom" maxlength="20" value="' + esc(n) + '"></label>';
       }).join('') + '</div>' +
@@ -1807,7 +1823,7 @@
       b.onclick = function () { cinqIndices(b.dataset.var); }; });
     d.querySelector('#mj-online').onclick = function () {
       d.querySelector('#mj-msg').innerHTML =
-        '<p class="mj-note">🌐 Salon en ligne pas encore servi pour ce format — joue en local, un téléphone, en attendant. Pas de faux salon.</p>'; };
+        '<p class="mj-note">🌐 En ligne bientôt — joue en local pour l’instant.</p>'; };
     d.querySelector('#mj-jouer').onclick = function () { partie(); };
     function partie() {
       var banque = variante[2]();

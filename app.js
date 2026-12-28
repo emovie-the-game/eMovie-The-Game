@@ -66,7 +66,17 @@ function pousserHistoriqueFeuille() {
     entreeHistoriqueFeuille = true;
   } catch {}
 }
+function fermerAutresEcrans(saufId) {
+  transitionFeuille = true;
+  $$('.feuille.ouvert').forEach((f) => {
+    if (f.id !== saufId) { f.classList.remove('ouvert'); surFermetureFeuille(f); }
+  });
+  transitionFeuille = false;
+  if (saufId !== 'mj20') document.getElementById('mj20')?.remove();
+  if (!$$('.feuille.ouvert').length) $('#fond')?.classList.remove('ouvert');
+}
 function surOuvertureFeuille(f) {
+  fermerAutresEcrans(f.id);
   if (feuillesOuvertes.has(f)) return;
   feuillesOuvertes.add(f);
   feuilleOuverte = f;
@@ -141,6 +151,7 @@ function ouvrirFeuille(id) {
   surOuvertureFeuille(cible);
 }
 function fermerFeuille() {
+  document.getElementById('mj20')?.remove();
   $$('.feuille.ouvert').forEach((f) => {
     f.classList.remove('ouvert');
     surFermetureFeuille(f);
@@ -150,6 +161,7 @@ function fermerFeuille() {
 }
 $('#fond').addEventListener('click', fermerFeuille);
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && document.getElementById('mj20')) { fermerFeuille(); return; }
   if (document.querySelector('.ecran-partie.ouvert')) return;
   const ouverte = feuilleOuverte && feuilleOuverte.classList.contains('ouvert')
     ? feuilleOuverte : $$('.feuille.ouvert').pop();
@@ -175,7 +187,7 @@ window.addEventListener('popstate', () => {
     if ($$('.feuille.ouvert').length) pousserHistoriqueFeuille();
     return;
   }
-  if (!$$('.feuille.ouvert').length) return;
+  if (!$$('.feuille.ouvert').length && !document.getElementById('mj20')) return;
   fermetureParRetour = true;
   entreeHistoriqueFeuille = false;
   fermerFeuille();
@@ -275,6 +287,7 @@ rendreJoueurs();
    défilement doux seulement si le joueur n'a pas réduit les animations. */
 $$('nav.bas a[data-section]').forEach((a) => a.addEventListener('click', (e) => {
   e.preventDefault();
+  fermerFeuille();
   $$('nav.bas a[data-section]').forEach((x) => {
     x.classList.toggle('actif', x === a);
     if (x === a) x.setAttribute('aria-current', 'page');
@@ -291,6 +304,7 @@ $$('nav.bas a[data-section]').forEach((a) => a.addEventListener('click', (e) => 
 window.ouvrirFeuille = ouvrirFeuille;
 window.fermerFeuille = fermerFeuille;
 window.fermerFeuilles = fermerFeuille;
+window.fermerAutresEcrans = fermerAutresEcrans;
 window.toast = toast;
 /* PWA */
 if ('serviceWorker' in navigator) {
