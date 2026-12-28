@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="emovie-version" content="v85">
+<meta name="emovie-version" content="v86">
 <title>eMovie : The Game — Football et culture pop entre amis</title>
 <meta name="description" content="eMovie : The Game : mini-jeux multijoueurs football, films, séries, animés et musique cultes, en ligne chacun son téléphone ou en local.">
 <meta name="theme-color" content="#160B2E">
@@ -19,7 +19,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="eMovie">
-<link rel="stylesheet" href="styles.css?v=85">
+<link rel="stylesheet" href="styles.css?v=86">
 </head>
 <body>
 
@@ -77,8 +77,8 @@
         <div class="univ-txt">
           <span class="pastille">CULTURE GÉNÉRALE</span>
           <h3>Connaissance générale</h3>
-          <p>Histoire, géo, sciences et bluff.</p>
-          <div class="univ-compteurs" aria-label="Jeux Connaissance générale disponibles"><span class="univ-compteur"><b>7</b> 📱 Local</span></div>
+          <p>20 jeux : histoire, géo, sciences et bluff.</p>
+          <div class="univ-compteurs" aria-label="Jeux Connaissance générale disponibles"><span class="univ-compteur"><b>20</b> 📱 Local</span></div>
           <p class="go">Jouer →</p>
         </div>
       </article>
@@ -94,7 +94,7 @@
       </article>
     </div>
     <button class="btn btn-local btn-tous-jeux" type="button" id="btn-catalogue300">🎮 Voir tous les jeux</button>
-    <button class="btn btn-local btn-tous-jeux" type="button" id="btn-mini-jeux20">🧩 20 mini-jeux multijoueurs</button>
+    <button class="btn btn-local btn-tous-jeux" type="button" id="btn-mini-jeux20">🧩 32 mini-jeux multijoueurs</button>
     <a class="lien-groupe" href="https://chat.whatsapp.com/FGoDhgBmRoG11D3TPrdK5R" target="_blank" rel="noopener"><span aria-hidden="true">💬</span> Rejoindre le groupe eMovie</a>
   </section>
 
@@ -164,26 +164,26 @@
 </section>
 <section class="ecran-partie" id="ecran-partie" aria-label="Partie en cours"><div id="partie-contenu"></div></section>
 <p class="toast" id="toast" role="status" aria-live="polite"></p>
-<script src="texte-joueur.js?v=85" defer></script>
-<script src="compteurs-catalogue.js?v=85" defer></script>
-<script src="logo-assets.js?v=85" defer></script>
-<script src="config.js?v=85" defer></script>
-<script src="catalogue.js?v=85" defer></script>
-<script src="notifications.js?v=85" defer></script>
-<script src="lobbies.js?v=85" defer></script>
-<script src="engine.js?v=85" defer></script>
-<script src="prototypes.js?v=85" defer></script>
-<script src="app.js?v=85" defer></script>
-<script src="play.js?v=85" defer></script>
-<script src="salons.js?v=85" defer></script>
-<script src="imposteur-online.js?v=85" defer></script>
-<script src="progression.js?v=85" defer></script>
-<script src="social.js?v=85" defer></script>
-<script src="compte-online.js?v=85" defer></script>
-<script src="competitif.js?v=85" defer></script>
-<script src="partage-resultat.js?v=85" defer></script>
-<script src="guide.js?v=85" defer></script>
-<script src="hors-ligne.js?v=85" defer></script>
+<script src="texte-joueur.js?v=86" defer></script>
+<script src="compteurs-catalogue.js?v=86" defer></script>
+<script src="logo-assets.js?v=86" defer></script>
+<script src="config.js?v=86" defer></script>
+<script src="catalogue.js?v=86" defer></script>
+<script src="notifications.js?v=86" defer></script>
+<script src="lobbies.js?v=86" defer></script>
+<script src="engine.js?v=86" defer></script>
+<script src="prototypes.js?v=86" defer></script>
+<script src="app.js?v=86" defer></script>
+<script src="play.js?v=86" defer></script>
+<script src="salons.js?v=86" defer></script>
+<script src="imposteur-online.js?v=86" defer></script>
+<script src="progression.js?v=86" defer></script>
+<script src="social.js?v=86" defer></script>
+<script src="compte-online.js?v=86" defer></script>
+<script src="competitif.js?v=86" defer></script>
+<script src="partage-resultat.js?v=86" defer></script>
+<script src="guide.js?v=86" defer></script>
+<script src="hors-ligne.js?v=86" defer></script>
 <script>
 /* Chargeurs de modules à la demande : un seul téléchargement par fichier
    même en cas de double tap, erreur réseau dite au joueur (toast) et
@@ -202,7 +202,7 @@ function chargerScript(src) {
     var s = document.createElement('script');
     /* Version dans l'URL : jamais de JS neuf avec un CSS ancien
        (cache HTTP GitHub Pages ~10 min) ni l'inverse. */
-    s.src = src + (src.indexOf('?') >= 0 ? '&' : '?') + 'v=84';
+    s.src = src + (src.indexOf('?') >= 0 ? '&' : '?') + 'v=86';
     s.dataset.emovieSrc = src;
     s.onload = function () { resolve(); };
     s.onerror = function () {

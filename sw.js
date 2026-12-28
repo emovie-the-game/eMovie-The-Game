@@ -6,7 +6,7 @@
      conservés d'une version à l'autre pour rester jouable hors ligne.
    Réseau d'abord partout : en ligne, on sert toujours la version fraîche
    et on met le cache à jour ; hors ligne, on sert la copie gardée. */
-const CACHE = 'qiduel-v85';
+const CACHE = 'qiduel-v86';
 const PACKS = 'qiduel-packs-v1';
 const CACHES_GARDES = [CACHE, PACKS];
 
@@ -15,12 +15,12 @@ const CACHES_GARDES = [CACHE, PACKS];
    paresseux (catalogue, soirée, football, packs de données et visuels) :
    ceux-là entrent dans PACKS à leur premier usage réel. */
 const SHELL = [
-  'index.html', 'styles.css?v=85', 'manifest.webmanifest', 'icon-192.svg', 'icon-512.svg', 'icon-maskable-512.svg',
-  'texte-joueur.js?v=85', 'compteurs-catalogue.js?v=85', 'logo-assets.js?v=85', 'config.js?v=85',
-  'catalogue.js?v=85', 'notifications.js?v=85', 'lobbies.js?v=85', 'engine.js?v=85',
-  'prototypes.js?v=85', 'app.js?v=85', 'play.js?v=85', 'salons.js?v=85', 'imposteur-online.js?v=85',
-  'progression.js?v=85', 'social.js?v=85', 'compte-online.js?v=85', 'competitif.js?v=85',
-  'guide.js?v=85', 'partage-resultat.js?v=85', 'hors-ligne.js?v=85',
+  'index.html', 'styles.css?v=86', 'manifest.webmanifest', 'icon-192.svg', 'icon-512.svg', 'icon-maskable-512.svg',
+  'texte-joueur.js?v=86', 'compteurs-catalogue.js?v=86', 'logo-assets.js?v=86', 'config.js?v=86',
+  'catalogue.js?v=86', 'notifications.js?v=86', 'lobbies.js?v=86', 'engine.js?v=86',
+  'prototypes.js?v=86', 'app.js?v=86', 'play.js?v=86', 'salons.js?v=86', 'imposteur-online.js?v=86',
+  'progression.js?v=86', 'social.js?v=86', 'compte-online.js?v=86', 'competitif.js?v=86',
+  'guide.js?v=86', 'partage-resultat.js?v=86', 'hors-ligne.js?v=86',
 ];
 const SHELL_FICHIERS = new Set(SHELL.map((p) => p.split('?')[0].replace(/^\.\//, '') || 'index.html'));
 
