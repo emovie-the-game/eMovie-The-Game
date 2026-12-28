@@ -3,6 +3,11 @@
    Connaissance générale : 20 jeux (Duel des Savoirs → Finale des Génies,
    Bombe à Catégories comprise, aussi visible en Soirée). Football (10)
    dans Le stade, Pop Culture (8). Total catalogue : 42 formats.
+   v101 : « Sans Dépasser ! » (stade, Pop Culture, Connaissance
+   générale, soirée x2/x3) — cible plafond, 1 élément réel secret,
+   dépassement = 0, exact = bonus. Objectif (trio public), Juste
+   Chiffre (estimation + jetons) et Duel des Chiffres (plus grand)
+   diffèrent : gardés, aucun doublon réel éliminé.
    v96 : « Antidraft — Thème secret » (stade, Pop Culture,
    Connaissance générale, soirée) ; les Intrus à familles cachées
    restent distincts (grille), aucun doublon de mécanique.
@@ -59,7 +64,11 @@
     { id:'antidraft-stade', nom:'Antidraft — Le Fil Rouge', icone:'🧵', univers:'football', min:2, max:8, duree:'5 min', regle:'Un thème secret relie des footballeurs. Propose des noms, devine le point commun !' },
     { id:'antidraft-pop', nom:'Antidraft — La Connexion Cachée', icone:'🧵', univers:'culture', min:2, max:8, duree:'5 min', regle:'Un lien secret relie des œuvres cultes. Propose des titres, devine le point commun !' },
     { id:'antidraft-connaissance', nom:'Antidraft — Le Lien Logique', icone:'🧵', univers:'connaissance', min:2, max:8, duree:'5 min', regle:'Une catégorie secrète relie des réponses. Propose, observe, devine le point commun !' },
-    { id:'antidraft-soiree', nom:'Antidraft — Le Secret du Groupe', icone:'🧵', univers:'soiree', min:2, max:8, duree:'5 min', regle:'Critère secret entre amis : propose des réponses et démasque le point commun !' }
+    { id:'antidraft-soiree', nom:'Antidraft — Le Secret du Groupe', icone:'🧵', univers:'soiree', min:2, max:8, duree:'5 min', regle:'Critère secret entre amis : propose des réponses et démasque le point commun !' },
+    { id:'sans-depasser-stade', nom:'Sans Dépasser ! — Le stade', icone:'🚧', univers:'football', min:2, max:6, duree:'3 min', regle:'Cible annoncée : choisis en secret le joueur qui s’en approche sans la dépasser. Dépassement = 0 !' },
+    { id:'sans-depasser-pop', nom:'Sans Dépasser ! — Pop Culture', icone:'🚧', univers:'culture', min:2, max:6, duree:'3 min', regle:'Durées, épisodes, années de tubes : approche la cible sans la dépasser. Dépassement = 0 !' },
+    { id:'sans-depasser-connaissance', nom:'Sans Dépasser ! — Connaissance générale', icone:'🚧', univers:'connaissance', min:2, max:6, duree:'3 min', regle:'Sommets, fleuves, événements : approche la cible sans la dépasser. Dépassement = 0 !' },
+    { id:'sans-depasser-soiree', nom:'Sans Dépasser ! — La soirée', icone:'🎉', univers:'soiree', min:2, max:6, duree:'4 min', regle:'Mix de tous les univers, avant-dernière manche x2, finale x3. Dépassement = 0 !' }
   ];
   var PAR_ID = {}; JEUX.forEach(function (j) { PAR_ID[j.id] = j; });
   /* v90 : identité visuelle propre à chaque jeu + règles précises
@@ -70,7 +79,7 @@
     'avant-apres':'#A78BFA','cible-mots':'#F472B6','intrus-savant':'#2DD4BF',
     'bombe-categories':'#EF4444','duel-chiffres':'#FACC15','cible-lieux':'#38BDF8',
     'laboratoire-express':'#22D3EE','histoire-emojis':'#FB923C','grand-tri':'#A3E635',
-    'mot-interdit-savant':'#F87171','finale-genies':'#FBBF24','top10-can':'#4ADE80','top10-c1':'#38BDF8','top10-mondial':'#FBBF24','antidraft-stade':'#EF4444','antidraft-pop':'#EC4899','antidraft-connaissance':'#38BDF8','antidraft-soiree':'#F59E0B' };
+    'mot-interdit-savant':'#F87171','finale-genies':'#FBBF24','top10-can':'#4ADE80','top10-c1':'#38BDF8','top10-mondial':'#FBBF24','antidraft-stade':'#EF4444','antidraft-pop':'#EC4899','antidraft-connaissance':'#38BDF8','antidraft-soiree':'#F59E0B','sans-depasser-stade':'#22C55E','sans-depasser-pop':'#EC4899','sans-depasser-connaissance':'#F59E0B','sans-depasser-soiree':'#A78BFA' };
   var REGLES = {
     'duel-savoirs':['🎯 Buzze en premier, réponds en 8 s. 10 questions.','⭐ Bonne réponse 100 + bonus rapidité (30 max) · erreur −20, les autres peuvent voler.','🏆 Plus de points à la fin.'],
     'frise-temps':['🎯 Place chaque événement au bon endroit de la frise, sans voir sa date. 6 placements chacun.','⭐ Bien placé +100 · raté −20, la date est révélée.','🏆 Plus de points à la fin.'],
@@ -96,6 +105,10 @@
     'antidraft-pop':['🎯 Le jeu choisit un thème secret et donne 1 exemple. À tour de rôle, propose un nom qui respecte le point commun.','⭐ ✅ +100 et le jackpot du thème monte. 1 seule chance de deviner le thème par match : juste = jackpot, raté = tu perds les points de tes ✅. Raté avec aucun ✅ = match perdu.','🏆 Devine le thème au bon moment, ou finis avec le plus de points.'],
     'antidraft-connaissance':['🎯 Le jeu choisit un thème secret et donne 1 exemple. À tour de rôle, propose une réponse qui respecte le point commun.','⭐ ✅ +100 et le jackpot du thème monte. 1 seule chance de deviner le thème par match : juste = jackpot, raté = tu perds les points de tes ✅. Raté avec aucun ✅ = match perdu.','🏆 Devine le thème au bon moment, ou finis avec le plus de points.'],
     'antidraft-soiree':['🎯 Le jeu choisit un thème secret et donne 1 exemple. À tour de rôle, propose une réponse qui respecte le point commun.','⭐ ✅ +100 et le jackpot du thème monte. 1 seule chance de deviner le thème par match : juste = jackpot, raté = tu perds les points de tes ✅. Raté avec aucun ✅ = match perdu.','🏆 Devine le thème au bon moment, ou finis avec le plus de points.'],
+    'sans-depasser-stade':['🎯 Une cible s’affiche (goal, pass, carton, matchs, sélections ou trophées). Chacun choisit en secret UN joueur, on se passe l’appareil.','⭐ Sans dépasser : plus tu es proche, plus tu marques · exact = 150 · dépassement = 0.','🏆 Plus de points à la fin des manches.'],
+    'sans-depasser-pop':['🎯 Une cible s’affiche : durée de film, épisodes de série ou année de tube. Chacun choisit en secret UN élément, on se passe l’appareil.','⭐ Sans dépasser : plus tu es proche, plus tu marques · exact = 150 · dépassement = 0.','🏆 Plus de points à la fin des manches.'],
+    'sans-depasser-connaissance':['🎯 Une cible s’affiche : sommet, fleuve ou événement. Chacun choisit en secret UN élément, on se passe l’appareil.','⭐ Sans dépasser : plus tu es proche, plus tu marques · exact = 150 · dépassement = 0.','🏆 Plus de points à la fin des manches.'],
+    'sans-depasser-soiree':['🎯 Mix stade, Pop Culture et culture générale. Chacun choisit en secret UN élément sous la cible, on se passe l’appareil.','⭐ Exact = 150 · dépassement = 0 · avant-dernière manche x2, finale x3 !','🏆 Plus de points à la fin des manches.'],
     'top10-can':['🎯 À tour de rôle, cite une des 10 dernières nations différentes championnes d’Afrique (jusqu’à 2023), sans répéter.','⭐ Case révélée +100, +50 si tu réponds en moins de 10 s · erreur ou répétition : −50 et −1 cœur (3 cœurs).','🏆 Grille complétée : plus de points. Sinon, dernier en vie.'],
     'top10-c1':['🎯 À tour de rôle, cite un des 10 derniers clubs différents vainqueurs de la Ligue des champions (jusqu’à 2025), sans répéter.','⭐ Case révélée +100, +50 si tu réponds en moins de 10 s · erreur ou répétition : −50 et −1 cœur (3 cœurs).','🏆 Grille complétée : plus de points. Sinon, dernier en vie.'],
     'top10-mondial':['🎯 Seules 8 nations ont gagné la Coupe du monde : cite-les à tour de rôle, sans répéter.','⭐ Case révélée +100, +50 si tu réponds en moins de 10 s · erreur ou répétition : −50 et −1 cœur (3 cœurs).','🏆 Grille complétée : plus de points. Sinon, dernier en vie.']
@@ -832,7 +845,22 @@
         '#mj20[data-theme="laboratoire-express"]{background:radial-gradient(circle at 80% 0,rgba(34,211,238,.42),transparent 52%),linear-gradient(180deg,#04222E,#160B2E)}' +
         '#mj20[data-theme="bombe-categories"],#mj20[data-theme="mot-interdit-savant"]{background:radial-gradient(circle at 50% -10%,rgba(239,68,68,.45),transparent 55%),linear-gradient(180deg,#2E0A14,#1B0B38)}' +
         '#mj20[data-theme="finale-genies"]{background:radial-gradient(circle at 50% -10%,rgba(251,191,36,.55),transparent 58%),linear-gradient(180deg,#2A1A04,#241047)}' +
-        '#mj20[data-theme^="cible-"]{background:radial-gradient(circle at 20% 0,rgba(251,113,133,.4),transparent 52%),linear-gradient(180deg,#2A0B2E,#160B2E)}';
+        '#mj20[data-theme^="cible-"]{background:radial-gradient(circle at 20% 0,rgba(251,113,133,.4),transparent 52%),linear-gradient(180deg,#2A0B2E,#160B2E)}' +
+        '#mj20[data-theme^="sans-depasser-"]{background:radial-gradient(circle at 50% -10%,rgba(167,139,250,.42),transparent 55%),linear-gradient(180deg,#170B33,#160B2E)}' +
+        '#mj20 .mj-sd-cible{padding:20px 18px;border-radius:28px;text-align:center;background:linear-gradient(160deg,rgba(167,139,250,.34),rgba(255,255,255,.05));border:1px solid rgba(196,181,253,.5);box-shadow:0 18px 38px rgba(0,0,0,.28);margin:12px 0}' +
+        '#mj20 .mj-sd-cible small{display:block;letter-spacing:.14em;font-weight:900;opacity:.85}' +
+        '#mj20 .mj-sd-cible b{display:block;font-size:52px;line-height:1.05;margin:4px 0}' +
+        '#mj20 .mj-sd-mult{display:inline-block;padding:5px 12px;border-radius:999px;background:linear-gradient(90deg,#F59E0B,#EC4899);color:#fff;font-weight:950}' +
+        '#mj20 .mj-sd-liste{display:grid;gap:9px;margin:12px 0}' +
+        '#mj20 .mj-sd-ligne{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 16px;border-radius:20px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03));color:inherit;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.18)}' +
+        '#mj20 .mj-sd-ligne:active{transform:scale(.985)}' +
+        '#mj20 .mj-sd-ini{flex:0 0 44px;height:44px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-weight:950;background:color-mix(in srgb,var(--accent,#A78BFA) 30%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent,#A78BFA) 55%,transparent)}' +
+        '#mj20 .mj-sd-texte{flex:1;min-width:0}#mj20 .mj-sd-texte b{display:block;font-size:16px;line-height:1.2}#mj20 .mj-sd-texte small{opacity:.82}' +
+        '#mj20 .mj-sd-val{font-size:20px;font-weight:950;white-space:nowrap}' +
+        '#mj20 .mj-sd-exact{border-color:#FBBF24;background:linear-gradient(160deg,rgba(251,191,36,.32),rgba(255,255,255,.04))}' +
+        '#mj20 .mj-sd-depasse{opacity:.62;border-color:rgba(248,113,113,.55)}' +
+        '#mj20 .mj-sd-badge{padding:4px 10px;border-radius:999px;font-size:12px;font-weight:950;background:rgba(248,113,113,.25)}' +
+        '#mj20 .mj-sd-badge.ok{background:rgba(52,211,153,.25)}#mj20 .mj-sd-badge.or{background:rgba(251,191,36,.35)}';
       document.head.appendChild(st);
       /* Anti-double-clic : un bouton d'action ne répond qu'une fois par
          écran. Exceptions = clics légitimes répétés (jetons, grille à
@@ -927,7 +955,7 @@
         '<label>Manches<select id="mj-manches"><option value="3">3 — éclair</option>' +
         '<option value="5" selected>5 — classique</option><option value="10">10 — longue</option></select></label>') +
       '<br><button class="mj-btn" id="mj-lancer">▶ Jouer en local</button>' +
-      (jeu && (jeu.id.indexOf('top10-') === 0 || jeu.id.indexOf('antidraft-') === 0)
+      (jeu && (jeu.id.indexOf('top10-') === 0 || jeu.id.indexOf('antidraft-') === 0 || jeu.id.indexOf('sans-depasser-') === 0)
         ? '<button class="mj-btn alt" id="mj-online">🌐 En ligne</button><div id="mj-msg"></div>' : '') +
       '<button class="mj-btn alt" id="mj-retour">Retour aux jeux</button>');
     var btnOnline = d.querySelector('#mj-online');
@@ -1074,6 +1102,10 @@
       'histoire-emojis': function () { emojiJeu(EMOJI_HISTOIRE, '🏛️ Histoire en Émojis', 'Ta réponse…', { nb: 10, indiceBonus: true, penalite: 15 }); },
       'grand-tri': grandTri,
       'mot-interdit-savant': function () { motInterdit(MOTS_INTERDITS_SAVANT, '🚫 Mot Interdit Savant', true); },
+      'sans-depasser-stade': function () { sansDepasser('stade'); },
+      'sans-depasser-pop': function () { sansDepasser('pop'); },
+      'sans-depasser-connaissance': function () { sansDepasser('connaissance'); },
+      'sans-depasser-soiree': function () { sansDepasser('soiree'); },
       'finale-genies': finaleGenies
     };
     moteurs[id]();
@@ -2878,6 +2910,97 @@
     }
     tour();
   }
+  function sansDepasser(variante) {
+    var SD = global.EMOVIE_SANS_DEPASSER;
+    if (!SD) { /* jamais de faux jeu si le module n'a pas chargé */
+      var dx = montrer('<h2>🚧 Sans Dépasser !</h2>' +
+        '<p class="mj-note">Impossible de charger ce mode. Vérifie ta connexion, puis réessaie.</p>' +
+        '<button class="mj-btn alt" id="mj-menu">Retour aux jeux</button>');
+      dx.querySelector('#mj-menu').onclick = function () { ouvrir(PAR_ID[S.jeuId].univers); };
+      return;
+    }
+    var partie = SD.creer({ joueurs: S.joueurs, variante: variante,
+      manches: Math.max(3, Math.min(10, S.manches || 5)) });
+    var accent = ACCENTS[S.jeuId] || '#A78BFA';
+    function initiales(nom) {
+      return String(nom || '?').split(/\s+/).map(function (m) { return m[0]; })
+        .join('').slice(0, 2).toUpperCase();
+    }
+    function entete() {
+      var cat = partie.categorie;
+      return '<h2>🚧 Sans Dépasser !</h2>' + scoresHtml() +
+        '<p class="mj-note">Manche ' + partie.manche + '/' + partie.manchesTotal +
+        ' · ' + cat.icone + ' ' + esc(cat.nom) + '</p>' +
+        '<div class="mj-sd-cible"><small>CIBLE — SANS DÉPASSER</small><b>' +
+        partie.cible.toLocaleString('fr-FR') + '</b><span>' + esc(cat.unite) + '</span>' +
+        (partie.multiplicateur > 1
+          ? '<br><span class="mj-sd-mult">⭐ Manche x' + partie.multiplicateur + '</span>' : '') +
+        '</div><p class="mj-question">' + esc(cat.consigne) + '</p>';
+    }
+    function demander() {
+      var joueur = partie.tour;
+      passeAppareil(joueur, function () {
+        var d = montrer(entete() +
+          '<p class="mj-note">🤫 Choix secret de <b>' + esc(S.joueurs[joueur]) +
+          '</b> — les valeurs restent cachées jusqu’à la révélation.</p>' +
+          '<label>🔎 Chercher<input id="mj-sd-rech" type="search" autocomplete="off" placeholder="Nom…"></label>' +
+          '<div class="mj-sd-liste" style="--accent:' + accent + '">' +
+          partie.propositions.map(function (x) {
+            return '<button type="button" class="mj-sd-ligne" data-sd="' + esc(x.id) +
+              '" data-nom="' + esc(norm(x.nom + ' ' + x.meta)) + '">' +
+              '<span class="mj-sd-ini" aria-hidden="true">' + esc(initiales(x.nom)) + '</span>' +
+              '<span class="mj-sd-texte"><b>' + esc(x.nom) + '</b><small>' + esc(x.meta) +
+              '</small></span><span aria-hidden="true">→</span></button>';
+          }).join('') + '</div><p class="mj-note" id="mj-sd-vide" hidden>Aucun élément trouvé.</p>');
+        var rech = d.querySelector('#mj-sd-rech');
+        rech.addEventListener('input', function () {
+          var q = norm(rech.value), visibles = 0;
+          d.querySelectorAll('[data-sd]').forEach(function (b) {
+            var ok = !q || b.dataset.nom.indexOf(q) >= 0;
+            b.style.display = ok ? '' : 'none'; if (ok) visibles++;
+          });
+          d.querySelector('#mj-sd-vide').hidden = visibles > 0;
+        });
+        d.querySelectorAll('[data-sd]').forEach(function (b) {
+          b.onclick = function () {
+            SD.choisir(partie, joueur, b.dataset.sd);
+            if (partie.phase === 'choix') demander(); else reveler();
+          };
+        });
+      }, 'Choix secret, les autres ne regardent pas.');
+    }
+    function reveler() {
+      var lignes = partie.dernier.lignes.slice().sort(function (a, b) {
+        return b.points - a.points || a.ecart - b.ecart; });
+      lignes.forEach(function (l) {
+        pts(l.joueur, l.points, l.depasse ? false : true);
+      });
+      var fini = partie.phase === 'fini';
+      var d = montrer(entete() +
+        '<div class="mj-sd-liste" style="--accent:' + accent + '">' +
+        lignes.map(function (l) {
+          return '<div class="mj-sd-ligne' + (l.exact ? ' mj-sd-exact' : '') +
+            (l.depasse ? ' mj-sd-depasse' : '') + '">' +
+            '<span class="mj-sd-ini" aria-hidden="true">' + esc(initiales(l.element.nom)) + '</span>' +
+            '<span class="mj-sd-texte"><b>' + esc(l.nom) + ' · ' + esc(l.element.nom) + '</b>' +
+            '<small>' + (l.depasse
+              ? 'Dépassé de ' + Math.abs(l.ecart).toLocaleString('fr-FR')
+              : l.exact ? 'Pile sur la cible !'
+              : 'À ' + l.ecart.toLocaleString('fr-FR') + ' de la cible') + '</small></span>' +
+            '<span class="mj-sd-val">' + l.valeur.toLocaleString('fr-FR') + '</span>' +
+            '<span class="mj-sd-badge ' + (l.depasse ? '' : l.exact ? 'or' : 'ok') + '">' +
+            (l.exact ? '🎯 EXACT ' : '') + '+' + l.points + ' pts</span></div>';
+        }).join('') + '</div>' + scoresHtml() +
+        '<button class="mj-btn" id="mj-suite">' +
+        (fini ? '🏆 Voir le podium' : 'Manche suivante →') + '</button>');
+      d.querySelector('#mj-suite').onclick = function () {
+        if (fini) return finPartie('🚧 Sans Dépasser ! — ' + partie.verdict.texte);
+        SD.mancheSuivante(partie); demander();
+      };
+    }
+    demander();
+  }
+
   function finaleGenies() {
     /* 4 épreuves : quiz, estimation, bluff, émojis (doublée).
        Classement provisoire avant la dernière, mort subite si égalité. */
