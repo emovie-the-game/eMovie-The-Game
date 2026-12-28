@@ -1224,3 +1224,8 @@ nav.bas a.actif .ic{animation:animPop .3s var(--anim-courbe) both}
 }
 body.anim-reduites *,body.anim-reduites *::before,body.anim-reduites *::after{
   animation:none!important;transition:none!important;scroll-behavior:auto!important}
+/* v91 Le stade : 15 expériences, modes dedans */
+.c300-experience:before{background:linear-gradient(90deg,var(--exp-accent,#22c55e),#a3e635)}
+.c300-experience .soiree-jeu-ic{box-shadow:0 10px 22px rgba(0,0,0,.30),inset 0 0 0 1px var(--exp-accent,#22c55e)}
+.c300-exp-hero{border-color:var(--exp-accent,#22c55e)}
+.c300-exp-regle{margin:10px 0 0;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.22);font-weight:800}

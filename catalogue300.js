@@ -791,6 +791,31 @@
     });
   });
 
+
+  /* v91 Le stade restructuré : 100 fiches/modes regroupés en
+     15 expériences. Codes, moteurs, données et salons inchangés :
+     chaque mode reste directement jouable, anciens liens valides. */
+  function codesFoot(a,b){var r=[];for(var i=a;i<=b;i++)r.push('F'+String(i).padStart(3,'0'));return r;}
+  var EXPERIENCES_FOOT=[
+   {id:'mystere',nom:'Mystère Foot',icone:'🕵️',accent:'#22c55e',desc:'Indices progressifs, une cible à démasquer.',regle:'Trouve tôt, marque plus : les indices font baisser la récompense.',codes:codesFoot(1,5)},
+   {id:'quiz',nom:'Quiz Football',icone:'⚡',accent:'#38bdf8',desc:'QCM éclair et vrai ou faux sous chrono.',regle:'10 questions, rapidité récompensée, séries à protéger.',codes:codesFoot(6,15)},
+   {id:'estimation',nom:'Estimation Football',icone:'🎯',accent:'#f59e0b',desc:'Plus ou moins, chiffres et dates à estimer.',regle:'Le plus proche de la vraie valeur marque le plus.',codes:codesFoot(16,25)},
+   {id:'intrus',nom:'Intrus Football',icone:'🧩',accent:'#a78bfa',desc:'Trois se ressemblent, un seul casse la famille.',regle:'Trouve l’intrus avant les autres.',codes:codesFoot(26,30)},
+   {id:'carrieres',nom:'Carrières et chronologies',icone:'🛤️',accent:'#fb7185',desc:'Parcours, transferts, âges et routes vers les titres.',regle:'Remets chaque histoire dans le bon ordre.',codes:codesFoot(31,40)},
+   {id:'connexions',nom:'Connexions Football',icone:'🕸️',accent:'#2dd4bf',desc:'Coéquipiers, clubs et ponts entre joueurs.',regle:'Chaque lien doit être réel, aucun doublon.',codes:codesFoot(41,45).concat(['F056','F057','F059','F060'])},
+   {id:'records',nom:'Records et palmarès',icone:'🏆',accent:'#facc15',desc:'Buteurs, capés, trophées et listes légendaires.',regle:'Retrouve les noms avant tes trois erreurs.',codes:codesFoot(46,55)},
+   {id:'lettres',nom:'Défis de lettres',icone:'🔤',accent:'#f472b6',desc:'Dernière lettre, alphabet et petit bac foot.',regle:'Un nom valide, jamais deux fois le même.',codes:['F058','F061','F062','F063','F065']},
+   {id:'identite',nom:'Identité cachée',icone:'👤',accent:'#818cf8',desc:'Pixel, puzzle, flou et initiales à dévoiler.',regle:'Plus tu attends, moins tu marques.',codes:['F064'].concat(codesFoot(66,70))},
+   {id:'hymnes',nom:'Hymnes et sons',icone:'🎵',accent:'#34d399',desc:'Reconnais le pays à son hymne.',regle:'Écoute, réponds, ne laisse pas l’indice aux autres.',codes:codesFoot(71,75)},
+   {id:'emojis',nom:'Football en émojis',icone:'😀',accent:'#fbbf24',desc:'Joueurs, clubs, finales et surnoms codés.',regle:'Décode la suite avant la fin du chrono.',codes:codesFoot(76,80)},
+   {id:'associations',nom:'Associations Football',icone:'🃏',accent:'#60a5fa',desc:'Retrouve les bonnes paires de cartes.',regle:'Bonne paire : elle reste. Erreur : elle se retourne.',codes:codesFoot(81,85)},
+   {id:'aveugle',nom:'Classement aveugle',icone:'🙈',accent:'#e879f9',desc:'Place chaque nom sans voir la suite.',regle:'Choix définitif : anticipe le classement final.',codes:codesFoot(86,90)},
+   {id:'equipe',nom:'Construis ton équipe',icone:'👕',accent:'#4ade80',desc:'Budget, enchères, liens et XI de légende.',regle:'Compose le cinq le plus cohérent.',codes:codesFoot(91,95)},
+   {id:'deduction',nom:'Déduction Football',icone:'🤫',accent:'#fb923c',desc:'Imposteur, undercover et mot secret.',regle:'Discute, bluffe, vote pour démasquer.',codes:codesFoot(96,100)}
+  ];
+  EXPERIENCES_FOOT.forEach(function(e){e.modes=e.codes.map(function(c){return PAR_CODE[c];}).filter(Boolean);
+    e.modes.forEach(function(f){f.experienceId=e.id;f.experienceNom=e.nom;});});
+
   /* Compteurs accueil, calculés depuis les fiches réelles. */
   function compteursUnivers() {
     var c = { football: { local: 0, online: 0, masquees: 0, total: 0 },
@@ -822,7 +847,7 @@
     }
     var notes = base.map(function (f) {
       var codeN = norm(f.code);
-      var texte = norm(f.code + ' ' + (f.codesSources || []).join(' ') + ' ' + f.nom + ' ' + f.moteur + ' ' + f.moteurNom + ' ' + f.universNom + ' ' + f.sujet +
+      var texte = norm(f.code + ' ' + (f.codesSources || []).join(' ') + ' ' + f.nom + ' ' + f.moteur + ' ' + f.moteurNom + ' ' + f.universNom + ' ' + f.sujet + ' ' + (f.experienceNom||'') +
         (f.univers === 'culture' ? ' culture anime cinema film serie musique chanson artiste chanteur connaissance generale' : ''));
       var score = 0;
       if (codeN === nq) score = 1000;
@@ -2829,7 +2854,7 @@
 
   /* ---------- interface catalogue + partie locale ---------- */
   var ui = { feuille: null, partie: null, chronoInt: null, deadline: 0, affiches: 30,
-    filtres: { q: '', univers: '', moteur: '', statut: '' } };
+    filtres: { q: '', univers: '', moteur: '', statut: '' }, experienceId: null };
   function feuille() {
     if (!ui.feuille) {
       ui.feuille = document.createElement('section');
@@ -2944,6 +2969,28 @@
         : '<button class="btn soiree-jeu-btn" type="button" disabled>Bientôt</button>') +
       '</article>';
   }
+
+  function modesExperience(e,statut){return e.modes.filter(function(f){return !statut||(statut==='online'?peutSalonOnline(f):f.statut===statut);});}
+  function carteExperience(e){
+    var jouables=e.modes.filter(function(f){return f.statut==='local';}).length;
+    var online=e.modes.filter(peutSalonOnline).length;
+    return '<article class="c300-carte soiree-jeu soiree-jeu-football c300-football c300-experience" style="--exp-accent:'+e.accent+'">'+
+      '<div class="soiree-jeu-tete"><span class="soiree-jeu-ic" aria-hidden="true">'+e.icone+'</span><span class="c300-badges">'+
+      '<span class="c300-badge c300-ok">'+jouables+' modes 📱</span>'+(online?'<span class="c300-badge c300-online-badge">'+online+' 🌐</span>':'<span class="c300-badge c300-masque">Local</span>')+'</span></div>'+
+      '<h3>'+esc(e.nom)+'</h3><p class="soiree-jeu-desc">'+esc(e.desc)+'</p>'+
+      '<div class="c300-actions-compact"><button class="btn btn-local soiree-jeu-btn" type="button" data-c300-experience="'+e.id+'">Voir les modes →</button></div></article>';
+  }
+  function ouvrirExperience(id){
+    var e=EXPERIENCES_FOOT.filter(function(x){return x.id===id;})[0]; if(!e)return;
+    ui.experienceId=id;
+    var f=montrer('<div class="c300-hero c300-hero-football c300-exp-hero" style="--exp-accent:'+e.accent+'"><p class="c300-meta">⚽ LE STADE · EXPÉRIENCE</p><h2>'+e.icone+' '+esc(e.nom)+'</h2><p class="c300-intro">'+esc(e.desc)+'</p><p class="c300-exp-regle">🎯 '+esc(e.regle)+'</p></div>'+
+      '<p id="c300-compte" role="status">'+e.modes.length+' modes · choisis ton défi</p><div id="c300-liste">'+e.modes.map(carteFiche).join('')+'</div>'+
+      '<button class="suggestion" type="button" id="c300-retour-exp">← Toutes les expériences</button> <button class="fermer" type="button" id="c300-fermer">Fermer</button>');
+    f.querySelectorAll('[data-c300-jouer]').forEach(function(b){b.onclick=function(){ouvrirFiche(b.dataset.c300Jouer);};});
+    f.querySelectorAll('[data-c300-online]').forEach(function(b){b.onclick=function(){ouvrirOnline(b.dataset.c300Online);};});
+    f.querySelector('#c300-retour-exp').onclick=function(){ui.experienceId=null;ouvrirCatalogue({univers:'football'});};
+    f.querySelector('#c300-fermer').onclick=fermer;
+  }
   function ouvrirCatalogue(filtresInit) {
     if (typeof arreterOnline === 'function') arreterOnline();
     if (filtresInit) {
@@ -2958,8 +3005,7 @@
     var masquees = fichesHero.filter(function (f) { return f.statut === 'masquee'; }).length;
     var f = montrer(
       '<div class="c300-hero c300-hero-' + (ui.filtres.univers || 'tous') + '"><h2>' + ({football:'⚽ Le stade',culture:'🍿 Pop Culture'}[ui.filtres.univers] || '🎮 Tous les jeux') + '</h2>' +
-      '<p class="c300-intro"><b>' + jouables + ' jeux prêts</b> · ' + enLigne +
-      ' en ligne · ' + masquees + ' bientôt. Choisis, joue, revanche.</p></div>' +
+       '<p class="c300-intro">' + (ui.filtres.univers==='football' ? '<b>15 expériences</b> · ' + jouables + ' modes prêts · ' + enLigne + ' en ligne. Choisis une expérience, puis un mode.' : '<b>' + jouables + ' jeux prêts</b> · ' + enLigne + ' en ligne · ' + masquees + ' bientôt. Choisis, joue, revanche.') + '</p></div>' +
       '<label class="sr" for="c300-rech">Rechercher par code ou par nom</label>' +
       '<input class="rech-input" id="c300-rech" type="search" autocomplete="off" placeholder="Rechercher un jeu…">' +
       '<div class="filtres c300-filtres-compact">' +
@@ -2978,20 +3024,19 @@
     f.querySelector('#c300-statut').value = ui.filtres.statut;
     function rendre() {
       var res = rechercher(ui.filtres.q, ui.filtres);
+      var codesRes = {}; res.forEach(function(x){codesRes[x.code]=1;});
+      var exps = ui.filtres.univers==='culture' ? [] : EXPERIENCES_FOOT.filter(function(e){
+        return modesExperience(e,ui.filtres.statut).length && (!ui.filtres.q || norm(e.nom+' '+e.desc).indexOf(norm(ui.filtres.q))>=0 || e.codes.some(function(c){return codesRes[c];}));});
+      var fiches = ui.filtres.univers==='football' ? [] : res.filter(function(x){return x.univers!=='football';});
+      var total = exps.length + fiches.length;
       var compte = f.querySelector('#c300-compte');
-      compte.textContent = res.length + ' jeu(x)' +
-        (ui.filtres.statut === 'online' ? ' en ligne' : '') +
-        (res.length > ui.affiches ? ' · ' + ui.affiches + ' affichées' : '');
-      f.querySelector('#c300-liste').innerHTML = res.length
-        ? res.slice(0, ui.affiches).map(carteFiche).join('')
-        : '<p>Aucun jeu ne correspond. Essaie un autre mot.</p>';
-      f.querySelector('#c300-plus').style.display = res.length > ui.affiches ? '' : 'none';
-      f.querySelectorAll('[data-c300-jouer]').forEach(function (b) {
-        b.onclick = function () { ouvrirFiche(b.dataset.c300Jouer); };
-      });
-      f.querySelectorAll('[data-c300-online]').forEach(function (b) {
-        b.onclick = function () { ouvrirOnline(b.dataset.c300Online); };
-      });
+      compte.textContent = ui.filtres.univers==='football' ? exps.length+' expérience(s)' : total+' jeu(x)';
+      var html = exps.map(carteExperience).join('') + fiches.slice(0,ui.affiches).map(carteFiche).join('');
+      f.querySelector('#c300-liste').innerHTML = html || '<p>Aucun jeu ne correspond. Essaie un autre mot.</p>';
+      f.querySelector('#c300-plus').style.display = fiches.length > ui.affiches ? '' : 'none';
+      f.querySelectorAll('[data-c300-experience]').forEach(function(b){b.onclick=function(){ouvrirExperience(b.dataset.c300Experience);};});
+      f.querySelectorAll('[data-c300-jouer]').forEach(function (b) { b.onclick = function () { ouvrirFiche(b.dataset.c300Jouer); }; });
+      f.querySelectorAll('[data-c300-online]').forEach(function (b) { b.onclick = function () { ouvrirOnline(b.dataset.c300Online); }; });
     }
     var timer = null;
     rech.addEventListener('input', function () {
@@ -3173,7 +3218,7 @@
     if (fiche.statut !== 'local') { ouvrirCatalogue(); return; }
     var noms = joueursLocaux();
     var f = montrer(
-      '<p class="c300-meta c300-' + fiche.univers + '"><span class="c300-univers">' + esc(fiche.universNom) + '</span> ' + badgeStatut(fiche) + badgeOnline(fiche) + '</p>' +
+       '<p class="c300-meta c300-' + fiche.univers + '"><span class="c300-univers">' + esc(fiche.universNom) + (fiche.experienceNom?' · '+esc(fiche.experienceNom):'') + '</span> ' + badgeStatut(fiche) + badgeOnline(fiche) + '</p>' +
       '<h2>' + esc(fiche.icone) + ' ' + esc(fiche.nom) + '</h2>' +
       '<p class="c300-desc">' + esc(descriptionCourte(fiche)) + '</p>' +
       htmlProvenanceAC(fiche) +
@@ -3193,7 +3238,7 @@
             : '')
         : '') +
       '<div class="filtres c300-filtres-compact">' +
-      '<label>Manches<select id="c300-manches"><option>3</option><option selected>5</option><option>10</option></select></label>' +
+       '<label>Manches<select id="c300-manches">'+[3,5,10].map(function(m){return '<option'+(reglagesDefaut(fiche).manches===m?' selected':'')+'>'+m+'</option>';}).join('')+'</select></label>' +
       '<label>Chrono par réponse<select id="c300-chrono">' +
       chronoOptions(fiche.moteur).map(function (o) {
         return '<option value="' + o[0] + '"' +
@@ -3217,9 +3262,9 @@
       (peutSalonOnline(fiche)
         ? '<button class="btn btn-online" type="button" id="c300-online">🌐 Jouer en ligne</button> '
         : '') +
-      '<button class="suggestion" type="button" id="c300-retour">Retour au catalogue</button> ' +
+       '<button class="suggestion" type="button" id="c300-retour">' + (fiche.experienceId?'← Modes':'Retour au catalogue') + '</button> ' +
       '<button class="fermer" type="button" id="c300-fermer">Fermer</button>');
-    f.querySelector('#c300-retour').onclick = function () { ouvrirCatalogue(); };
+    f.querySelector('#c300-retour').onclick = function () { if(fiche.experienceId) ouvrirExperience(fiche.experienceId); else ouvrirCatalogue(); };
     f.querySelector('#c300-fermer').onclick = fermer;
     peindreImageFiche(fiche);
     var boutonOnline = f.querySelector('#c300-online');
@@ -3926,7 +3971,7 @@
       return { manches: 5, niveau: 'facile',
         chronoSec: opts[2] ? opts[2][0] : opts[0][0] };
     }
-    return { manches: 5, niveau: 'normal', chronoSec: chronoOptions(fiche.moteur)[0][0] };
+    var manchesExp={quiz:10,estimation:10,intrus:10,emojis:10,associations:5,aveugle:5,equipe:3,deduction:3}; return { manches: manchesExp[fiche.experienceId]||5, niveau: 'normal', chronoSec: chronoOptions(fiche.moteur)[0][0] };
   }
   /* ----- client générique catalogue300 : type_reponse + donnees_publiques
      Contrat serveur (supabase/moteurs.sql) : emovie_moteur_etat renvoie
@@ -4727,7 +4772,7 @@
     DATA_AC: DATA_AC, DATA_F_EXTRA: DATA_F_EXTRA, ONLINE_PROUVE: ONLINE_PROUVE, SEUIL_QUESTIONS: SEUIL_QUESTIONS, provenanceAC: provenanceAC,
     packAC: packAC, chargerDataAC: chargerDataAC, universFusion: universFusion,
     scorePopulaire: scorePopulaire, VARIANTES_CULTURE: VARIANTES_CULTURE,
-    ouvrir: ouvrirCatalogue, ouvrirFiche: ouvrirFiche, ouvrirOnline: ouvrirOnline,
+    EXPERIENCES_FOOT: EXPERIENCES_FOOT, ouvrirExperience: ouvrirExperience, ouvrir: ouvrirCatalogue, ouvrirFiche: ouvrirFiche, ouvrirOnline: ouvrirOnline,
     ouvrirSalonOnline: ouvrirSalonOnline, fermer: fermer };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.EMOVIE_CATALOGUE300 = api;
