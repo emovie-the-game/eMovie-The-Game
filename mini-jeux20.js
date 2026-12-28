@@ -1,8 +1,10 @@
 'use strict';
 /* eMovie — mini-jeux multijoueurs (v90 transformation Connaissance générale).
    Connaissance générale : 20 jeux (Duel des Savoirs → Finale des Génies,
-   Bombe à Catégories comprise, aussi visible en Soirée). Football (7)
-   dans Le stade, Pop Culture (8). Total catalogue : 35 formats.
+   Bombe à Catégories comprise, aussi visible en Soirée). Football (10)
+   dans Le stade, Pop Culture (8). Total catalogue : 38 formats.
+   v95 : « Top 10 Derniers Vainqueurs » (CAN, C1, Mondial) remplace
+   le mode rafale « cite un club vainqueur de LDC » (F053), éliminé.
    v87 : « 5 Indices, 1 Cible » (7 variantes) remplace les jeux
    similaires à indices progressifs (Joueur Mystère, Qui suis-je ?,
    Mot Mystère, Planète Mystère) — éliminés du catalogue.
@@ -40,6 +42,9 @@
     { id:'onze-legende', nom:'Le Onze de Légende', icone:'⭐', univers:'football', min:2, max:2, duree:'6 min', regle:'Draft alterné sous critère, puis match simulé et commenté.' },
     { id:'plus-moins-foot', nom:'Plus ou Moins Foot', icone:'📊', univers:'football', min:2, max:4, duree:'3 min', regle:'Qui a marqué le plus en Coupe du monde ? Survie en simultané.' },
     { id:'coach-tactique', nom:'Coach Tactique', icone:'📋', univers:'football', min:2, max:2, duree:'5 min', regle:'Match textuel : réponds juste pour débloquer ton action secrète.' },
+    { id:'top10-can', nom:'Top 10 — Derniers vainqueurs CAN', icone:'🌍', univers:'football', min:2, max:8, duree:'5 min', regle:'À tour de rôle, cite une des 10 dernières nations différentes championnes d’Afrique. 3 cœurs chacun.' },
+    { id:'top10-c1', nom:'Top 10 — Derniers vainqueurs C1', icone:'🏆', univers:'football', min:2, max:8, duree:'5 min', regle:'À tour de rôle, cite un des 10 derniers clubs différents vainqueurs de la Ligue des champions. 3 cœurs.' },
+    { id:'top10-mondial', nom:'Top 10 — Vainqueurs du Mondial', icone:'🌎', univers:'football', min:2, max:8, duree:'5 min', regle:'Seules 8 nations ont gagné la Coupe du monde : retrouve-les toutes, à tour de rôle. 3 cœurs.' },
     { id:'emoji-cine', nom:'Émoji Ciné', icone:'🎬', univers:'culture', min:2, max:4, duree:'4 min', regle:'Des émojis, un film culte. Buzze et écris le titre.' },
     { id:'pixel-mystere', nom:'Pixel Mystère', icone:'🖼️', univers:'culture', min:2, max:4, duree:'3 min', regle:'L’image se dépixelise : réponds tôt pour marquer plus.' },
     { id:'blind-test-retro', nom:'Blind Test Rétro', icone:'🎧', univers:'culture', min:2, max:4, duree:'4 min', regle:'Écoute le motif original et identifie le style musical.' },
@@ -58,7 +63,7 @@
     'avant-apres':'#A78BFA','cible-mots':'#F472B6','intrus-savant':'#2DD4BF',
     'bombe-categories':'#EF4444','duel-chiffres':'#FACC15','cible-lieux':'#38BDF8',
     'laboratoire-express':'#22D3EE','histoire-emojis':'#FB923C','grand-tri':'#A3E635',
-    'mot-interdit-savant':'#F87171','finale-genies':'#FBBF24' };
+    'mot-interdit-savant':'#F87171','finale-genies':'#FBBF24','top10-can':'#4ADE80','top10-c1':'#38BDF8','top10-mondial':'#FBBF24' };
   var REGLES = {
     'duel-savoirs':['🎯 Buzze en premier, réponds en 8 s. 10 questions.','⭐ Bonne réponse 100 + bonus rapidité (30 max) · erreur −20, les autres peuvent voler.','🏆 Plus de points à la fin.'],
     'frise-temps':['🎯 Place chaque événement au bon endroit de la frise, sans voir sa date. 6 placements chacun.','⭐ Bien placé +100 · raté −20, la date est révélée.','🏆 Plus de points à la fin.'],
@@ -79,7 +84,10 @@
     'histoire-emojis':['🎯 Des émojis racontent un événement ou une invention : buzze et écris la réponse. 10 énigmes.','⭐ Sans indice +100 · avec l’indice bonus +60 · erreur −15 et bloqué.','🏆 Plus de points à la fin.'],
     'grand-tri':['🎯 Trie 12 cartes dans les 2 catégories affichées, à tour de rôle, avant la fin du chrono.','⭐ Bon tri +10 · erreur −5 · série de 5 : bonus +20.','🏆 Plus de points à la fin.'],
     'mot-interdit-savant':['🎯 Fais deviner le mot en 45 s sans les 5 mots interdits. Chacun devient maître des indices.','⭐ Trouvé : +100 pour celui qui trouve, +50 pour le maître · mot interdit −20, 3 fautes = manche terminée.','🏆 Plus de points à la fin.'],
-    'finale-genies':['🎯 4 épreuves : quiz, estimation, bluff, émojis. Classement provisoire avant la dernière épreuve.','⭐ 100 pts par réussite · épreuve émojis doublée · égalité = question de mort subite.','🏆 Le Génie de la soirée.']
+    'finale-genies':['🎯 4 épreuves : quiz, estimation, bluff, émojis. Classement provisoire avant la dernière épreuve.','⭐ 100 pts par réussite · épreuve émojis doublée · égalité = question de mort subite.','🏆 Le Génie de la soirée.'],
+    'top10-can':['🎯 À tour de rôle, cite une des 10 dernières nations différentes championnes d’Afrique (jusqu’à 2023), sans répéter.','⭐ Case révélée +100, +50 si tu réponds en moins de 10 s · erreur ou répétition : −50 et −1 cœur (3 cœurs).','🏆 Grille complétée : plus de points. Sinon, dernier en vie.'],
+    'top10-c1':['🎯 À tour de rôle, cite un des 10 derniers clubs différents vainqueurs de la Ligue des champions (jusqu’à 2025), sans répéter.','⭐ Case révélée +100, +50 si tu réponds en moins de 10 s · erreur ou répétition : −50 et −1 cœur (3 cœurs).','🏆 Grille complétée : plus de points. Sinon, dernier en vie.'],
+    'top10-mondial':['🎯 Seules 8 nations ont gagné la Coupe du monde : cite-les à tour de rôle, sans répéter.','⭐ Case révélée +100, +50 si tu réponds en moins de 10 s · erreur ou répétition : −50 et −1 cœur (3 cœurs).','🏆 Grille complétée : plus de points. Sinon, dernier en vie.']
   };
 
 
@@ -887,7 +895,7 @@
     var noms = nomsLocaux();
     var max = jeu ? jeu.max : 4, min = jeu ? jeu.min : 2;
     while (noms.length < min) noms.push('Joueur ' + (noms.length + 1));
-    var cg = jeu && jeu.univers === 'connaissance';
+    var cg = jeu && (jeu.univers === 'connaissance' || jeu.id.indexOf('top10-') === 0);
     var regles = soiree5
       ? ['🎯 5 mini-jeux tirés au sort, sans répétition, chacun avec ses règles.',
          '⭐ Chaque jeu donne des points de classement : 1er 5 · 2e 3 · 3e 2 · 4e 1 (partagés en cas d’égalité).',
@@ -907,8 +915,14 @@
       (cg || soiree5 ? '' :
         '<label>Manches<select id="mj-manches"><option value="3">3 — éclair</option>' +
         '<option value="5" selected>5 — classique</option><option value="10">10 — longue</option></select></label>') +
-      '<br><button class="mj-btn" id="mj-lancer">▶ Commencer</button>' +
+      '<br><button class="mj-btn" id="mj-lancer">▶ Jouer en local</button>' +
+      (jeu && jeu.id.indexOf('top10-') === 0
+        ? '<button class="mj-btn alt" id="mj-online">🌐 En ligne</button><div id="mj-msg"></div>' : '') +
       '<button class="mj-btn alt" id="mj-retour">Retour aux jeux</button>');
+    var btnOnline = d.querySelector('#mj-online');
+    if (btnOnline) btnOnline.onclick = function () {
+      d.querySelector('#mj-msg').innerHTML =
+        '<p class="mj-note">🌐 En ligne bientôt — joue en local pour l’instant.</p>'; };
     d.querySelector('#mj-retour').onclick = function () {
       ouvrir(jeu ? jeu.univers : (filtreSoiree || 'tous')); };
     d.querySelector('#mj-ajouter').onclick = function () {
@@ -1024,6 +1038,9 @@
       'penalty-quiz': penalty, 'cible-actuels': function () { cinqIndices('actuels'); },
       'cible-legendes': function () { cinqIndices('legendes'); }, 'chaine-transferts': chaine,
       'onze-legende': onze, 'plus-moins-foot': plusMoins, 'coach-tactique': coach,
+      'top10-can': function () { top10Vainqueurs('can'); },
+      'top10-c1': function () { top10Vainqueurs('c1'); },
+      'top10-mondial': function () { top10Vainqueurs('mondial'); },
       'emoji-cine': emojiCine, 'pixel-mystere': pixel, 'blind-test-retro': blind,
       'mot-interdit': function () { motInterdit(MOTS_INTERDITS, '🚫 Mot Interdit'); },
       'intrus': function () { intrus(INTRUS, '🧩 L’Intrus'); },
@@ -2373,6 +2390,128 @@
       manche();
     }
   }
+
+  /* v95 Top 10 Derniers Vainqueurs — palmarès réels, vérifiés.
+     CAN : 10 dernières nations différentes jusqu'à l'édition 2023.
+     C1 : 10 derniers clubs différents jusqu'à 2025.
+     Mondial : seules 8 nations ont gagné la Coupe du monde. */
+  var TOP10_VAINQUEURS = {
+    can: { titre: '🌍 Derniers vainqueurs CAN', placeholder: 'Une nation…',
+      cases: [
+        ['Côte d’Ivoire','🇨🇮',2023,['cote divoire','ivoire']],
+        ['Sénégal','🇸🇳',2021,['senegal']],
+        ['Algérie','🇩🇿',2019,['algerie']],
+        ['Cameroun','🇨🇲',2017,[]],
+        ['Nigeria','🇳🇬',2013,['nigeria']],
+        ['Zambie','🇿🇲',2012,[]],
+        ['Égypte','🇪🇬',2010,['egypte']],
+        ['Tunisie','🇹🇳',2004,[]],
+        ['Afrique du Sud','🇿🇦',1996,['afrique du sud','bafana']],
+        ['Ghana','🇬🇭',1982,[]]
+      ],
+      leurres: ['Mali','Burkina Faso','Guinée','Maroc','RD Congo','Congo','Soudan','Éthiopie','Angola','Cap-Vert'] },
+    c1: { titre: '🏆 Derniers vainqueurs C1', placeholder: 'Un club…',
+      cases: [
+        ['Paris Saint-Germain','🇫🇷',2025,['paris saint germain','psg','paris sg']],
+        ['Real Madrid','🇪🇸',2024,['real madrid','real']],
+        ['Manchester City','🏴󠁧󠁢󠁥󠁮󠁧󠁿',2023,['manchester city','man city','city']],
+        ['Chelsea','🏴󠁧󠁢󠁥󠁮󠁧󠁿',2021,['chelsea']],
+        ['Bayern Munich','🇩🇪',2020,['bayern munich','bayern']],
+        ['Liverpool','🏴󠁧󠁢󠁥󠁮󠁧󠁿',2019,['liverpool']],
+        ['FC Barcelone','🇪🇸',2015,['fc barcelone','barcelone','barca','fc barcelona']],
+        ['Inter Milan','🇮🇹',2010,['inter milan','inter']],
+        ['Manchester United','🏴󠁧󠁢󠁥󠁮󠁧󠁿',2008,['manchester united','man united','man u']],
+        ['AC Milan','🇮🇹',2007,['ac milan','milan']]
+      ],
+      leurres: ['FC Porto','Borussia Dortmund','Ajax Amsterdam','Juventus','Olympique de Marseille','Aston Villa','Hambourg','PSV Eindhoven','Feyenoord','Celtic','Étoile Rouge','Steaua Bucarest'] },
+    mondial: { titre: '🌎 Vainqueurs du Mondial', placeholder: 'Une nation…',
+      cases: [
+        ['Argentine','🇦🇷',2022,[]],
+        ['France','🇫🇷',2018,['les bleus']],
+        ['Allemagne','🇩🇪',2014,['allemagne','allemagne de l ouest','rfa']],
+        ['Espagne','🇪🇸',2010,[]],
+        ['Italie','🇮🇹',2006,[]],
+        ['Brésil','🇧🇷',2002,['bresil','selecao']],
+        ['Angleterre','🏴󠁧󠁢󠁥󠁮󠁧󠁿',1966,[]],
+        ['Uruguay','🇺🇾',1930,[]]
+      ],
+      leurres: ['Pays-Bas','Croatie','Belgique','Portugal','Suède','Tchéquie','Hongrie','Mexique','États-Unis','Maroc'] }
+  };
+  function top10Trouver(variante, saisie) {
+    var a = norm(saisie); if (!a) return -1;
+    for (var i = 0; i < variante.cases.length; i++) {
+      var noms = [norm(variante.cases[i][0])].concat(variante.cases[i][3].map(norm));
+      if (noms.indexOf(a) >= 0) return i;
+    }
+    return -1;
+  }
+  function top10Vainqueurs(id) {
+    var v = TOP10_VAINQUEURS[id];
+    var trouvees = {}, coeurs = S.joueurs.map(function () { return 3; });
+    S.tour = 0;
+    function vivants() {
+      return coeurs.map(function (c, i) { return c > 0 ? i : -1; })
+        .filter(function (i) { return i >= 0; });
+    }
+    function grilleHtml() {
+      return '<div class="mj-grille16" style="grid-template-columns:repeat(2,1fr)">' +
+        v.cases.map(function (c, i) {
+          return trouvees[i] != null
+            ? '<button disabled class="trouve">' + (i + 1) + '. ' + c[1] + ' ' + esc(c[0]) +
+              ' · ' + c[2] + '<br><small>' + esc(S.joueurs[trouvees[i]]) + '</small></button>'
+            : '<button disabled>🔒 ' + (i + 1) + '</button>';
+        }).join('') + '</div>';
+    }
+    function tour(msg) {
+      var nbTrouvees = Object.keys(trouvees).length;
+      if (nbTrouvees >= v.cases.length)
+        return finPartie(v.titre + ' — grille complétée !');
+      var enVie = vivants();
+      if (enVie.length <= 1) {
+        if (enVie.length) pts(enVie[0], 300, true);
+        return finPartie(v.titre + ' — dernier en vie !');
+      }
+      if (!coeurs[S.tour]) { S.tour = (S.tour + 1) % S.joueurs.length; return tour(msg); }
+      var debut = Date.now(), verrou = false;
+      var suggestions = melanger(v.cases.map(function (c) { return c[0]; }).concat(v.leurres));
+      var d = montrer('<h2>' + v.titre + '</h2>' + scoresHtml() +
+        '<p class="mj-note">' + S.joueurs.map(function (j, i) {
+          return esc(j) + ' ' + (coeurs[i] ? '❤️'.repeat(coeurs[i]) : '💀'); }).join(' · ') +
+        ' · ' + nbTrouvees + '/' + v.cases.length + ' cases</p>' +
+        (msg ? '<p class="mj-feedback ' + msg[0] + '">' + msg[1] + '</p>' : '') +
+        grilleHtml() +
+        '<p class="mj-question">À ' + esc(S.joueurs[S.tour]) + ' de citer un vainqueur, sans répéter. Vite : +50 bonus sous 10 s !</p>' +
+        '<input id="mj-rep" placeholder="' + v.placeholder + '" list="mj-liste" autocomplete="off">' +
+        '<datalist id="mj-liste">' + suggestions.map(function (n) {
+          return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
+        '<button class="mj-btn" id="mj-val">Valider</button>');
+      function valider() {
+        if (verrou) return;
+        var rep = d.querySelector('#mj-rep').value;
+        if (!rep.trim()) return;
+        verrou = true;
+        var idx = top10Trouver(v, rep), joueur = S.tour;
+        S.tour = (S.tour + 1) % S.joueurs.length;
+        if (idx >= 0 && trouvees[idx] == null) {
+          trouvees[idx] = joueur;
+          var bonus = Date.now() - debut < 10000 ? 50 : 0;
+          pts(joueur, 100 + bonus, true);
+          tour(['bon', '✅ ' + v.cases[idx][1] + ' ' + esc(v.cases[idx][0]) + ' (' + v.cases[idx][2] +
+            ') ! +' + (100 + bonus) + ' pts']);
+        } else {
+          coeurs[joueur]--; pts(joueur, -50, false);
+          tour(['mauvais', idx >= 0
+            ? '❌ Déjà cité ! ' + esc(S.joueurs[joueur]) + ' perd un cœur (−50).'
+            : '❌ Pas dans les ' + v.cases.length + ' derniers différents ! ' +
+              esc(S.joueurs[joueur]) + ' perd un cœur (−50).']);
+        }
+      }
+      d.querySelector('#mj-val').onclick = valider;
+      d.querySelector('#mj-rep').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); valider(); } });
+    }
+    tour(null);
+  }
   function avantApres() {
     var paires = [], essais = 0, vus = {};
     while (paires.length < 8 && essais++ < 1000) {
@@ -2773,7 +2912,8 @@
       GRAND_TRI: GRAND_TRI, MOTS_INTERDITS_SAVANT: MOTS_INTERDITS_SAVANT,
       questionsCapitales: questionsCapitales, ACCENTS: ACCENTS, REGLES: REGLES,
       distanceKm: distanceKm, pointsGeoKm: pointsGeoKm, bonusEcart: bonusEcart,
-      pointsSoiree: pointsSoiree, voisinsTerritoire: voisinsTerritoire } };
+      pointsSoiree: pointsSoiree, voisinsTerritoire: voisinsTerritoire,
+      TOP10_VAINQUEURS: TOP10_VAINQUEURS, top10Trouver: top10Trouver } };
   global.EMOVIE_MINIJEUX20 = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

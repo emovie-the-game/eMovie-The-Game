@@ -803,7 +803,7 @@
    {id:'intrus',nom:'Intrus Football',icone:'🧩',accent:'#a78bfa',desc:'Trois se ressemblent, un seul casse la famille.',regle:'Trouve l’intrus avant les autres.',codes:codesFoot(26,30)},
    {id:'carrieres',nom:'Carrières et chronologies',icone:'🛤️',accent:'#fb7185',desc:'Parcours, transferts, âges et routes vers les titres.',regle:'Remets chaque histoire dans le bon ordre.',codes:codesFoot(31,40)},
    {id:'connexions',nom:'Connexions Football',icone:'🕸️',accent:'#2dd4bf',desc:'Coéquipiers, clubs et ponts entre joueurs.',regle:'Chaque lien doit être réel, aucun doublon.',codes:codesFoot(41,45).concat(['F056','F057','F059','F060'])},
-   {id:'records',nom:'Records et palmarès',icone:'🏆',accent:'#facc15',desc:'Buteurs, capés, trophées et listes légendaires.',regle:'Retrouve les noms avant tes trois erreurs.',codes:codesFoot(46,55)},
+   {id:'records',nom:'Records et palmarès',icone:'🏆',accent:'#facc15',desc:'Buteurs, capés, trophées et listes légendaires.',regle:'Retrouve les noms avant tes trois erreurs.',codes:codesFoot(46,52).concat(['F054','F055'])},
    {id:'lettres',nom:'Défis de lettres',icone:'🔤',accent:'#f472b6',desc:'Dernière lettre, alphabet et petit bac foot.',regle:'Un nom valide, jamais deux fois le même.',codes:['F058','F061','F062','F063','F065']},
    {id:'identite',nom:'Identité cachée',icone:'👤',accent:'#818cf8',desc:'Pixel, puzzle, flou et initiales à dévoiler.',regle:'Plus tu attends, moins tu marques.',codes:['F064'].concat(codesFoot(66,70))},
    {id:'hymnes',nom:'Hymnes et sons',icone:'🎵',accent:'#34d399',desc:'Reconnais le pays à son hymne.',regle:'Écoute, réponds, ne laisse pas l’indice aux autres.',codes:codesFoot(71,75)},
