@@ -3,12 +3,12 @@
 Mini-jeux multijoueurs football et culture pop, entre amis. En ligne
 chacun son téléphone, ou en local sur un seul appareil.
 
-Accueil : quatre univers (Le stade, Pop Culture, Connaissance générale bientôt, La soirée),
+Accueil : quatre univers (Le stade, Pop Culture, Connaissance générale (20 mini-jeux), La soirée),
 entrée unique vers le catalogue de jeux filtré par univers. Le reste
 (bibliothèque, défis, cartes, missions, carrière, anciens jeux) vit
 dans la navigation « Plus ».
 
-v78 fusion : anime + cinéma/séries = Pop Culture ; Connaissance générale est une section séparée en cours de développement, pas encore disponible. Les jeux
+v78 fusion : anime + cinéma/séries = Pop Culture. v85/v86 : Connaissance générale disponible, 20 mini-jeux multijoueurs locaux (Duel des Savoirs → Finale des Génies) dans un catalogue de 32 formats ; online de ces formats préparé côté SQL, non appliqué, aucun faux salon. Les jeux
 doublons de même mécanique sont supprimés de l'affichage (une version
 mixte gardée, anciens codes A/C aliasés). En local, les questions
 films, séries et animés cultes sont mélangées, populaires d'abord,

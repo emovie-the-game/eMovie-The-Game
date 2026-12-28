@@ -1,7 +1,8 @@
 'use strict';
-/* eMovie — 20 mini-jeux multijoueurs (v85).
-   Culture générale (7) dans la section Connaissance générale, Football (6)
-   dans Le stade, Pop Culture (6) dans Pop Culture, Bombe mixte en Soirée.
+/* eMovie — mini-jeux multijoueurs (v86).
+   Connaissance générale : 20 jeux (Duel des Savoirs → Finale des Génies,
+   Bombe à Catégories comprise, aussi visible en Soirée). Football (6)
+   dans Le stade, Pop Culture (6). Total catalogue : 32 formats.
    Local 2+ joueurs, un téléphone (buzzer partagé / passe l'appareil).
    En ligne : pas de faux salon — le serveur autoritaire de ces formats
    n'est pas encore appliqué (SQL préparé : supabase/mini-jeux20.sql),
@@ -16,6 +17,19 @@
     { id:'juste-chiffre', nom:'Le Juste Chiffre', icone:'🔢', univers:'connaissance', min:2, max:4, duree:'5 min', regle:'Estime en secret, puis mise tes jetons sur l’estimation la plus proche.' },
     { id:'arbre-vivant', nom:'Arbre du Vivant', icone:'🦉', univers:'connaissance', min:2, max:4, duree:'3 min', regle:'Classe les animaux le plus vite possible. Attention aux pièges !' },
     { id:'vrai-faux-bluff', nom:'Vrai, Faux ou Bluff', icone:'🤥', univers:'connaissance', min:2, max:4, duree:'4 min', regle:'Annonce un fait… ou modifie un détail. L’autre dit Vrai ou Bluff.' },
+    { id:'capitale-express', nom:'Capitale Express', icone:'🏙️', univers:'connaissance', min:2, max:4, duree:'3 min', regle:'Un pays apparaît : buzze et choisis sa capitale parmi 4.' },
+    { id:'qui-suis-je', nom:'Qui suis-je ?', icone:'🎩', univers:'connaissance', min:2, max:4, duree:'4 min', regle:'Indices progressifs sur un personnage célèbre. Trouve tôt, marque plus.' },
+    { id:'avant-apres', nom:'Avant ou Après ?', icone:'⏳', univers:'connaissance', min:2, max:4, duree:'4 min', regle:'Deux événements : lequel est arrivé en premier ? Bonus si tu estimes l’écart.' },
+    { id:'mot-mystere', nom:'Le Mot Mystère', icone:'🔤', univers:'connaissance', min:2, max:4, duree:'4 min', regle:'Un mot caché, des indices progressifs. Buzze dans ta tête, propose à ton tour.' },
+    { id:'intrus-savant', nom:'Intrus Savant', icone:'🧩', univers:'connaissance', min:2, max:4, duree:'5 min', regle:'16 éléments, 4 familles cachées : pays, animaux, inventions, planètes…' },
+    { id:'bombe-categories', nom:'La Bombe à Catégories', icone:'💣', univers:'connaissance', min:2, max:8, duree:'4 min', regle:'Une catégorie, une bombe au minuteur caché. Réponds et passe-la !' },
+    { id:'duel-chiffres', nom:'Duel des Chiffres', icone:'⚖️', univers:'connaissance', min:2, max:4, duree:'3 min', regle:'Qui est le plus grand, le plus lourd, le plus ancien ? Choix secret, révélation.' },
+    { id:'planete-mystere', nom:'Planète Mystère', icone:'🌍', univers:'connaissance', min:2, max:4, duree:'4 min', regle:'Indices progressifs sur un lieu célèbre de la planète. Trouve tôt, marque plus.' },
+    { id:'laboratoire-express', nom:'Laboratoire Express', icone:'🧪', univers:'connaissance', min:2, max:4, duree:'3 min', regle:'Symboles, planètes, organes, unités : défis scientifiques au buzzer.' },
+    { id:'histoire-emojis', nom:'Histoire en Émojis', icone:'🏛️', univers:'connaissance', min:2, max:4, duree:'4 min', regle:'Des émojis racontent un événement ou une invention. Buzze et écris la réponse.' },
+    { id:'grand-tri', nom:'Le Grand Tri', icone:'🗂️', univers:'connaissance', min:2, max:4, duree:'3 min', regle:'Trie vite et juste : vivant, naturel, Europe, avant 1900…' },
+    { id:'mot-interdit-savant', nom:'Mot Interdit Savant', icone:'🚫', univers:'connaissance', min:2, max:4, duree:'5 min', regle:'Fais deviner un lieu, un animal ou une invention sans les 5 mots interdits.' },
+    { id:'finale-genies', nom:'Finale des Génies', icone:'👑', univers:'connaissance', min:2, max:4, duree:'6 min', regle:'Le mélange final : quiz, estimation, bluff, émojis… points doublés à la fin.' },
     { id:'penalty-quiz', nom:'Penalty Quiz', icone:'🥅', univers:'football', min:2, max:2, duree:'5 min', regle:'Zone secrète + question : le plus rapide juste prend l’avantage. 5 tirs chacun.' },
     { id:'joueur-mystere', nom:'Le Joueur Mystère', icone:'🕵️', univers:'football', min:2, max:4, duree:'4 min', regle:'Les indices tombent un à un. Trouve tôt, marque plus.' },
     { id:'chaine-transferts', nom:'La Chaîne des Transferts', icone:'🔗', univers:'football', min:2, max:4, duree:'5 min', regle:'Cite un joueur ayant porté le même maillot que le précédent. 3 vies.' },
@@ -27,8 +41,7 @@
     { id:'blind-test-retro', nom:'Blind Test Rétro', icone:'🎧', univers:'culture', min:2, max:4, duree:'4 min', regle:'Écoute le motif original et identifie le style musical.' },
     { id:'mot-interdit', nom:'Mot Interdit', icone:'🚫', univers:'culture', min:2, max:4, duree:'5 min', regle:'Fais deviner sans dire les 5 mots interdits. Bouton Faute pour l’arbitre.' },
     { id:'intrus', nom:'L’Intrus', icone:'🧩', univers:'culture', min:2, max:4, duree:'5 min', regle:'16 éléments, 4 familles cachées. 4 erreurs et la manche s’arrête.' },
-    { id:'undercover-pop', nom:'Undercover Pop', icone:'🎭', univers:'culture', min:2, max:8, duree:'5 min', regle:'Même mot pour tous, sauf l’imposteur. Indices, puis vote.' },
-    { id:'bombe-categories', nom:'La Bombe à Catégories', icone:'💣', univers:'soiree', min:2, max:8, duree:'4 min', regle:'Une catégorie, une bombe au minuteur caché. Réponds et passe-la !' }
+    { id:'undercover-pop', nom:'Undercover Pop', icone:'🎭', univers:'culture', min:2, max:8, duree:'5 min', regle:'Même mot pour tous, sauf l’imposteur. Indices, puis vote.' }
   ];
   var PAR_ID = {}; JEUX.forEach(function (j) { PAR_ID[j.id] = j; });
 
@@ -264,6 +277,165 @@
     ['Des couleurs',['rouge','bleu','vert','jaune','orange','violet','rose','noir','blanc','gris','marron','turquoise','doré','argenté']]
   ];
 
+  /* ---------- Connaissance générale v86 : banques faciles vérifiées ---------- */
+  var CAPITALES = [
+    ['France','Paris'],['Haïti','Port-au-Prince'],['Japon','Tokyo'],['Brésil','Brasilia'],
+    ['Canada','Ottawa'],['Australie','Canberra'],['Égypte','Le Caire'],['Italie','Rome'],
+    ['Espagne','Madrid'],['Allemagne','Berlin'],['Royaume-Uni','Londres'],['Mexique','Mexico'],
+    ['Argentine','Buenos Aires'],['Chine','Pékin'],['Inde','New Delhi'],['Russie','Moscou'],
+    ['Turquie','Ankara'],['Maroc','Rabat'],['Sénégal','Dakar'],['Nigeria','Abuja'],
+    ['Kenya','Nairobi'],['Afrique du Sud','Pretoria'],['Corée du Sud','Séoul'],['Indonésie','Jakarta'],
+    ['Pérou','Lima'],['Chili','Santiago'],['Colombie','Bogota'],['Cuba','La Havane'],
+    ['Jamaïque','Kingston'],['République dominicaine','Saint-Domingue'],['Islande','Reykjavik'],['Norvège','Oslo']
+  ];
+  var PERSONNAGES = [
+    ['Marie Curie',['Scientifique','Née en Pologne, carrière en France','Travaux sur la radioactivité','Deux prix Nobel, en physique et en chimie','Le polonium porte le nom de son pays natal']],
+    ['Albert Einstein',['Physicien','Né en Allemagne','Théorie de la relativité','Célèbre formule E = mc²','Prix Nobel de physique en 1921']],
+    ['Léonard de Vinci',['Artiste et inventeur italien','Né au XVe siècle','A peint la Joconde','A dessiné des machines volantes','Aussi anatomiste et ingénieur']],
+    ['Nelson Mandela',['Homme d’État sud-africain','27 ans de prison','A lutté contre l’apartheid','Premier président noir d’Afrique du Sud','Prix Nobel de la paix 1993']],
+    ['Toussaint Louverture',['Général et homme politique','Né à Saint-Domingue, actuelle Haïti','Figure de la Révolution haïtienne','A aboli l’esclavage dans la colonie','Mort en France en 1803']],
+    ['Jeanne d’Arc',['Héroïne française','Née vers 1412 en Lorraine','A conduit l’armée française à Orléans','Brûlée à Rouen en 1431','Canonisée en 1920']],
+    ['Isaac Newton',['Physicien anglais','XVIIe siècle','Loi de la gravitation universelle','La pomme est sa légende la plus célèbre','Aussi mathématicien, co-inventeur du calcul']],
+    ['Ada Lovelace',['Mathématicienne anglaise','XIXe siècle','Fille du poète Lord Byron','A écrit le premier programme informatique','Un langage de programmation porte son prénom']],
+    ['Louis Pasteur',['Scientifique français','XIXe siècle','Vaccin contre la rage','Pasteurisation du lait','A fondé un institut à son nom à Paris']],
+    ['Cléopâtre',['Reine d’Égypte','Dernier pharaon d’Égypte','Parlait plusieurs langues','Liée à Jules César puis Marc Antoine','Morte en 30 avant J.-C.']],
+    ['Christophe Colomb',['Navigateur génois','Au service de l’Espagne','Arrivé aux Amériques en 1492','A atteint Hispaniola, île d’Haïti','Cherchait une route vers les Indes']],
+    ['Amelia Earhart',['Aviatrice américaine','Première femme à traverser l’Atlantique en solo','Disparue en 1937 dans le Pacifique','Pionnière de l’aviation','Son avion a été retrouvé… jamais, mystère entier']],
+    ['Frida Kahlo',['Peintre mexicaine','Autoportraits célèbres','Sourcils emblématiques','Accident de bus à 18 ans','Maison bleue à Coyoacán']],
+    ['Wolfgang Amadeus Mozart',['Compositeur autrichien','Enfant prodige','Né à Salzbourg en 1756','Opéras : Les Noces de Figaro, Don Giovanni','Mort à 35 ans à Vienne']],
+    ['Katherine Johnson',['Mathématicienne américaine','A travaillé à la NASA','Calculs des trajectoires orbitales','Figure du film Les Figures de l’ombre','Médaille présidentielle de la Liberté en 2015']],
+    ['Victor Hugo',['Écrivain français','XIXe siècle','Les Misérables','Notre-Dame de Paris','Exilé à Guernesey sous Napoléon III']]
+  ];
+  var MOTS_MYSTERE = [
+    ['Volcan',['Nature','Montagne qui peut entrer en éruption','Commence par V','6 lettres','Le Vésuve en est un']],
+    ['Photosynthèse',['Biologie','Les plantes fabriquent leur nourriture avec la lumière','Commence par P','14 lettres','Elle rejette de l’oxygène']],
+    ['Gravité',['Physique','Force qui attire les objets vers la Terre','Commence par G','7 lettres','Newton l’a décrite']],
+    ['Équateur',['Géographie','Ligne imaginaire au milieu de la Terre','Commence par É','8 lettres','Il sépare les hémisphères nord et sud']],
+    ['Boussole',['Invention','Instrument qui indique le nord','Commence par B','8 lettres','Son aiguille est aimantée']],
+    ['Caméléon',['Animal','Reptile qui change de couleur','Commence par C','8 lettres','Sa langue est très longue']],
+    ['Télescope',['Invention','Instrument pour observer les étoiles','Commence par T','9 lettres','Hubble en est un, dans l’espace']],
+    ['Archipel',['Géographie','Groupe d’îles proches','Commence par A','8 lettres','Les Antilles en forment un']],
+    ['Squelette',['Corps humain','Ensemble des os du corps','Commence par S','9 lettres','206 os chez l’adulte']],
+    ['Météore',['Espace','Étoile filante quand il traverse l’atmosphère','Commence par M','7 lettres','S’il touche le sol, c’est une météorite']],
+    ['Fossile',['Nature','Trace d’un être vivant très ancien dans la roche','Commence par F','7 lettres','Les dinosaures nous en ont laissé']],
+    ['Pénicilline',['Médecine','Premier antibiotique célèbre','Commence par P','11 lettres','Découverte par Fleming en 1928']],
+    ['Marée',['Nature','Montée et descente de la mer','Commence par M','5 lettres','Causée surtout par la Lune']],
+    ['Hibernation',['Animal','Long sommeil d’hiver de certains animaux','Commence par H','11 lettres','L’ours la pratique']],
+    ['Alphabet',['Langue','Ensemble des lettres d’une langue','Commence par A','8 lettres','26 lettres en français']],
+    ['Boomerang',['Objet','Arme de jet qui revient vers le lanceur','Commence par B','9 lettres','Originaire d’Australie']]
+  ];
+  var INTRUS_SAVANT = [
+    [['France','Italie','Espagne','Portugal'],['Japon','Chine','Corée du Sud','Thaïlande'],['Lion','Tigre','Guépard','Léopard'],['Mercure','Vénus','Mars','Jupiter']],
+    [['Or','Argent','Cuivre','Fer'],['Chêne','Pin','Érable','Bambou'],['Requin','Thon','Saumon','Truite'],['Hiver','Printemps','Été','Automne']],
+    [['Rouge','Bleu','Vert','Jaune'],['Lundi','Mardi','Jeudi','Samedi'],['Aigle','Faucon','Hibou','Corbeau'],['Nil','Amazone','Mississippi','Danube']],
+    [['Piano','Guitare','Violon','Trompette'],['Football','Basket','Tennis','Rugby'],['Pomme','Banane','Mangue','Ananas'],['Paris','Londres','Madrid','Rome']],
+    [['Sahara','Gobi','Kalahari','Atacama'],['Everest','Kilimandjaro','Mont Blanc','Fuji'],['Pacifique','Atlantique','Indien','Arctique'],['Cœur','Foie','Poumon','Rein']],
+    [['Téléphone','Ordinateur','Télévision','Radio'],['Avion','Train','Bateau','Vélo'],['Chat','Chien','Cheval','Vache'],['École','Hôpital','Musée','Bibliothèque']]
+  ];
+  var BOMBES_CG = [
+    ['Des capitales',['paris','londres','madrid','rome','berlin','lisbonne','bruxelles','amsterdam','vienne','athènes','dublin','stockholm','oslo','varsovie','prague','budapest','tokyo','pékin','le caire','dakar','port-au-prince','mexico','ottawa','canberra']],
+    ['Des pays d’Afrique',['sénégal','cameroun','côte d’ivoire','maroc','algérie','tunisie','égypte','nigeria','ghana','kenya','mali','congo','madagascar','éthiopie','angola','zambie']],
+    ['Des animaux',['chien','chat','lion','tigre','éléphant','girafe','zèbre','singe','ours','loup','renard','cheval','vache','cochon','poule','canard','poisson','requin','baleine','dauphin']],
+    ['Des fruits',['pomme','banane','orange','mangue','ananas','fraise','raisin','pastèque','citron','poire','pêche','kiwi','papaye','avocat','cerise']],
+    ['Des planètes et astres',['mercure','vénus','terre','mars','jupiter','saturne','uranus','neptune','lune','soleil','pluton']],
+    ['Des inventions',['téléphone','ampoule','avion','voiture','ordinateur','télévision','radio','imprimerie','boussole','télescope','microscope','vélo','train','internet','photographie']],
+    ['Des couleurs',['rouge','bleu','vert','jaune','orange','violet','rose','noir','blanc','gris','marron','turquoise','doré','argenté']],
+    ['Des métiers',['médecin','professeur','boulanger','pompier','policier','pilote','cuisinier','artiste','fermier','infirmier','journaliste','architecte']]
+  ];
+  var DUELS_CHIFFRES = [ /* [A, valeurA, B, valeurB, unité] valeurs vérifiées, arrondis annoncés */
+    ['Tour Eiffel (antennes)',330,'Statue de la Liberté (socle compris)',93,'m'],
+    ['Everest',8849,'Mont Blanc',4808,'m'],
+    ['Nil (environ)',6650,'Amazone (environ)',6400,'km'],
+    ['Os d’un adulte',206,'Dents d’un adulte',32,''],
+    ['Lunes de Jupiter (connues, 2024)',95,'Lunes de Mars',2,''],
+    ['Année de la Révolution française',1789,'Année de l’indépendance d’Haïti',1804,''],
+    ['Vitesse du son (environ)',343,'Vitesse d’un guépard en pointe (environ)',28,'m/s'],
+    ['Profondeur de la fosse des Mariannes (environ)',10935,'Hauteur de l’Everest',8849,'m'],
+    ['Pattes d’une araignée',8,'Pattes d’un insecte',6,''],
+    ['Joueurs de basket par équipe sur le terrain',5,'Joueurs de volley par équipe sur le terrain',6,''],
+    ['Température d’ébullition de l’eau (mer)',100,'Température du corps humain (environ)',37,'°C'],
+    ['Superficie de la Russie (environ)',17000000,'Superficie du Canada (environ)',10000000,'km²'],
+    ['Année du premier pas sur la Lune',1969,'Année de la chute du mur de Berlin',1989,''],
+    ['Cœurs d’une pieuvre',3,'Cœurs d’un humain',1,''],
+    ['Minutes dans une journée',1440,'Secondes dans une heure',3600,''],
+    ['Âge de la Terre (environ, milliards d’années)',4.5,'Âge du Soleil (environ, milliards d’années)',4.6,'milliards d’années']
+  ];
+  var LIEUX_MYSTERE = [
+    ['Tour Eiffel',['Monument en fer','Inaugurée en 1889','330 m avec antennes','Symbole de Paris','Construite par Gustave Eiffel']],
+    ['Pyramides de Gizeh',['Monuments très anciens','En Égypte','Tombeaux de pharaons','La plus grande est celle de Khéops','Près du Caire']],
+    ['Grande Muraille de Chine',['Construction immense','Visible sur des milliers de kilomètres','Défense contre les invasions du nord','En Chine','Commencée il y a plus de 2 000 ans']],
+    ['Machu Picchu',['Cité en altitude','Dans les Andes','Construite par les Incas','Au Pérou','Redécouverte en 1911']],
+    ['Sahara',['Le plus grand désert chaud','En Afrique du Nord','Dunes de sable','Presque aussi grand que les États-Unis','Le Nil le traverse à l’est']],
+    ['Everest',['Plus haut sommet du monde','8 849 m','Dans l’Himalaya','Entre le Népal et la Chine','Première ascension en 1953']],
+    ['Amazone',['Fleuve immense','En Amérique du Sud','Traverse la plus grande forêt tropicale','Se jette dans l’Atlantique','Débit le plus important du monde']],
+    ['Citadelle Laferrière',['Forteresse en montagne','En Haïti','Construite sous Henri Christophe','Près de Milot','Patrimoine mondial de l’UNESCO']],
+    ['Colisée',['Amphithéâtre antique','À Rome','Combats de gladiateurs','Construit au Ier siècle','Peut accueillir des dizaines de milliers de spectateurs']],
+    ['Taj Mahal',['Mausolée en marbre blanc','En Inde','À Agra','Construit au XVIIe siècle','Symbole d’amour d’un empereur pour son épouse']],
+    ['Grand Canyon',['Gorge immense','Aux États-Unis, en Arizona','Creusé par le fleuve Colorado','Roche rouge','Parc national célèbre']],
+    ['Antarctique',['Continent glacé','Au pôle Sud','Le plus grand désert du monde','Aucun habitant permanent','Des manchots y vivent']],
+    ['Big Ben',['Tour d’horloge','À Londres','Près du Parlement','Son nom est celui de sa cloche','Au bord de la Tamise']],
+    ['Statue de la Liberté',['Statue géante','À New York','Cadeau de la France','Inaugurée en 1886','Elle tient une torche']],
+    ['Mont Fuji',['Volcan sacré','Au Japon','Symbole du pays','3 776 m','Près de Tokyo']],
+    ['Chutes du Niagara',['Chutes d’eau célèbres','Entre les États-Unis et le Canada','Sur la rivière Niagara','Très puissantes','Destination touristique majeure']]
+  ];
+  var QUIZ_LABO = [
+    ['Symbole chimique de l’eau ?', ['CO2','H2O','O2','NaCl'], 1, 'Deux hydrogènes, un oxygène.'],
+    ['Symbole chimique du fer ?', ['Fe','Ir','Fr','Pb'], 0, 'Fe, du latin ferrum.'],
+    ['Quelle planète est surnommée la planète rouge ?', ['Vénus','Mars','Jupiter','Saturne'], 1, 'À cause de l’oxyde de fer.'],
+    ['Quel organe filtre le sang et produit l’urine ?', ['Foie','Rein','Rate','Pancréas'], 1, 'On en a deux.'],
+    ['Unité de la force ?', ['Joule','Watt','Newton','Pascal'], 2, 'Du nom d’Isaac Newton.'],
+    ['Quel gaz les humains rejettent-ils en respirant ?', ['Oxygène','Dioxyde de carbone','Azote','Hélium'], 1, 'Les plantes l’utilisent ensuite.'],
+    ['Combien de planètes dans le système solaire ?', ['7','8','9','10'], 1, 'Pluton est une planète naine depuis 2006.'],
+    ['Quel est l’organe le plus grand du corps ?', ['Cœur','Foie','Peau','Poumon'], 2, 'Environ 2 m² chez l’adulte.'],
+    ['À quelle température l’eau gèle-t-elle ?', ['0 °C','4 °C','−10 °C','10 °C'], 0, 'Au niveau de la mer.'],
+    ['Quel élément chimique porte le symbole O ?', ['Or','Oxygène','Osmium','Argent'], 1, ''],
+    ['Qui a formulé la loi de la gravitation ?', ['Galilée','Newton','Einstein','Copernic'], 1, 'Au XVIIe siècle.'],
+    ['Quel instrument sert à voir les cellules ?', ['Télescope','Microscope','Périscope','Stéthoscope'], 1, ''],
+    ['La lumière du Soleil met environ combien de temps à nous parvenir ?', ['8 secondes','8 minutes','1 heure','1 jour'], 1, 'Environ 8 min 20 s.'],
+    ['Quel métal est attiré par un aimant ?', ['Aluminium','Cuivre','Fer','Or'], 2, 'Le fer est ferromagnétique.'],
+    ['Combien de chromosomes dans une cellule humaine normale ?', ['23','46','48','64'], 1, '23 paires.'],
+    ['Quel est le plus petit os du corps humain ?', ['Étrier (oreille)','Phalange','Rotule','Clavicule'], 0, 'Environ 3 mm.'],
+    ['Quelle force nous maintient au sol ?', ['Magnétisme','Friction','Gravité','Pression'], 2, ''],
+    ['Le pH d’une solution neutre est… ?', ['0','7','14','1'], 1, 'Comme l’eau pure.'],
+    ['Quel animal pond des œufs mais allaite ses petits ?', ['Kangourou','Ornithorynque','Autruche','Chauve-souris'], 1, 'Un mammifère très particulier.'],
+    ['Quelle partie de la cellule contient l’ADN ?', ['Noyau','Membrane','Cytoplasme','Ribosome'], 0, 'Chez les cellules eucaryotes.']
+  ];
+  var EMOJI_HISTOIRE = [
+    ['🗼🇫🇷🎉','Tour Eiffel'],['🚀🌕👨‍🚀','Premier pas sur la Lune'],['🧱🇩🇪💥','Chute du mur de Berlin'],
+    ['✈️👬🇺🇸','Premier vol des frères Wright'],['🇭🇹⛓️💥','Indépendance d’Haïti'],['🍎🌳💡','Gravité de Newton'],
+    ['💡🔌🏠','Ampoule électrique'],['📞☎️👂','Téléphone'],['🚢🧊🇬🇧','Naufrage du Titanic'],
+    ['🏺🇪🇬👑','Pyramides d’Égypte'],['🖨️📚🇩🇪','Imprimerie de Gutenberg'],['🌍⛵🇪🇸','Voyage de Christophe Colomb'],
+    ['💉🦠🏆','Vaccin'],['🧬🔬👩‍🔬','ADN'],['🏰🇭🇹⛰️','Citadelle Laferrière'],
+    ['🎨🖼️😊','La Joconde'],['⚡🪁🌩️','Paratonnerre de Franklin'],['🚂💨🛤️','Train à vapeur'],
+    ['📻🎙️🌍','Radio'],['💻🌐🔗','World Wide Web']
+  ];
+  var GRAND_TRI = [ /* [élément, catégorie] */
+    ['Chien','Vivant'],['Pierre','Non vivant'],['Arbre','Vivant'],['Voiture','Non vivant'],
+    ['Poisson','Vivant'],['Sable','Non vivant'],['Oiseau','Vivant'],['Plastique','Non vivant'],
+    ['Rivière','Naturel'],['Pont','Artificiel'],['Montagne','Naturel'],['Immeuble','Artificiel'],
+    ['Forêt','Naturel'],['Autoroute','Artificiel'],['Océan','Naturel'],['Barrage','Artificiel'],
+    ['France','Europe'],['Japon','Hors Europe'],['Italie','Europe'],['Brésil','Hors Europe'],
+    ['Espagne','Europe'],['Canada','Hors Europe'],['Allemagne','Europe'],['Égypte','Hors Europe']
+  ];
+  var MOTS_INTERDITS_SAVANT = [
+    ['Volcan',['lave','éruption','montagne','cratère','magma']],
+    ['Photosynthèse',['plante','lumière','oxygène','feuille','soleil']],
+    ['Pyramide',['Égypte','pharaon','triangle','tombeau','Gizeh']],
+    ['Boussole',['nord','aiguille','aimant','direction','orientation']],
+    ['Caméléon',['couleur','reptile','langue','camouflage','yeux']],
+    ['Télescope',['étoiles','espace','lentille','astronomie','planète']],
+    ['Sahara',['désert','sable','Afrique','dune','chaud']],
+    ['Citadelle Laferrière',['Haïti','forteresse','Christophe','Milot','montagne']],
+    ['Gravité',['Newton','pomme','attraction','Terre','tomber']],
+    ['Baleine',['océan','mammifère','géant','nage','plancton']],
+    ['Équateur',['ligne','Terre','hémisphère','milieu','latitude']],
+    ['Vaccin',['maladie','piqûre','immunité','virus','Pasteur']],
+    ['Archipel',['îles','groupe','mer','Antilles','océan']],
+    ['Météore',['étoile filante','ciel','atmosphère','roche','espace']],
+    ['Fossile',['dinosaure','roche','ancien','trace','os']],
+    ['Marée',['mer','Lune','montée','plage','océan']]
+  ];
+
   /* ---------- Utilitaires purs (testés) ---------- */
   function melanger(a, rnd) {
     a = a.slice(); rnd = rnd || Math.random;
@@ -368,17 +540,21 @@
   }
   function ouvrir(filtre) {
     filtre = filtre || 'tous';
-    var titres = { tous:'🎮 20 mini-jeux', connaissance:'🧠 Connaissance générale',
+    var titres = { tous:'🎮 Mini-jeux multijoueurs', connaissance:'🧠 Connaissance générale — 20 jeux',
       football:'⚽ Le stade — mini-jeux', culture:'🍿 Pop Culture — mini-jeux', soiree:'🎉 La soirée — mini-jeux' };
     var filtres = [['tous','Tous'],['connaissance','🧠 Culture générale'],['football','⚽ Football'],['culture','🍿 Pop Culture'],['soiree','🎉 Soirée']];
-    var liste = JEUX.filter(function (j) { return filtre === 'tous' || j.univers === filtre; });
+    var liste = JEUX.filter(function (j) {
+      return filtre === 'tous' || j.univers === filtre ||
+        (filtre === 'soiree' && j.id === 'bombe-categories'); });
     var d = montrer('<h2>' + titres[filtre] + '</h2>' +
       '<p class="mj-note">2 joueurs minimum, un seul téléphone : buzzer partagé ou passe l’appareil. ' +
-      '🌐 En ligne : ces 20 formats arrivent en salon dès que le serveur les sert — pas de faux salon en attendant.</p>' +
+      '🌐 En ligne : ces formats arrivent en salon dès que le serveur les sert — pas de faux salon en attendant.</p>' +
       '<div>' + filtres.map(function (f) {
         return '<button class="mj-btn ' + (f[0] === filtre ? '' : 'alt') + '" data-mj-filtre="' + f[0] + '">' + f[1] + '</button>';
       }).join('') + '</div>' +
-      '<button class="mj-btn" id="mj-soiree5">🎉 Soirée jeux : 5 mini-jeux au sort</button>' +
+      '<button class="mj-btn" id="mj-soiree5">' + (filtre === 'connaissance'
+        ? '🧠 Soirée connaissance : 5 mini-jeux au sort'
+        : '🎉 Soirée jeux : 5 mini-jeux au sort') + '</button>' +
       '<div class="mj-cartes">' + liste.map(function (j) {
         return '<button class="mj-carte" data-mj-jeu="' + j.id + '"><span class="mj-ic">' + j.icone + '</span><b>' +
           esc(j.nom) + '</b><small>' + esc(j.regle) + '</small><small>👥 ' + j.min + '–' + j.max +
@@ -386,13 +562,13 @@
       }).join('') + '</div>' +
       '<button class="mj-btn alt" id="mj-fermer">Fermer</button>');
     d.querySelector('#mj-fermer').onclick = fermer;
-    d.querySelector('#mj-soiree5').onclick = function () { lobby(null, true); };
+    d.querySelector('#mj-soiree5').onclick = function () { lobby(null, true, filtre); };
     d.querySelectorAll('[data-mj-filtre]').forEach(function (b) {
       b.onclick = function () { ouvrir(b.dataset.mjFiltre); }; });
     d.querySelectorAll('[data-mj-jeu]').forEach(function (b) {
       b.onclick = function () { lobby(b.dataset.mjJeu, false); }; });
   }
-  function lobby(jeuId, soiree5) {
+  function lobby(jeuId, soiree5, filtreSoiree) {
     var jeu = jeuId ? PAR_ID[jeuId] : null;
     var noms = nomsLocaux();
     var max = jeu ? jeu.max : 4, min = jeu ? jeu.min : 2;
@@ -424,7 +600,9 @@
       try { global.localStorage.setItem('qiduel-joueurs-locaux', JSON.stringify(joueurs)); } catch (e) {}
       var manches = Number(d.querySelector('#mj-manches').value);
       if (soiree5) {
-        var pool = JEUX.filter(function (j) { return j.min <= joueurs.length && j.max >= joueurs.length; });
+        var pool = JEUX.filter(function (j) {
+          return j.min <= joueurs.length && j.max >= joueurs.length &&
+            (filtreSoiree !== 'connaissance' || j.univers === 'connaissance'); });
         S = { joueurs: joueurs, scores: joueurs.map(function () { return 0; }), tour: 0,
           soiree: melanger(pool).slice(0, 5), soireeIdx: 0, manches: 3 };
         lancerJeu(S.soiree[0].id, true);
@@ -475,8 +653,22 @@
       'penalty-quiz': penalty, 'joueur-mystere': mystere, 'chaine-transferts': chaine,
       'onze-legende': onze, 'plus-moins-foot': plusMoins, 'coach-tactique': coach,
       'emoji-cine': emojiCine, 'pixel-mystere': pixel, 'blind-test-retro': blind,
-      'mot-interdit': motInterdit, 'intrus': intrus, 'undercover-pop': undercover,
-      'bombe-categories': bombe
+      'mot-interdit': function () { motInterdit(MOTS_INTERDITS, '🚫 Mot Interdit'); },
+      'intrus': function () { intrus(INTRUS, '🧩 L’Intrus'); },
+      'undercover-pop': undercover,
+      'bombe-categories': function () { bombe(BOMBES_CG.concat(BOMBES), '💣 La Bombe à Catégories'); },
+      'capitale-express': function () { quizBuzzer(questionsCapitales(), '🏙️ Capitale Express'); },
+      'qui-suis-je': function () { indicesJeu(PERSONNAGES, '🎩 Qui suis-je ?', 'Le personnage…'); },
+      'avant-apres': avantApres,
+      'mot-mystere': function () { indicesJeu(MOTS_MYSTERE, '🔤 Le Mot Mystère', 'Le mot…'); },
+      'intrus-savant': function () { intrus(INTRUS_SAVANT, '🧩 Intrus Savant'); },
+      'duel-chiffres': duelChiffres,
+      'planete-mystere': function () { indicesJeu(LIEUX_MYSTERE, '🌍 Planète Mystère', 'Le lieu…'); },
+      'laboratoire-express': function () { quizBuzzer(QUIZ_LABO, '🧪 Laboratoire Express'); },
+      'histoire-emojis': function () { emojiJeu(EMOJI_HISTOIRE, '🏛️ Histoire en Émojis', 'Ta réponse…'); },
+      'grand-tri': grandTri,
+      'mot-interdit-savant': function () { motInterdit(MOTS_INTERDITS_SAVANT, '🚫 Mot Interdit Savant'); },
+      'finale-genies': finaleGenies
     };
     moteurs[id]();
   }
@@ -1068,12 +1260,13 @@
     manche();
   }
 
-  function emojiCine() {
-    var cartes = melanger(EMOJI_CINE).slice(0, S.manches * 2), ci = 0;
+  function emojiCine() { emojiJeu(EMOJI_CINE, '🎬 Émoji Ciné', 'Le titre…'); }
+  function emojiJeu(banque, titre, placeholder) {
+    var cartes = melanger(banque).slice(0, S.manches * 2), ci = 0;
     function manche() {
-      if (ci >= cartes.length) return finPartie('🎬 Émoji Ciné');
+      if (ci >= cartes.length) return finPartie(titre);
       var carte = cartes[ci], bloque = {};
-      var d = montrer('<h2>🎬 Émoji Ciné</h2>' + scoresHtml() +
+      var d = montrer('<h2>' + titre + '</h2>' + scoresHtml() +
         '<div class="mj-gros">' + carte[0] + '</div>' +
         '<div class="mj-buzz">' + S.joueurs.slice(0, 2).map(function (j, i) {
           return '<button data-buzz="' + i + '">🔔 ' + esc(j) + '</button>'; }).join('') + '</div>' +
@@ -1086,7 +1279,7 @@
         if (bloque[joueur]) return;
         var zone = d.querySelector('#mj-zone');
         zone.innerHTML = '<p class="mj-question">À ' + esc(S.joueurs[joueur]) + ' :</p>' +
-          '<input id="mj-rep" placeholder="Le titre…"><button class="mj-btn" id="mj-val">Valider</button>';
+          '<input id="mj-rep" placeholder="' + placeholder + '"><button class="mj-btn" id="mj-val">Valider</button>';
         zone.querySelector('#mj-val').onclick = function () {
           if (reponseOk(zone.querySelector('#mj-rep').value, carte[1])) {
             S.scores[joueur] += 100;
@@ -1206,10 +1399,10 @@
     }
     manche();
   }
-  function motInterdit() {
-    var cartes = melanger(MOTS_INTERDITS).slice(0, S.manches * 2), ci = 0;
+  function motInterdit(banque, titre) {
+    var cartes = melanger(banque).slice(0, S.manches * 2), ci = 0;
     function manche() {
-      if (ci >= cartes.length) return finPartie('🚫 Mot Interdit');
+      if (ci >= cartes.length) return finPartie(titre);
       var descripteur = ci % S.joueurs.length;
       var devineur = (descripteur + 1) % S.joueurs.length;
       var carte = cartes[ci];
@@ -1256,10 +1449,10 @@
     }
     manche();
   }
-  function intrus() {
-    var grilles = melanger(INTRUS).slice(0, Math.max(1, Math.ceil(S.manches / 2))), gi = 0;
+  function intrus(banque, titre) {
+    var grilles = melanger(banque).slice(0, Math.max(1, Math.ceil(S.manches / 2))), gi = 0;
     function manche() {
-      if (gi >= grilles.length) return finPartie('🧩 L’Intrus');
+      if (gi >= grilles.length) return finPartie(titre);
       var familles = grilles[gi], restantes = familles.map(function (f) { return f.slice(); });
       var trouvees = 0, erreurs = 0, selection = [];
       S.tour = gi % S.joueurs.length;
@@ -1268,7 +1461,7 @@
         /* Ordre stable pendant la manche : trié par première lettre + graine fixe. */
         noms = familles.reduce(function (a, f) { return a.concat(f); }, [])
           .sort(function (a, b) { return norm(a) < norm(b) ? -1 : 1; });
-        var d = montrer('<h2>🧩 L’Intrus</h2>' + scoresHtml() +
+        var d = montrer('<h2>' + titre + '</h2>' + scoresHtml() +
           '<p class="mj-note">À ' + esc(S.joueurs[S.tour]) + ' · familles trouvées ' + trouvees + '/4 · erreurs ' + erreurs + '/4</p>' +
           '<p class="mj-note">Choisis 4 éléments de la même famille cachée.</p>' +
           '<div class="mj-grille16">' + noms.map(function (n) {
@@ -1412,14 +1605,14 @@
     }
     manche();
   }
-  function bombe() {
+  function bombe(banque, titre) {
     var vies = S.joueurs.map(function () { return 3; });
-    var categories = melanger(BOMBES), ci = 0;
+    var categories = melanger(banque), ci = 0;
     function manche() {
       var vivants = vies.map(function (v, i) { return v > 0 ? i : -1; }).filter(function (i) { return i >= 0; });
       if (vivants.length <= 1) {
         if (vivants.length) S.scores[vivants[0]] += 300;
-        return finPartie('💣 La Bombe à Catégories');
+        return finPartie(titre);
       }
       var cat = categories[ci++ % categories.length];
       var dits = [], explosion = Date.now() + 30000 + Math.random() * 30000, fini = false;
@@ -1463,6 +1656,269 @@
     manche();
   }
 
+  function questionsCapitales() {
+    return melanger(CAPITALES).map(function (c) {
+      var autres = melanger(CAPITALES.filter(function (x) { return x[1] !== c[1]; }))
+        .slice(0, 3).map(function (x) { return x[1]; });
+      var choix = melanger([c[1]].concat(autres));
+      return ['Quelle est la capitale de ce pays : ' + c[0] + ' ?', choix, choix.indexOf(c[1]),
+        c[1] + ' est la capitale de ' + c[0] + '.'];
+    });
+  }
+  function indicesJeu(banque, titre, placeholder) {
+    var cartes = melanger(banque).slice(0, S.manches), ci = 0;
+    function manche() {
+      if (ci >= cartes.length) return finPartie(titre);
+      var cible = cartes[ci], indice = 0;
+      S.tour = ci % S.joueurs.length;
+      function tour() {
+        if (indice >= cible[1].length) {
+          var d0 = montrer('<h2>' + titre + '</h2><p class="mj-question">C’était : ' + esc(cible[0]) + '</p>' +
+            scoresHtml() + '<button class="mj-btn" id="mj-suite">Suivant →</button>');
+          d0.querySelector('#mj-suite').onclick = function () { ci++; manche(); };
+          return;
+        }
+        var pts = 500 - indice * 100;
+        var d = montrer('<h2>' + titre + '</h2>' + scoresHtml() +
+          '<p class="mj-note">À ' + esc(S.joueurs[S.tour]) + ' · indice ' + (indice + 1) + '/' +
+          cible[1].length + ' · vaut ' + pts + ' pts</p>' +
+          '<div class="mj-choix">' + cible[1].slice(0, indice + 1).map(function (x) {
+            return '<button disabled>💡 ' + esc(x) + '</button>'; }).join('') + '</div>' +
+          '<input id="mj-rep" placeholder="' + placeholder + ' (ou laisse vide pour passer)">' +
+          '<button class="mj-btn" id="mj-val">Proposer</button><div id="mj-msg"></div>');
+        d.querySelector('#mj-val').onclick = function () {
+          var rep = d.querySelector('#mj-rep').value;
+          if (rep.trim() && reponseOk(rep, cible[0])) {
+            S.scores[S.tour] += pts;
+            var d2 = montrer('<h2>🎯 ' + esc(cible[0]) + ' !</h2>' + scoresHtml() +
+              '<button class="mj-btn" id="mj-suite">Suivant →</button>');
+            d2.querySelector('#mj-suite').onclick = function () { ci++; manche(); };
+          } else {
+            d.querySelector('#mj-msg').innerHTML = '<p>' + (rep.trim() ? '❌ Non. ' : '') +
+              'Indice suivant, au joueur suivant.</p><button class="mj-btn" id="mj-suite">Continuer →</button>';
+            d.querySelector('#mj-suite').onclick = function () {
+              indice++; S.tour = (S.tour + 1) % S.joueurs.length; tour(); };
+          }
+        };
+      }
+      tour();
+    }
+    manche();
+  }
+  function avantApres() {
+    var paires = [], essais = 0;
+    while (paires.length < S.manches * 2 && essais++ < 500) {
+      var a = EVENEMENTS[Math.floor(Math.random() * EVENEMENTS.length)];
+      var b = EVENEMENTS[Math.floor(Math.random() * EVENEMENTS.length)];
+      if (a !== b && a[1] !== b[1]) paires.push([a, b]);
+    }
+    var pi = 0; S.tour = 0;
+    function manche() {
+      if (pi >= paires.length) return finPartie('⏳ Avant ou Après ?');
+      var paire = paires[pi], premier = paire[0][1] < paire[1][1] ? 0 : 1;
+      var ecart = Math.abs(paire[0][1] - paire[1][1]);
+      var d = montrer('<h2>⏳ Avant ou Après ?</h2>' + scoresHtml() +
+        '<p class="mj-note">À ' + esc(S.joueurs[S.tour]) + ' : lequel est arrivé en premier ?</p>' +
+        '<div class="mj-choix">' + paire.map(function (e, i) {
+          return '<button data-e="' + i + '">' + esc(e[0]) + '</button>'; }).join('') + '</div><div id="mj-msg"></div>');
+      d.querySelectorAll('[data-e]').forEach(function (btn) {
+        btn.onclick = function () {
+          var bon = Number(btn.dataset.e) === premier;
+          if (bon) S.scores[S.tour] += 100;
+          var msg = d.querySelector('#mj-msg');
+          msg.innerHTML = '<p>' + (bon ? '✅ +100 ! ' : '❌ Raté. ') + esc(paire[0][0]) + ' : ' + paire[0][1] +
+            ' · ' + esc(paire[1][0]) + ' : ' + paire[1][1] + '</p>' +
+            '<p class="mj-question">Bonus : l’écart est de…</p><div class="mj-choix">' +
+            ['Moins de 10 ans','10 à 49 ans','50 à 99 ans','100 ans ou plus'].map(function (t, i) {
+              return '<button data-g="' + i + '">' + t + '</button>'; }).join('') + '</div>';
+          var bonneTranche = ecart < 10 ? 0 : ecart < 50 ? 1 : ecart < 100 ? 2 : 3;
+          msg.querySelectorAll('[data-g]').forEach(function (bb) {
+            bb.onclick = function () {
+              if (Number(bb.dataset.g) === bonneTranche) S.scores[S.tour] += 50;
+              msg.innerHTML = '<p>Écart réel : ' + ecart + ' an' + (ecart > 1 ? 's' : '') + '.</p>' + scoresHtml() +
+                '<button class="mj-btn" id="mj-suite">Au suivant →</button>';
+              msg.querySelector('#mj-suite').onclick = function () {
+                pi++; S.tour = (S.tour + 1) % S.joueurs.length; manche(); };
+            };
+          });
+        };
+      });
+    }
+    manche();
+  }
+  function duelChiffres() {
+    var duels = melanger(DUELS_CHIFFRES).slice(0, S.manches * 2), di = 0;
+    var series = S.joueurs.map(function () { return 0; });
+    function manche() {
+      if (di >= duels.length) return finPartie('⚖️ Duel des Chiffres');
+      var duel = duels[di], choix = [], joueur = 0;
+      function demander() {
+        if (joueur >= S.joueurs.length) return reveler();
+        passeAppareil(joueur, function () {
+          var d = montrer('<h2>⚖️ Duel des Chiffres</h2>' + scoresHtml() +
+            '<p class="mj-question">Lequel a la plus grande valeur ?</p><div class="mj-choix">' +
+            '<button data-c="0">' + esc(duel[0]) + '</button>' +
+            '<button data-c="1">' + esc(duel[2]) + '</button></div>');
+          d.querySelectorAll('[data-c]').forEach(function (b) {
+            b.onclick = function () { choix[joueur] = Number(b.dataset.c); joueur++; demander(); }; });
+        }, 'Choix secret, les autres ne regardent pas.');
+      }
+      function reveler() {
+        var gagnant = duel[1] > duel[3] ? 0 : 1;
+        var lignes = S.joueurs.map(function (j, i) {
+          var bon = choix[i] === gagnant;
+          series[i] = bon ? series[i] + 1 : 0;
+          var pts = bon ? 100 + Math.min(50, (series[i] - 1) * 25) : 0;
+          S.scores[i] += pts;
+          return '<button disabled>' + (bon ? '✅' : '❌') + ' ' + esc(j) + ' +' + pts +
+            (series[i] > 1 ? ' (série de ' + series[i] + ' 🔥)' : '') + '</button>';
+        }).join('');
+        var d = montrer('<h2>⚖️ Révélation</h2>' +
+          '<p class="mj-question">' + esc(duel[0]) + ' : ' + duel[1] + ' ' + esc(duel[4]) + '<br>' +
+          esc(duel[2]) + ' : ' + duel[3] + ' ' + esc(duel[4]) + '</p>' +
+          '<div class="mj-choix">' + lignes + '</div>' + scoresHtml() +
+          '<button class="mj-btn" id="mj-suite">Suivant →</button>');
+        d.querySelector('#mj-suite').onclick = function () { di++; manche(); };
+      }
+      demander();
+    }
+    manche();
+  }
+  function grandTri() {
+    var items = melanger(GRAND_TRI).slice(0, S.manches * 4);
+    var series = S.joueurs.map(function () { return 0; });
+    S.tour = 0;
+    function tour() {
+      if (!items.length) return finPartie('🗂️ Le Grand Tri');
+      var item = items[0], debut = Date.now();
+      var cats = item[1] === 'Vivant' || item[1] === 'Non vivant' ? ['Vivant','Non vivant']
+        : item[1] === 'Naturel' || item[1] === 'Artificiel' ? ['Naturel','Artificiel']
+        : ['Europe','Hors Europe'];
+      var d = montrer('<h2>🗂️ Le Grand Tri</h2>' + scoresHtml() +
+        '<p class="mj-note">À ' + esc(S.joueurs[S.tour]) + ' · reste ' + items.length +
+        (series[S.tour] > 1 ? ' · série de ' + series[S.tour] + ' 🔥' : '') + '</p>' +
+        '<div class="mj-gros" style="font-size:44px">' + esc(item[0]) + '</div>' +
+        '<div class="mj-buzz">' + cats.map(function (c) {
+          return '<button data-c="' + c + '">' + c + '</button>'; }).join('') + '</div><div id="mj-msg"></div>');
+      d.querySelectorAll('[data-c]').forEach(function (b) {
+        b.onclick = function () {
+          var bon = b.dataset.c === item[1];
+          series[S.tour] = bon ? series[S.tour] + 1 : 0;
+          var pts = bon ? Math.max(20, 100 - Math.floor((Date.now() - debut) / 100)) +
+            Math.min(50, (series[S.tour] - 1) * 10) : 0;
+          S.scores[S.tour] += pts; items.shift();
+          d.querySelector('#mj-msg').innerHTML = '<p>' + (bon ? '✅ +' + pts : '❌ C’était : ' + item[1]) + '</p>' +
+            '<button class="mj-btn" id="mj-suite">Au suivant →</button>';
+          d.querySelector('#mj-suite').onclick = function () {
+            S.tour = (S.tour + 1) % S.joueurs.length; tour(); };
+        };
+      });
+    }
+    tour();
+  }
+  function finaleGenies() {
+    /* 8 manches mixtes, points doublés sur les 2 dernières. */
+    var quiz = melanger(QUIZ_CG.concat(QUIZ_LABO));
+    var estimations = melanger(ESTIMATIONS);
+    var faits = melanger(FAITS), emojis = melanger(EMOJI_HISTOIRE);
+    var capitales = questionsCapitales(), animaux = melanger(ANIMAUX);
+    var manche = 0, total = 8;
+    function mult() { return manche >= total - 2 ? 2 : 1; }
+    function suite() { manche++; jouer(); }
+    function jouer() {
+      if (manche >= total) return finPartie('👑 Finale des Génies — le titre de Génie de la soirée est attribué !');
+      var type = manche % 6;
+      var entete = '<h2>👑 Finale des Génies</h2>' + scoresHtml() +
+        '<p class="mj-note">Manche ' + (manche + 1) + '/' + total +
+        (mult() === 2 ? ' · ⭐ points doublés !' : '') + '</p>';
+      if (type === 0 || type === 3) { /* QCM à tour de rôle */
+        var q = type === 0 ? quiz[manche] : capitales[manche];
+        S.tour = manche % S.joueurs.length;
+        var d = montrer(entete + '<p class="mj-note">À ' + esc(S.joueurs[S.tour]) + '</p>' +
+          '<p class="mj-question">' + esc(q[0]) + '</p><div class="mj-choix">' +
+          q[1].map(function (c, i) { return '<button data-c="' + i + '">' + esc(c) + '</button>'; }).join('') +
+          '</div><div id="mj-msg"></div>');
+        d.querySelectorAll('[data-c]').forEach(function (b) {
+          b.onclick = function () {
+            var bon = Number(b.dataset.c) === q[2];
+            if (bon) S.scores[S.tour] += 100 * mult();
+            d.querySelector('#mj-msg').innerHTML = '<p>' + (bon ? '✅ +' + 100 * mult() : '❌ Réponse : ' + esc(q[1][q[2]])) +
+              '</p><button class="mj-btn" id="mj-suite">Suivant →</button>';
+            d.querySelector('#mj-suite').onclick = suite;
+          };
+        });
+      } else if (type === 1) { /* estimation secrète, le plus proche marque */
+        var est = estimations[manche], reps = [], joueur = 0;
+        (function demander() {
+          if (joueur >= S.joueurs.length) {
+            var ecarts = reps.map(function (r) { return Math.abs(r - est[1]); });
+            var meilleur = ecarts.indexOf(Math.min.apply(null, ecarts));
+            S.scores[meilleur] += 150 * mult();
+            var d2 = montrer(entete + '<p class="mj-question">Réponse : ' + est[1] + '</p>' +
+              '<div class="mj-choix">' + reps.map(function (r, i) {
+                return '<button disabled>' + (i === meilleur ? '⭐ ' : '') + esc(S.joueurs[i]) + ' : ' + r + '</button>';
+              }).join('') + '</div>' + scoresHtml() + '<button class="mj-btn" id="mj-suite">Suivant →</button>');
+            d2.querySelector('#mj-suite').onclick = suite;
+            return;
+          }
+          passeAppareil(joueur, function () {
+            var d3 = montrer(entete + '<p class="mj-question">' + esc(est[0]) + '</p>' +
+              '<input id="mj-num" type="number" inputmode="decimal" placeholder="Ton estimation secrète">' +
+              '<button class="mj-btn" id="mj-val">Valider</button>');
+            d3.querySelector('#mj-val').onclick = function () {
+              reps[joueur] = Number(d3.querySelector('#mj-num').value); joueur++; demander(); };
+          });
+        })();
+      } else if (type === 2) { /* vrai ou bluff, fait annoncé par l’écran */
+        var fait = faits[manche], estBluff = Math.random() < 0.5;
+        S.tour = manche % S.joueurs.length;
+        var d4 = montrer(entete + '<p class="mj-note">À ' + esc(S.joueurs[S.tour]) + ' de juger :</p>' +
+          '<p class="mj-question">« ' + esc(estBluff ? fait[1] : fait[0]) + ' »</p>' +
+          '<div class="mj-buzz"><button id="mj-vrai">✅ Vrai</button><button id="mj-bluff">🤥 Bluff</button></div><div id="mj-msg"></div>');
+        function juger(ditBluff) {
+          var bon = ditBluff === estBluff;
+          if (bon) S.scores[S.tour] += 100 * mult();
+          d4.querySelector('#mj-msg').innerHTML = '<p>' + (bon ? '✅ Bien vu !' : '❌ Piégé !') +
+            ' Le vrai fait : ' + esc(fait[0]) + '</p><button class="mj-btn" id="mj-suite">Suivant →</button>';
+          d4.querySelector('#mj-suite').onclick = suite;
+        }
+        d4.querySelector('#mj-vrai').onclick = function () { juger(false); };
+        d4.querySelector('#mj-bluff').onclick = function () { juger(true); };
+      } else if (type === 4) { /* classement animal */
+        var animal = animaux[manche];
+        S.tour = manche % S.joueurs.length;
+        var familles = ['Mammifère','Reptile','Amphibien','Oiseau','Poisson','Insecte','Mollusque'];
+        var d5 = montrer(entete + '<p class="mj-note">À ' + esc(S.joueurs[S.tour]) + ' : dans quelle famille ?</p>' +
+          '<div class="mj-gros" style="font-size:44px">' + esc(animal[0]) + '</div><div class="mj-choix">' +
+          familles.map(function (f) { return '<button data-f="' + f + '">' + f + '</button>'; }).join('') +
+          '</div><div id="mj-msg"></div>');
+        d5.querySelectorAll('[data-f]').forEach(function (b) {
+          b.onclick = function () {
+            var bon = b.dataset.f === animal[1];
+            if (bon) S.scores[S.tour] += 100 * mult();
+            d5.querySelector('#mj-msg').innerHTML = '<p>' + (bon ? '✅ +' + 100 * mult() : '❌ C’était : ' + animal[1]) +
+              '</p><button class="mj-btn" id="mj-suite">Suivant →</button>';
+            d5.querySelector('#mj-suite').onclick = suite;
+          };
+        });
+      } else { /* émojis histoire, saisie à tour de rôle */
+        var carte = emojis[manche];
+        S.tour = manche % S.joueurs.length;
+        var d6 = montrer(entete + '<p class="mj-note">À ' + esc(S.joueurs[S.tour]) + '</p>' +
+          '<div class="mj-gros">' + carte[0] + '</div>' +
+          '<input id="mj-rep" placeholder="Ta réponse…"><button class="mj-btn" id="mj-val">Valider</button><div id="mj-msg"></div>');
+        d6.querySelector('#mj-val').onclick = function () {
+          var bon = reponseOk(d6.querySelector('#mj-rep').value, carte[1]);
+          if (bon) S.scores[S.tour] += 150 * mult();
+          d6.querySelector('#mj-msg').innerHTML = '<p>' + (bon ? '✅ +' + 150 * mult() : '❌ C’était : ' + esc(carte[1])) +
+            '</p><button class="mj-btn" id="mj-suite">Suivant →</button>';
+          d6.querySelector('#mj-suite').onclick = suite;
+        };
+      }
+    }
+    jouer();
+  }
+
   var api = { JEUX: JEUX, PAR_ID: PAR_ID, ouvrir: ouvrir, fermer: fermer,
     _test: { melanger: melanger, norm: norm, reponseOk: reponseOk, pointsGeo: pointsGeo,
       classement: classement, chaineValide: chaineValide, bombeValide: bombeValide,
@@ -1470,7 +1926,12 @@
       EVENEMENTS: EVENEMENTS, LIEUX: LIEUX, ESTIMATIONS: ESTIMATIONS, ANIMAUX: ANIMAUX,
       FAITS: FAITS, MYSTERES: MYSTERES, CHAINE: CHAINE, BUTS_CDM: BUTS_CDM,
       EMOJI_CINE: EMOJI_CINE, MOTS_INTERDITS: MOTS_INTERDITS, INTRUS: INTRUS,
-      UNDERCOVER: UNDERCOVER, BOMBES: BOMBES, STYLES: STYLES } };
+      UNDERCOVER: UNDERCOVER, BOMBES: BOMBES, STYLES: STYLES,
+      CAPITALES: CAPITALES, PERSONNAGES: PERSONNAGES, MOTS_MYSTERE: MOTS_MYSTERE,
+      INTRUS_SAVANT: INTRUS_SAVANT, BOMBES_CG: BOMBES_CG, DUELS_CHIFFRES: DUELS_CHIFFRES,
+      LIEUX_MYSTERE: LIEUX_MYSTERE, QUIZ_LABO: QUIZ_LABO, EMOJI_HISTOIRE: EMOJI_HISTOIRE,
+      GRAND_TRI: GRAND_TRI, MOTS_INTERDITS_SAVANT: MOTS_INTERDITS_SAVANT,
+      questionsCapitales: questionsCapitales } };
   global.EMOVIE_MINIJEUX20 = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
