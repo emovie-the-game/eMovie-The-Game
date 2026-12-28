@@ -2996,6 +2996,19 @@
       '</article>';
   }
 
+  function ligneMode(f,i,e){
+    var dispo=f.statut==='local', online=peutSalonOnline(f);
+    return '<article class="c300-mode-ligne'+(dispo?'':' c300-mode-indispo')+'" style="--exp-accent:'+e.accent+'">'+
+      '<span class="c300-mode-num" aria-hidden="true">'+String(i+1).padStart(2,'0')+'</span>'+
+      '<span class="c300-mode-ic" aria-hidden="true">'+esc(f.icone)+'</span>'+
+      '<span class="c300-mode-texte"><span class="c300-mode-titre">'+esc(f.nom)+'</span>'+
+      '<span class="c300-mode-desc">'+esc(descriptionCourte(f))+'</span>'+
+      '<span class="c300-mode-meta">'+(dispo?'<span>📱 Local</span>':'<span>Bientôt</span>')+(online?'<span>🌐 En ligne</span>':(dispo?'<span>Local seul</span>':''))+'</span></span>'+
+      (dispo?'<span class="c300-mode-actions"><button class="btn btn-local c300-mode-jouer" type="button" data-c300-jouer="'+f.code+'">Jouer <span aria-hidden="true">→</span></button>'+
+        (online?'<button class="btn btn-online c300-mode-online" type="button" data-c300-online="'+f.code+'" aria-label="Jouer en ligne : '+esc(f.nom)+'" title="En ligne">🌐</button>':'')+'</span>'
+        :'<span class="c300-mode-bientot">Bientôt</span>')+
+      '</article>';
+  }
   function modesExperience(e,statut){return e.modes.filter(function(f){return !statut||(statut==='online'?peutSalonOnline(f):f.statut===statut);});}
   function carteExperience(e){
     var jouables=e.modes.filter(function(f){return f.statut==='local';}).length;
@@ -3010,7 +3023,7 @@
     var e=EXPERIENCES.filter(function(x){return x.id===id;})[0]; if(!e)return;
     ui.experienceId=id;
     var f=montrer('<div class="c300-hero c300-hero-'+e.univers+' c300-exp-hero" style="--exp-accent:'+e.accent+'"><p class="c300-meta">'+(e.univers==='football'?'⚽ LE STADE':'🍿 POP CULTURE')+' · EXPÉRIENCE</p><h2>'+e.icone+' '+esc(e.nom)+'</h2><p class="c300-intro">'+esc(e.desc)+'</p><p class="c300-exp-regle">🎯 '+esc(e.regle)+'</p></div>'+
-      '<p id="c300-compte" role="status">'+e.modes.length+' modes · choisis ton défi</p><div id="c300-liste">'+e.modes.map(carteFiche).join('')+'</div>'+
+       '<p id="c300-compte" class="c300-modes-compte" role="status">'+e.modes.length+' modes · choisis tranquillement</p><div class="c300-modes-liste">'+e.modes.map(function(f,i){return ligneMode(f,i,e);}).join('')+'</div>'+
       '<button class="suggestion" type="button" id="c300-retour-exp">← Toutes les expériences</button> <button class="fermer" type="button" id="c300-fermer">Fermer</button>');
     f.querySelectorAll('[data-c300-jouer]').forEach(function(b){b.onclick=function(){ouvrirFiche(b.dataset.c300Jouer);};});
     f.querySelectorAll('[data-c300-online]').forEach(function(b){b.onclick=function(){ouvrirOnline(b.dataset.c300Online);};});
