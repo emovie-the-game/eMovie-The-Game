@@ -2,7 +2,10 @@
 /* eMovie — mini-jeux multijoueurs (v90 transformation Connaissance générale).
    Connaissance générale : 20 jeux (Duel des Savoirs → Finale des Génies,
    Bombe à Catégories comprise, aussi visible en Soirée). Football (10)
-   dans Le stade, Pop Culture (8). Total catalogue : 38 formats.
+   dans Le stade, Pop Culture (8). Total catalogue : 42 formats.
+   v96 : « Antidraft — Thème secret » (stade, Pop Culture,
+   Connaissance générale, soirée) ; les Intrus à familles cachées
+   restent distincts (grille), aucun doublon de mécanique.
    v95 : « Top 10 Derniers Vainqueurs » (CAN, C1, Mondial) remplace
    le mode rafale « cite un club vainqueur de LDC » (F053), éliminé.
    v87 : « 5 Indices, 1 Cible » (7 variantes) remplace les jeux
@@ -52,7 +55,11 @@
     { id:'intrus', nom:'L’Intrus', icone:'🧩', univers:'culture', min:2, max:4, duree:'5 min', regle:'16 éléments, 4 familles cachées. 4 erreurs et la manche s’arrête.' },
     { id:'undercover-pop', nom:'Undercover Pop', icone:'🎭', univers:'culture', min:2, max:8, duree:'5 min', regle:'Même mot pour tous, sauf l’imposteur. Indices, puis vote.' },
     { id:'cible-anime', nom:'5 Indices, 1 Cible — Animé', icone:'🎯', univers:'culture', min:2, max:8, duree:'4 min', regle:'5 indices, 1 héros d’animé. Trouve dès le 1er indice : 100 pts, puis 80, 60, 40, 20.' },
-    { id:'cible-film', nom:'5 Indices, 1 Cible — Film', icone:'🎯', univers:'culture', min:2, max:8, duree:'4 min', regle:'5 indices, 1 film ou personnage culte. Trouve dès le 1er indice : 100 pts, puis 80, 60, 40, 20.' }
+    { id:'cible-film', nom:'5 Indices, 1 Cible — Film', icone:'🎯', univers:'culture', min:2, max:8, duree:'4 min', regle:'5 indices, 1 film ou personnage culte. Trouve dès le 1er indice : 100 pts, puis 80, 60, 40, 20.' },
+    { id:'antidraft-stade', nom:'Antidraft — Le Fil Rouge', icone:'🧵', univers:'football', min:2, max:8, duree:'5 min', regle:'Un thème secret relie des footballeurs. Propose des noms, devine le point commun !' },
+    { id:'antidraft-pop', nom:'Antidraft — La Connexion Cachée', icone:'🧵', univers:'culture', min:2, max:8, duree:'5 min', regle:'Un lien secret relie des œuvres cultes. Propose des titres, devine le point commun !' },
+    { id:'antidraft-connaissance', nom:'Antidraft — Le Lien Logique', icone:'🧵', univers:'connaissance', min:2, max:8, duree:'5 min', regle:'Une catégorie secrète relie des réponses. Propose, observe, devine le point commun !' },
+    { id:'antidraft-soiree', nom:'Antidraft — Le Secret du Groupe', icone:'🧵', univers:'soiree', min:2, max:8, duree:'5 min', regle:'Critère secret entre amis : propose des réponses et démasque le point commun !' }
   ];
   var PAR_ID = {}; JEUX.forEach(function (j) { PAR_ID[j.id] = j; });
   /* v90 : identité visuelle propre à chaque jeu + règles précises
@@ -63,7 +70,7 @@
     'avant-apres':'#A78BFA','cible-mots':'#F472B6','intrus-savant':'#2DD4BF',
     'bombe-categories':'#EF4444','duel-chiffres':'#FACC15','cible-lieux':'#38BDF8',
     'laboratoire-express':'#22D3EE','histoire-emojis':'#FB923C','grand-tri':'#A3E635',
-    'mot-interdit-savant':'#F87171','finale-genies':'#FBBF24','top10-can':'#4ADE80','top10-c1':'#38BDF8','top10-mondial':'#FBBF24' };
+    'mot-interdit-savant':'#F87171','finale-genies':'#FBBF24','top10-can':'#4ADE80','top10-c1':'#38BDF8','top10-mondial':'#FBBF24','antidraft-stade':'#EF4444','antidraft-pop':'#EC4899','antidraft-connaissance':'#38BDF8','antidraft-soiree':'#F59E0B' };
   var REGLES = {
     'duel-savoirs':['🎯 Buzze en premier, réponds en 8 s. 10 questions.','⭐ Bonne réponse 100 + bonus rapidité (30 max) · erreur −20, les autres peuvent voler.','🏆 Plus de points à la fin.'],
     'frise-temps':['🎯 Place chaque événement au bon endroit de la frise, sans voir sa date. 6 placements chacun.','⭐ Bien placé +100 · raté −20, la date est révélée.','🏆 Plus de points à la fin.'],
@@ -85,6 +92,10 @@
     'grand-tri':['🎯 Trie 12 cartes dans les 2 catégories affichées, à tour de rôle, avant la fin du chrono.','⭐ Bon tri +10 · erreur −5 · série de 5 : bonus +20.','🏆 Plus de points à la fin.'],
     'mot-interdit-savant':['🎯 Fais deviner le mot en 45 s sans les 5 mots interdits. Chacun devient maître des indices.','⭐ Trouvé : +100 pour celui qui trouve, +50 pour le maître · mot interdit −20, 3 fautes = manche terminée.','🏆 Plus de points à la fin.'],
     'finale-genies':['🎯 4 épreuves : quiz, estimation, bluff, émojis. Classement provisoire avant la dernière épreuve.','⭐ 100 pts par réussite · épreuve émojis doublée · égalité = question de mort subite.','🏆 Le Génie de la soirée.'],
+    'antidraft-stade':['🎯 À tour de rôle, propose un footballeur. ✅ = il respecte le thème secret. 5 manches.','⭐ Proposition valide +100 · thème deviné +300 · thème raté = tour suivant sauté.','🏆 Plus de points après les 5 manches.'],
+    'antidraft-pop':['🎯 À tour de rôle, propose une œuvre ou un artiste. ✅ = lien secret respecté. 5 manches.','⭐ Proposition valide +100 · thème deviné +300 · thème raté = tour suivant sauté.','🏆 Plus de points après les 5 manches.'],
+    'antidraft-connaissance':['🎯 À tour de rôle, propose une réponse. ✅ = catégorie secrète respectée. 5 manches.','⭐ Proposition valide +100 · thème deviné +300 · thème raté = tour suivant sauté.','🏆 Plus de points après les 5 manches.'],
+    'antidraft-soiree':['🎯 À tour de rôle, propose une réponse courte. ✅ = critère secret respecté. 5 manches.','⭐ Proposition valide +100 · thème deviné +300 · thème raté = tour suivant sauté.','🏆 Plus de points après les 5 manches.'],
     'top10-can':['🎯 À tour de rôle, cite une des 10 dernières nations différentes championnes d’Afrique (jusqu’à 2023), sans répéter.','⭐ Case révélée +100, +50 si tu réponds en moins de 10 s · erreur ou répétition : −50 et −1 cœur (3 cœurs).','🏆 Grille complétée : plus de points. Sinon, dernier en vie.'],
     'top10-c1':['🎯 À tour de rôle, cite un des 10 derniers clubs différents vainqueurs de la Ligue des champions (jusqu’à 2025), sans répéter.','⭐ Case révélée +100, +50 si tu réponds en moins de 10 s · erreur ou répétition : −50 et −1 cœur (3 cœurs).','🏆 Grille complétée : plus de points. Sinon, dernier en vie.'],
     'top10-mondial':['🎯 Seules 8 nations ont gagné la Coupe du monde : cite-les à tour de rôle, sans répéter.','⭐ Case révélée +100, +50 si tu réponds en moins de 10 s · erreur ou répétition : −50 et −1 cœur (3 cœurs).','🏆 Grille complétée : plus de points. Sinon, dernier en vie.']
@@ -895,7 +906,7 @@
     var noms = nomsLocaux();
     var max = jeu ? jeu.max : 4, min = jeu ? jeu.min : 2;
     while (noms.length < min) noms.push('Joueur ' + (noms.length + 1));
-    var cg = jeu && (jeu.univers === 'connaissance' || jeu.id.indexOf('top10-') === 0);
+    var cg = jeu && (jeu.univers === 'connaissance' || jeu.id.indexOf('top10-') === 0 || jeu.id.indexOf('antidraft-') === 0);
     var regles = soiree5
       ? ['🎯 5 mini-jeux tirés au sort, sans répétition, chacun avec ses règles.',
          '⭐ Chaque jeu donne des points de classement : 1er 5 · 2e 3 · 3e 2 · 4e 1 (partagés en cas d’égalité).',
@@ -916,7 +927,7 @@
         '<label>Manches<select id="mj-manches"><option value="3">3 — éclair</option>' +
         '<option value="5" selected>5 — classique</option><option value="10">10 — longue</option></select></label>') +
       '<br><button class="mj-btn" id="mj-lancer">▶ Jouer en local</button>' +
-      (jeu && jeu.id.indexOf('top10-') === 0
+      (jeu && (jeu.id.indexOf('top10-') === 0 || jeu.id.indexOf('antidraft-') === 0)
         ? '<button class="mj-btn alt" id="mj-online">🌐 En ligne</button><div id="mj-msg"></div>' : '') +
       '<button class="mj-btn alt" id="mj-retour">Retour aux jeux</button>');
     var btnOnline = d.querySelector('#mj-online');
@@ -1041,6 +1052,10 @@
       'top10-can': function () { top10Vainqueurs('can'); },
       'top10-c1': function () { top10Vainqueurs('c1'); },
       'top10-mondial': function () { top10Vainqueurs('mondial'); },
+      'antidraft-stade': function () { antidraft('stade'); },
+      'antidraft-pop': function () { antidraft('pop'); },
+      'antidraft-connaissance': function () { antidraft('connaissance'); },
+      'antidraft-soiree': function () { antidraft('soiree'); },
       'emoji-cine': emojiCine, 'pixel-mystere': pixel, 'blind-test-retro': blind,
       'mot-interdit': function () { motInterdit(MOTS_INTERDITS, '🚫 Mot Interdit'); },
       'intrus': function () { intrus(INTRUS, '🧩 L’Intrus'); },
@@ -2512,6 +2527,150 @@
     }
     tour(null);
   }
+  /* v96 Antidraft — thème secret. Pools curatés et vérifiables :
+     chaque proposition valide appartient réellement au thème. */
+  var ANTIDRAFT = {
+    stade: { titre:'🧵 Le Fil Rouge', placeholder:'Un footballeur…', themes:[
+      { nom:'Passés par un club qui joue en rouge',
+        valides:['Mohamed Salah','Bukayo Saka','Bruno Fernandes','Jamal Musiala','Rafael Leão','Antoine Griezmann','Darwin Núñez','Thiago Silva'],
+        leurres:['Kylian Mbappé','Erling Haaland','Jude Bellingham','Rodri','Vinícius Júnior','Lamine Yamal','Son Heung-min','Kevin De Bruyne'] },
+      { nom:'Des gardiens de but',
+        valides:['Alisson Becker','Thibaut Courtois','Gianluigi Donnarumma','Jan Oblak','Mike Maignan','Marc-André ter Stegen','Ederson','Manuel Neuer'],
+        leurres:['Virgil van Dijk','William Saliba','Declan Rice','Jamal Musiala','Bukayo Saka','Harry Kane','Son Heung-min','Pedri'] },
+      { nom:'Des joueurs brésiliens',
+        valides:['Vinícius Júnior','Rodrygo','Raphinha','Alisson Becker','Marquinhos','Casemiro','Gabriel Magalhães','Endrick'],
+        leurres:['Lionel Messi','Kylian Mbappé','Erling Haaland','Lamine Yamal','Jude Bellingham','Bukayo Saka','Son Heung-min','Jamal Musiala'] },
+      { nom:'Des champions du monde',
+        valides:['Lionel Messi','Kylian Mbappé','Antoine Griezmann','Ángel Di María','Lautaro Martínez','Toni Kroos','Thomas Müller','Ousmane Dembélé'],
+        leurres:['Erling Haaland','Mohamed Salah','Harry Kane','Son Heung-min','Jude Bellingham','Jamal Musiala','Bukayo Saka','Vinícius Júnior'] } ] },
+    pop: { titre:'🧵 La Connexion Cachée', placeholder:'Un titre ou un nom…', themes:[
+      { nom:'Des films Pixar',
+        valides:['Toy Story','Le Monde de Nemo','Ratatouille','Là-haut','Vice-versa','Coco','Monstres et Cie','Cars'],
+        leurres:['Shrek','Les Minions','La Reine des neiges','Avatar','Titanic','Harry Potter','Le Roi Lion','Spider-Man'] },
+      { nom:'Des héros Marvel',
+        valides:['Iron Man','Spider-Man','Hulk','Thor','Black Panther','Doctor Strange','Captain America','Wolverine'],
+        leurres:['Batman','Superman','Harry Potter','Naruto','Goku','James Bond','Sherlock Holmes','Tarzan'] },
+      { nom:'Des animés shōnen',
+        valides:['Naruto','One Piece','Dragon Ball','Demon Slayer','Jujutsu Kaisen','My Hero Academia','Bleach','Hunter x Hunter'],
+        leurres:['Sailor Moon','Doraemon','Pokémon','Totoro','Le Voyage de Chihiro','Astérix','Tintin','Les Simpson'] },
+      { nom:'Des chanteuses',
+        valides:['Beyoncé','Shakira','Rihanna','Adele','Taylor Swift','Aya Nakamura','Billie Eilish','Dua Lipa'],
+        leurres:['Michael Jackson','Bob Marley','Stromae','Ed Sheeran','Bruno Mars','The Weeknd','Drake','Justin Bieber'] } ] },
+    connaissance: { titre:'🧵 Le Lien Logique', placeholder:'Ta proposition…', themes:[
+      { nom:'Des capitales européennes',
+        valides:['Paris','Rome','Madrid','Berlin','Londres','Lisbonne','Bruxelles','Amsterdam'],
+        leurres:['New York','Tokyo','Le Caire','Sydney','Toronto','Rio de Janeiro','Pékin','Dakar'] },
+      { nom:'Des mammifères',
+        valides:['Dauphin','Chauve-souris','Baleine','Lion','Éléphant','Cheval','Kangourou','Ours'],
+        leurres:['Requin','Pingouin','Crocodile','Pieuvre','Aigle','Grenouille','Serpent','Papillon'] },
+      { nom:'Des planètes du Système solaire',
+        valides:['Mercure','Vénus','Terre','Mars','Jupiter','Saturne','Uranus','Neptune'],
+        leurres:['Lune','Soleil','Pluton','Titan','Europe','Comète','Astéroïde','Étoile'] },
+      { nom:'Des métaux',
+        valides:['Or','Argent','Fer','Cuivre','Aluminium','Zinc','Plomb','Étain'],
+        leurres:['Bois','Plastique','Verre','Papier','Caoutchouc','Coton','Pierre','Glace'] } ] },
+    soiree: { titre:'🧵 Le Secret du Groupe', placeholder:'Ta réponse…', themes:[
+      { nom:'Des fruits',
+        valides:['Pomme','Banane','Mangue','Ananas','Fraise','Orange','Raisin','Pastèque'],
+        leurres:['Carotte','Chou','Oignon','Pomme de terre','Salade','Concombre','Poivron','Ail'] },
+      { nom:'Des animaux de compagnie',
+        valides:['Chien','Chat','Lapin','Hamster','Poisson rouge','Perroquet','Tortue','Furet'],
+        leurres:['Lion','Tigre','Éléphant','Girafe','Crocodile','Loup','Requin','Hippopotame'] },
+      { nom:'Des couleurs',
+        valides:['Rouge','Bleu','Vert','Jaune','Violet','Orange','Rose','Noir'],
+        leurres:['Carré','Rond','Triangle','Grand','Petit','Rapide','Lent','Chaud'] },
+      { nom:'Des sports de ballon',
+        valides:['Football','Basket-ball','Handball','Volley-ball','Rugby','Tennis','Baseball','Golf'],
+        leurres:['Natation','Course à pied','Boxe','Judo','Ski','Cyclisme','Escalade','Aviron'] } ] }
+  };
+  function antidraftValide(theme, saisie) {
+    var a = norm(saisie); if (!a) return false;
+    return theme.valides.some(function (v) { return norm(v) === a; });
+  }
+  function antidraft(id) {
+    var v = ANTIDRAFT[id], themes = melanger(v.themes.slice());
+    var manche = 0;
+    S.tour = 0;
+    function jouerManche() {
+      if (manche >= 5) return finPartie(v.titre + ' — 5 manches.');
+      var theme = themes[manche % themes.length];
+      var historique = [], utilisees = {}, propositions = 0, saute = {};
+      function reveler(msg) {
+        var d = montrer('<h2>' + v.titre + ' — révélation</h2>' + scoresHtml() +
+          '<div class="mj-panel"><p class="mj-question">🧵 ' + esc(theme.nom) + '</p>' +
+          '<p class="mj-note">' + esc(msg) + '</p></div>' +
+          '<div class="mj-choix">' + historique.map(function (h) {
+            return '<button disabled>' + (h.ok ? '✅' : '❌') + ' ' + esc(h.nom) +
+              ' · ' + esc(S.joueurs[h.joueur]) + '</button>'; }).join('') + '</div>' +
+          '<button class="mj-btn" id="mj-suite">' +
+          (manche >= 4 ? 'Voir le podium 🏆' : 'Manche suivante →') + '</button>');
+        d.querySelector('#mj-suite').onclick = function () { manche++; jouerManche(); };
+      }
+      function tour(msg) {
+        if (propositions >= 12) return reveler('Personne n’a démasqué le thème !');
+        if (saute[S.tour]) { saute[S.tour] = false;
+          S.tour = (S.tour + 1) % S.joueurs.length; return tour(msg); }
+        var suggestions = melanger(theme.valides.concat(theme.leurres));
+        var d = montrer('<h2>' + v.titre + '</h2>' + scoresHtml() +
+          '<p class="mj-note">Manche ' + (manche + 1) + '/5 · proposition ' +
+          (propositions + 1) + '/12 · thème secret 🤫</p>' +
+          (msg ? '<p class="mj-feedback ' + msg[0] + '">' + msg[1] + '</p>' : '') +
+          (historique.length ? '<div class="mj-choix">' + historique.map(function (h) {
+            return '<button disabled>' + (h.ok ? '✅' : '❌') + ' ' + esc(h.nom) + '</button>';
+          }).join('') + '</div>' : '') +
+          '<p class="mj-question">À ' + esc(S.joueurs[S.tour]) +
+          ' de proposer. ✅ = point commun respecté !</p>' +
+          '<input id="mj-rep" placeholder="' + v.placeholder + '" list="mj-liste" autocomplete="off">' +
+          '<datalist id="mj-liste">' + suggestions.map(function (n) {
+            return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
+          '<button class="mj-btn" id="mj-val">Proposer (+100 si ✅)</button>' +
+          '<button class="mj-btn alt" id="mj-theme">🧵 Je devine le thème (+300)</button>');
+        var verrou = false;
+        function valider() {
+          if (verrou) return;
+          var rep = d.querySelector('#mj-rep').value.trim();
+          if (!rep || utilisees[norm(rep)]) return;
+          verrou = true; utilisees[norm(rep)] = 1; propositions++;
+          var joueur = S.tour, ok = antidraftValide(theme, rep);
+          historique.push({ nom: rep, ok: ok, joueur: joueur });
+          if (ok) pts(joueur, 100, true); else if (S.stats) S.stats[joueur].mauvaises++;
+          S.tour = (S.tour + 1) % S.joueurs.length;
+          tour(ok ? ['bon', '✅ ' + esc(rep) + ' respecte le point commun ! +100']
+                  : ['mauvais', '❌ ' + esc(rep) + ' ne respecte pas le point commun.']);
+        }
+        d.querySelector('#mj-val').onclick = valider;
+        d.querySelector('#mj-rep').addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') { e.preventDefault(); valider(); } });
+        d.querySelector('#mj-theme').onclick = function () {
+          if (verrou) return; verrou = true;
+          var joueur = S.tour;
+          var options = melanger(v.themes.map(function (t) { return t.nom; }));
+          var d2 = montrer('<h2>🧵 Le thème secret ?</h2>' + scoresHtml() +
+            '<p class="mj-question">' + esc(S.joueurs[joueur]) +
+            ', quel est le point commun ?</p><div class="mj-choix">' +
+            options.map(function (o) {
+              return '<button data-theme="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') +
+            '</div>');
+          d2.querySelectorAll('[data-theme]').forEach(function (b) {
+            b.onclick = function () {
+              if (b.dataset.theme === theme.nom) {
+                pts(joueur, 300, true);
+                reveler('🎉 ' + esc(S.joueurs[joueur]) + ' a démasqué le thème ! +300');
+              } else {
+                if (S.stats) S.stats[joueur].mauvaises++;
+                saute[joueur] = true;
+                S.tour = (joueur + 1) % S.joueurs.length;
+                tour(['mauvais', '❌ Mauvais thème ! ' + esc(S.joueurs[joueur]) +
+                  ' sautera son prochain tour.']);
+              }
+            };
+          });
+        };
+      }
+      tour(null);
+    }
+    jouerManche();
+  }
   function avantApres() {
     var paires = [], essais = 0, vus = {};
     while (paires.length < 8 && essais++ < 1000) {
@@ -2913,7 +3072,8 @@
       questionsCapitales: questionsCapitales, ACCENTS: ACCENTS, REGLES: REGLES,
       distanceKm: distanceKm, pointsGeoKm: pointsGeoKm, bonusEcart: bonusEcart,
       pointsSoiree: pointsSoiree, voisinsTerritoire: voisinsTerritoire,
-      TOP10_VAINQUEURS: TOP10_VAINQUEURS, top10Trouver: top10Trouver } };
+      TOP10_VAINQUEURS: TOP10_VAINQUEURS, top10Trouver: top10Trouver,
+      ANTIDRAFT: ANTIDRAFT, antidraftValide: antidraftValide } };
   global.EMOVIE_MINIJEUX20 = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
