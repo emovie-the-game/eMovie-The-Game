@@ -1,8 +1,11 @@
 'use strict';
-/* eMovie — mini-jeux multijoueurs (v86).
+/* eMovie — mini-jeux multijoueurs (v87).
    Connaissance générale : 20 jeux (Duel des Savoirs → Finale des Génies,
-   Bombe à Catégories comprise, aussi visible en Soirée). Football (6)
-   dans Le stade, Pop Culture (6). Total catalogue : 32 formats.
+   Bombe à Catégories comprise, aussi visible en Soirée). Football (7)
+   dans Le stade, Pop Culture (8). Total catalogue : 35 formats.
+   v87 : « 5 Indices, 1 Cible » (7 variantes) remplace les jeux
+   similaires à indices progressifs (Joueur Mystère, Qui suis-je ?,
+   Mot Mystère, Planète Mystère) — éliminés du catalogue.
    Local 2+ joueurs, un téléphone (buzzer partagé / passe l'appareil).
    En ligne : pas de faux salon — le serveur autoritaire de ces formats
    n'est pas encore appliqué (SQL préparé : supabase/mini-jeux20.sql),
@@ -18,20 +21,21 @@
     { id:'arbre-vivant', nom:'Arbre du Vivant', icone:'🦉', univers:'connaissance', min:2, max:4, duree:'3 min', regle:'Classe les animaux le plus vite possible. Attention aux pièges !' },
     { id:'vrai-faux-bluff', nom:'Vrai, Faux ou Bluff', icone:'🤥', univers:'connaissance', min:2, max:4, duree:'4 min', regle:'Annonce un fait… ou modifie un détail. L’autre dit Vrai ou Bluff.' },
     { id:'capitale-express', nom:'Capitale Express', icone:'🏙️', univers:'connaissance', min:2, max:4, duree:'3 min', regle:'Un pays apparaît : buzze et choisis sa capitale parmi 4.' },
-    { id:'qui-suis-je', nom:'Qui suis-je ?', icone:'🎩', univers:'connaissance', min:2, max:4, duree:'4 min', regle:'Indices progressifs sur un personnage célèbre. Trouve tôt, marque plus.' },
+    { id:'cible-personnages', nom:'5 Indices, 1 Cible — Personnages', icone:'🎯', univers:'connaissance', min:2, max:8, duree:'4 min', regle:'5 indices, 1 personnage célèbre. Trouve dès le 1er indice : 100 pts, puis 80, 60, 40, 20.' },
     { id:'avant-apres', nom:'Avant ou Après ?', icone:'⏳', univers:'connaissance', min:2, max:4, duree:'4 min', regle:'Deux événements : lequel est arrivé en premier ? Bonus si tu estimes l’écart.' },
-    { id:'mot-mystere', nom:'Le Mot Mystère', icone:'🔤', univers:'connaissance', min:2, max:4, duree:'4 min', regle:'Un mot caché, des indices progressifs. Buzze dans ta tête, propose à ton tour.' },
+    { id:'cible-mots', nom:'5 Indices, 1 Cible — Mots', icone:'🎯', univers:'connaissance', min:2, max:8, duree:'4 min', regle:'5 indices, 1 mot caché. Trouve dès le 1er indice : 100 pts, puis 80, 60, 40, 20.' },
     { id:'intrus-savant', nom:'Intrus Savant', icone:'🧩', univers:'connaissance', min:2, max:4, duree:'5 min', regle:'16 éléments, 4 familles cachées : pays, animaux, inventions, planètes…' },
     { id:'bombe-categories', nom:'La Bombe à Catégories', icone:'💣', univers:'connaissance', min:2, max:8, duree:'4 min', regle:'Une catégorie, une bombe au minuteur caché. Réponds et passe-la !' },
     { id:'duel-chiffres', nom:'Duel des Chiffres', icone:'⚖️', univers:'connaissance', min:2, max:4, duree:'3 min', regle:'Qui est le plus grand, le plus lourd, le plus ancien ? Choix secret, révélation.' },
-    { id:'planete-mystere', nom:'Planète Mystère', icone:'🌍', univers:'connaissance', min:2, max:4, duree:'4 min', regle:'Indices progressifs sur un lieu célèbre de la planète. Trouve tôt, marque plus.' },
+    { id:'cible-lieux', nom:'5 Indices, 1 Cible — Lieux', icone:'🎯', univers:'connaissance', min:2, max:8, duree:'4 min', regle:'5 indices, 1 lieu célèbre. Trouve dès le 1er indice : 100 pts, puis 80, 60, 40, 20.' },
     { id:'laboratoire-express', nom:'Laboratoire Express', icone:'🧪', univers:'connaissance', min:2, max:4, duree:'3 min', regle:'Symboles, planètes, organes, unités : défis scientifiques au buzzer.' },
     { id:'histoire-emojis', nom:'Histoire en Émojis', icone:'🏛️', univers:'connaissance', min:2, max:4, duree:'4 min', regle:'Des émojis racontent un événement ou une invention. Buzze et écris la réponse.' },
     { id:'grand-tri', nom:'Le Grand Tri', icone:'🗂️', univers:'connaissance', min:2, max:4, duree:'3 min', regle:'Trie vite et juste : vivant, naturel, Europe, avant 1900…' },
     { id:'mot-interdit-savant', nom:'Mot Interdit Savant', icone:'🚫', univers:'connaissance', min:2, max:4, duree:'5 min', regle:'Fais deviner un lieu, un animal ou une invention sans les 5 mots interdits.' },
     { id:'finale-genies', nom:'Finale des Génies', icone:'👑', univers:'connaissance', min:2, max:4, duree:'6 min', regle:'Le mélange final : quiz, estimation, bluff, émojis… points doublés à la fin.' },
     { id:'penalty-quiz', nom:'Penalty Quiz', icone:'🥅', univers:'football', min:2, max:2, duree:'5 min', regle:'Zone secrète + question : le plus rapide juste prend l’avantage. 5 tirs chacun.' },
-    { id:'joueur-mystere', nom:'Le Joueur Mystère', icone:'🕵️', univers:'football', min:2, max:4, duree:'4 min', regle:'Les indices tombent un à un. Trouve tôt, marque plus.' },
+    { id:'cible-actuels', nom:'5 Indices, 1 Cible — Joueurs actuels', icone:'🎯', univers:'football', min:2, max:8, duree:'4 min', regle:'5 indices, 1 joueur en activité. Trouve dès le 1er indice : 100 pts, puis 80, 60, 40, 20.' },
+    { id:'cible-legendes', nom:'5 Indices, 1 Cible — Légendes', icone:'🎯', univers:'football', min:2, max:8, duree:'4 min', regle:'5 indices, 1 légende du football. Trouve dès le 1er indice : 100 pts, puis 80, 60, 40, 20.' },
     { id:'chaine-transferts', nom:'La Chaîne des Transferts', icone:'🔗', univers:'football', min:2, max:4, duree:'5 min', regle:'Cite un joueur ayant porté le même maillot que le précédent. 3 vies.' },
     { id:'onze-legende', nom:'Le Onze de Légende', icone:'⭐', univers:'football', min:2, max:2, duree:'6 min', regle:'Draft alterné sous critère, puis match simulé et commenté.' },
     { id:'plus-moins-foot', nom:'Plus ou Moins Foot', icone:'📊', univers:'football', min:2, max:4, duree:'3 min', regle:'Qui a marqué le plus en Coupe du monde ? Survie en simultané.' },
@@ -41,7 +45,9 @@
     { id:'blind-test-retro', nom:'Blind Test Rétro', icone:'🎧', univers:'culture', min:2, max:4, duree:'4 min', regle:'Écoute le motif original et identifie le style musical.' },
     { id:'mot-interdit', nom:'Mot Interdit', icone:'🚫', univers:'culture', min:2, max:4, duree:'5 min', regle:'Fais deviner sans dire les 5 mots interdits. Bouton Faute pour l’arbitre.' },
     { id:'intrus', nom:'L’Intrus', icone:'🧩', univers:'culture', min:2, max:4, duree:'5 min', regle:'16 éléments, 4 familles cachées. 4 erreurs et la manche s’arrête.' },
-    { id:'undercover-pop', nom:'Undercover Pop', icone:'🎭', univers:'culture', min:2, max:8, duree:'5 min', regle:'Même mot pour tous, sauf l’imposteur. Indices, puis vote.' }
+    { id:'undercover-pop', nom:'Undercover Pop', icone:'🎭', univers:'culture', min:2, max:8, duree:'5 min', regle:'Même mot pour tous, sauf l’imposteur. Indices, puis vote.' },
+    { id:'cible-anime', nom:'5 Indices, 1 Cible — Animé', icone:'🎯', univers:'culture', min:2, max:8, duree:'4 min', regle:'5 indices, 1 héros d’animé. Trouve dès le 1er indice : 100 pts, puis 80, 60, 40, 20.' },
+    { id:'cible-film', nom:'5 Indices, 1 Cible — Film', icone:'🎯', univers:'culture', min:2, max:8, duree:'4 min', regle:'5 indices, 1 film ou personnage culte. Trouve dès le 1er indice : 100 pts, puis 80, 60, 40, 20.' }
   ];
   var PAR_ID = {}; JEUX.forEach(function (j) { PAR_ID[j.id] = j; });
 
@@ -148,7 +154,7 @@
     ['Haïti est le premier État noir indépendant moderne (1804).','Haïti est devenu indépendant en 1904.'],
     ['Les koalas ont des empreintes digitales très proches de celles des humains.','Les kangourous ont des empreintes digitales très proches de celles des humains.']
   ];
-  var MYSTERES = [ /* nom, indices progressifs */
+  var CIBLE_ACTUELS = [ /* nom, 5 indices progressifs, joueurs en activité */
     ['Kylian Mbappé',['Attaquant','Français','Champion du monde 2018','Passé par Monaco et le PSG','Rejoint le Real Madrid en 2024']],
     ['Lionel Messi',['Attaquant','Argentin','Formé à La Masia','8 Ballons d’Or','Champion du monde 2022']],
     ['Cristiano Ronaldo',['Attaquant','Portugais','Révélé à Manchester United','5 Ballons d’Or','Meilleur buteur de l’histoire en sélection']],
@@ -159,13 +165,69 @@
     ['Kevin De Bruyne',['Milieu créatif','Belge','Passé par Wolfsburg','Maître à jouer de Manchester City','Surnommé KDB']],
     ['Mohamed Salah',['Ailier droit','Égyptien','Passé par Chelsea et la Roma','Star de Liverpool','Surnommé le Roi égyptien']],
     ['Harry Kane',['Avant-centre','Anglais','Légende de Tottenham','Parti au Bayern en 2023','Capitaine de l’Angleterre']],
+    ['Duckens Nazon',['Attaquant','Haïtien','Surnommé le Duc','International haïtien','Passé par plusieurs clubs européens']],
+    ['Neymar',['Ailier','Brésilien','Révélé à Santos','Transfert record au PSG en 2017','Meilleur buteur de l’histoire du Brésil']],
+    ['Son Heung-min',['Attaquant','Sud-Coréen','Star de Tottenham','Soulier d’or de Premier League 2022','Capitaine de la Corée du Sud']],
+    ['Antoine Griezmann',['Attaquant','Français','Champion du monde 2018','Passé par la Real Sociedad et le Barça','Star de l’Atlético Madrid']],
+    ['Robert Lewandowski',['Avant-centre','Polonais','Passé par Dortmund et le Bayern','Buteur du Barça','Capitaine de la Pologne']],
+    ['Virgil van Dijk',['Défenseur central','Néerlandais','Passé par Southampton','Capitaine de Liverpool','Champion d’Europe 2019']]
+  ];
+
+  var CIBLE_LEGENDES = [
     ['Zinédine Zidane',['Milieu offensif','Français','Double buteur en finale du Mondial 1998','Ballon d’Or 1998','Entraîneur triple vainqueur de la LDC avec le Real']],
     ['Ronaldo Nazário',['Avant-centre','Brésilien','Surnommé O Fenômeno','Double champion du monde','Passé par le Barça, l’Inter et le Real']],
-    ['Duckens Nazon',['Attaquant','Haïtien','Surnommé le Duc','International haïtien','Passé par plusieurs clubs européens']],
     ['Emmanuel Sanon',['Attaquant','Haïtien','But contre l’Italie au Mondial 1974','Légende du football haïtien','Stade national à son nom à Port-au-Prince']],
-    ['Neymar',['Ailier','Brésilien','Révélé à Santos','Transfert record au PSG en 2017','Meilleur buteur de l’histoire du Brésil']],
-    ['Son Heung-min',['Attaquant','Sud-Coréen','Star de Tottenham','Soulier d’or de Premier League 2022','Capitaine de la Corée du Sud']]
+    ['Pelé',['Attaquant','Brésilien','Trois Coupes du monde gagnées','Surnommé O Rei, le Roi','Icône de Santos']],
+    ['Diego Maradona',['Milieu offensif','Argentin','Champion du monde 1986','La « main de Dieu » contre l’Angleterre','Légende de Naples']],
+    ['Ronaldinho',['Attaquant','Brésilien','Sourire légendaire','Ballon d’Or 2005','Star du Barça des années 2000']],
+    ['Thierry Henry',['Attaquant','Français','Champion du monde 1998','Meilleur buteur de l’histoire d’Arsenal','Passé par Monaco, la Juventus et le Barça']],
+    ['Paolo Maldini',['Défenseur','Italien','Toute sa carrière au Milan AC','Cinq Ligues des champions','Numéro 3 retiré par son club']],
+    ['Gianluigi Buffon',['Gardien','Italien','Champion du monde 2006','Légende de la Juventus','Transfert record pour un gardien en 2001']],
+    ['Johan Cruyff',['Attaquant','Néerlandais','Trois Ballons d’Or','Inventeur du « football total » avec les Pays-Bas','Icône de l’Ajax et du Barça']],
+    ['Michel Platini',['Milieu offensif','Français','Trois Ballons d’Or de suite','Champion d’Europe 1984','Star de la Juventus']],
+    ['George Weah',['Attaquant','Libérien','Ballon d’Or 1995','Passé par Monaco, le PSG et Milan','Devenu président du Liberia']],
+    ['Romário',['Avant-centre','Brésilien','Champion du monde 1994','Buteur redoutable dans la surface','Passé par le PSV et le Barça']],
+    ['Kaká',['Milieu offensif','Brésilien','Ballon d’Or 2007','Champion du monde 2002','Star du Milan AC']],
+    ['Andrea Pirlo',['Milieu défensif','Italien','Champion du monde 2006','Maître des coups francs','Passé par l’Inter, Milan et la Juventus']],
+    ['Xavi',['Milieu central','Espagnol','Formé à La Masia','Double champion d’Europe et champion du monde','Cerveau du Barça de Guardiola']]
   ];
+  var CIBLE_ANIME = [
+    ['Naruto Uzumaki',['Héros d’animé','Village de Konoha','Rêve de devenir Hokage','Renard à neuf queues en lui','Rival : Sasuke']],
+    ['Monkey D. Luffy',['Héros d’animé','Pirate au chapeau de paille','Corps élastique','Capitaine des Chapeaux de paille','Cherche le One Piece']],
+    ['Son Goku',['Héros d’animé','Saiyan','Technique : Kamehameha','Rival et ami : Vegeta','Cheveux blonds en Super Saiyan']],
+    ['Vegeta',['Héros d’animé','Prince des Saiyans','Fierté immense','Rival de Goku','Père de Trunks']],
+    ['Ichigo Kurosaki',['Héros d’animé','Shinigami remplaçant','Épée géante Zangetsu','Cheveux orange','Protège la ville de Karakura']],
+    ['Tanjiro Kamado',['Héros d’animé','Pourfendeur de démons','Cherche à guérir sa sœur Nezuko','Souffle de l’Eau','Cicatrice sur le front']],
+    ['Eren Yeager',['Héros d’animé','Vit derrière de grands murs','Peut se transformer en Titan','Ami d’enfance : Mikasa','Rêve de liberté hors des murs']],
+    ['Satoru Gojo',['Héros d’animé','Professeur exorciste','Yeux bandés','Technique : l’Infini','Le plus fort de son école']],
+    ['Light Yagami',['Héros d’animé','Lycéen brillant','Trouve un cahier qui tue','Se fait appeler Kira','Poursuivi par le détective L']],
+    ['L',['Héros d’animé','Détective de génie','Assis accroupi','Adore les sucreries','Traque Kira']],
+    ['Pikachu',['Héros d’animé','Petit Pokémon jaune','Attaques électriques','Compagnon de Sacha','Joues rouges qui crépitent']],
+    ['Usagi Tsukino',['Héroïne d’animé','Collégienne maladroite','Se transforme en justicière','Sailor Moon','Chat parlant : Luna']],
+    ['Gon Freecss',['Héros d’animé','Cherche son père','Passe l’examen des Hunters','Ami : Killua','Pêcheur de l’île de la Baleine']],
+    ['Killua Zoldyck',['Héros d’animé','Famille d’assassins','Cheveux blancs','Pouvoir électrique','Meilleur ami de Gon']],
+    ['Levi Ackerman',['Héros d’animé','Soldat le plus fort','Petite taille, regard froid','Bataillon d’exploration','Obsédé par la propreté']],
+    ['Itachi Uchiha',['Héros d’animé','Frère aîné de Sasuke','Yeux Sharingan','Membre de l’Akatsuki','Secret tragique sur son clan']]
+  ];
+  var CIBLE_FILM = [
+    ['Titanic',['Film culte','1997','Réalisateur : James Cameron','Un paquebot et un iceberg','Jack et Rose']],
+    ['Harry Potter',['Personnage de cinéma','Jeune sorcier','Cicatrice en éclair','École de Poudlard','Ennemi : Voldemort']],
+    ['Batman',['Personnage de cinéma','Héros de Gotham','Aucun super-pouvoir','Riche héritier Bruce Wayne','Ennemi : le Joker']],
+    ['Spider-Man',['Personnage de cinéma','Héros de New York','Mordu par une araignée','Toiles au poignet','Vrai nom : Peter Parker']],
+    ['Le Roi Lion',['Film culte','Animation Disney','1994','Simba, fils de Mufasa','« Hakuna Matata »']],
+    ['Matrix',['Film culte','Science-fiction','1999','Pilule rouge ou pilule bleue','Héros : Neo']],
+    ['Avatar',['Film culte','2009','Réalisateur : James Cameron','Planète Pandora','Peuple Na’vi tout bleu']],
+    ['Le Joker',['Personnage de cinéma','Ennemi de Batman','Maquillage de clown','Rire inquiétant','Film solo en 2019']],
+    ['Dark Vador',['Personnage de cinéma','Saga Star Wars','Armure noire','Respiration mécanique','« Je suis ton père »']],
+    ['Indiana Jones',['Personnage de cinéma','Archéologue aventurier','Chapeau et fouet','Cherche des trésors anciens','Joué par Harrison Ford']],
+    ['James Bond',['Personnage de cinéma','Espion britannique','Code 007','« Secoué, pas remué »','Permis de tuer']],
+    ['Shrek',['Film culte','Animation','2001','Ogre vert','Ami : l’Âne bavard']],
+    ['Coco',['Film culte','Animation Pixar','2017','Fête des morts au Mexique','Miguel et sa guitare']],
+    ['Jurassic Park',['Film culte','1993','Réalisateur : Steven Spielberg','Dinosaures recréés','« La vie trouve toujours un chemin »']],
+    ['Star Wars',['Film culte','Saga de science-fiction','1977, premier film','Sabres laser','Luke Skywalker et la Force']],
+    ['Le Seigneur des Anneaux',['Film culte','Fantasy','Anneau unique à détruire','Frodon et Gandalf','Réalisateur : Peter Jackson']]
+  ];
+  var MYSTERES = CIBLE_ACTUELS.concat(CIBLE_LEGENDES);
   var CHAINE = [ /* joueur, clubs (maillots portés, vérifiés) */
     ['Cristiano Ronaldo',['Sporting','Manchester United','Real Madrid','Juventus','Al-Nassr']],
     ['Lionel Messi',['Barça','PSG','Inter Miami']],
@@ -458,6 +520,8 @@
       d[i][j] = Math.min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
     return d[a.length][b.length] <= 2;
   }
+  var POINTS_CIBLE = [100, 80, 60, 40, 20];
+  function pointsCible(indice) { return POINTS_CIBLE[Math.max(0, Math.min(4, indice))]; }
   function pointsGeo(dist) { return Math.max(0, Math.round(1000 - dist * 22)); }
   function classement(scores) {
     return scores.map(function (s, i) { return { joueur: i, score: s }; })
@@ -520,6 +584,13 @@
         '#mj20 .mj-secret{text-align:center;padding:40px 10px}#mj20 .mj-gros{font-size:64px;text-align:center;margin:20px 0;letter-spacing:6px}' +
         '#mj20 .mj-note{opacity:.85;line-height:1.45}#mj20 .mj-territoires{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}' +
         '#mj20 .mj-territoires div{padding:14px 4px;text-align:center;border-radius:14px;background:rgba(255,255,255,.08);font-weight:800}' +
+        '#mj20 .mj-indices{display:grid;gap:10px;margin:14px 0}' +
+        '#mj20 .mj-indice{padding:16px;border-radius:18px;background:linear-gradient(135deg,rgba(245,158,11,.22),rgba(236,72,153,.18));border:1px solid rgba(245,158,11,.55);font-size:19px;font-weight:800;animation:mjFlip .45s ease}' +
+        '#mj20 .mj-indice.verrou{opacity:.45;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18);text-align:center}' +
+        '@keyframes mjFlip{from{transform:rotateX(70deg);opacity:0}to{transform:none;opacity:1}}' +
+        '#mj20 .mj-cible-pts{font-size:26px;font-weight:900;color:#FBBF24}' +
+        '#mj20 .mj-chrono{height:10px;border-radius:999px;background:rgba(255,255,255,.15);overflow:hidden;margin:10px 0}' +
+        '#mj20 .mj-chrono i{display:block;height:100%;background:linear-gradient(90deg,#F59E0B,#EC4899);transition:width 1s linear}' +
         '@media (prefers-reduced-motion:reduce){#mj20 *{transition:none!important;animation:none!important}}';
       document.head.appendChild(st);
     }
@@ -650,7 +721,8 @@
       'duel-savoirs': function () { quizBuzzer(QUIZ_CG, '🧠 Le Duel des Savoirs'); },
       'frise-temps': frise, 'geopointeur': geo, 'conquete-monde': conquete,
       'juste-chiffre': justeChiffre, 'arbre-vivant': arbre, 'vrai-faux-bluff': bluff,
-      'penalty-quiz': penalty, 'joueur-mystere': mystere, 'chaine-transferts': chaine,
+      'penalty-quiz': penalty, 'cible-actuels': function () { cinqIndices('actuels'); },
+      'cible-legendes': function () { cinqIndices('legendes'); }, 'chaine-transferts': chaine,
       'onze-legende': onze, 'plus-moins-foot': plusMoins, 'coach-tactique': coach,
       'emoji-cine': emojiCine, 'pixel-mystere': pixel, 'blind-test-retro': blind,
       'mot-interdit': function () { motInterdit(MOTS_INTERDITS, '🚫 Mot Interdit'); },
@@ -658,12 +730,14 @@
       'undercover-pop': undercover,
       'bombe-categories': function () { bombe(BOMBES_CG.concat(BOMBES), '💣 La Bombe à Catégories'); },
       'capitale-express': function () { quizBuzzer(questionsCapitales(), '🏙️ Capitale Express'); },
-      'qui-suis-je': function () { indicesJeu(PERSONNAGES, '🎩 Qui suis-je ?', 'Le personnage…'); },
+      'cible-personnages': function () { cinqIndices('personnages'); },
       'avant-apres': avantApres,
-      'mot-mystere': function () { indicesJeu(MOTS_MYSTERE, '🔤 Le Mot Mystère', 'Le mot…'); },
+      'cible-mots': function () { cinqIndices('mots'); },
       'intrus-savant': function () { intrus(INTRUS_SAVANT, '🧩 Intrus Savant'); },
       'duel-chiffres': duelChiffres,
-      'planete-mystere': function () { indicesJeu(LIEUX_MYSTERE, '🌍 Planète Mystère', 'Le lieu…'); },
+      'cible-lieux': function () { cinqIndices('lieux'); },
+      'cible-anime': function () { cinqIndices('anime'); },
+      'cible-film': function () { cinqIndices('film'); },
       'laboratoire-express': function () { quizBuzzer(QUIZ_LABO, '🧪 Laboratoire Express'); },
       'histoire-emojis': function () { emojiJeu(EMOJI_HISTOIRE, '🏛️ Histoire en Émojis', 'Ta réponse…'); },
       'grand-tri': grandTri,
@@ -1059,45 +1133,6 @@
           d3.querySelector('#mj-suite').onclick = function () { tir++; manche(); };
         }
       }); });
-    }
-    manche();
-  }
-  function mystere() {
-    var joueursM = melanger(MYSTERES).slice(0, S.manches), mi = 0;
-    function manche() {
-      if (mi >= joueursM.length) return finPartie('🕵️ Le Joueur Mystère');
-      var cible = joueursM[mi], indice = 0;
-      S.tour = mi % S.joueurs.length;
-      function tour() {
-        if (indice >= cible[1].length) {
-          var d0 = montrer('<h2>🕵️ C’était ' + esc(cible[0]) + '</h2>' + scoresHtml() +
-            '<button class="mj-btn" id="mj-suite">Suivant →</button>');
-          d0.querySelector('#mj-suite').onclick = function () { mi++; manche(); };
-          return;
-        }
-        var d = montrer('<h2>🕵️ Le Joueur Mystère</h2>' + scoresHtml() +
-          '<p class="mj-note">À ' + esc(S.joueurs[S.tour]) + ' · indice ' + (indice + 1) + '/' + cible[1].length +
-          ' · vaut ' + (500 - indice * 100) + ' pts</p>' +
-          '<div class="mj-choix">' + cible[1].slice(0, indice + 1).map(function (x) {
-            return '<button disabled>💡 ' + esc(x) + '</button>'; }).join('') + '</div>' +
-          '<input id="mj-rep" placeholder="Ton joueur (ou laisse vide pour passer)">' +
-          '<button class="mj-btn" id="mj-val">Proposer</button><div id="mj-msg"></div>');
-        d.querySelector('#mj-val').onclick = function () {
-          var rep = d.querySelector('#mj-rep').value;
-          if (rep.trim() && reponseOk(rep, cible[0])) {
-            S.scores[S.tour] += 500 - indice * 100;
-            var d2 = montrer('<h2>🎯 ' + esc(cible[0]) + ' !</h2>' + scoresHtml() +
-              '<button class="mj-btn" id="mj-suite">Suivant →</button>');
-            d2.querySelector('#mj-suite').onclick = function () { mi++; manche(); };
-          } else {
-            d.querySelector('#mj-msg').innerHTML = '<p>' + (rep.trim() ? '❌ Non. ' : '') +
-              'Indice suivant, au joueur suivant.</p><button class="mj-btn" id="mj-suite">Continuer →</button>';
-            d.querySelector('#mj-suite').onclick = function () {
-              indice++; S.tour = (S.tour + 1) % S.joueurs.length; tour(); };
-          }
-        };
-      }
-      tour();
     }
     manche();
   }
@@ -1665,45 +1700,105 @@
         c[1] + ' est la capitale de ' + c[0] + '.'];
     });
   }
-  function indicesJeu(banque, titre, placeholder) {
-    var cartes = melanger(banque).slice(0, S.manches), ci = 0;
-    function manche() {
-      if (ci >= cartes.length) return finPartie(titre);
-      var cible = cartes[ci], indice = 0;
-      S.tour = ci % S.joueurs.length;
-      function tour() {
-        if (indice >= cible[1].length) {
-          var d0 = montrer('<h2>' + titre + '</h2><p class="mj-question">C’était : ' + esc(cible[0]) + '</p>' +
-            scoresHtml() + '<button class="mj-btn" id="mj-suite">Suivant →</button>');
-          d0.querySelector('#mj-suite').onclick = function () { ci++; manche(); };
-          return;
+  var VARIANTES_CIBLE = [
+    ['actuels','⚽ Le stade — Joueurs actuels', function () { return CIBLE_ACTUELS; }, 'Le joueur…'],
+    ['legendes','🏆 Le stade — Légendes & Palmarès', function () { return CIBLE_LEGENDES; }, 'La légende…'],
+    ['anime','🍿 Pop Culture — Héros & Rivaux (animé)', function () { return CIBLE_ANIME; }, 'Le héros…'],
+    ['film','🎬 Pop Culture — Films & Icônes', function () { return CIBLE_FILM; }, 'Le film ou personnage…'],
+    ['personnages','🧠 Connaissance — Personnages', function () { return PERSONNAGES; }, 'Le personnage…'],
+    ['lieux','🌍 Connaissance — Lieux', function () { return LIEUX_MYSTERE; }, 'Le lieu…'],
+    ['mots','🔤 Connaissance — Mots', function () { return MOTS_MYSTERE; }, 'Le mot…']
+  ];
+  function cinqIndices(varianteId) {
+    var variante = VARIANTES_CIBLE.filter(function (v) { return v[0] === varianteId; })[0] ||
+      VARIANTES_CIBLE[0];
+    var d = montrer('<h2>🎯 5 Indices, 1 Cible</h2>' + scoresHtml() +
+      '<p class="mj-note">5 indices un par un. Trouve tôt, marque plus : ' +
+      '<b>100 · 80 · 60 · 40 · 20 pts</b>. Mauvaise réponse = bloqué sur cet indice.</p>' +
+      '<div class="mj-choix">' + VARIANTES_CIBLE.map(function (v) {
+        return '<button data-var="' + v[0] + '"' + (v[0] === variante[0] ? ' class="bon"' : '') +
+          '>' + v[1] + '</button>'; }).join('') + '</div>' +
+      '<button class="mj-btn" id="mj-jouer">▶ Jouer en local</button>' +
+      '<button class="mj-btn alt" id="mj-online">🌐 En ligne</button><div id="mj-msg"></div>');
+    d.querySelectorAll('[data-var]').forEach(function (b) {
+      b.onclick = function () { cinqIndices(b.dataset.var); }; });
+    d.querySelector('#mj-online').onclick = function () {
+      d.querySelector('#mj-msg').innerHTML =
+        '<p class="mj-note">🌐 Salon en ligne pas encore servi pour ce format — joue en local, un téléphone, en attendant. Pas de faux salon.</p>'; };
+    d.querySelector('#mj-jouer').onclick = function () { partie(); };
+    function partie() {
+      var banque = variante[2]();
+      var cartes = melanger(banque).slice(0, Math.min(S.manches, banque.length)), ci = 0;
+      function manche() {
+        if (ci >= cartes.length) return finPartie('🎯 5 Indices, 1 Cible — ' + variante[1]);
+        var cible = cartes[ci], indice = 0, bloques = {};
+        S.tour = ci % S.joueurs.length;
+        function reveler(gagnant) {
+          var pts = gagnant == null ? 0 : pointsCible(indice);
+          if (gagnant != null) S.scores[gagnant] += pts;
+          var d2 = montrer('<h2>🎯 C’était : ' + esc(cible[0]) + '</h2>' + scoresHtml() +
+            '<p class="mj-question">' + (gagnant == null
+              ? 'Personne n’a trouvé cette fois.'
+              : '🏆 ' + esc(S.joueurs[gagnant]) + ' marque +' + pts + ' pts (indice ' + (indice + 1) + '/5)') + '</p>' +
+            '<div class="mj-indices">' + cible[1].slice(0, indice + 1).map(function (x, i) {
+              return '<div class="mj-indice">💡 ' + (i + 1) + '. ' + esc(x) + '</div>'; }).join('') + '</div>' +
+            '<button class="mj-btn" id="mj-suite">' +
+            (ci + 1 >= cartes.length ? 'Podium →' : 'Cible suivante →') + '</button>' +
+            '<button class="mj-btn alt" id="mj-variante">Changer de variante</button>');
+          d2.querySelector('#mj-suite').onclick = function () { ci++; manche(); };
+          d2.querySelector('#mj-variante').onclick = function () { cinqIndices(variante[0]); };
         }
-        var pts = 500 - indice * 100;
-        var d = montrer('<h2>' + titre + '</h2>' + scoresHtml() +
-          '<p class="mj-note">À ' + esc(S.joueurs[S.tour]) + ' · indice ' + (indice + 1) + '/' +
-          cible[1].length + ' · vaut ' + pts + ' pts</p>' +
-          '<div class="mj-choix">' + cible[1].slice(0, indice + 1).map(function (x) {
-            return '<button disabled>💡 ' + esc(x) + '</button>'; }).join('') + '</div>' +
-          '<input id="mj-rep" placeholder="' + placeholder + ' (ou laisse vide pour passer)">' +
-          '<button class="mj-btn" id="mj-val">Proposer</button><div id="mj-msg"></div>');
-        d.querySelector('#mj-val').onclick = function () {
-          var rep = d.querySelector('#mj-rep').value;
-          if (rep.trim() && reponseOk(rep, cible[0])) {
-            S.scores[S.tour] += pts;
-            var d2 = montrer('<h2>🎯 ' + esc(cible[0]) + ' !</h2>' + scoresHtml() +
-              '<button class="mj-btn" id="mj-suite">Suivant →</button>');
-            d2.querySelector('#mj-suite').onclick = function () { ci++; manche(); };
-          } else {
-            d.querySelector('#mj-msg').innerHTML = '<p>' + (rep.trim() ? '❌ Non. ' : '') +
-              'Indice suivant, au joueur suivant.</p><button class="mj-btn" id="mj-suite">Continuer →</button>';
-            d.querySelector('#mj-suite').onclick = function () {
-              indice++; S.tour = (S.tour + 1) % S.joueurs.length; tour(); };
+        function tour() {
+          if (indice >= 5) return reveler(null);
+          var restants = S.joueurs.map(function (_, x) { return x; })
+            .filter(function (x) { return !bloques[x]; });
+          if (!restants.length) { indice++; bloques = {}; return tour(); }
+          if (bloques[S.tour]) { S.tour = (S.tour + 1) % S.joueurs.length; return tour(); }
+          var secondes = 30;
+          var d3 = montrer('<h2>🎯 5 Indices, 1 Cible</h2>' + scoresHtml() +
+            '<p class="mj-note">Manche ' + (ci + 1) + '/' + cartes.length + ' · ' + variante[1] +
+            ' · à <b>' + esc(S.joueurs[S.tour]) + '</b></p>' +
+            '<p class="mj-cible-pts">Indice ' + (indice + 1) + '/5 · vaut ' + pointsCible(indice) + ' pts</p>' +
+            '<div class="mj-chrono"><i id="mj-barre" style="width:100%"></i></div>' +
+            '<div class="mj-indices">' + cible[1].map(function (x, i) {
+              return i <= indice
+                ? '<div class="mj-indice">💡 ' + (i + 1) + '. ' + esc(x) + '</div>'
+                : '<div class="mj-indice verrou">🔒 Indice ' + (i + 1) + ' · ' + pointsCible(i) + ' pts</div>';
+            }).join('') + '</div>' +
+            '<input id="mj-rep" placeholder="' + variante[3] + '" list="mj-liste" autocomplete="off">' +
+            '<datalist id="mj-liste">' + banque.map(function (c) {
+              return '<option value="' + esc(c[0]) + '">'; }).join('') + '</datalist>' +
+            '<button class="mj-btn" id="mj-val">🎯 Proposer</button>' +
+            '<button class="mj-btn alt" id="mj-passe">Passer cet indice</button><div id="mj-msg"></div>');
+          var timer = setInterval(function () {
+            secondes--;
+            var barre = d3.querySelector('#mj-barre');
+            if (!barre || !document.body.contains(d3)) { clearInterval(timer); return; }
+            barre.style.width = Math.max(0, secondes / 30 * 100) + '%';
+            if (secondes <= 0) { clearInterval(timer); indice++; bloques = {}; tour(); }
+          }, 1000);
+          function bloquer(message) {
+            clearInterval(timer);
+            bloques[S.tour] = true;
+            d3.querySelector('#mj-msg').innerHTML = '<p>' + message + '</p>' +
+              '<button class="mj-btn" id="mj-suite">Continuer →</button>';
+            d3.querySelector('#mj-suite').onclick = function () {
+              S.tour = (S.tour + 1) % S.joueurs.length; tour(); };
           }
-        };
+          d3.querySelector('#mj-passe').onclick = function () {
+            bloquer('⏭️ ' + esc(S.joueurs[S.tour]) + ' passe cet indice.'); };
+          d3.querySelector('#mj-val').onclick = function () {
+            var rep = d3.querySelector('#mj-rep').value;
+            if (!rep.trim()) return;
+            if (reponseOk(rep, cible[0])) { clearInterval(timer); reveler(S.tour); }
+            else bloquer('❌ Non, ce n’est pas ça. ' + esc(S.joueurs[S.tour]) +
+              ' est bloqué sur cet indice.');
+          };
+        }
+        tour();
       }
-      tour();
+      manche();
     }
-    manche();
   }
   function avantApres() {
     var paires = [], essais = 0;
@@ -1922,7 +2017,10 @@
   var api = { JEUX: JEUX, PAR_ID: PAR_ID, ouvrir: ouvrir, fermer: fermer,
     _test: { melanger: melanger, norm: norm, reponseOk: reponseOk, pointsGeo: pointsGeo,
       classement: classement, chaineValide: chaineValide, bombeValide: bombeValide,
-      intrusFamille: intrusFamille, QUIZ_CG: QUIZ_CG, QUIZ_FOOT: QUIZ_FOOT,
+      intrusFamille: intrusFamille, pointsCible: pointsCible,
+      POINTS_CIBLE: POINTS_CIBLE, VARIANTES_CIBLE: VARIANTES_CIBLE,
+      CIBLE_ACTUELS: CIBLE_ACTUELS, CIBLE_LEGENDES: CIBLE_LEGENDES,
+      CIBLE_ANIME: CIBLE_ANIME, CIBLE_FILM: CIBLE_FILM, QUIZ_CG: QUIZ_CG, QUIZ_FOOT: QUIZ_FOOT,
       EVENEMENTS: EVENEMENTS, LIEUX: LIEUX, ESTIMATIONS: ESTIMATIONS, ANIMAUX: ANIMAUX,
       FAITS: FAITS, MYSTERES: MYSTERES, CHAINE: CHAINE, BUTS_CDM: BUTS_CDM,
       EMOJI_CINE: EMOJI_CINE, MOTS_INTERDITS: MOTS_INTERDITS, INTRUS: INTRUS,
