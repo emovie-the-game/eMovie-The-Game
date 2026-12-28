@@ -74,7 +74,7 @@
     { id: 'objectif', nom: 'Objectif', icone: '🎯', priorite: 1,
       univers: ['football'], min: 2, max: 2, duree: '3 min', objectif: true,
       scoring: 'objectif',
-      regle: 'Un objectif s’affiche : buts, sélections, trophées ou passes D. Chacun draft 3 joueurs à tour de rôle, le total le plus proche marque. Exact = 2 points. Premier à 3.' },
+      regle: 'Un objectif s’affiche : goal, pass, carton, matchs joués, sélections ou trophées. Chacun draft 3 joueurs à tour de rôle, le total le plus proche marque. Exact = 2 points. Premier à 3.' },
     { id: 'joueur-parfait', nom: 'Le Joueur Parfait', icone: '👑', priorite: 1,
       univers: ['football', 'culture'], min: 2, max: 2, duree: '4 min', parfait: true,
       scoring: 'objectif',
@@ -2695,17 +2695,19 @@
   }
 
 
-  /* ---------- Objectif : Buts / Sélections / Trophées / Passes D ----------
+  /* ---------- Objectif : Goal / Pass / Carton / Matchs / Sélections / Trophées ----------
      Local même téléphone prouvé. Pas de salon en ligne pour ce format :
      badge « Local seulement » honnête, aucun faux online. */
   function objectifApi() { return global.EMOVIE_OBJECTIF; }
   function ecranLobbyObjectif(fmt) {
     var O = objectifApi(), noms = joueursLocaux();
     var variantes = [['mix', '🎲 Mix', 'La variante change à chaque manche'],
-      ['buts', '⚽ Buts', 'Buts en Ligue des champions'],
+      ['buts', '⚽ Goal', 'Buts en Ligue des champions'],
+      ['passes', '🎯 Pass', 'Passes décisives en Ligue des champions'],
+      ['cartons', '🟨 Carton', 'Cartons jaunes en Ligue des champions'],
+      ['matchs', '👟 Matchs joués', 'Matchs en Ligue des champions'],
       ['selections', '🌍 Sélections', 'Sélections en équipe nationale'],
-      ['trophees', '🏆 Trophées', 'Trophées collectifs en carrière'],
-      ['passes', '🎯 Passes D', 'Passes décisives en Ligue des champions']];
+      ['trophees', '🏆 Trophées', 'Trophées collectifs en carrière']];
     var f = montrer('<p class="c300-meta">⚽ Le stade · duel 1 contre 1 · 📱 même téléphone</p>' +
       '<h2 class="compose-titre">🎯 Objectif</h2>' +
       '<div class="compose-regle-flux"><span>1 · Objectif</span><b>→</b>' +

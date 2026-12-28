@@ -1,5 +1,5 @@
 'use strict';
-/* eMovie — Objectif (Buts / Sélections / Trophées / Passes D).
+/* eMovie — Objectif (Goal / Pass / Carton / Matchs joués / Sélections / Trophées).
    Données réelles, périmètre affiché au joueur, jamais inventées :
    - Buts : buts en Ligue des champions (Coupe d'Europe incluse, hors
      qualifications), liste au 9 décembre 2026 (UEFA/Wikipédia).
@@ -10,11 +10,21 @@
      récompenses individuelles exclues).
    - Passes D : passes décisives en Ligue des champions, classement
      officiel UEFA (hors qualifications).
+   - Carton : cartons jaunes en Ligue des champions, chaque carton
+     jaune compté (y compris le 2e d'une expulsion), classement
+     StatMuse consulté le 28 décembre 2026 et croisé avec Transfermarkt
+     (Ramos 142 matchs) ; d'autres bases excluent le 2e jaune, d'où des
+     totaux plus bas : ne pas mélanger les deux comptages.
+   - Matchs joués : matchs en Ligue des champions hors qualifications,
+     liste UEFA du 9 décembre 2026, croisée avec Transfermarkt
+     (top 10 identique sauf Giggs : 145 qualifications incluses chez
+     Transfermarkt, 141 hors qualifications chez l'UEFA ; on garde
+     le périmètre UEFA, cohérent avec Buts et Passes).
    Provenance interne uniquement : aucun écran joueur ne la montre. */
 (function (global) {
   function j(nom, meta, valeur) { return { id: nom, nom: nom, meta: meta, valeur: valeur }; }
   var VARIANTES = {
-    buts: { id: 'buts', nom: 'Objectif Buts', icone: '⚽', unite: 'buts en Ligue des champions',
+    buts: { id: 'buts', nom: 'Objectif Goal', icone: '⚽', unite: 'buts en Ligue des champions',
       joueurs: [
         j('Cristiano Ronaldo', 'Real Madrid', 140), j('Lionel Messi', 'Barcelone', 129),
         j('Robert Lewandowski', 'Bayern Munich', 109), j('Karim Benzema', 'Real Madrid', 90),
@@ -66,7 +76,7 @@
         j('Sergio Busquets', 'Barcelone', 37), j('Gerard Piqué', 'Barcelone', 36),
         j('Ryan Giggs', 'Manchester United', 35), j('Andrés Iniesta', 'Barcelone', 35),
         j('Cristiano Ronaldo', 'Real Madrid', 34), j('Robert Lewandowski', 'Bayern Munich', 34) ] },
-    passes: { id: 'passes', nom: 'Objectif Passes D', icone: '🎯', unite: 'passes décisives en Ligue des champions',
+    passes: { id: 'passes', nom: 'Objectif Pass', icone: '🎯', unite: 'passes décisives en Ligue des champions',
       joueurs: [
         j('Cristiano Ronaldo', 'Real Madrid', 42), j('Ángel Di María', 'Paris Saint-Germain', 41),
         j('Lionel Messi', 'Barcelone', 40), j('Neymar', 'Paris Saint-Germain', 33),
@@ -74,8 +84,36 @@
         j('Ryan Giggs', 'Manchester United', 31), j('Xavi Hernández', 'Barcelone', 30),
         j('Thomas Müller', 'Bayern Munich', 30), j('Karim Benzema', 'Real Madrid', 29),
         j('Andrés Iniesta', 'Barcelone', 29) ] },
+    cartons: { id: 'cartons', nom: 'Objectif Carton', icone: '🟨', unite: 'cartons jaunes en Ligue des champions',
+      joueurs: [
+        j('Sergio Ramos', 'Real Madrid', 44), j('Paul Scholes', 'Manchester United', 36),
+        j('Xabi Alonso', 'Real Madrid', 34), j('Marco Verratti', 'Paris Saint-Germain', 33),
+        j('Fernandinho', 'Manchester City', 30), j('Gerard Piqué', 'Barcelone', 30),
+        j('Pepe', 'Real Madrid', 29), j('Nicolás Otamendi', 'Benfica', 28),
+        j('Gennaro Gattuso', 'Milan', 28), j('Arturo Vidal', 'Inter Milan', 27),
+        j('Dani Alves', 'Barcelone', 27), j('Walter Samuel', 'Inter Milan', 26),
+        j('Sergio Busquets', 'Barcelone', 25), j('Carles Puyol', 'Barcelone', 25),
+        j('Joshua Kimmich', 'Bayern Munich', 24), j('Neymar', 'Paris Saint-Germain', 24),
+        j('Darijo Srna', 'Shakhtar Donetsk', 24), j('Mark van Bommel', 'Bayern Munich', 24),
+        j('Patrick Vieira', 'Arsenal', 24), j('Bastian Schweinsteiger', 'Bayern Munich', 23),
+        j('Luís Figo', 'Real Madrid', 23), j('Alessio Tacchinardi', 'Juventus', 23),
+        j('Jorge Costa', 'Porto', 23), j('Dani Carvajal', 'Real Madrid', 22),
+        j('Martín Demichelis', 'Bayern Munich', 22) ] },
+    matchs: { id: 'matchs', nom: 'Objectif Matchs joués', icone: '👟', unite: 'matchs joués en Ligue des champions',
+      joueurs: [
+        j('Cristiano Ronaldo', 'Real Madrid', 183), j('Iker Casillas', 'Real Madrid', 177),
+        j('Manuel Neuer', 'Bayern Munich', 164), j('Lionel Messi', 'Barcelone', 163),
+        j('Thomas Müller', 'Bayern Munich', 163), j('Karim Benzema', 'Real Madrid', 152),
+        j('Toni Kroos', 'Real Madrid', 151), j('Xavi Hernández', 'Barcelone', 151),
+        j('Robert Lewandowski', 'Bayern Munich', 144), j('Luka Modrić', 'Real Madrid', 142),
+        j('Raúl', 'Real Madrid', 142), j('Sergio Ramos', 'Real Madrid', 142),
+        j('Ryan Giggs', 'Manchester United', 141), j('Andrés Iniesta', 'Barcelone', 130),
+        j('Sergio Busquets', 'Barcelone', 129), j('Gerard Piqué', 'Barcelone', 128),
+        j('Clarence Seedorf', 'Milan', 125), j('David Alaba', 'Real Madrid', 125),
+        j('Gianluigi Buffon', 'Juventus', 124), j('Paul Scholes', 'Manchester United', 124),
+        j('Zlatan Ibrahimović', 'Paris Saint-Germain', 124), j('Marquinhos', 'Paris Saint-Germain', 124) ] }
   };
-  var ORDRE = ['buts', 'selections', 'trophees', 'passes'];
+  var ORDRE = ['buts', 'passes', 'cartons', 'matchs', 'selections', 'trophees'];
   function rngSeed(seed) { var h = 2166136261, s = String(seed == null ? Date.now() : seed), i;
     for (i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
     var a = h >>> 0; return function () { a |= 0; a = a + 0x6D2B79F5 | 0;
