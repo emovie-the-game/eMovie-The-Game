@@ -92,10 +92,10 @@
     'grand-tri':['🎯 Trie 12 cartes dans les 2 catégories affichées, à tour de rôle, avant la fin du chrono.','⭐ Bon tri +10 · erreur −5 · série de 5 : bonus +20.','🏆 Plus de points à la fin.'],
     'mot-interdit-savant':['🎯 Fais deviner le mot en 45 s sans les 5 mots interdits. Chacun devient maître des indices.','⭐ Trouvé : +100 pour celui qui trouve, +50 pour le maître · mot interdit −20, 3 fautes = manche terminée.','🏆 Plus de points à la fin.'],
     'finale-genies':['🎯 4 épreuves : quiz, estimation, bluff, émojis. Classement provisoire avant la dernière épreuve.','⭐ 100 pts par réussite · épreuve émojis doublée · égalité = question de mort subite.','🏆 Le Génie de la soirée.'],
-    'antidraft-stade':['🎯 À tour de rôle, propose un footballeur. ✅ = il respecte le thème secret. 5 manches.','⭐ Proposition valide +100 · thème deviné +300 · thème raté = tour suivant sauté.','🏆 Plus de points après les 5 manches.'],
-    'antidraft-pop':['🎯 À tour de rôle, propose une œuvre ou un artiste. ✅ = lien secret respecté. 5 manches.','⭐ Proposition valide +100 · thème deviné +300 · thème raté = tour suivant sauté.','🏆 Plus de points après les 5 manches.'],
-    'antidraft-connaissance':['🎯 À tour de rôle, propose une réponse. ✅ = catégorie secrète respectée. 5 manches.','⭐ Proposition valide +100 · thème deviné +300 · thème raté = tour suivant sauté.','🏆 Plus de points après les 5 manches.'],
-    'antidraft-soiree':['🎯 À tour de rôle, propose une réponse courte. ✅ = critère secret respecté. 5 manches.','⭐ Proposition valide +100 · thème deviné +300 · thème raté = tour suivant sauté.','🏆 Plus de points après les 5 manches.'],
+    'antidraft-stade':['🎯 Le jeu choisit un thème secret et donne 1 exemple. À tour de rôle, propose un footballeur qui respecte le point commun.','⭐ ✅ +100 et le jackpot du thème monte. 1 seule chance de deviner le thème par match : juste = jackpot, raté = tu perds les points de tes ✅. Raté avec aucun ✅ = match perdu.','🏆 Devine le thème au bon moment, ou finis avec le plus de points.'],
+    'antidraft-pop':['🎯 Le jeu choisit un thème secret et donne 1 exemple. À tour de rôle, propose un nom qui respecte le point commun.','⭐ ✅ +100 et le jackpot du thème monte. 1 seule chance de deviner le thème par match : juste = jackpot, raté = tu perds les points de tes ✅. Raté avec aucun ✅ = match perdu.','🏆 Devine le thème au bon moment, ou finis avec le plus de points.'],
+    'antidraft-connaissance':['🎯 Le jeu choisit un thème secret et donne 1 exemple. À tour de rôle, propose une réponse qui respecte le point commun.','⭐ ✅ +100 et le jackpot du thème monte. 1 seule chance de deviner le thème par match : juste = jackpot, raté = tu perds les points de tes ✅. Raté avec aucun ✅ = match perdu.','🏆 Devine le thème au bon moment, ou finis avec le plus de points.'],
+    'antidraft-soiree':['🎯 Le jeu choisit un thème secret et donne 1 exemple. À tour de rôle, propose une réponse qui respecte le point commun.','⭐ ✅ +100 et le jackpot du thème monte. 1 seule chance de deviner le thème par match : juste = jackpot, raté = tu perds les points de tes ✅. Raté avec aucun ✅ = match perdu.','🏆 Devine le thème au bon moment, ou finis avec le plus de points.'],
     'top10-can':['🎯 À tour de rôle, cite une des 10 dernières nations différentes championnes d’Afrique (jusqu’à 2023), sans répéter.','⭐ Case révélée +100, +50 si tu réponds en moins de 10 s · erreur ou répétition : −50 et −1 cœur (3 cœurs).','🏆 Grille complétée : plus de points. Sinon, dernier en vie.'],
     'top10-c1':['🎯 À tour de rôle, cite un des 10 derniers clubs différents vainqueurs de la Ligue des champions (jusqu’à 2025), sans répéter.','⭐ Case révélée +100, +50 si tu réponds en moins de 10 s · erreur ou répétition : −50 et −1 cœur (3 cœurs).','🏆 Grille complétée : plus de points. Sinon, dernier en vie.'],
     'top10-mondial':['🎯 Seules 8 nations ont gagné la Coupe du monde : cite-les à tour de rôle, sans répéter.','⭐ Case révélée +100, +50 si tu réponds en moins de 10 s · erreur ou répétition : −50 et −1 cœur (3 cœurs).','🏆 Grille complétée : plus de points. Sinon, dernier en vie.']
@@ -2527,149 +2527,207 @@
     }
     tour(null);
   }
-  /* v96 Antidraft — thème secret. Pools curatés et vérifiables :
-     chaque proposition valide appartient réellement au thème. */
+  /* v99 Antidraft corrigé (retour Dawells) : le jeu choisit
+     automatiquement le thème secret parmi 10 thèmes par univers et
+     donne 1 exemple. Aucune suggestion ne révèle les réponses.
+     Chaque proposition valide vaut +100 et fait monter le jackpot.
+     Une seule tentative de thème par joueur et par match : juste =
+     jackpot ; ratée = perte des points de ses propres propositions
+     valides ; ratée sans aucune proposition valide = élimination
+     immédiate (à 2, l'adversaire gagne automatiquement). */
+  function antidraftTheme(nom, valides) { return { nom: nom, valides: valides, leurres: [] }; }
   var ANTIDRAFT = {
     stade: { titre:'🧵 Le Fil Rouge', placeholder:'Un footballeur…', themes:[
-      { nom:'Passés par un club qui joue en rouge',
-        valides:['Mohamed Salah','Bukayo Saka','Bruno Fernandes','Jamal Musiala','Rafael Leão','Antoine Griezmann','Darwin Núñez','Thiago Silva'],
-        leurres:['Kylian Mbappé','Erling Haaland','Jude Bellingham','Rodri','Vinícius Júnior','Lamine Yamal','Son Heung-min','Kevin De Bruyne'] },
-      { nom:'Des gardiens de but',
-        valides:['Alisson Becker','Thibaut Courtois','Gianluigi Donnarumma','Jan Oblak','Mike Maignan','Marc-André ter Stegen','Ederson','Manuel Neuer'],
-        leurres:['Virgil van Dijk','William Saliba','Declan Rice','Jamal Musiala','Bukayo Saka','Harry Kane','Son Heung-min','Pedri'] },
-      { nom:'Des joueurs brésiliens',
-        valides:['Vinícius Júnior','Rodrygo','Raphinha','Alisson Becker','Marquinhos','Casemiro','Gabriel Magalhães','Endrick'],
-        leurres:['Lionel Messi','Kylian Mbappé','Erling Haaland','Lamine Yamal','Jude Bellingham','Bukayo Saka','Son Heung-min','Jamal Musiala'] },
-      { nom:'Des champions du monde',
-        valides:['Lionel Messi','Kylian Mbappé','Antoine Griezmann','Ángel Di María','Lautaro Martínez','Toni Kroos','Thomas Müller','Ousmane Dembélé'],
-        leurres:['Erling Haaland','Mohamed Salah','Harry Kane','Son Heung-min','Jude Bellingham','Jamal Musiala','Bukayo Saka','Vinícius Júnior'] } ] },
+      antidraftTheme('Passés par un club qui joue en rouge', ['Mohamed Salah','Bukayo Saka','Bruno Fernandes','Jamal Musiala','Rafael Leão','Antoine Griezmann','Darwin Núñez','Thiago Silva','Marcus Rashford','Martin Ødegaard','Joshua Kimmich','Theo Hernández']),
+      antidraftTheme('Des gardiens de but', ['Alisson Becker','Thibaut Courtois','Gianluigi Donnarumma','Jan Oblak','Mike Maignan','Marc-André ter Stegen','Ederson','Manuel Neuer','David Raya','Gregor Kobel','Yann Sommer','André Onana']),
+      antidraftTheme('Des joueurs brésiliens', ['Vinícius Júnior','Rodrygo','Raphinha','Alisson Becker','Marquinhos','Casemiro','Gabriel Magalhães','Endrick','Gabriel Martinelli','Bruno Guimarães','Éder Militão','Richarlison']),
+      antidraftTheme('Des champions du monde', ['Lionel Messi','Kylian Mbappé','Antoine Griezmann','Ángel Di María','Lautaro Martínez','Toni Kroos','Thomas Müller','Ousmane Dembélé','Julián Álvarez','Alexis Mac Allister','Olivier Giroud','Raphaël Varane']),
+      antidraftTheme('Passés par un club italien', ['Mohamed Salah','Kevin De Bruyne','Romelu Lukaku','Lautaro Martínez','Theo Hernández','Mike Maignan','Christian Pulisic','Paulo Dybala','Victor Osimhen','Khvicha Kvaratskhelia','Adrien Rabiot','Hakan Çalhanoğlu']),
+      antidraftTheme('Des gauchers', ['Lionel Messi','Mohamed Salah','Bukayo Saka','Lamine Yamal','Martin Ødegaard','Bernardo Silva','Antoine Griezmann','Paulo Dybala','Riyad Mahrez','Antony','Cole Palmer','Phil Foden']),
+      antidraftTheme('Des internationaux africains', ['Mohamed Salah','Achraf Hakimi','Victor Osimhen','Ademola Lookman','Mohammed Kudus','Thomas Partey','André Onana','Édouard Mendy','Idrissa Gueye','Wilfried Zaha','Riyad Mahrez','Pierre-Emerick Aubameyang']),
+      antidraftTheme('Passés par le Real Madrid', ['Kylian Mbappé','Jude Bellingham','Vinícius Júnior','Rodrygo','Federico Valverde','Thibaut Courtois','Antonio Rüdiger','David Alaba','Luka Modrić','Toni Kroos','Cristiano Ronaldo','Karim Benzema']),
+      antidraftTheme('Des vainqueurs de la Ligue des champions', ['Kylian Mbappé','Ousmane Dembélé','Achraf Hakimi','Vitinha','Khvicha Kvaratskhelia','Jude Bellingham','Vinícius Júnior','Federico Valverde','Erling Haaland','Rodri','Mohamed Salah','Virgil van Dijk']),
+      antidraftTheme('Des défenseurs', ['Virgil van Dijk','William Saliba','Gabriel Magalhães','Rúben Dias','Antonio Rüdiger','Marquinhos','Alessandro Bastoni','John Stones','Achraf Hakimi','Trent Alexander-Arnold','Andrew Robertson','Alphonso Davies']) ] },
     pop: { titre:'🧵 La Connexion Cachée', placeholder:'Un titre ou un nom…', themes:[
-      { nom:'Des films Pixar',
-        valides:['Toy Story','Le Monde de Nemo','Ratatouille','Là-haut','Vice-versa','Coco','Monstres et Cie','Cars'],
-        leurres:['Shrek','Les Minions','La Reine des neiges','Avatar','Titanic','Harry Potter','Le Roi Lion','Spider-Man'] },
-      { nom:'Des héros Marvel',
-        valides:['Iron Man','Spider-Man','Hulk','Thor','Black Panther','Doctor Strange','Captain America','Wolverine'],
-        leurres:['Batman','Superman','Harry Potter','Naruto','Goku','James Bond','Sherlock Holmes','Tarzan'] },
-      { nom:'Des animés shōnen',
-        valides:['Naruto','One Piece','Dragon Ball','Demon Slayer','Jujutsu Kaisen','My Hero Academia','Bleach','Hunter x Hunter'],
-        leurres:['Sailor Moon','Doraemon','Pokémon','Totoro','Le Voyage de Chihiro','Astérix','Tintin','Les Simpson'] },
-      { nom:'Des chanteuses',
-        valides:['Beyoncé','Shakira','Rihanna','Adele','Taylor Swift','Aya Nakamura','Billie Eilish','Dua Lipa'],
-        leurres:['Michael Jackson','Bob Marley','Stromae','Ed Sheeran','Bruno Mars','The Weeknd','Drake','Justin Bieber'] } ] },
+      antidraftTheme('Des films Pixar', ['Toy Story','Le Monde de Nemo','Ratatouille','Là-haut','Vice-versa','Coco','Monstres et Cie','Cars','Les Indestructibles','Wall-E','Soul','Rebelle']),
+      antidraftTheme('Des héros Marvel', ['Iron Man','Spider-Man','Hulk','Thor','Black Panther','Doctor Strange','Captain America','Wolverine','Deadpool','Ant-Man','Scarlet Witch','Hawkeye']),
+      antidraftTheme('Des animés shōnen', ['Naruto','One Piece','Dragon Ball','Demon Slayer','Jujutsu Kaisen','My Hero Academia','Bleach','Hunter x Hunter','Black Clover','Fairy Tail','Chainsaw Man','Spy x Family']),
+      antidraftTheme('Des chanteuses', ['Beyoncé','Shakira','Rihanna','Adele','Taylor Swift','Aya Nakamura','Billie Eilish','Dua Lipa','Ariana Grande','Lady Gaga','Selena Gomez','Miley Cyrus']),
+      antidraftTheme('Des personnages avec des super-pouvoirs', ['Spider-Man','Hulk','Thor','Superman','Wonder Woman','Goku','Naruto','Luffy','Elsa','Eleven','Flash','Aquaman']),
+      antidraftTheme('Des héros sans super-pouvoirs', ['Batman','Iron Man','Sherlock Holmes','James Bond','Tintin','Woody','Shrek','Mulan','Katniss Everdeen','John Wick','Lara Croft','Hawkeye']),
+      antidraftTheme('Des films d’animation Disney', ['Le Roi Lion','La Reine des neiges','Aladdin','Mulan','Vaiana','Encanto','Zootopie','Raiponce','La Belle et la Bête','Cendrillon','Pinocchio','Bambi']),
+      antidraftTheme('Des chanteurs', ['Michael Jackson','Bob Marley','Stromae','Ed Sheeran','Bruno Mars','The Weeknd','Drake','Justin Bieber','Eminem','Elvis Presley','Bad Bunny','Wizkid']),
+      antidraftTheme('Des héros DC', ['Batman','Superman','Wonder Woman','Flash','Aquaman','Joker','Harley Quinn','Green Lantern','Cyborg','Catwoman','Shazam','Robin']),
+      antidraftTheme('Des personnages de jeux vidéo', ['Mario','Sonic','Link','Pikachu','Lara Croft','Kratos','Master Chief','Pac-Man','Kirby','Zelda','Donkey Kong','Steve']) ] },
     connaissance: { titre:'🧵 Le Lien Logique', placeholder:'Ta proposition…', themes:[
-      { nom:'Des capitales européennes',
-        valides:['Paris','Rome','Madrid','Berlin','Londres','Lisbonne','Bruxelles','Amsterdam'],
-        leurres:['New York','Tokyo','Le Caire','Sydney','Toronto','Rio de Janeiro','Pékin','Dakar'] },
-      { nom:'Des mammifères',
-        valides:['Dauphin','Chauve-souris','Baleine','Lion','Éléphant','Cheval','Kangourou','Ours'],
-        leurres:['Requin','Pingouin','Crocodile','Pieuvre','Aigle','Grenouille','Serpent','Papillon'] },
-      { nom:'Des planètes du Système solaire',
-        valides:['Mercure','Vénus','Terre','Mars','Jupiter','Saturne','Uranus','Neptune'],
-        leurres:['Lune','Soleil','Pluton','Titan','Europe','Comète','Astéroïde','Étoile'] },
-      { nom:'Des métaux',
-        valides:['Or','Argent','Fer','Cuivre','Aluminium','Zinc','Plomb','Étain'],
-        leurres:['Bois','Plastique','Verre','Papier','Caoutchouc','Coton','Pierre','Glace'] } ] },
+      antidraftTheme('Des capitales européennes', ['Paris','Rome','Madrid','Berlin','Londres','Lisbonne','Bruxelles','Amsterdam','Vienne','Varsovie','Athènes','Dublin']),
+      antidraftTheme('Des mammifères', ['Dauphin','Chauve-souris','Baleine','Lion','Éléphant','Cheval','Kangourou','Ours','Chien','Chat','Girafe','Zèbre']),
+      antidraftTheme('Des planètes du Système solaire', ['Mercure','Vénus','Terre','Mars','Jupiter','Saturne','Uranus','Neptune']),
+      antidraftTheme('Des métaux', ['Or','Argent','Fer','Cuivre','Aluminium','Zinc','Plomb','Étain','Nickel','Chrome','Titane','Mercure']),
+      antidraftTheme('Des pays africains', ['Sénégal','Cameroun','Nigeria','Égypte','Maroc','Algérie','Tunisie','Ghana','Kenya','Éthiopie','Mali','Côte d’Ivoire']),
+      antidraftTheme('Des grands fleuves', ['Nil','Amazone','Mississippi','Yangtsé','Danube','Rhin','Seine','Loire','Rhône','Congo','Niger','Zambèze']),
+      antidraftTheme('Des inventions', ['Ampoule électrique','Téléphone','Avion','Automobile','Imprimerie','Internet','Radio','Télévision','Bicyclette','Train','Photographie','Vaccin']),
+      antidraftTheme('Des scientifiques célèbres', ['Albert Einstein','Isaac Newton','Marie Curie','Louis Pasteur','Charles Darwin','Galilée','Johannes Kepler','Niels Bohr','Nikola Tesla','Thomas Edison','Alexander Fleming','Stephen Hawking']),
+      antidraftTheme('Des organes du corps humain', ['Cœur','Cerveau','Poumon','Foie','Rein','Peau','Estomac','Intestin','Pancréas','Rate','Vessie','Œil']),
+      antidraftTheme('Des langues', ['Français','Anglais','Espagnol','Portugais','Allemand','Italien','Arabe','Chinois','Japonais','Russe','Hindi','Créole haïtien']) ] },
     soiree: { titre:'🧵 Le Secret du Groupe', placeholder:'Ta réponse…', themes:[
-      { nom:'Des fruits',
-        valides:['Pomme','Banane','Mangue','Ananas','Fraise','Orange','Raisin','Pastèque'],
-        leurres:['Carotte','Chou','Oignon','Pomme de terre','Salade','Concombre','Poivron','Ail'] },
-      { nom:'Des animaux de compagnie',
-        valides:['Chien','Chat','Lapin','Hamster','Poisson rouge','Perroquet','Tortue','Furet'],
-        leurres:['Lion','Tigre','Éléphant','Girafe','Crocodile','Loup','Requin','Hippopotame'] },
-      { nom:'Des couleurs',
-        valides:['Rouge','Bleu','Vert','Jaune','Violet','Orange','Rose','Noir'],
-        leurres:['Carré','Rond','Triangle','Grand','Petit','Rapide','Lent','Chaud'] },
-      { nom:'Des sports de ballon',
-        valides:['Football','Basket-ball','Handball','Volley-ball','Rugby','Tennis','Baseball','Golf'],
-        leurres:['Natation','Course à pied','Boxe','Judo','Ski','Cyclisme','Escalade','Aviron'] } ] }
+      antidraftTheme('Des fruits', ['Pomme','Banane','Mangue','Ananas','Fraise','Orange','Raisin','Pastèque','Citron','Poire','Pêche','Kiwi']),
+      antidraftTheme('Des animaux de compagnie', ['Chien','Chat','Lapin','Hamster','Poisson rouge','Perroquet','Tortue','Furet','Canari','Cochon d’Inde','Souris','Serpent']),
+      antidraftTheme('Des couleurs', ['Rouge','Bleu','Vert','Jaune','Violet','Orange','Rose','Noir','Blanc','Gris','Marron','Turquoise']),
+      antidraftTheme('Des sports de ballon', ['Football','Basket-ball','Handball','Volley-ball','Rugby','Tennis','Baseball','Golf','Volley','Ping-pong','Badminton','Hockey']),
+      antidraftTheme('Des légumes', ['Carotte','Chou','Oignon','Pomme de terre','Salade','Concombre','Poivron','Ail','Tomate','Courgette','Aubergine','Brocoli']),
+      antidraftTheme('Des boissons', ['Eau','Café','Thé','Jus d’orange','Lait','Soda','Chocolat chaud','Limonade','Smoothie','Eau de coco','Jus de mangue','Tisane']),
+      antidraftTheme('Des métiers', ['Médecin','Enseignant','Boulanger','Pompier','Policier','Agriculteur','Coiffeur','Mécanicien','Infirmier','Architecte','Journaliste','Cuisinier']),
+      antidraftTheme('Des instruments de musique', ['Piano','Guitare','Violon','Trompette','Batterie','Flûte','Saxophone','Harpe','Accordéon','Clarinette','Trombone','Djembé']),
+      antidraftTheme('Des moyens de transport', ['Voiture','Bus','Train','Avion','Bateau','Vélo','Moto','Métro','Camion','Hélicoptère','Trottinette','Taxi']),
+      antidraftTheme('Des desserts', ['Gâteau au chocolat','Glace','Tarte aux pommes','Crêpe','Brownie','Tiramisu','Flan','Donut','Cupcake','Salade de fruits','Cheesecake','Mousse au chocolat']) ] }
   };
-  function antidraftValide(theme, saisie) {
-    var a = norm(saisie); if (!a) return false;
-    return theme.valides.some(function (v) { return norm(v) === a; });
+  function antidraftTrouver(theme, saisie) {
+    var a = norm(saisie); if (!a) return null;
+    var exact = theme.valides.filter(function (v) { return norm(v) === a; });
+    if (exact.length) return exact[0];
+    if (a.length < 4) return null;
+    var partiels = theme.valides.filter(function (v) {
+      var mots = norm(v).split(' ');
+      return mots[mots.length - 1] === a;
+    });
+    return partiels.length === 1 ? partiels[0] : null;
   }
+  function antidraftValide(theme, saisie) { return !!antidraftTrouver(theme, saisie); }
+  function antidraftJackpot(validesTrouvees) { return 400 + 100 * validesTrouvees; }
   function antidraft(id) {
-    var v = ANTIDRAFT[id], themes = melanger(v.themes.slice());
-    var manche = 0;
+    var v = ANTIDRAFT[id];
+    var theme = v.themes[Math.floor(Math.random() * v.themes.length)];
+    var exemple = theme.valides[Math.floor(Math.random() * theme.valides.length)];
+    var historique = [{ nom: exemple, ok: true, joueur: -1, exemple: true }];
+    var utilisees = {}; utilisees[norm(exemple)] = 1;
+    var propositions = 0, validesTrouvees = 1;
+    var pointsValides = S.joueurs.map(function () { return 0; });
+    var chanceTheme = S.joueurs.map(function () { return true; });
+    var elimine = S.joueurs.map(function () { return false; });
     S.tour = 0;
-    function jouerManche() {
-      if (manche >= 5) return finPartie(v.titre + ' — 5 manches.');
-      var theme = themes[manche % themes.length];
-      var historique = [], utilisees = {}, propositions = 0, saute = {};
-      function reveler(msg) {
-        var d = montrer('<h2>' + v.titre + ' — révélation</h2>' + scoresHtml() +
-          '<div class="mj-panel"><p class="mj-question">🧵 ' + esc(theme.nom) + '</p>' +
-          '<p class="mj-note">' + esc(msg) + '</p></div>' +
-          '<div class="mj-choix">' + historique.map(function (h) {
-            return '<button disabled>' + (h.ok ? '✅' : '❌') + ' ' + esc(h.nom) +
-              ' · ' + esc(S.joueurs[h.joueur]) + '</button>'; }).join('') + '</div>' +
-          '<button class="mj-btn" id="mj-suite">' +
-          (manche >= 4 ? 'Voir le podium 🏆' : 'Manche suivante →') + '</button>');
-        d.querySelector('#mj-suite').onclick = function () { manche++; jouerManche(); };
-      }
-      function tour(msg) {
-        if (propositions >= 12) return reveler('Personne n’a démasqué le thème !');
-        if (saute[S.tour]) { saute[S.tour] = false;
-          S.tour = (S.tour + 1) % S.joueurs.length; return tour(msg); }
-        var suggestions = melanger(theme.valides.concat(theme.leurres));
-        var d = montrer('<h2>' + v.titre + '</h2>' + scoresHtml() +
-          '<p class="mj-note">Manche ' + (manche + 1) + '/5 · proposition ' +
-          (propositions + 1) + '/12 · thème secret 🤫</p>' +
-          (msg ? '<p class="mj-feedback ' + msg[0] + '">' + msg[1] + '</p>' : '') +
-          (historique.length ? '<div class="mj-choix">' + historique.map(function (h) {
-            return '<button disabled>' + (h.ok ? '✅' : '❌') + ' ' + esc(h.nom) + '</button>';
-          }).join('') + '</div>' : '') +
-          '<p class="mj-question">À ' + esc(S.joueurs[S.tour]) +
-          ' de proposer. ✅ = point commun respecté !</p>' +
-          '<input id="mj-rep" placeholder="' + v.placeholder + '" list="mj-liste" autocomplete="off">' +
-          '<datalist id="mj-liste">' + suggestions.map(function (n) {
-            return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
-          '<button class="mj-btn" id="mj-val">Proposer (+100 si ✅)</button>' +
-          '<button class="mj-btn alt" id="mj-theme">🧵 Je devine le thème (+300)</button>');
-        var verrou = false;
-        function valider() {
-          if (verrou) return;
-          var rep = d.querySelector('#mj-rep').value.trim();
-          if (!rep || utilisees[norm(rep)]) return;
-          verrou = true; utilisees[norm(rep)] = 1; propositions++;
-          var joueur = S.tour, ok = antidraftValide(theme, rep);
-          historique.push({ nom: rep, ok: ok, joueur: joueur });
-          if (ok) pts(joueur, 100, true); else if (S.stats) S.stats[joueur].mauvaises++;
-          S.tour = (S.tour + 1) % S.joueurs.length;
-          tour(ok ? ['bon', '✅ ' + esc(rep) + ' respecte le point commun ! +100']
-                  : ['mauvais', '❌ ' + esc(rep) + ' ne respecte pas le point commun.']);
-        }
-        d.querySelector('#mj-val').onclick = valider;
-        d.querySelector('#mj-rep').addEventListener('keydown', function (e) {
-          if (e.key === 'Enter') { e.preventDefault(); valider(); } });
-        d.querySelector('#mj-theme').onclick = function () {
-          if (verrou) return; verrou = true;
-          var joueur = S.tour;
-          var options = melanger(v.themes.map(function (t) { return t.nom; }));
-          var d2 = montrer('<h2>🧵 Le thème secret ?</h2>' + scoresHtml() +
-            '<p class="mj-question">' + esc(S.joueurs[joueur]) +
-            ', quel est le point commun ?</p><div class="mj-choix">' +
-            options.map(function (o) {
-              return '<button data-theme="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') +
-            '</div>');
-          d2.querySelectorAll('[data-theme]').forEach(function (b) {
-            b.onclick = function () {
-              if (b.dataset.theme === theme.nom) {
-                pts(joueur, 300, true);
-                reveler('🎉 ' + esc(S.joueurs[joueur]) + ' a démasqué le thème ! +300');
-              } else {
-                if (S.stats) S.stats[joueur].mauvaises++;
-                saute[joueur] = true;
-                S.tour = (joueur + 1) % S.joueurs.length;
-                tour(['mauvais', '❌ Mauvais thème ! ' + esc(S.joueurs[joueur]) +
-                  ' sautera son prochain tour.']);
-              }
-            };
-          });
-        };
-      }
-      tour(null);
+    function actifs() {
+      return S.joueurs.map(function (_, i) { return i; })
+        .filter(function (i) { return !elimine[i]; });
     }
-    jouerManche();
+    function jackpot() { return antidraftJackpot(validesTrouvees); }
+    function reveler(msg) {
+      var d = montrer('<h2>' + v.titre + ' — révélation</h2>' + scoresHtml() +
+        '<div class="mj-panel"><p class="mj-question">🧵 ' + esc(theme.nom) + '</p>' +
+        '<p class="mj-note">' + esc(msg) + '</p></div>' +
+        '<div class="mj-choix">' + historique.map(function (h) {
+          return '<button disabled>' + (h.exemple ? '💡 Exemple' : h.ok ? '✅' : '❌') +
+            ' ' + esc(h.nom) + (h.joueur >= 0 ? ' · ' + esc(S.joueurs[h.joueur]) : '') +
+            '</button>'; }).join('') + '</div>' +
+        '<button class="mj-btn" id="mj-suite">Voir le podium 🏆</button>');
+      d.querySelector('#mj-suite').onclick = function () {
+        finPartie(v.titre + ' — thème : ' + theme.nom + '.');
+      };
+    }
+    function suivant() {
+      do { S.tour = (S.tour + 1) % S.joueurs.length; } while (elimine[S.tour]);
+    }
+    function tour(msg) {
+      if (actifs().length <= 1) return;
+      if (propositions >= 20 || validesTrouvees >= Math.min(10, theme.valides.length))
+        return reveler('Match terminé : personne n’a pris le jackpot du thème.');
+      var joueur = S.tour;
+      var risque = pointsValides[joueur] > 0
+        ? 'raté = −' + pointsValides[joueur] + ' (tes ✅)'
+        : 'raté sans aucun ✅ = match perdu !';
+      var d = montrer('<h2>' + v.titre + '</h2>' + scoresHtml() +
+        '<p class="mj-note">Thème secret choisi par le jeu 🤫 · jackpot du thème : <b>' +
+        jackpot() + ' pts</b> · il monte à chaque ✅</p>' +
+        (msg ? '<p class="mj-feedback ' + msg[0] + '">' + msg[1] + '</p>' : '') +
+        '<div class="mj-choix">' + historique.map(function (h) {
+          return '<button disabled>' + (h.exemple ? '💡 Exemple donné' : h.ok ? '✅' : '❌') +
+            ' ' + esc(h.nom) + (h.joueur >= 0 ? ' · ' + esc(S.joueurs[h.joueur]) : '') +
+            '</button>'; }).join('') + '</div>' +
+        '<p class="mj-question">À ' + esc(S.joueurs[joueur]) +
+        ' de proposer un nom qui respecte le point commun.</p>' +
+        '<input id="mj-rep" placeholder="' + v.placeholder + '" autocomplete="off">' +
+        '<button class="mj-btn" id="mj-val">Proposer (+100 si ✅)</button>' +
+        (chanceTheme[joueur]
+          ? '<button class="mj-btn alt" id="mj-theme">🧵 Deviner le thème — 1 seule chance · jackpot ' +
+            jackpot() + ' · ' + risque + '</button>'
+          : '<p class="mj-note">🧵 ' + esc(S.joueurs[joueur]) +
+            ' a déjà utilisé sa seule chance de deviner le thème.</p>'));
+      var verrou = false;
+      function valider() {
+        if (verrou) return;
+        var rep = d.querySelector('#mj-rep').value.trim();
+        if (!rep) return;
+        var trouve = antidraftTrouver(theme, rep);
+        var cle = norm(trouve || rep);
+        if (utilisees[cle]) {
+          tour(['mauvais', '⚠️ ' + esc(trouve || rep) + ' a déjà été donné. Propose autre chose !']);
+          return;
+        }
+        verrou = true; utilisees[cle] = 1; propositions++;
+        var ok = !!trouve;
+        historique.push({ nom: trouve || rep, ok: ok, joueur: joueur });
+        if (ok) {
+          validesTrouvees++; pointsValides[joueur] += 100;
+          pts(joueur, 100, true);
+        } else if (S.stats) S.stats[joueur].mauvaises++;
+        suivant();
+        tour(ok ? ['bon', '✅ ' + esc(trouve) + ' respecte le point commun ! +100 · jackpot maintenant ' + jackpot()]
+                : ['mauvais', '❌ ' + esc(rep) + ' ne respecte pas le point commun.']);
+      }
+      d.querySelector('#mj-val').onclick = valider;
+      d.querySelector('#mj-rep').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); valider(); } });
+      var btnTheme = d.querySelector('#mj-theme');
+      if (btnTheme) btnTheme.onclick = function () {
+        if (verrou || !chanceTheme[joueur]) return;
+        verrou = true;
+        var d2 = montrer('<h2>🧵 Le thème secret ?</h2>' + scoresHtml() +
+          '<p class="mj-question">' + esc(S.joueurs[joueur]) +
+          ', une seule chance. Jackpot : ' + jackpot() + ' pts.</p>' +
+          '<p class="mj-feedback mauvais">⚠️ ' +
+          (pointsValides[joueur] > 0
+            ? 'Si tu rates, tu perds les ' + pointsValides[joueur] + ' pts de tes ✅.'
+            : 'Tu n’as encore aucun ✅ : si tu rates, tu perds le match immédiatement.') +
+          '</p><div class="mj-choix">' +
+          melanger(v.themes.map(function (t) { return t.nom; })).map(function (o) {
+            return '<button data-theme="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') +
+          '</div><button class="mj-btn alt" id="mj-annuler">↩ Pas encore, je continue de proposer</button>');
+        d2.querySelector('#mj-annuler').onclick = function () { tour(null); };
+        d2.querySelectorAll('[data-theme]').forEach(function (b) {
+          b.onclick = function () {
+            chanceTheme[joueur] = false;
+            if (b.dataset.theme === theme.nom) {
+              var gain = jackpot();
+              pts(joueur, gain, true);
+              reveler('🎉 ' + esc(S.joueurs[joueur]) + ' a deviné le thème et prend le jackpot de ' + gain + ' pts !');
+            } else if (pointsValides[joueur] === 0) {
+              elimine[joueur] = true;
+              if (S.stats) S.stats[joueur].mauvaises++;
+              var restants = actifs();
+              if (restants.length === 1) {
+                pts(restants[0], 500, true);
+                reveler('💥 ' + esc(S.joueurs[joueur]) +
+                  ' a raté le thème sans aucun ✅ : match perdu. ' +
+                  esc(S.joueurs[restants[0]]) + ' gagne automatiquement (+500) !');
+              } else {
+                S.tour = joueur; suivant();
+                tour(['mauvais', '💥 ' + esc(S.joueurs[joueur]) +
+                  ' a raté le thème sans aucun ✅ : éliminé du match !']);
+              }
+            } else {
+              var perte = pointsValides[joueur];
+              pointsValides[joueur] = 0;
+              pts(joueur, -perte, false);
+              S.tour = joueur; suivant();
+              tour(['mauvais', '❌ Mauvais thème ! ' + esc(S.joueurs[joueur]) +
+                ' perd les ' + perte + ' pts de ses ✅ et n’a plus de chance de deviner le thème.']);
+            }
+          };
+        });
+      };
+    }
+    tour(['bon', '💡 Le jeu a choisi le thème secret. Exemple donné : <b>' + esc(exemple) +
+      '</b>. À vous de proposer la suite !']);
   }
   function avantApres() {
     var paires = [], essais = 0, vus = {};
@@ -3073,7 +3131,7 @@
       distanceKm: distanceKm, pointsGeoKm: pointsGeoKm, bonusEcart: bonusEcart,
       pointsSoiree: pointsSoiree, voisinsTerritoire: voisinsTerritoire,
       TOP10_VAINQUEURS: TOP10_VAINQUEURS, top10Trouver: top10Trouver,
-      ANTIDRAFT: ANTIDRAFT, antidraftValide: antidraftValide } };
+      ANTIDRAFT: ANTIDRAFT, antidraftValide: antidraftValide, antidraftTrouver: antidraftTrouver, antidraftJackpot: antidraftJackpot } };
   global.EMOVIE_MINIJEUX20 = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
