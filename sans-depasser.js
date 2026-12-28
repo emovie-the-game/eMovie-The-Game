@@ -1,5 +1,5 @@
 'use strict';
-/* eMovie — Sans Dépasser ! (v101)
+/* eMovie — Sans Dépasser ! (v1.0.1)
    Cible annoncée, chacun choisit EN SECRET un seul élément réel dont la
    valeur cachée s'approche de la cible SANS la dépasser. Dépassement = 0.
    Exact = bonus. Distinct des voisins, gardés tels quels :

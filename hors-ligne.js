@@ -24,7 +24,15 @@
     var m = document.querySelector('meta[name="emovie-version"]');
     return m ? m.getAttribute('content') : '';
   }
-  function numVersion(v) { var n = parseInt(String(v || '').replace(/\D/g, ''), 10); return isNaN(n) ? 0 : n; }
+  function numVersion(v) {
+    var texte = String(v || '').replace(/^v/, '');
+    if (!texte) return 0;
+    var parties;
+    if (texte.indexOf('.') >= 0) parties = texte.split('.').map(Number);
+    else { var n = Number(texte) || 0; parties = [Math.floor(n / 100), Math.floor(n / 10) % 10, n % 10]; }
+    while (parties.length < 3) parties.push(0);
+    return parties[0] * 1000000 + parties[1] * 1000 + parties[2];
+  }
   function fmtMo(octets) { return (octets / 1048576).toFixed(1).replace('.', ',') + ' Mo'; }
   function etat() { try { return JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) { return null; } }
   function sauver(e) { try { localStorage.setItem(CLE, JSON.stringify(e)); } catch (err) {} }
@@ -112,7 +120,7 @@
               var deja = await cache.match(fichier, { ignoreSearch: true });
               if (deja) { octets += (await deja.clone().blob()).size; faits++; progression(faits, PACK.length, octets); continue; }
             }
-            var reponse = await fetch(fichier + '?v=' + numVersion(versionActuelle()), { cache: 'reload' });
+            var reponse = await fetch(fichier + '?v=' + versionActuelle().replace(/^v/, ''), { cache: 'reload' });
             if (!reponse.ok) throw new Error(fichier);
             var copie = reponse.clone();
             octets += (await copie.blob()).size;

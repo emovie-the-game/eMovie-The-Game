@@ -3,7 +3,7 @@
    Connaissance générale : 20 jeux (Duel des Savoirs → Finale des Génies,
    Bombe à Catégories comprise, aussi visible en Soirée). Football (10)
    dans Le stade, Pop Culture (8). Total catalogue : 42 formats.
-   v101 : « Sans Dépasser ! » (stade, Pop Culture, Connaissance
+   v1.0.1 : « Sans Dépasser ! » (stade, Pop Culture, Connaissance
    générale, soirée x2/x3) — cible plafond, 1 élément réel secret,
    dépassement = 0, exact = bonus. Objectif (trio public), Juste
    Chiffre (estimation + jetons) et Duel des Chiffres (plus grand)

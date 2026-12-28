@@ -3,21 +3,34 @@
 (function (global) {
   /* Version affichée dans le signalement de bug : lue dans la page
      (meta emovie-version), puis confirmée par le cache du service
-     worker (qiduel-vNN) pour ne jamais annoncer une vieille version. */
-  var VERSION = 'v50';
+     worker (qiduel-vX.Y.Z) pour ne jamais annoncer une vieille version. */
+  var VERSION = 'v1.0.1';
   try {
     var metaVersion = document.querySelector('meta[name="emovie-version"]');
     if (metaVersion && metaVersion.content) VERSION = metaVersion.content;
   } catch (e) {}
+  function cleVersion(v) {
+    var texte = String(v || '').replace(/^v/, '');
+    var parties;
+    if (texte.indexOf('.') >= 0) parties = texte.split('.').map(Number);
+    else {
+      var n = Number(texte) || 0; /* ancien format compact */
+      parties = [Math.floor(n / 100), Math.floor(n / 10) % 10, n % 10];
+    }
+    while (parties.length < 3) parties.push(0);
+    return parties[0] * 1000000 + parties[1] * 1000 + parties[2];
+  }
   function versionDepuisCache() {
     if (!global.caches || !global.caches.keys) return;
     global.caches.keys().then(function (cles) {
       var versions = cles.map(function (c) {
-        var m = /^qiduel-v(\d+)$/.exec(c);
-        return m ? Number(m[1]) : 0;
+        var m = /^qiduel-(v\d+(?:\.\d+)*)$/.exec(c);
+        return m ? m[1] : '';
       }).filter(Boolean);
       if (versions.length) {
-        VERSION = 'v' + Math.max.apply(null, versions);
+        versions.sort(function (a, b) { return cleVersion(a) - cleVersion(b); });
+        var derniere = versions[versions.length - 1];
+        if (cleVersion(derniere) >= cleVersion(VERSION)) VERSION = derniere.indexOf('.') >= 0 ? derniere : VERSION;
         majBug();
       }
     }).catch(function () {});
