@@ -1,5 +1,5 @@
 'use strict';
-/* eMovie — mini-jeux multijoueurs (v88 animations premium).
+/* eMovie — mini-jeux multijoueurs (v90 transformation Connaissance générale).
    Connaissance générale : 20 jeux (Duel des Savoirs → Finale des Génies,
    Bombe à Catégories comprise, aussi visible en Soirée). Football (7)
    dans Le stade, Pop Culture (8). Total catalogue : 35 formats.
@@ -50,6 +50,38 @@
     { id:'cible-film', nom:'5 Indices, 1 Cible — Film', icone:'🎯', univers:'culture', min:2, max:8, duree:'4 min', regle:'5 indices, 1 film ou personnage culte. Trouve dès le 1er indice : 100 pts, puis 80, 60, 40, 20.' }
   ];
   var PAR_ID = {}; JEUX.forEach(function (j) { PAR_ID[j.id] = j; });
+  /* v90 : identité visuelle propre à chaque jeu + règles précises
+     affichées au lobby (But / Points / Victoire, textes courts). */
+  var ACCENTS = { 'duel-savoirs':'#F59E0B','frise-temps':'#38BDF8','geopointeur':'#34D399',
+    'conquete-monde':'#F87171','juste-chiffre':'#FBBF24','arbre-vivant':'#4ADE80',
+    'vrai-faux-bluff':'#C084FC','capitale-express':'#60A5FA','cible-personnages':'#FB7185',
+    'avant-apres':'#A78BFA','cible-mots':'#F472B6','intrus-savant':'#2DD4BF',
+    'bombe-categories':'#EF4444','duel-chiffres':'#FACC15','cible-lieux':'#38BDF8',
+    'laboratoire-express':'#22D3EE','histoire-emojis':'#FB923C','grand-tri':'#A3E635',
+    'mot-interdit-savant':'#F87171','finale-genies':'#FBBF24' };
+  var REGLES = {
+    'duel-savoirs':['🎯 Buzze en premier, réponds en 8 s. 10 questions.','⭐ Bonne réponse 100 + bonus rapidité (30 max) · erreur −20, les autres peuvent voler.','🏆 Plus de points à la fin.'],
+    'frise-temps':['🎯 Place chaque événement au bon endroit de la frise, sans voir sa date. 6 placements chacun.','⭐ Bien placé +100 · raté −20, la date est révélée.','🏆 Plus de points à la fin.'],
+    'geopointeur':['🎯 Pose ton épingle en secret sur la carte muette. 8 lieux.','⭐ Moins de 50 km : 100 · 200 km : 80 · 500 km : 60 · 1 000 km : 40 · 2 500 km : 20.','🏆 Plus de points à la fin.'],
+    'conquete-monde':['🎯 Pars de ton territoire. Conquiers un voisin neutre par une bonne réponse, attaque un voisin ennemi en duel d’estimation. 8 tours chacun.','⭐ Le duel d’estimation le plus proche gagne le territoire ; égalité = le défenseur garde.','🏆 Le plus de territoires à la fin.'],
+    'juste-chiffre':['🎯 Estime en secret, puis mise tes 3 jetons sur l’estimation que tu crois la plus proche. 6 manches.','⭐ Plus proche : 100 (exact : 150) · jeton gagnant +30 · jeton perdant −10.','🏆 Plus de points à la fin.'],
+    'arbre-vivant':['🎯 Classe chaque animal dans sa famille. 12 cartes, à tour de rôle.','⭐ Bon classement +10 · erreur −5 · série de 5 : bonus +20.','🏆 Plus de points à la fin.'],
+    'vrai-faux-bluff':['🎯 Le narrateur annonce un fait vrai… ou modifié. Les autres jugent en secret : Vrai ou Bluff. 8 manches.','⭐ Bluff démasqué +150 · vérité reconnue +100 · narrateur qui piège : +50 par joueur piégé.','🏆 Plus de points à la fin.'],
+    'capitale-express':['🎯 Un pays apparaît : buzze et choisis sa capitale en 8 s. 10 pays.','⭐ Bonne capitale 100 + bonus rapidité (30 max) · erreur −20, les autres peuvent voler.','🏆 Plus de points à la fin.'],
+    'cible-personnages':['🎯 5 indices, 1 personnage. Buzze quand tu sais : une seule tentative par personnage. 8 personnages.','⭐ Trouvé à l’indice 1 : 100 · puis 80, 60, 40, 20. Erreur = éliminé de la manche.','🏆 Plus de points à la fin.'],
+    'avant-apres':['🎯 Choisis en secret l’événement arrivé en premier, puis estime l’écart en années. 8 duels.','⭐ Bon ordre +100 · écart à 1 an près +40, à 5 ans +25, à 10 ans +10.','🏆 Plus de points à la fin.'],
+    'cible-mots':['🎯 5 indices, 1 mot caché. Buzze quand tu sais : une seule tentative par mot. 8 mots.','⭐ Trouvé à l’indice 1 : 100 · puis 80, 60, 40, 20. Erreur = éliminé de la manche.','🏆 Plus de points à la fin.'],
+    'intrus-savant':['🎯 16 éléments, 4 familles cachées. À tour de rôle, range une carte dans une zone.','⭐ Carte bien rangée +10 · erreur −5 · famille complète : bonus +20.','🏆 Plus de points quand les 16 sont rangées.'],
+    'bombe-categories':['🎯 Réponds dans la catégorie et passe la bombe. Minuteur caché de 25 à 40 s. 3 vies chacun.','⭐ Réponse valide +10 · explosion : −1 vie et −20.','🏆 Dernier en vie, sinon plus de points.'],
+    'duel-chiffres':['🎯 Choisis en secret la plus grande valeur. 8 duels, révélation simultanée.','⭐ Bonne valeur +100.','🏆 Plus de points à la fin.'],
+    'cible-lieux':['🎯 5 indices, 1 lieu célèbre. Buzze quand tu sais : une seule tentative par lieu. 8 lieux.','⭐ Trouvé à l’indice 1 : 100 · puis 80, 60, 40, 20. Erreur = éliminé de la manche.','🏆 Plus de points à la fin.'],
+    'laboratoire-express':['🎯 Quiz scientifique au buzzer, réponse en 8 s. 10 questions.','⭐ Bonne réponse 100 + bonus rapidité (20 max) · erreur −20, les autres peuvent voler.','🏆 Plus de points à la fin.'],
+    'histoire-emojis':['🎯 Des émojis racontent un événement ou une invention : buzze et écris la réponse. 10 énigmes.','⭐ Sans indice +100 · avec l’indice bonus +60 · erreur −15 et bloqué.','🏆 Plus de points à la fin.'],
+    'grand-tri':['🎯 Trie 12 cartes dans les 2 catégories affichées, à tour de rôle, avant la fin du chrono.','⭐ Bon tri +10 · erreur −5 · série de 5 : bonus +20.','🏆 Plus de points à la fin.'],
+    'mot-interdit-savant':['🎯 Fais deviner le mot en 45 s sans les 5 mots interdits. Chacun devient maître des indices.','⭐ Trouvé : +100 pour celui qui trouve, +50 pour le maître · mot interdit −20, 3 fautes = manche terminée.','🏆 Plus de points à la fin.'],
+    'finale-genies':['🎯 4 épreuves : quiz, estimation, bluff, émojis. Classement provisoire avant la dernière épreuve.','⭐ 100 pts par réussite · épreuve émojis doublée · égalité = question de mort subite.','🏆 Le Génie de la soirée.']
+  };
+
 
   /* ---------- Données faciles, vérifiées ---------- */
   var QUIZ_CG = [
@@ -110,12 +142,25 @@
     ['Premier film des frères Lumière projeté en public',1895],['Création de l’ONU',1945],
     ['Première ascension de l’Everest',1953],['Lancement de Facebook',2004],
     ['Proclamation de la Déclaration des droits de l’homme',1789],['Premier train à vapeur commercial',1825],
-    ['Chute de l’Empire romain d’Occident',476]
+    ['Chute de l’Empire romain d’Occident',476],
+    ['Fondation de Rome (tradition)',-753],['Mort de Jules César',-44],['Début de l’ère chrétienne (an 1)',1],
+    ['Couronnement de Charlemagne',800],['Bataille de Hastings',1066],['Première croisade (prise de Jérusalem)',1099],
+    ['Invention de l’imprimerie par Gutenberg (vers)',1450],['Chute de Constantinople',1453],
+    ['Arrivée de Christophe Colomb aux Amériques',1492],['Publication de la théorie de Darwin',1859],
+    ['Premier métro de Londres',1863],['Découverte de la radioactivité par Becquerel',1896],
+    ['Début de la Première Guerre mondiale',1914],['Premier vol transatlantique en solo de Lindbergh',1927],
+    ['Découverte de l’ADN en double hélice (publication)',1953],['Premier homme dans l’espace (Gagarine)',1961],
+    ['Chute du mur de Berlin (9 novembre)',1989],['Lancement du télescope Hubble',1990],
+    ['Premier site web mis en ligne',1991],['Jeux olympiques de Paris',2024]
   ];
-  var LIEUX = [ /* nom, x% (lon), y% (lat inversée), repère */
-    ['Paris',49,32],['Le Caire',57,40],['Tokyo',84,38],['New York',26,36],['Rio de Janeiro',34,68],
-    ['Sydney',88,78],['Port-au-Prince',24,46],['Londres',48,29],['Moscou',60,26],['Delhi',68,43],
-    ['Le Cap',53,80],['Reykjavik',42,22],['Mexico',19,45],['Pékin',78,37],['Nairobi',58,58],['Toronto',25,32]
+  var LIEUX = [ /* nom, latitude, longitude (coordonnées réelles) */
+    ['Paris',48.85,2.35],['Le Caire',30.04,31.24],['Tokyo',35.68,139.69],['New York',40.71,-74.01],
+    ['Rio de Janeiro',-22.91,-43.17],['Sydney',-33.87,151.21],['Port-au-Prince',18.54,-72.34],
+    ['Londres',51.51,-0.13],['Moscou',55.76,37.62],['Delhi',28.61,77.21],['Le Cap',-33.92,18.42],
+    ['Reykjavik',64.15,-21.94],['Mexico',19.43,-99.13],['Pékin',39.90,116.40],['Nairobi',-1.29,36.82],
+    ['Toronto',43.65,-79.38],['Dakar',14.72,-17.47],['Buenos Aires',-34.60,-58.38],
+    ['Mumbai',19.08,72.88],['Bangkok',13.76,100.50],['Lima',-12.05,-77.04],['Oslo',59.91,10.75],
+    ['Athènes',37.98,23.73],['Le Cap-Haïtien',19.76,-72.20]
   ];
   var ESTIMATIONS = [
     ['Hauteur de la tour Eiffel, antennes comprises (m)',330],['Nombre d’os chez un adulte',206],
@@ -133,8 +178,9 @@
     ['Grenouille','Amphibien'],['Salamandre','Amphibien'],['Crapaud','Amphibien'],
     ['Pingouin','Oiseau'],['Autruche','Oiseau'],['Hibou','Oiseau'],['Colibri','Oiseau'],
     ['Requin','Poisson'],['Thon','Poisson'],['Hippocampe','Poisson'],
-    ['Papillon','Insecte'],['Abeille','Insecte'],['Fourmi','Insecte'],
-    ['Pieuvre','Mollusque'],['Escargot','Mollusque'],['Moule','Mollusque']
+    ['Papillon','Arthropode'],['Abeille','Arthropode'],['Fourmi','Arthropode'],
+    ['Pieuvre','Mollusque'],['Escargot','Mollusque'],['Moule','Mollusque'],
+    ['Araignée','Arthropode'],['Crabe','Arthropode'],['Scorpion','Arthropode'],['Ornithorynque','Mammifère'],['Manchot','Oiseau'],['Axolotl','Amphibien']
   ];
   var FAITS = [ /* vrai, version bluff (un détail modifié) */
     ['La tour Eiffel grandit d’environ 15 cm en été sous l’effet de la chaleur.','La tour Eiffel grandit d’environ 15 mètres en été sous l’effet de la chaleur.'],
@@ -471,13 +517,28 @@
     ['🎨🖼️😊','La Joconde'],['⚡🪁🌩️','Paratonnerre de Franklin'],['🚂💨🛤️','Train à vapeur'],
     ['📻🎙️🌍','Radio'],['💻🌐🔗','World Wide Web']
   ];
-  var GRAND_TRI = [ /* [élément, catégorie] */
+  var GRAND_TRI = [ /* [élément, catégorie] — 12 par paire de catégories */
     ['Chien','Vivant'],['Pierre','Non vivant'],['Arbre','Vivant'],['Voiture','Non vivant'],
     ['Poisson','Vivant'],['Sable','Non vivant'],['Oiseau','Vivant'],['Plastique','Non vivant'],
+    ['Champignon','Vivant'],['Verre','Non vivant'],['Bactérie','Vivant'],['Fer','Non vivant'],
     ['Rivière','Naturel'],['Pont','Artificiel'],['Montagne','Naturel'],['Immeuble','Artificiel'],
     ['Forêt','Naturel'],['Autoroute','Artificiel'],['Océan','Naturel'],['Barrage','Artificiel'],
+    ['Volcan','Naturel'],['Tunnel','Artificiel'],['Désert','Naturel'],['Port','Artificiel'],
     ['France','Europe'],['Japon','Hors Europe'],['Italie','Europe'],['Brésil','Hors Europe'],
-    ['Espagne','Europe'],['Canada','Hors Europe'],['Allemagne','Europe'],['Égypte','Hors Europe']
+    ['Espagne','Europe'],['Canada','Hors Europe'],['Allemagne','Europe'],['Égypte','Hors Europe'],
+    ['Portugal','Europe'],['Mexique','Hors Europe'],['Grèce','Europe'],['Inde','Hors Europe'],
+    ['Imprimerie de Gutenberg (vers 1450)','Avant 1900'],['Premier iPhone (2007)','Après 1900'],
+    ['Tour Eiffel (1889)','Avant 1900'],['Premier pas sur la Lune (1969)','Après 1900'],
+    ['Indépendance d’Haïti (1804)','Avant 1900'],['Chute du mur de Berlin (1989)','Après 1900'],
+    ['Train à vapeur commercial (1825)','Avant 1900'],['World Wide Web (1989-1991)','Après 1900'],
+    ['Canal de Suez (1869)','Avant 1900'],['Premier satellite Spoutnik (1957)','Après 1900'],
+    ['Révolution française (1789)','Avant 1900'],['Lancement de Facebook (2004)','Après 1900'],
+    ['Lion','Animal'],['Chêne','Végétal'],['Aigle','Animal'],['Rose','Végétal'],
+    ['Requin','Animal'],['Bambou','Végétal'],['Grenouille','Animal'],['Cactus','Végétal'],
+    ['Cheval','Animal'],['Tournesol','Végétal'],['Papillon','Animal'],['Manguier','Végétal'],
+    ['Microscope','Science'],['Smartphone','Technologie'],['Télescope','Science'],['Ordinateur','Technologie'],
+    ['Vaccin','Science'],['Internet','Technologie'],['ADN','Science'],['Robot','Technologie'],
+    ['Gravité','Science'],['Avion','Technologie'],['Photosynthèse','Science'],['Satellite','Technologie']
   ];
   var MOTS_INTERDITS_SAVANT = [
     ['Volcan',['lave','éruption','montagne','cratère','magma']],
@@ -523,6 +584,46 @@
   var POINTS_CIBLE = [100, 80, 60, 40, 20];
   function pointsCible(indice) { return POINTS_CIBLE[Math.max(0, Math.min(4, indice))]; }
   function pointsGeo(dist) { return Math.max(0, Math.round(1000 - dist * 22)); }
+  /* v90 — barèmes officiels Connaissance générale (purs, testés) */
+  function distanceKm(lat1, lon1, lat2, lon2) {
+    var R = 6371, rad = Math.PI / 180;
+    var dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+  }
+  function pointsGeoKm(km) {
+    return km <= 50 ? 100 : km <= 200 ? 80 : km <= 500 ? 60 :
+      km <= 1000 ? 40 : km <= 2500 ? 20 : 0;
+  }
+  function bonusEcart(estime, reel) {
+    var d = Math.abs(estime - reel);
+    return d <= 1 ? 40 : d <= 5 ? 25 : d <= 10 ? 10 : 0;
+  }
+  /* Soirée : points de classement 5/3/2/1, partagés en cas d'égalité. */
+  function pointsSoiree(scores) {
+    var bareme = [5, 3, 2, 1];
+    var ordre = scores.map(function (v, i) { return i; })
+      .sort(function (a, b) { return scores[b] - scores[a]; });
+    var pts = scores.map(function () { return 0; });
+    var i = 0;
+    while (i < ordre.length) {
+      var j = i;
+      while (j + 1 < ordre.length && scores[ordre[j + 1]] === scores[ordre[i]]) j++;
+      var somme = 0;
+      for (var k = i; k <= j; k++) somme += bareme[k] || 0;
+      for (var m = i; m <= j; m++) pts[ordre[m]] = somme / (j - i + 1);
+      i = j + 1;
+    }
+    return pts;
+  }
+  /* Conquête : grille 4x3, voisins orthogonaux réels. */
+  function voisinsTerritoire(i) {
+    var x = i % 4, y = Math.floor(i / 4), v = [];
+    if (x > 0) v.push(i - 1); if (x < 3) v.push(i + 1);
+    if (y > 0) v.push(i - 4); if (y < 2) v.push(i + 4);
+    return v;
+  }
   function classement(scores) {
     return scores.map(function (s, i) { return { joueur: i, score: s }; })
       .sort(function (a, b) { return b.score - a.score; });
@@ -550,10 +651,31 @@
 
   /* ---------- Interface ---------- */
   var S = null; /* session */
+  var minuteurs = [];
+  function apres(ms, fn) { var t = setTimeout(fn, ms); minuteurs.push(t); return t; }
+  function intervalle(ms, fn) { var t = setInterval(fn, ms); minuteurs.push(t); return t; }
+  function nettoyerMinuteurs() {
+    minuteurs.forEach(function (t) { clearTimeout(t); clearInterval(t); });
+    minuteurs = [];
+  }
+  /* Point d'entrée unique des scores : aucun point en double, stats de fin. */
+  function pts(joueur, delta, bon) {
+    S.scores[joueur] += delta;
+    if (S.stats && S.stats[joueur]) {
+      if (delta > 0) S.stats[joueur].gagnes += delta;
+      if (delta < 0) S.stats[joueur].perdus += -delta;
+      if (bon === true) S.stats[joueur].bonnes++;
+      if (bon === false) S.stats[joueur].mauvaises++;
+    }
+  }
+  function nouvellesStats() {
+    return S.joueurs.map(function () { return { bonnes: 0, mauvaises: 0, gagnes: 0, perdus: 0 }; });
+  }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
     return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
   function el() { return document.getElementById('mj20'); }
   function montrer(html) {
+    nettoyerMinuteurs();
     if (window.fermerAutresEcrans) window.fermerAutresEcrans('mj20');
     document.querySelectorAll('#mj20').forEach(function (x, i) { if (i) x.remove(); });
     var d = el();
@@ -665,7 +787,33 @@
         '#mj20 .mj-carte .mj-carte-meta{margin-top:9px;font-weight:850;opacity:.95}' +
         '#mj20 .mj-ic{font-size:27px}' +
         '@media (prefers-reduced-motion:reduce){#mj20 *,#mj20 *::before,#mj20 *::after{transition:none!important;animation:none!important}}' +
-        'body.anim-reduites #mj20 *,body.anim-reduites #mj20 *::before,body.anim-reduites #mj20 *::after{transition:none!important;animation:none!important}';
+        'body.anim-reduites #mj20 *,body.anim-reduites #mj20 *::before,body.anim-reduites #mj20 *::after{transition:none!important;animation:none!important}' +
+        /* v90 design extérieur/intérieur Connaissance générale */
+        '#mj20 .mj-carte{border-top:4px solid var(--accent,#F59E0B)}' +
+        '#mj20 .mj-carte .mj-ic{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:14px;background:color-mix(in srgb,var(--accent,#F59E0B) 26%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent,#F59E0B) 55%,transparent)}' +
+        '#mj20 .mj-regles{display:grid;gap:8px;margin:12px 0}' +
+        '#mj20 .mj-regles p{margin:0;padding:11px 13px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);line-height:1.4;font-weight:650}' +
+        '#mj20 .mj-panel{padding:14px;border-radius:20px;background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.15);margin:12px 0}' +
+        '#mj20 .mj-frise-ligne{display:flex;gap:0;align-items:stretch;overflow-x:auto;padding:10px 2px}' +
+        '#mj20 .mj-frise-carte{flex:0 0 118px;padding:10px;border-radius:14px;background:linear-gradient(160deg,rgba(56,189,248,.35),rgba(124,58,237,.35));border:1px solid rgba(56,189,248,.6);font-size:13px;font-weight:750;line-height:1.3}' +
+        '#mj20 .mj-frise-carte b{display:block;color:#7DD3FC;font-size:16px}' +
+        '#mj20 .mj-frise-slot{flex:0 0 34px;align-self:center;height:52px;border-radius:999px;border:2px dashed rgba(255,255,255,.45);background:transparent;color:#fff;font-size:18px;cursor:pointer;margin:0 3px}' +
+        '#mj20 .mj-zones{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}' +
+        '#mj20 .mj-zone{min-height:86px;padding:10px;border-radius:16px;border:2px dashed rgba(255,255,255,.35);background:rgba(255,255,255,.05);color:inherit;text-align:left;cursor:pointer;font-weight:750}' +
+        '#mj20 .mj-zone.pleine{border-style:solid;border-color:#34D399}' +
+        '#mj20 .mj-zone small{display:block;opacity:.9;line-height:1.5}' +
+        '#mj20 .mj-jetons{font-size:22px;letter-spacing:3px}' +
+        '#mj20 .mj-balance{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:14px 0}' +
+        '#mj20 .mj-balance .mj-panel{text-align:center;margin:0}' +
+        '#mj20 .mj-bombe-anim{display:inline-block;animation:mjPulse .7s ease-in-out infinite}' +
+        '#mj20[data-theme="duel-savoirs"],#mj20[data-theme="capitale-express"]{background:radial-gradient(circle at 50% -10%,rgba(245,158,11,.45),transparent 55%),linear-gradient(180deg,#1B0B38,#241047)}' +
+        '#mj20[data-theme="frise-temps"],#mj20[data-theme="avant-apres"]{background:radial-gradient(circle at 85% 0,rgba(56,189,248,.4),transparent 50%),linear-gradient(180deg,#0B1E3A,#1B1040)}' +
+        '#mj20[data-theme="geopointeur"],#mj20[data-theme="conquete-monde"],#mj20[data-theme="cible-lieux"]{background:radial-gradient(circle at 15% 0,rgba(52,211,153,.38),transparent 52%),linear-gradient(180deg,#06281F,#160B2E)}' +
+        '#mj20[data-theme="arbre-vivant"],#mj20[data-theme="grand-tri"]{background:radial-gradient(circle at 50% -10%,rgba(74,222,128,.35),transparent 55%),linear-gradient(180deg,#0A2A18,#160B2E)}' +
+        '#mj20[data-theme="laboratoire-express"]{background:radial-gradient(circle at 80% 0,rgba(34,211,238,.42),transparent 52%),linear-gradient(180deg,#04222E,#160B2E)}' +
+        '#mj20[data-theme="bombe-categories"],#mj20[data-theme="mot-interdit-savant"]{background:radial-gradient(circle at 50% -10%,rgba(239,68,68,.45),transparent 55%),linear-gradient(180deg,#2E0A14,#1B0B38)}' +
+        '#mj20[data-theme="finale-genies"]{background:radial-gradient(circle at 50% -10%,rgba(251,191,36,.55),transparent 58%),linear-gradient(180deg,#2A1A04,#241047)}' +
+        '#mj20[data-theme^="cible-"]{background:radial-gradient(circle at 20% 0,rgba(251,113,133,.4),transparent 52%),linear-gradient(180deg,#2A0B2E,#160B2E)}';
       document.head.appendChild(st);
       /* Anti-double-clic : un bouton d'action ne répond qu'une fois par
          écran. Exceptions = clics légitimes répétés (jetons, grille à
@@ -682,17 +830,18 @@
           e.preventDefault(); e.stopPropagation(); return;
         }
         if (b.matches('.mj-grille16 button,#mj-ajouter,#mj-net,#mj-ecouter,' +
-            '#mj-envoyer,#mj-question,#mj-val,[data-m],[data-mj-filtre],#mj-online')) return;
+            '#mj-envoyer,#mj-question,#mj-val,#mj-faute,[data-m],[data-zone],[data-mj-filtre],#mj-online')) return;
         if (b.dataset.mjClique) { e.preventDefault(); e.stopPropagation(); return; }
         b.dataset.mjClique = '1';
       }, true);
     }
+    d.dataset.theme = (S && S.jeuId) || '';
     d.innerHTML = '<div class="mj-wrap">' + html + '</div>';
     d.scrollTop = 0;
     d._mjPretA = Date.now() + 220;
     return d;
   }
-  function fermer() { document.querySelectorAll('#mj20').forEach(function (d) { d.remove(); }); S = null; }
+  function fermer() { nettoyerMinuteurs(); document.querySelectorAll('#mj20').forEach(function (d) { d.remove(); }); S = null; }
   function nomsLocaux() {
     try { var n = JSON.parse(global.localStorage.getItem('qiduel-joueurs-locaux') || '[]');
       if (Array.isArray(n) && n.length) return n; } catch (e) {}
@@ -720,9 +869,10 @@
         ? '🧠 Soirée Connaissance générale · 5 jeux au sort'
         : '🎉 Soirée jeux · 5 jeux au sort') + '</button>' +
       '<div class="mj-cartes">' + liste.map(function (j) {
-        return '<button class="mj-carte" data-mj-jeu="' + j.id + '"><span class="mj-ic">' + j.icone + '</span><b>' +
+        return '<button class="mj-carte" data-mj-jeu="' + j.id + '" style="--accent:' +
+          (ACCENTS[j.id] || '#F59E0B') + '"><span class="mj-ic">' + j.icone + '</span><b>' +
           esc(j.nom) + '</b><small>' + esc(j.regle) + '</small><small class="mj-carte-meta">👥 ' + j.min + '–' + j.max +
-          ' · ⏱ ' + j.duree + '</small></button>';
+          ' · ⏱ ' + j.duree + ' · 📱 Local</small></button>';
       }).join('') + '</div>' +
       '<button class="mj-btn alt" id="mj-fermer">Fermer</button>');
     d.querySelector('#mj-fermer').onclick = fermer;
@@ -737,18 +887,30 @@
     var noms = nomsLocaux();
     var max = jeu ? jeu.max : 4, min = jeu ? jeu.min : 2;
     while (noms.length < min) noms.push('Joueur ' + (noms.length + 1));
-    var d = montrer('<h2>' + (soiree5 ? '🎉 Soirée jeux' : jeu.icone + ' ' + esc(jeu.nom)) + '</h2>' +
-      '<p class="mj-note">' + (soiree5 ? '5 mini-jeux tirés au sort, classement cumulé.' : esc(jeu.regle)) + '</p>' +
-      '<div class="mj-meta"><span>📱 Un téléphone</span><span>👥 ' + min + '–' + max + ' joueurs</span></div>' +
+    var cg = jeu && jeu.univers === 'connaissance';
+    var regles = soiree5
+      ? ['🎯 5 mini-jeux tirés au sort, sans répétition, chacun avec ses règles.',
+         '⭐ Chaque jeu donne des points de classement : 1er 5 · 2e 3 · 3e 2 · 4e 1 (partagés en cas d’égalité).',
+         '🏆 Cérémonie finale : le plus de points de classement gagne la soirée.']
+      : (REGLES[jeuId] || ['🎯 ' + jeu.regle]);
+    var d = montrer('<h2>' + (soiree5
+        ? (filtreSoiree === 'connaissance' ? '🧠 Soirée Connaissance générale' : '🎉 Soirée jeux')
+        : jeu.icone + ' ' + esc(jeu.nom)) + '</h2>' +
+      '<div class="mj-meta"><span>📱 Un téléphone</span><span>👥 ' + min + '–' + max +
+      ' joueurs</span>' + (jeu ? '<span>⏱ ' + jeu.duree + '</span>' : '<span>🎮 5 jeux</span>') + '</div>' +
+      '<div class="mj-regles">' + regles.map(function (r) {
+        return '<p>' + esc(r) + '</p>'; }).join('') + '</div>' +
       '<div id="mj-joueurs">' + noms.slice(0, Math.max(min, Math.min(max, noms.length))).map(function (n, i) {
         return '<label>Joueur ' + (i + 1) + '<input class="mj-nom" maxlength="20" value="' + esc(n) + '"></label>';
       }).join('') + '</div>' +
       '<button class="mj-btn alt" id="mj-ajouter">＋ Ajouter un joueur</button>' +
-      '<label>Manches<select id="mj-manches"><option value="3">3 — éclair</option>' +
-      '<option value="5" selected>5 — classique</option><option value="10">10 — longue</option></select></label>' +
-      '<br><button class="mj-btn" id="mj-lancer">▶ Lancer</button>' +
-      '<button class="mj-btn alt" id="mj-retour">Retour</button>');
-    d.querySelector('#mj-retour').onclick = function () { ouvrir(jeu ? jeu.univers : 'tous'); };
+      (cg || soiree5 ? '' :
+        '<label>Manches<select id="mj-manches"><option value="3">3 — éclair</option>' +
+        '<option value="5" selected>5 — classique</option><option value="10">10 — longue</option></select></label>') +
+      '<br><button class="mj-btn" id="mj-lancer">▶ Commencer</button>' +
+      '<button class="mj-btn alt" id="mj-retour">Retour aux jeux</button>');
+    d.querySelector('#mj-retour').onclick = function () {
+      ouvrir(jeu ? jeu.univers : (filtreSoiree || 'tous')); };
     d.querySelector('#mj-ajouter').onclick = function () {
       var z = d.querySelector('#mj-joueurs');
       if (z.children.length >= max) return;
@@ -762,48 +924,88 @@
         function (i) { return i.value.trim(); }).filter(Boolean);
       if (joueurs.length < min) joueurs = joueurs.concat(noms.slice(joueurs.length, min));
       try { global.localStorage.setItem('qiduel-joueurs-locaux', JSON.stringify(joueurs)); } catch (e) {}
-      var manches = Number(d.querySelector('#mj-manches').value);
+      var sel = d.querySelector('#mj-manches');
+      var manches = sel ? Number(sel.value) : 5;
       if (soiree5) {
         var pool = JEUX.filter(function (j) {
           return j.min <= joueurs.length && j.max >= joueurs.length &&
             (filtreSoiree !== 'connaissance' || j.univers === 'connaissance'); });
         S = { joueurs: joueurs, scores: joueurs.map(function () { return 0; }), tour: 0,
-          soiree: melanger(pool).slice(0, 5), soireeIdx: 0, manches: 3 };
-        lancerJeu(S.soiree[0].id, true);
+          soiree: melanger(pool).slice(0, 5), soireeIdx: 0, manches: 3,
+          soireeScores: joueurs.map(function () { return 0; }),
+          soireeFiltre: filtreSoiree || 'tous' };
+        S.stats = nouvellesStats();
+        lancerJeu(S.soiree[0].id, false);
       } else {
         S = { joueurs: joueurs, scores: joueurs.map(function () { return 0; }), tour: 0,
           soiree: null, manches: manches };
+        S.stats = nouvellesStats();
         lancerJeu(jeuId, false);
       }
     };
   }
   function finPartie(titre) {
-    var cl = classement(S.scores);
+    /* Soirée : les scores bruts du jeu sont convertis en points de
+       classement 5/3/2/1 (partagés en cas d'égalité), jamais cumulés bruts. */
+    var enSoiree = !!(S.soiree && S.soireeScores);
+    var dernierJeu = enSoiree && S.soireeIdx >= S.soiree.length - 1;
+    var ptsClassement = enSoiree ? pointsSoiree(S.scores) : null;
+    if (enSoiree && !S._soireeComptabilise) {
+      S._soireeComptabilise = true;
+      ptsClassement.forEach(function (v, i) { S.soireeScores[i] += v; });
+    }
+    var scoresAffiches = dernierJeu ? S.soireeScores : S.scores;
+    var cl = classement(scoresAffiches);
     var egalite = cl.length > 1 && cl[0].score === cl[1].score;
+    function fmt(v) { return (Math.round(v * 10) / 10).toString().replace('.', ','); }
+    var statsHtml = S.stats ? '<div class="mj-panel"><b>📊 Statistiques</b>' +
+      S.joueurs.map(function (j, i) {
+        var st = S.stats[i];
+        return '<p class="mj-note">' + esc(j) + ' : ✅ ' + st.bonnes + ' · ❌ ' + st.mauvaises +
+          ' · points gagnés ' + st.gagnes + (st.perdus ? ' · perdus ' + st.perdus : '') + '</p>';
+      }).join('') + '</div>' : '';
+    var soireeHtml = enSoiree
+      ? '<div class="mj-panel"><b>🎉 Soirée — jeu ' + (S.soireeIdx + 1) + '/' + S.soiree.length +
+        '</b><p class="mj-note">Points de classement de ce jeu : ' +
+        S.joueurs.map(function (j, i) { return esc(j) + ' +' + fmt(ptsClassement[i]); }).join(' · ') +
+        '</p><p class="mj-note">Classement général : ' +
+        classement(S.soireeScores).map(function (c) {
+          return esc(S.joueurs[c.joueur]) + ' ' + fmt(c.score); }).join(' · ') + '</p></div>'
+      : '';
     var d = montrer('<div class="mj-podium-titre"><span class="mj-trophee">' +
-      (egalite ? '🤝' : '🏆') + '</span><h2>' +
-      (egalite ? 'Égalité officielle !' : esc(S.joueurs[cl[0].joueur]) + ' gagne !') + '</h2></div>' +
+      (egalite ? '🤝' : dernierJeu ? '👑' : '🏆') + '</span><h2>' +
+      (egalite ? 'Égalité officielle !'
+        : esc(S.joueurs[cl[0].joueur]) + (dernierJeu ? ' gagne la soirée !' : ' gagne !')) + '</h2></div>' +
       (egalite ? '' : '<div class="mj-etincelles" aria-hidden="true"><span>✨</span><span>⭐</span><span>🎉</span><span>⭐</span><span>✨</span></div>') +
       '<p class="mj-note">' + esc(titre || '') + '</p>' +
       '<div class="mj-choix mj-podium">' + cl.map(function (c, i) {
         var medaille = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1) + '.';
         return '<button disabled' + (i === 0 && !egalite ? ' class="premier"' : '') + '>' +
-          medaille + ' ' + esc(S.joueurs[c.joueur]) + ' — ' + c.score + ' pts</button>';
-      }).join('') + '</div>' +
-      (S.soiree && S.soireeIdx < S.soiree.length - 1
+          medaille + ' ' + esc(S.joueurs[c.joueur]) + ' — ' + fmt(c.score) +
+          (dernierJeu ? ' pts de classement' : ' pts') + '</button>';
+      }).join('') + '</div>' + soireeHtml + statsHtml +
+      (enSoiree && !dernierJeu
         ? '<button class="mj-btn" id="mj-suivant">Jeu suivant : ' + esc(S.soiree[S.soireeIdx + 1].nom) + ' →</button>'
-        : '<button class="mj-btn" id="mj-revanche">🔁 Revanche</button>') +
-      '<button class="mj-btn alt" id="mj-menu">Menu mini-jeux</button>');
+        : '<button class="mj-btn" id="mj-revanche">🔁 Rejouer</button>') +
+      '<button class="mj-btn alt" id="mj-menu">Retour aux jeux</button>');
     var suiv = d.querySelector('#mj-suivant');
     if (suiv) suiv.onclick = function () {
-      S.soireeIdx++; S.tour = 0; lancerJeu(S.soiree[S.soireeIdx].id, true); };
+      S.soireeIdx++; S.tour = 0; S._soireeComptabilise = false;
+      lancerJeu(S.soiree[S.soireeIdx].id, false); };
     var rev = d.querySelector('#mj-revanche');
     if (rev) rev.onclick = function () {
-      S.scores = S.joueurs.map(function () { return 0; }); S.tour = 0;
-      if (S.soiree) { S.soireeIdx = 0; lancerJeu(S.soiree[0].id, true); }
-      else lancerJeu(S.jeuId, false);
+      S.tour = 0; S._soireeComptabilise = false;
+      if (S.soiree) {
+        var pool = JEUX.filter(function (j) {
+          return j.min <= S.joueurs.length && j.max >= S.joueurs.length &&
+            (S.soireeFiltre !== 'connaissance' || j.univers === 'connaissance'); });
+        S.soiree = melanger(pool).slice(0, 5); S.soireeIdx = 0;
+        S.soireeScores = S.joueurs.map(function () { return 0; });
+        lancerJeu(S.soiree[0].id, false);
+      } else lancerJeu(S.jeuId, false);
     };
-    d.querySelector('#mj-menu').onclick = function () { ouvrir('tous'); };
+    d.querySelector('#mj-menu').onclick = function () {
+      ouvrir(S.jeuId && PAR_ID[S.jeuId] ? PAR_ID[S.jeuId].univers : 'tous'); };
   }
   function passeAppareil(joueur, suite, texte) {
     var d = montrer('<div class="mj-secret"><div class="mj-gros">📱</div>' +
@@ -814,9 +1016,9 @@
   }
   function lancerJeu(id, garderScores) {
     S.jeuId = id;
-    if (!garderScores) S.scores = S.joueurs.map(function () { return 0; });
+    if (!garderScores) { S.scores = S.joueurs.map(function () { return 0; }); S.stats = nouvellesStats(); }
     var moteurs = {
-      'duel-savoirs': function () { quizBuzzer(QUIZ_CG, '🧠 Le Duel des Savoirs'); },
+      'duel-savoirs': function () { quizBuzzer(QUIZ_CG, '🧠 Le Duel des Savoirs', { nb: 10, bonusMax: 30, penalite: 20 }); },
       'frise-temps': frise, 'geopointeur': geo, 'conquete-monde': conquete,
       'juste-chiffre': justeChiffre, 'arbre-vivant': arbre, 'vrai-faux-bluff': bluff,
       'penalty-quiz': penalty, 'cible-actuels': function () { cinqIndices('actuels'); },
@@ -827,34 +1029,39 @@
       'intrus': function () { intrus(INTRUS, '🧩 L’Intrus'); },
       'undercover-pop': undercover,
       'bombe-categories': function () { bombe(BOMBES_CG.concat(BOMBES), '💣 La Bombe à Catégories'); },
-      'capitale-express': function () { quizBuzzer(questionsCapitales(), '🏙️ Capitale Express'); },
+      'capitale-express': function () { quizBuzzer(questionsCapitales(), '🏙️ Capitale Express', { nb: 10, bonusMax: 30, penalite: 20 }); },
       'cible-personnages': function () { cinqIndices('personnages'); },
       'avant-apres': avantApres,
       'cible-mots': function () { cinqIndices('mots'); },
-      'intrus-savant': function () { intrus(INTRUS_SAVANT, '🧩 Intrus Savant'); },
+      'intrus-savant': function () { intrusSavant(); },
       'duel-chiffres': duelChiffres,
       'cible-lieux': function () { cinqIndices('lieux'); },
       'cible-anime': function () { cinqIndices('anime'); },
       'cible-film': function () { cinqIndices('film'); },
-      'laboratoire-express': function () { quizBuzzer(QUIZ_LABO, '🧪 Laboratoire Express'); },
-      'histoire-emojis': function () { emojiJeu(EMOJI_HISTOIRE, '🏛️ Histoire en Émojis', 'Ta réponse…'); },
+      'laboratoire-express': function () { quizBuzzer(QUIZ_LABO, '🧪 Laboratoire Express', { nb: 10, bonusMax: 20, penalite: 20 }); },
+      'histoire-emojis': function () { emojiJeu(EMOJI_HISTOIRE, '🏛️ Histoire en Émojis', 'Ta réponse…', { nb: 10, indiceBonus: true, penalite: 15 }); },
       'grand-tri': grandTri,
-      'mot-interdit-savant': function () { motInterdit(MOTS_INTERDITS_SAVANT, '🚫 Mot Interdit Savant'); },
+      'mot-interdit-savant': function () { motInterdit(MOTS_INTERDITS_SAVANT, '🚫 Mot Interdit Savant', true); },
       'finale-genies': finaleGenies
     };
     moteurs[id]();
   }
 
   /* ---------- Moteurs ---------- */
-  function quizBuzzer(banque, titre) {
-    var questions = melanger(banque).slice(0, Math.min(10, S.manches * 2));
+  function quizBuzzer(banque, titre, options) {
+    options = options || {};
+    var nb = options.nb || Math.min(10, S.manches * 2);
+    var bonusMax = options.bonusMax == null ? 30 : options.bonusMax;
+    var penalite = options.penalite == null ? 20 : options.penalite;
+    var questions = melanger(banque).slice(0, Math.min(nb, banque.length));
     var qi = 0;
     function manche() {
       if (qi >= questions.length) return finPartie(titre);
-      var q = questions[qi], debut = Date.now(), bloque = {};
+      var q = questions[qi], debut = Date.now(), bloque = {}, resolue = false;
       var d = montrer('<h2>' + titre + '</h2>' + scoresHtml() +
-        '<p class="mj-note">Question ' + (qi + 1) + '/' + questions.length + ' · buzzez !</p>' +
-        '<p class="mj-question">' + esc(q[0]) + '</p>' +
+        '<p class="mj-note">Question ' + (qi + 1) + '/' + questions.length +
+        ' · buzze, puis réponds en 8 s !</p>' +
+        '<div class="mj-panel"><p class="mj-question">' + esc(q[0]) + '</p></div>' +
         '<div class="mj-buzz">' + S.joueurs.slice(0, 2).map(function (j, i) {
           return '<button data-buzz="' + i + '">🔔 ' + esc(j) + '</button>'; }).join('') + '</div>' +
         (S.joueurs.length > 2 ? '<div class="mj-choix">' + S.joueurs.slice(2).map(function (j, i) {
@@ -862,37 +1069,66 @@
         '<div id="mj-zone"></div>');
       d.querySelectorAll('[data-buzz]').forEach(function (b) {
         b.onclick = function () { repondre(Number(b.dataset.buzz)); }; });
-      function repondre(joueur) {
-        if (bloque[joueur]) return;
+      function terminer(html) {
+        resolue = true;
         var zone = d.querySelector('#mj-zone');
-        zone.innerHTML = '<p class="mj-question">À ' + esc(S.joueurs[joueur]) + ' de répondre :</p>' +
+        zone.innerHTML = html + '<button class="mj-btn" id="mj-suite">Suivant →</button>';
+        d.querySelector('#mj-suite').onclick = function () { qi++; manche(); };
+      }
+      function rater(joueur, message) {
+        bloque[joueur] = true;
+        pts(joueur, -penalite, false);
+        var restants = S.joueurs.map(function (_, x) { return x; })
+          .filter(function (x) { return !bloque[x]; });
+        if (!restants.length) {
+          terminer('<p class="mj-feedback mauvais">' + message +
+            ' Personne n’a trouvé. Réponse : <b>' + esc(q[1][q[2]]) + '</b>. ' + esc(q[3] || '') + '</p>');
+        } else {
+          d.querySelector('#mj-zone').innerHTML =
+            '<p class="mj-feedback mauvais">' + message + ' −' + penalite +
+            ' pts. Un autre peut voler la question en buzzant.</p>';
+          d.querySelectorAll('[data-buzz]').forEach(function (bb) {
+            bb.disabled = !!bloque[Number(bb.dataset.buzz)]; });
+        }
+      }
+      function repondre(joueur) {
+        if (resolue || bloque[joueur]) return;
+        d.querySelectorAll('[data-buzz]').forEach(function (bb) { bb.disabled = true; });
+        var zone = d.querySelector('#mj-zone');
+        var secondes = 8, fini = false;
+        zone.innerHTML = '<p class="mj-question">À ' + esc(S.joueurs[joueur]) +
+          ' de répondre : <span class="mj-chrono-sec" id="mj-sec">⏱ 8 s</span></p>' +
+          '<div class="mj-chrono"><i id="mj-barre"></i></div>' +
           '<div class="mj-choix">' + q[1].map(function (c, i) {
             return '<button data-choix="' + i + '">' + esc(c) + '</button>'; }).join('') + '</div>';
+        var timer = intervalle(1000, function () {
+          if (fini) { clearInterval(timer); return; }
+          secondes--;
+          var barre = zone.querySelector('#mj-barre'), sec = zone.querySelector('#mj-sec');
+          if (!barre || !document.body.contains(d)) { clearInterval(timer); return; }
+          barre.style.transform = 'scaleX(' + Math.max(0, secondes / 8) + ')';
+          barre.classList.toggle('urgent', secondes <= 3);
+          if (sec) { sec.textContent = '⏱ ' + Math.max(0, secondes) + ' s';
+            sec.classList.toggle('urgent', secondes <= 3); }
+          if (secondes <= 0) { fini = true; clearInterval(timer);
+            rater(joueur, '⏰ Temps écoulé pour ' + esc(S.joueurs[joueur]) + ' !'); }
+        });
         zone.querySelectorAll('[data-choix]').forEach(function (b) {
           b.onclick = function () {
+            if (fini || resolue) return;
+            fini = true; clearInterval(timer);
             var i = Number(b.dataset.choix);
             zone.querySelectorAll('[data-choix]').forEach(function (x) { x.disabled = true; });
             if (i === q[2]) {
-              var bonus = Math.max(0, 50 - Math.floor((Date.now() - debut) / 200));
-              S.scores[joueur] += 100 + bonus;
+              var bonus = Math.max(0, bonusMax - Math.floor((Date.now() - debut) / 300));
+              pts(joueur, 100 + bonus, true);
               b.classList.add('bon');
-              zone.innerHTML += '<p class="mj-feedback bon">✅ Bonne réponse ! +' + (100 + bonus) + ' pts. ' + esc(q[3] || '') + '</p>' +
-                '<button class="mj-btn" id="mj-suite">Suivant →</button>';
+              terminer('<p class="mj-feedback bon">✅ Bonne réponse ! +100' +
+                (bonus ? ' + bonus rapidité ' + bonus : '') + ' pts. ' + esc(q[3] || '') + '</p>');
             } else {
-              bloque[joueur] = true; b.classList.add('mauvais');
-              var restants = S.joueurs.map(function (_, x) { return x; })
-                .filter(function (x) { return !bloque[x]; });
-              if (!restants.length) {
-                zone.innerHTML += '<p class="mj-feedback mauvais">❌ Personne n’a trouvé. Réponse : <b>' + esc(q[1][q[2]]) + '</b>. ' + esc(q[3] || '') + '</p>' +
-                  '<button class="mj-btn" id="mj-suite">Suivant →</button>';
-              } else {
-                zone.innerHTML += '<p class="mj-feedback mauvais">❌ Bloqué ! Un autre peut voler la question en buzzant.</p>';
-                d.querySelectorAll('[data-buzz]').forEach(function (bb) {
-                  bb.disabled = !!bloque[Number(bb.dataset.buzz)]; });
-                return;
-              }
+              b.classList.add('mauvais');
+              rater(joueur, '❌ Mauvaise réponse, ' + esc(S.joueurs[joueur]) + ' est bloqué.');
             }
-            d.querySelector('#mj-suite').onclick = function () { qi++; manche(); };
           };
         });
       }
@@ -902,37 +1138,46 @@
   function frise() {
     var cartes = melanger(EVENEMENTS);
     var friseArr = [cartes.pop()];
-    var mains = S.joueurs.map(function () { return [cartes.pop(), cartes.pop(), cartes.pop()]; });
+    var placements = S.joueurs.map(function () { return 0; });
+    var totalParJoueur = 6;
     S.tour = 0;
     function tour() {
-      if (!mains[S.tour].length) { S.scores[S.tour] += 300; return finPartie('🗓️ La Frise du Temps — main vide !'); }
-      if (!cartes.length && mains.every(function (m) { return m.length; })) {
-        var min = Math.min.apply(null, mains.map(function (m) { return m.length; }));
-        mains.forEach(function (m, i) { if (m.length === min) S.scores[i] += 300; });
-        return finPartie('🗓️ La Frise du Temps — pioche vide, plus petite main gagne.');
+      if (placements.every(function (n) { return n >= totalParJoueur; }) || !cartes.length) {
+        return finPartie('🗓️ La Frise du Temps — 6 placements chacun.');
       }
-      var main = mains[S.tour];
+      if (placements[S.tour] >= totalParJoueur) {
+        S.tour = (S.tour + 1) % S.joueurs.length; return tour();
+      }
+      var carte = cartes[cartes.length - 1];
+      var ligne = '<div class="mj-frise-ligne">' +
+        '<button class="mj-frise-slot" data-pos="0" aria-label="Placer avant tout">＋</button>' +
+        friseArr.map(function (e, i) {
+          return '<div class="mj-frise-carte"><b>' + e[1] + '</b>' + esc(e[0]) + '</div>' +
+            '<button class="mj-frise-slot" data-pos="' + (i + 1) + '" aria-label="Placer après">＋</button>';
+        }).join('') + '</div>';
       var d = montrer('<h2>🗓️ La Frise du Temps</h2>' + scoresHtml() +
-        '<p class="mj-note">À ' + esc(S.joueurs[S.tour]) + ' · cartes en main : ' +
-        mains.map(function (m, i) { return esc(S.joueurs[i]) + ' ' + m.length; }).join(' · ') + '</p>' +
-        '<div class="mj-choix">' + friseArr.map(function (e, i) {
-          return '<button data-pos="' + i + '">⬅ Placer avant « ' + esc(e[0]) + ' » (' + e[1] + ')</button>';
-        }).join('') + '<button data-pos="' + friseArr.length + '">Placer après tout ➡</button></div>' +
-        '<p class="mj-question">Ta carte : ' + esc(main[0][0]) + '</p><div id="mj-msg"></div>');
+        '<p class="mj-note">À <b>' + esc(S.joueurs[S.tour]) + '</b> · placement ' +
+        (placements[S.tour] + 1) + '/' + totalParJoueur + '</p>' +
+        '<div class="mj-panel"><p class="mj-question">📜 ' + esc(carte[0]) + '</p>' +
+        '<p class="mj-note">Touche un ＋ pour placer cette carte sur la frise.</p></div>' +
+        ligne + '<div id="mj-msg"></div>');
       d.querySelectorAll('[data-pos]').forEach(function (b) {
         b.onclick = function () {
-          var pos = Number(b.dataset.pos), carte = main[0];
+          d.querySelectorAll('[data-pos]').forEach(function (x) { x.disabled = true; });
+          var pos = Number(b.dataset.pos);
           var avantOk = pos === 0 || friseArr[pos - 1][1] <= carte[1];
           var apresOk = pos === friseArr.length || carte[1] <= friseArr[pos][1];
-          if (avantOk && apresOk) {
-            friseArr.splice(pos, 0, carte); main.shift(); S.scores[S.tour] += 100;
-            d.querySelector('#mj-msg').innerHTML = '<p>✅ Bien placé (' + carte[1] + ') ! +100</p>';
-          } else {
-            if (cartes.length) main.push(cartes.pop());
-            main.push(main.shift());
-            d.querySelector('#mj-msg').innerHTML = '<p>❌ Raté, c’était ' + carte[1] + '. Tu pioches.</p>';
-          }
-          d.querySelector('#mj-msg').innerHTML += '<button class="mj-btn" id="mj-suite">Au suivant →</button>';
+          cartes.pop();
+          placements[S.tour]++;
+          var bon = avantOk && apresOk;
+          pts(S.tour, bon ? 100 : -20, bon);
+          /* La carte rejoint la frise à sa vraie place : on apprend la date. */
+          var vraiePos = friseArr.findIndex(function (e) { return e[1] > carte[1]; });
+          friseArr.splice(vraiePos < 0 ? friseArr.length : vraiePos, 0, carte);
+          d.querySelector('#mj-msg').innerHTML =
+            '<p class="mj-feedback ' + (bon ? 'bon' : 'mauvais') + '">' +
+            (bon ? '✅ Bien placé ! +100' : '❌ Raté, −20.') + ' C’était en <b>' + carte[1] + '</b>.</p>' +
+            '<button class="mj-btn" id="mj-suite">Au suivant →</button>';
           d.querySelector('#mj-suite').onclick = function () {
             S.tour = (S.tour + 1) % S.joueurs.length; tour(); };
         };
@@ -941,37 +1186,42 @@
     tour();
   }
   function geo() {
-    var lieux = melanger(LIEUX).slice(0, S.manches);
+    var lieux = melanger(LIEUX).slice(0, 8);
     var li = 0;
+    function xy(lat, lon) { return [(lon + 180) / 360 * 100, (90 - lat) / 180 * 100]; }
     function manche() {
-      if (li >= lieux.length) return finPartie('📍 GéoPointeur');
+      if (li >= lieux.length) return finPartie('📍 GéoPointeur — 8 lieux.');
       var lieu = lieux[li], pins = [], joueur = 0;
       function placer() {
         if (joueur >= S.joueurs.length) return reveler();
         passeAppareil(joueur, function () {
           var d = montrer('<h2>📍 GéoPointeur</h2>' + scoresHtml() +
-            '<p class="mj-question">Où se trouve : ' + esc(lieu[0]) + ' ?' +
-            (li === lieux.length - 1 ? ' (dernière manche : points doublés !)' : '') + '</p>' +
+            '<p class="mj-note">Lieu ' + (li + 1) + '/' + lieux.length + '</p>' +
+            '<p class="mj-question">Où se trouve : ' + esc(lieu[0]) + ' ?</p>' +
             '<div class="mj-carte-map" id="mj-map" role="button" aria-label="Carte muette du monde"></div>' +
             '<p class="mj-note">Touche la carte pour poser ton épingle, ' + esc(S.joueurs[joueur]) + '.</p>');
           d.querySelector('#mj-map').onclick = function (e) {
             var r = e.currentTarget.getBoundingClientRect();
-            pins[joueur] = [(e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100];
+            var x = (e.clientX - r.left) / r.width * 100;
+            var y = (e.clientY - r.top) / r.height * 100;
+            pins[joueur] = { x: x, y: y, lon: x / 100 * 360 - 180, lat: 90 - y / 100 * 180 };
             joueur++; placer();
           };
         }, 'Épingle secrète, les autres ne regardent pas.');
       }
       function reveler() {
-        var mult = li === lieux.length - 1 ? 2 : 1;
-        var lignes = pins.map(function (p, i) {
-          var dist = Math.hypot(p[0] - lieu[1], p[1] - lieu[2]);
-          var pts = pointsGeo(dist) * mult; S.scores[i] += pts;
-          return '<button disabled>' + esc(S.joueurs[i]) + ' : +' + pts + ' pts</button>';
+        var cible = xy(lieu[1], lieu[2]);
+        var lignes = pins.map(function (pin, i) {
+          var km = distanceKm(pin.lat, pin.lon, lieu[1], lieu[2]);
+          var p = pointsGeoKm(km);
+          pts(i, p, p > 0);
+          return '<button disabled>' + esc(S.joueurs[i]) + ' : ' +
+            Math.round(km).toLocaleString('fr-FR') + ' km → +' + p + ' pts</button>';
         }).join('');
         var d = montrer('<h2>📍 ' + esc(lieu[0]) + '</h2>' +
-          '<div class="mj-carte-map">' + pins.map(function (p) {
-            return '<span class="mj-pin" style="left:' + p[0] + '%;top:' + p[1] + '%">📍</span>'; }).join('') +
-          '<span class="mj-pin" style="left:' + lieu[1] + '%;top:' + lieu[2] + '%">⭐</span></div>' +
+          '<div class="mj-carte-map">' + pins.map(function (pin) {
+            return '<span class="mj-pin" style="left:' + pin.x + '%;top:' + pin.y + '%">📍</span>'; }).join('') +
+          '<span class="mj-pin" style="left:' + cible[0] + '%;top:' + cible[1] + '%">⭐</span></div>' +
           '<div class="mj-choix">' + lignes + '</div>' + scoresHtml() +
           '<button class="mj-btn" id="mj-suite">Suivant →</button>');
         d.querySelector('#mj-suite').onclick = function () { li++; manche(); };
@@ -981,92 +1231,129 @@
     manche();
   }
   function conquete() {
-    var noms = ['Nord','Est','Sud','Ouest','Centre','Îles','Montagnes','Désert','Forêt','Plaine','Côte','Capitale'];
+    var noms = ['Nord-Ouest','Nord','Nord-Est','Est','Ouest','Centre','Plaine','Côte',
+      'Sud-Ouest','Sud','Îles','Sud-Est'];
+    var departs = [0, 11, 3, 8];
     var proprio = noms.map(function () { return -1; });
-    var questions = melanger(QUIZ_CG), qi = 0, tours = 0, maxTours = 12;
+    S.joueurs.forEach(function (_, i) { proprio[departs[i]] = i; });
+    var questions = melanger(QUIZ_CG), qi = 0;
+    var toursParJoueur = 8, tours = 0, maxTours = toursParJoueur * S.joueurs.length;
     S.tour = 0;
-    function plateau() {
+    function plateau(cibles) {
       return '<div class="mj-territoires">' + noms.map(function (n, i) {
-        return '<div style="' + (proprio[i] >= 0 ? 'background:hsl(' + (proprio[i] * 90) + ',70%,35%)' : '') + '">' +
-          n + (proprio[i] >= 0 ? '<br>' + esc(S.joueurs[proprio[i]]) : '') + '</div>';
+        var cible = cibles && cibles.indexOf(i) >= 0;
+        return '<' + (cible ? 'button data-cible="' + i + '"' : 'div') + ' style="' +
+          (proprio[i] >= 0 ? 'background:hsl(' + (proprio[i] * 90) + ',70%,35%);' : '') +
+          (cible ? 'outline:3px solid #FBBF24;cursor:pointer;color:#fff;font:inherit' : '') + '">' +
+          n + (proprio[i] >= 0 ? '<br>' + esc(S.joueurs[proprio[i]]) : cible ? '<br>🎯' : '') +
+          '</' + (cible ? 'button' : 'div') + '>';
       }).join('') + '</div>';
     }
+    function terminer() {
+      S.scores = S.joueurs.map(function (_, i) {
+        return proprio.filter(function (p) { return p === i; }).length * 100; });
+      if (S.stats) S.joueurs.forEach(function (_, i) {
+        S.stats[i].gagnes = S.scores[i]; });
+      return finPartie('🗺️ Conquête du Monde — 100 pts par territoire possédé.');
+    }
+    function avancer() { tours++; S.tour = (S.tour + 1) % S.joueurs.length; tour(); }
     function tour() {
-      if (tours >= maxTours || proprio.every(function (p) { return p >= 0; })) {
-        proprio.forEach(function (p) { if (p >= 0) S.scores[p] += 100; });
-        return finPartie('🗺️ Conquête du Monde — 100 pts par territoire.');
+      if (tours >= maxTours) return terminer();
+      var miens = proprio.map(function (p, i) { return p === S.tour ? i : -1; })
+        .filter(function (i) { return i >= 0; });
+      var adjacents = [];
+      miens.forEach(function (i) { voisinsTerritoire(i).forEach(function (v) {
+        if (proprio[v] !== S.tour && adjacents.indexOf(v) < 0) adjacents.push(v); }); });
+      var d = montrer('<h2>🗺️ Conquête du Monde</h2>' + scoresHtml() + plateau(adjacents) +
+        '<p class="mj-note">Tour ' + (Math.floor(tours / S.joueurs.length) + 1) + '/' + toursParJoueur +
+        ' · à <b>' + esc(S.joueurs[S.tour]) + '</b> : touche un territoire voisin 🎯.' +
+        '<br>Neutre = question de culture · ennemi = duel d’estimation.</p><div id="mj-msg"></div>');
+      if (!adjacents.length) {
+        d.querySelector('#mj-msg').innerHTML =
+          '<p>🏰 Aucun voisin à conquérir ce tour.</p><button class="mj-btn" id="mj-suite">Au suivant →</button>';
+        d.querySelector('#mj-suite').onclick = avancer;
+        return;
       }
+      d.querySelectorAll('[data-cible]').forEach(function (b) {
+        b.onclick = function () {
+          var cible = Number(b.dataset.cible);
+          if (proprio[cible] < 0) questionNeutre(cible);
+          else duelEstimation(cible);
+        };
+      });
+    }
+    function questionNeutre(cible) {
       var q = questions[qi++ % questions.length];
-      var d = montrer('<h2>🗺️ Conquête du Monde</h2>' + scoresHtml() + plateau() +
-        '<p class="mj-note">Tour ' + (tours + 1) + '/' + maxTours + ' · à ' + esc(S.joueurs[S.tour]) + '</p>' +
+      var d = montrer('<h2>🗺️ Conquérir ' + noms[cible] + '</h2>' + plateau(null) +
         '<p class="mj-question">' + esc(q[0]) + '</p><div class="mj-choix">' +
         q[1].map(function (c, i) { return '<button data-c="' + i + '">' + esc(c) + '</button>'; }).join('') +
         '</div><div id="mj-msg"></div>');
       d.querySelectorAll('[data-c]').forEach(function (b) {
         b.onclick = function () {
-          var msg = d.querySelector('#mj-msg');
-          if (Number(b.dataset.c) !== q[2]) {
-            msg.innerHTML = '<p>❌ Raté. Réponse : ' + esc(q[1][q[2]]) + '</p>' +
-              '<button class="mj-btn" id="mj-suite">Au suivant →</button>';
-          } else {
-            var libres = proprio.map(function (p, i) { return p < 0 ? i : -1; }).filter(function (i) { return i >= 0; });
-            var ennemis = proprio.map(function (p, i) { return p >= 0 && p !== S.tour ? i : -1; }).filter(function (i) { return i >= 0; });
-            msg.innerHTML = '<p>✅ Choisis un territoire :</p><div class="mj-choix">' +
-              libres.map(function (i) { return '<button data-t="' + i + '">Prendre ' + noms[i] + '</button>'; }).join('') +
-              ennemis.map(function (i) { return '<button data-atk="' + i + '">⚔️ Attaquer ' + noms[i] + ' (' + esc(S.joueurs[proprio[i]]) + ')</button>'; }).join('') + '</div>';
-            msg.querySelectorAll('[data-t]').forEach(function (bb) {
-              bb.onclick = function () { proprio[Number(bb.dataset.t)] = S.tour; avancer(); }; });
-            msg.querySelectorAll('[data-atk]').forEach(function (bb) {
-              bb.onclick = function () { duelEstimation(Number(bb.dataset.atk)); }; });
-            return;
-          }
+          d.querySelectorAll('[data-c]').forEach(function (x) { x.disabled = true; });
+          var bon = Number(b.dataset.c) === q[2];
+          if (bon) { proprio[cible] = S.tour; if (S.stats) S.stats[S.tour].bonnes++; }
+          else if (S.stats) S.stats[S.tour].mauvaises++;
+          d.querySelector('#mj-msg').innerHTML =
+            '<p class="mj-feedback ' + (bon ? 'bon' : 'mauvais') + '">' +
+            (bon ? '🏴 ' + noms[cible] + ' est à toi !' : '❌ Raté. Réponse : ' + esc(q[1][q[2]])) + '</p>' +
+            '<button class="mj-btn" id="mj-suite">Au suivant →</button>';
           d.querySelector('#mj-suite').onclick = avancer;
         };
       });
-      function avancer() { tours++; S.tour = (S.tour + 1) % S.joueurs.length; tour(); }
-      function duelEstimation(cible) {
-        var est = ESTIMATIONS[Math.floor(Math.random() * ESTIMATIONS.length)];
-        var defenseur = proprio[cible], attaquant = S.tour, reponses = {};
-        function demander(joueur, suite) {
-          passeAppareil(joueur, function () {
-            var d2 = montrer('<h2>⚔️ Duel pour ' + noms[cible] + '</h2>' +
-              '<p class="mj-question">' + esc(est[0]) + '</p>' +
-              '<input id="mj-num" type="number" inputmode="decimal" placeholder="Ton estimation">' +
-              '<button class="mj-btn" id="mj-val">Valider en secret</button>');
-            d2.querySelector('#mj-val').onclick = function () {
-              reponses[joueur] = Number(d2.querySelector('#mj-num').value); suite(); };
-          });
-        }
-        demander(attaquant, function () { demander(defenseur, function () {
-          var da = Math.abs(reponses[attaquant] - est[1]), dd = Math.abs(reponses[defenseur] - est[1]);
-          var gagne = da < dd;
-          if (gagne) proprio[cible] = attaquant;
-          var d3 = montrer('<h2>⚔️ ' + noms[cible] + '</h2>' + plateau() +
-            '<p class="mj-question">Réponse : ' + est[1] + '</p>' +
-            '<p>' + esc(S.joueurs[attaquant]) + ' : ' + reponses[attaquant] + ' · ' +
-            esc(S.joueurs[defenseur]) + ' : ' + reponses[defenseur] + '</p>' +
-            '<p>' + (gagne ? '🏴 Territoire conquis !' : '🛡️ Défense réussie.') + '</p>' +
-            '<button class="mj-btn" id="mj-suite">Continuer →</button>');
-          d3.querySelector('#mj-suite').onclick = avancer;
-        }); });
+    }
+    function duelEstimation(cible) {
+      var est = ESTIMATIONS[Math.floor(Math.random() * ESTIMATIONS.length)];
+      var defenseur = proprio[cible], attaquant = S.tour, reponses = {};
+      function demander(joueur, suite) {
+        passeAppareil(joueur, function () {
+          var d2 = montrer('<h2>⚔️ Duel pour ' + noms[cible] + '</h2>' +
+            '<p class="mj-question">' + esc(est[0]) + '</p>' +
+            '<input id="mj-num" type="number" inputmode="decimal" placeholder="Ton estimation secrète">' +
+            '<button class="mj-btn" id="mj-val">Valider en secret</button>');
+          d2.querySelector('#mj-val').onclick = function () {
+            var v = Number(d2.querySelector('#mj-num').value);
+            if (!isFinite(v) || d2.querySelector('#mj-num').value === '') return;
+            reponses[joueur] = v; suite(); };
+        });
       }
+      demander(attaquant, function () { demander(defenseur, function () {
+        var da = Math.abs(reponses[attaquant] - est[1]);
+        var dd = Math.abs(reponses[defenseur] - est[1]);
+        var gagne = da < dd; /* égalité : le défenseur conserve */
+        if (gagne) proprio[cible] = attaquant;
+        if (S.stats) { S.stats[gagne ? attaquant : defenseur].bonnes++;
+          S.stats[gagne ? defenseur : attaquant].mauvaises++; }
+        var d3 = montrer('<h2>⚔️ ' + noms[cible] + '</h2>' + plateau(null) +
+          '<p class="mj-question">Réponse : ' + est[1] + '</p>' +
+          '<p>' + esc(S.joueurs[attaquant]) + ' : ' + reponses[attaquant] + ' · ' +
+          esc(S.joueurs[defenseur]) + ' : ' + reponses[defenseur] + '</p>' +
+          '<p class="mj-feedback ' + (gagne ? 'bon' : 'mauvais') + '">' +
+          (gagne ? '🏴 Territoire conquis !' : '🛡️ Défense réussie' +
+            (da === dd ? ' (égalité : le défenseur garde)' : '') + '.') + '</p>' +
+          '<button class="mj-btn" id="mj-suite">Continuer →</button>');
+        d3.querySelector('#mj-suite').onclick = avancer;
+      }); });
     }
     tour();
   }
   function justeChiffre() {
-    var qs = melanger(ESTIMATIONS).slice(0, S.manches), qi = 0;
+    var qs = melanger(ESTIMATIONS).slice(0, 6), qi = 0;
     function manche() {
-      if (qi >= qs.length) return finPartie('🔢 Le Juste Chiffre');
+      if (qi >= qs.length) return finPartie('🔢 Le Juste Chiffre — 6 manches.');
       var q = qs[qi], estimations = [], joueur = 0;
       function demander() {
         if (joueur >= S.joueurs.length) return miser();
         passeAppareil(joueur, function () {
           var d = montrer('<h2>🔢 Le Juste Chiffre</h2>' + scoresHtml() +
-            '<p class="mj-question">' + esc(q[0]) + '</p>' +
+            '<p class="mj-note">Manche ' + (qi + 1) + '/' + qs.length + '</p>' +
+            '<div class="mj-panel"><p class="mj-question">' + esc(q[0]) + '</p></div>' +
             '<input id="mj-num" type="number" inputmode="decimal" placeholder="Ton estimation secrète">' +
-            '<button class="mj-btn" id="mj-val">Valider</button>');
+            '<button class="mj-btn" id="mj-val">Verrouiller</button>');
           d.querySelector('#mj-val').onclick = function () {
-            estimations[joueur] = Number(d.querySelector('#mj-num').value); joueur++; demander(); };
+            var champ = d.querySelector('#mj-num');
+            if (champ.value === '' || !isFinite(Number(champ.value))) return;
+            estimations[joueur] = Number(champ.value); joueur++; demander(); };
         });
       }
       function miser() {
@@ -1074,16 +1361,20 @@
         function tourMise() {
           if (j >= S.joueurs.length) return reveler(mises);
           passeAppareil(j, function () {
-            var jetons = 2, choix = [];
+            var jetons = 3, choix = [];
             var d = montrer('<h2>🎰 Mise tes jetons</h2>' +
               '<p class="mj-question">' + esc(q[0]) + '</p>' +
-              '<p class="mj-note">' + esc(S.joueurs[j]) + ' : 2 jetons sur l’estimation la plus proche (la tienne ou une autre).</p>' +
+              '<p class="mj-note">' + esc(S.joueurs[j]) + ' : mise tes 3 jetons sur l’estimation ' +
+              'que tu crois la plus proche (la tienne ou une autre).</p>' +
+              '<p class="mj-jetons" id="mj-jetons">🪙🪙🪙</p>' +
               '<div class="mj-choix">' + estimations.map(function (e, i) {
                 return '<button data-m="' + i + '">' + esc(S.joueurs[i]) + ' : ' + e + '</button>'; }).join('') + '</div>' +
               '<p id="mj-msg"></p>');
             d.querySelectorAll('[data-m]').forEach(function (b) {
               b.onclick = function () {
+                if (!jetons) return;
                 choix.push(Number(b.dataset.m)); jetons--;
+                d.querySelector('#mj-jetons').textContent = '🪙'.repeat(jetons) || '—';
                 d.querySelector('#mj-msg').textContent = 'Jetons restants : ' + jetons;
                 if (!jetons) { mises[j] = choix; j++; tourMise(); }
               };
@@ -1094,13 +1385,24 @@
       }
       function reveler(mises) {
         var ecarts = estimations.map(function (e) { return Math.abs(e - q[1]); });
-        var meilleur = ecarts.indexOf(Math.min.apply(null, ecarts));
+        var minEcart = Math.min.apply(null, ecarts);
+        var gagnants = ecarts.map(function (e, i) { return e === minEcart ? i : -1; })
+          .filter(function (i) { return i >= 0; });
+        var details = S.joueurs.map(function () { return 0; });
+        gagnants.forEach(function (i) {
+          var p = estimations[i] === q[1] ? 150 : 100;
+          details[i] += p; pts(i, p, true);
+        });
         mises.forEach(function (m, i) {
-          m.forEach(function (cible) { if (cible === meilleur) S.scores[i] += 100; }); });
-        S.scores[meilleur] += 50;
+          m.forEach(function (cible) {
+            var p = gagnants.indexOf(cible) >= 0 ? 30 : -10;
+            details[i] += p; pts(i, p, null);
+          });
+        });
         var d = montrer('<h2>🔢 Réponse : ' + q[1] + '</h2>' +
           '<div class="mj-choix">' + estimations.map(function (e, i) {
-            return '<button disabled>' + (i === meilleur ? '⭐ ' : '') + esc(S.joueurs[i]) + ' : ' + e + '</button>';
+            return '<button disabled>' + (gagnants.indexOf(i) >= 0 ? '⭐ ' : '') +
+              esc(S.joueurs[i]) + ' : ' + e + ' (' + (details[i] >= 0 ? '+' : '') + details[i] + ' pts)</button>';
           }).join('') + '</div>' + scoresHtml() +
           '<button class="mj-btn" id="mj-suite">Suivant →</button>');
         d.querySelector('#mj-suite').onclick = function () { qi++; manche(); };
@@ -1110,24 +1412,37 @@
     manche();
   }
   function arbre() {
-    var animaux = melanger(ANIMAUX).slice(0, S.manches * 4);
-    var familles = ['Mammifère','Reptile','Amphibien','Oiseau','Poisson','Insecte','Mollusque'];
+    var animaux = melanger(ANIMAUX).slice(0, 12);
+    var familles = ['Mammifère','Oiseau','Reptile','Amphibien','Poisson','Arthropode','Mollusque'];
+    var series = S.joueurs.map(function () { return 0; });
+    var restantes = animaux.length;
     S.tour = 0;
     function tour() {
-      if (!animaux.length) return finPartie('🦉 Arbre du Vivant');
-      var a = animaux[0], debut = Date.now();
+      if (!animaux.length) return finPartie('🦉 Arbre du Vivant — 12 cartes.');
+      var a = animaux[0];
+      var vertebre = ['Mammifère','Oiseau','Reptile','Amphibien','Poisson'].indexOf(a[1]) >= 0;
       var d = montrer('<h2>🦉 Arbre du Vivant</h2>' + scoresHtml() +
-        '<p class="mj-note">À ' + esc(S.joueurs[S.tour]) + ' · reste ' + animaux.length + '</p>' +
-        '<div class="mj-gros">' + esc(a[0]) + '</div><div class="mj-choix">' +
+        '<p class="mj-note">À <b>' + esc(S.joueurs[S.tour]) + '</b> · carte ' +
+        (restantes - animaux.length + 1) + '/' + restantes +
+        (series[S.tour] > 1 ? ' · série de ' + series[S.tour] + ' 🔥' : '') + '</p>' +
+        '<div class="mj-panel"><div class="mj-gros" style="font-size:44px">🌳 ' + esc(a[0]) + '</div>' +
+        '<p class="mj-note" style="text-align:center">Vertébré ou invertébré ? Choisis sa famille :</p></div>' +
+        '<div class="mj-choix">' +
         familles.map(function (f) { return '<button data-f="' + f + '">' + f + '</button>'; }).join('') +
         '</div><div id="mj-msg"></div>');
       d.querySelectorAll('[data-f]').forEach(function (b) {
         b.onclick = function () {
+          d.querySelectorAll('[data-f]').forEach(function (x) { x.disabled = true; });
           var bon = b.dataset.f === a[1];
-          var pts = bon ? Math.max(20, 100 - Math.floor((Date.now() - debut) / 100)) : 0;
-          S.scores[S.tour] += pts; animaux.shift();
-          d.querySelector('#mj-msg').innerHTML = '<p>' + (bon ? '✅ +' + pts : '❌ C’était : ' + a[1]) + '</p>' +
-            '<button class="mj-btn" id="mj-suite">Au suivant →</button>';
+          series[S.tour] = bon ? series[S.tour] + 1 : 0;
+          var bonus = bon && series[S.tour] % 5 === 0 ? 20 : 0;
+          pts(S.tour, bon ? 10 + bonus : -5, bon);
+          animaux.shift();
+          d.querySelector('#mj-msg').innerHTML =
+            '<p class="mj-feedback ' + (bon ? 'bon' : 'mauvais') + '">' +
+            (bon ? '✅ +10' + (bonus ? ' + bonus série 20' : '') + ' !'
+                 : '❌ −5. C’était : ' + a[1] + ' (' + (vertebre ? 'vertébré' : 'invertébré') + ').') +
+            '</p><button class="mj-btn" id="mj-suite">Au suivant →</button>';
           d.querySelector('#mj-suite').onclick = function () {
             S.tour = (S.tour + 1) % S.joueurs.length; tour(); };
         };
@@ -1136,36 +1451,53 @@
     tour();
   }
   function bluff() {
-    var faits = melanger(FAITS).slice(0, Math.min(8, S.manches + 3)), fi = 0;
+    var faits = melanger(FAITS).slice(0, 8), fi = 0;
     function manche() {
-      if (fi >= faits.length) return finPartie('🤥 Vrai, Faux ou Bluff');
+      if (fi >= faits.length) return finPartie('🤥 Vrai, Faux ou Bluff — 8 manches.');
       var narrateur = fi % S.joueurs.length;
-      var devineur = (narrateur + 1) % S.joueurs.length;
+      var fait = faits[fi];
       passeAppareil(narrateur, function () {
-        var fait = faits[fi];
-        var d = montrer('<h2>🤥 À toi d’annoncer</h2>' +
-          '<p class="mj-note">Lis une version à voix haute, sans montrer l’écran.</p>' +
+        var d = montrer('<h2>🤥 À toi d’annoncer</h2>' + scoresHtml() +
+          '<p class="mj-note">Manche ' + (fi + 1) + '/' + faits.length +
+          ' · lis une version à voix haute, sans montrer l’écran.</p>' +
           '<div class="mj-choix"><button data-v="0">✅ Version vraie : ' + esc(fait[0]) + '</button>' +
           '<button data-v="1">🤥 Version bluff : ' + esc(fait[1]) + '</button></div>');
         d.querySelectorAll('[data-v]').forEach(function (b) {
           b.onclick = function () {
             var estBluff = b.dataset.v === '1';
-            passeAppareil(devineur, function () {
-              var d2 = montrer('<h2>🤥 Vrai ou Bluff ?</h2>' + scoresHtml() +
-                '<p class="mj-question">' + esc(S.joueurs[narrateur]) + ' vient d’annoncer un fait. Tu y crois ?</p>' +
-                '<div class="mj-buzz"><button id="mj-vrai">✅ Vrai</button><button id="mj-bluff">🤥 Bluff</button></div>');
-              function juger(ditBluff) {
-                var devine = ditBluff === estBluff;
-                if (devine) S.scores[devineur] += estBluff ? 150 : 100;
-                else S.scores[narrateur] += estBluff ? 200 : 50;
-                var d3 = montrer('<h2>' + (devine ? '🎯 Bien vu !' : '😏 Piégé !') + '</h2>' +
-                  '<p class="mj-question">Le vrai fait : ' + esc(fait[0]) + '</p>' + scoresHtml() +
-                  '<button class="mj-btn" id="mj-suite">Manche suivante →</button>');
-                d3.querySelector('#mj-suite').onclick = function () { fi++; manche(); };
-              }
-              d2.querySelector('#mj-vrai').onclick = function () { juger(false); };
-              d2.querySelector('#mj-bluff').onclick = function () { juger(true); };
-            }, 'À toi de juger, sans avoir vu l’écran précédent.');
+            var juges = S.joueurs.map(function (_, i) { return i; })
+              .filter(function (i) { return i !== narrateur; });
+            var ji = 0, verdicts = {};
+            (function jugerSuivant() {
+              if (ji >= juges.length) return reveler();
+              var juge = juges[ji];
+              passeAppareil(juge, function () {
+                var d2 = montrer('<h2>🤥 Vrai ou Bluff ?</h2>' + scoresHtml() +
+                  '<p class="mj-question">' + esc(S.joueurs[narrateur]) +
+                  ' vient d’annoncer un fait. Tu y crois, ' + esc(S.joueurs[juge]) + ' ?</p>' +
+                  '<div class="mj-buzz"><button id="mj-vrai">✅ Vrai</button>' +
+                  '<button id="mj-bluff">🤥 Bluff</button></div>');
+                d2.querySelector('#mj-vrai').onclick = function () {
+                  verdicts[juge] = false; ji++; jugerSuivant(); };
+                d2.querySelector('#mj-bluff').onclick = function () {
+                  verdicts[juge] = true; ji++; jugerSuivant(); };
+              }, 'À toi de juger, sans avoir vu l’écran précédent.');
+            })();
+            function reveler() {
+              var lignes = juges.map(function (juge) {
+                var devine = verdicts[juge] === estBluff;
+                if (devine) pts(juge, estBluff ? 150 : 100, true);
+                else { pts(narrateur, 50, null); if (S.stats) S.stats[juge].mauvaises++; }
+                return '<button disabled>' + (devine ? '🎯' : '😏') + ' ' + esc(S.joueurs[juge]) +
+                  ' a dit « ' + (verdicts[juge] ? 'Bluff' : 'Vrai') + ' »' +
+                  (devine ? ' +' + (estBluff ? 150 : 100) : ' — piégé !') + '</button>';
+              }).join('');
+              var d3 = montrer('<h2>' + (estBluff ? '🤥 C’était un bluff !' : '✅ C’était vrai !') + '</h2>' +
+                '<div class="mj-panel"><p class="mj-question">Le vrai fait : ' + esc(fait[0]) + '</p></div>' +
+                '<div class="mj-choix">' + lignes + '</div>' + scoresHtml() +
+                '<button class="mj-btn" id="mj-suite">Manche suivante →</button>');
+              d3.querySelector('#mj-suite').onclick = function () { fi++; manche(); };
+            }
           };
         });
       });
@@ -1395,41 +1727,70 @@
   }
 
   function emojiCine() { emojiJeu(EMOJI_CINE, '🎬 Émoji Ciné', 'Le titre…'); }
-  function emojiJeu(banque, titre, placeholder) {
-    var cartes = melanger(banque).slice(0, S.manches * 2), ci = 0;
+  function emojiJeu(banque, titre, placeholder, options) {
+    options = options || {};
+    var cartes = melanger(banque).slice(0, options.nb || S.manches * 2), ci = 0;
     function manche() {
       if (ci >= cartes.length) return finPartie(titre);
-      var carte = cartes[ci], bloque = {};
+      var carte = cartes[ci], bloque = {}, indiceVu = false, resolue = false;
       var d = montrer('<h2>' + titre + '</h2>' + scoresHtml() +
-        '<div class="mj-gros">' + carte[0] + '</div>' +
+        '<p class="mj-note">Énigme ' + (ci + 1) + '/' + cartes.length + ' · buzze quand tu sais !</p>' +
+        '<div class="mj-panel"><div class="mj-gros">' + carte[0] + '</div></div>' +
         '<div class="mj-buzz">' + S.joueurs.slice(0, 2).map(function (j, i) {
           return '<button data-buzz="' + i + '">🔔 ' + esc(j) + '</button>'; }).join('') + '</div>' +
         (S.joueurs.length > 2 ? '<div class="mj-choix">' + S.joueurs.slice(2).map(function (j, i) {
           return '<button data-buzz="' + (i + 2) + '">🔔 ' + esc(j) + '</button>'; }).join('') + '</div>' : '') +
+        (options.indiceBonus
+          ? '<button class="mj-btn alt" id="mj-indice">💡 Indice bonus (réponse à 60 pts)</button>' : '') +
         '<div id="mj-zone"></div>');
+      var btnIndice = d.querySelector('#mj-indice');
+      if (btnIndice) btnIndice.onclick = function () {
+        indiceVu = true; btnIndice.disabled = true;
+        d.querySelector('#mj-zone').innerHTML =
+          '<p class="mj-note">💡 La réponse commence par « ' + esc(carte[1].charAt(0)) +
+          ' » et compte ' + carte[1].replace(/\s/g, '').length + ' lettres.</p>';
+      };
       d.querySelectorAll('[data-buzz]').forEach(function (b) {
         b.onclick = function () { repondre(Number(b.dataset.buzz)); }; });
+      function terminer(html) {
+        resolue = true;
+        var zone = d.querySelector('#mj-zone');
+        zone.innerHTML = html + '<button class="mj-btn" id="mj-suite">Suivant →</button>';
+        d.querySelector('#mj-suite').onclick = function () { ci++; manche(); };
+      }
       function repondre(joueur) {
-        if (bloque[joueur]) return;
+        if (resolue || bloque[joueur]) return;
+        d.querySelectorAll('[data-buzz]').forEach(function (bb) { bb.disabled = true; });
         var zone = d.querySelector('#mj-zone');
         zone.innerHTML = '<p class="mj-question">À ' + esc(S.joueurs[joueur]) + ' :</p>' +
-          '<input id="mj-rep" placeholder="' + placeholder + '"><button class="mj-btn" id="mj-val">Valider</button>';
-        zone.querySelector('#mj-val').onclick = function () {
+          '<input id="mj-rep" placeholder="' + placeholder + '" autocomplete="off">' +
+          '<button class="mj-btn" id="mj-val">Valider</button>';
+        function valider() {
+          if (resolue) return;
           if (reponseOk(zone.querySelector('#mj-rep').value, carte[1])) {
-            S.scores[joueur] += 100;
-            zone.innerHTML = '<p>✅ ' + esc(carte[1]) + ' ! +100</p><button class="mj-btn" id="mj-suite">Suivant →</button>';
-            zone.querySelector('#mj-suite').onclick = function () { ci++; manche(); };
+            var gain = indiceVu ? 60 : 100;
+            pts(joueur, gain, true);
+            terminer('<p class="mj-feedback bon">✅ ' + esc(carte[1]) + ' ! +' + gain + ' pts</p>');
           } else {
             bloque[joueur] = true;
+            if (options.penalite) pts(joueur, -options.penalite, false);
+            else if (S.stats) S.stats[joueur].mauvaises++;
             var restants = S.joueurs.filter(function (_, i) { return !bloque[i]; }).length;
-            zone.innerHTML = '<p>❌ Non.' + (restants ? ' Un autre peut buzzer.' :
-              ' C’était : <b>' + esc(carte[1]) + '</b>') + '</p>' +
-              (restants ? '' : '<button class="mj-btn" id="mj-suite">Suivant →</button>');
-            if (!restants) zone.querySelector('#mj-suite').onclick = function () { ci++; manche(); };
-            d.querySelectorAll('[data-buzz]').forEach(function (bb) {
-              bb.disabled = !!bloque[Number(bb.dataset.buzz)]; });
+            if (!restants) {
+              terminer('<p class="mj-feedback mauvais">❌ Personne n’a trouvé. C’était : <b>' +
+                esc(carte[1]) + '</b></p>');
+            } else {
+              zone.innerHTML = '<p class="mj-feedback mauvais">❌ Non' +
+                (options.penalite ? ', −' + options.penalite + ' pts' : '') +
+                '. ' + esc(S.joueurs[joueur]) + ' est bloqué, un autre peut buzzer.</p>';
+              d.querySelectorAll('[data-buzz]').forEach(function (bb) {
+                bb.disabled = !!bloque[Number(bb.dataset.buzz)]; });
+            }
           }
-        };
+        }
+        zone.querySelector('#mj-val').onclick = valider;
+        zone.querySelector('#mj-rep').addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') { e.preventDefault(); valider(); } });
       }
     }
     manche();
@@ -1452,6 +1813,7 @@
         b.onclick = function () {
           var joueur = Number(b.dataset.buzz);
           if (bloque[joueur]) return;
+          d.querySelectorAll('[data-buzz]').forEach(function (x) { x.disabled = true; });
           var zone = d.querySelector('#mj-zone');
           var options = melanger([carte[1]].concat(melanger(PIXEL)
             .filter(function (p) { return p[1] !== carte[1]; }).slice(0, 3)
@@ -1533,51 +1895,83 @@
     }
     manche();
   }
-  function motInterdit(banque, titre) {
-    var cartes = melanger(banque).slice(0, S.manches * 2), ci = 0;
+  function motInterdit(banque, titre, savant) {
+    var cartes = melanger(banque).slice(0, savant ? S.joueurs.length : S.manches * 2), ci = 0;
     function manche() {
       if (ci >= cartes.length) return finPartie(titre);
       var descripteur = ci % S.joueurs.length;
       var devineur = (descripteur + 1) % S.joueurs.length;
       var carte = cartes[ci];
       passeAppareil(descripteur, function () {
-        var fautes = 0, fini = false;
-        var d = montrer('<h2>🚫 Fais deviner à ' + esc(S.joueurs[devineur]) + '</h2>' +
-          '<div class="mj-gros" style="font-size:40px">' + esc(carte[0]) + '</div>' +
-          '<p class="mj-note">Mots interdits : <b>' + carte[1].map(esc).join(' · ') + '</b></p>' +
-          '<p class="mj-note">Décris à voix haute ou écris des indices (filtrés). 60 secondes.</p>' +
+        var fautes = 0, fini = false, secondes = savant ? 45 : 60;
+        var d = montrer('<h2>🚫 Fais deviner' + (savant ? '' : ' à ' + esc(S.joueurs[devineur])) + '</h2>' +
+          '<p class="mj-note">🎙️ Maître des indices : <b>' + esc(S.joueurs[descripteur]) +
+          '</b> · <span class="mj-chrono-sec" id="mj-sec">⏱ ' + secondes + ' s</span></p>' +
+          '<div class="mj-panel"><div class="mj-gros" style="font-size:40px">' + esc(carte[0]) + '</div>' +
+          '<p class="mj-note" style="text-align:center">🚫 Mots interdits : <b>' +
+          carte[1].map(esc).join(' · ') + '</b></p></div>' +
+          '<p class="mj-note">Décris à voix haute ou écris des indices (filtrés).</p>' +
           '<input id="mj-indice" placeholder="Indice écrit (optionnel)">' +
           '<button class="mj-btn alt" id="mj-envoyer">Envoyer l’indice</button>' +
           '<p id="mj-indices"></p>' +
-          '<input id="mj-rep" placeholder="Réponse de ' + esc(S.joueurs[devineur]) + '">' +
+          '<input id="mj-rep" placeholder="Réponse proposée">' +
           '<button class="mj-btn" id="mj-val">Valider la réponse</button>' +
           '<button class="mj-btn alt" id="mj-faute">🚨 Faute (mot interdit dit)</button>' +
-          '<p id="mj-msg"></p>');
-        var timer = setTimeout(function () { if (!fini) conclure(false, '⏰ Temps écoulé !'); }, 60000);
-        function conclure(gagne, texte) {
-          if (fini) return; fini = true; clearTimeout(timer);
-          if (gagne) { S.scores[descripteur] += 50; S.scores[devineur] += 50; }
+          '<p id="mj-msg"></p><div id="mj-qui"></div>');
+        var timer = intervalle(1000, function () {
+          if (fini) { clearInterval(timer); return; }
+          secondes--;
+          var sec = d.querySelector('#mj-sec');
+          if (!sec || !document.body.contains(d)) { clearInterval(timer); return; }
+          sec.textContent = '⏱ ' + Math.max(0, secondes) + ' s';
+          sec.classList.toggle('urgent', secondes <= 10);
+          if (secondes <= 0) conclure(null, '⏰ Temps écoulé !');
+        });
+        function conclure(trouveur, texte) {
+          if (fini) return; fini = true; clearInterval(timer);
+          if (trouveur != null) {
+            if (savant) { pts(trouveur, 100, true); pts(descripteur, 50, true); }
+            else { pts(descripteur, 50, true); pts(devineur, 50, true); }
+          }
           d.querySelector('#mj-msg').innerHTML = texte + ' C’était : <b>' + esc(carte[0]) + '</b>' +
             '<br><button class="mj-btn" id="mj-suite">Carte suivante →</button>';
           d.querySelector('#mj-suite').onclick = function () { ci++; manche(); };
         }
+        function faute() {
+          fautes++;
+          if (savant) pts(descripteur, -20, false);
+          var maxFautes = savant ? 3 : 2;
+          d.querySelector('#mj-msg').textContent =
+            '🚨 Faute ! ' + fautes + '/' + maxFautes + (savant ? ' · −20 pts' : '');
+          if (fautes >= maxFautes) conclure(null, '🚨 ' + maxFautes + ' fautes, manche terminée !');
+        }
         d.querySelector('#mj-envoyer').onclick = function () {
+          if (fini) return;
           var txt = d.querySelector('#mj-indice').value;
+          if (!txt.trim()) return;
           var interdit = carte[1].concat([carte[0]]).some(function (m) {
             return norm(txt).indexOf(norm(m)) >= 0; });
-          if (interdit) { fautes++; d.querySelector('#mj-msg').textContent = '🚨 Indice filtré : mot interdit ! Fautes : ' + fautes;
-            if (fautes >= 2) conclure(false, '🚨 Deux fautes !'); return; }
+          if (interdit) { faute(); return; }
           d.querySelector('#mj-indices').innerHTML += '<br>💡 ' + esc(txt);
           d.querySelector('#mj-indice').value = '';
         };
-        d.querySelector('#mj-faute').onclick = function () {
-          fautes++;
-          d.querySelector('#mj-msg').textContent = '🚨 Faute signalée ! Fautes : ' + fautes;
-          if (fautes >= 2) conclure(false, '🚨 Deux fautes !');
-        };
+        d.querySelector('#mj-faute').onclick = function () { if (!fini) faute(); };
         d.querySelector('#mj-val').onclick = function () {
-          if (reponseOk(d.querySelector('#mj-rep').value, carte[0])) conclure(true, '✅ Trouvé ! +50 chacun.');
-          else d.querySelector('#mj-msg').textContent = '❌ Non, continue !';
+          if (fini) return;
+          if (!reponseOk(d.querySelector('#mj-rep').value, carte[0])) {
+            d.querySelector('#mj-msg').textContent = '❌ Non, continue !'; return;
+          }
+          if (!savant || S.joueurs.length === 2) {
+            conclure(devineur, '✅ Trouvé ! ' + (savant ? '+100 / +50.' : '+50 chacun.'));
+            return;
+          }
+          var qui = d.querySelector('#mj-qui');
+          qui.innerHTML = '<p class="mj-question">Qui a trouvé ? (+100)</p><div class="mj-choix">' +
+            S.joueurs.map(function (j, i) {
+              return i === descripteur ? '' : '<button data-qui="' + i + '">' + esc(j) + '</button>';
+            }).join('') + '</div>';
+          qui.querySelectorAll('[data-qui]').forEach(function (b) {
+            b.onclick = function () { conclure(Number(b.dataset.qui), '✅ Trouvé ! +100 / +50.'); }; });
         };
       }, 'Seul ' + S.joueurs[descripteur] + ' doit voir la carte.');
     }
@@ -1638,6 +2032,72 @@
       dessiner('');
     }
     manche();
+  }
+  function intrusSavant() {
+    var familles = melanger(INTRUS_SAVANT)[0];
+    var familleDe = {};
+    familles.forEach(function (f, fi) { f.forEach(function (n) { familleDe[n] = fi; }); });
+    var restantes = familles.reduce(function (a, f) { return a.concat(f); }, []);
+    var zones = [[], [], [], []]; /* famille établie par zone, -1 = libre */
+    var familleZone = [-1, -1, -1, -1];
+    var selection = null, classees = 0;
+    S.tour = 0;
+    var secondes = 300;
+    function dessiner(msg) {
+      if (classees >= 16) return finPartie('🧩 Intrus Savant — 16 éléments rangés.');
+      var d = montrer('<h2>🧩 Intrus Savant</h2>' + scoresHtml() +
+        '<p class="mj-note">À <b>' + esc(S.joueurs[S.tour]) + '</b> · rangées ' + classees +
+        '/16 · <span class="mj-chrono-sec" id="mj-sec">⏱ ' + Math.floor(secondes / 60) + ':' +
+        String(secondes % 60).padStart(2, '0') + '</span></p>' +
+        '<p class="mj-note">Choisis une carte, puis la zone de sa famille cachée. ' +
+        'Bien rangée +10 · erreur −5 · famille complète +20.</p>' +
+        '<div class="mj-grille16">' + restantes.slice().sort(function (a, b) {
+          return norm(a) < norm(b) ? -1 : 1; }).map(function (n) {
+          return '<button data-n="' + esc(n) + '"' + (selection === n ? ' class="sel"' : '') + '>' +
+            esc(n) + '</button>'; }).join('') + '</div>' +
+        '<div class="mj-zones">' + zones.map(function (z, zi) {
+          return '<button class="mj-zone' + (z.length === 4 ? ' pleine' : '') + '" data-zone="' + zi + '">' +
+            'Zone ' + 'ABCD'[zi] + ' (' + z.length + '/4)<small>' +
+            (z.length ? z.map(esc).join(' · ') : '— vide —') + '</small></button>';
+        }).join('') + '</div><p id="mj-msg">' + (msg || '') + '</p>');
+      var timer = intervalle(1000, function () {
+        secondes--;
+        var sec = d.querySelector('#mj-sec');
+        if (!sec || !document.body.contains(d)) { clearInterval(timer); return; }
+        sec.textContent = '⏱ ' + Math.floor(Math.max(0, secondes) / 60) + ':' +
+          String(Math.max(0, secondes) % 60).padStart(2, '0');
+        if (secondes <= 0) { clearInterval(timer);
+          finPartie('🧩 Intrus Savant — temps écoulé.'); }
+      });
+      d.querySelectorAll('[data-n]').forEach(function (b) {
+        b.onclick = function () { selection = b.dataset.n; dessiner(''); }; });
+      d.querySelectorAll('[data-zone]').forEach(function (b) {
+        b.onclick = function () {
+          if (!selection) { dessiner('👆 Choisis d’abord une carte.'); return; }
+          var zi = Number(b.dataset.zone), fam = familleDe[selection];
+          var dejaPrise = familleZone.indexOf(fam) >= 0 && familleZone[zi] !== fam;
+          var bon = zones[zi].length < 4 && !dejaPrise &&
+            (familleZone[zi] === -1 || familleZone[zi] === fam);
+          if (bon) {
+            if (familleZone[zi] === -1) familleZone[zi] = fam;
+            zones[zi].push(selection);
+            restantes = restantes.filter(function (n) { return n !== selection; });
+            classees++;
+            var bonus = zones[zi].length === 4 ? 20 : 0;
+            pts(S.tour, 10 + bonus, true);
+            selection = null;
+            S.tour = (S.tour + 1) % S.joueurs.length;
+            dessiner('✅ Bien rangée ! +10' + (bonus ? ' + bonus famille complète 20 🎉' : ''));
+          } else {
+            pts(S.tour, -5, false);
+            selection = null;
+            S.tour = (S.tour + 1) % S.joueurs.length;
+            dessiner('❌ Pas cette zone. −5, au suivant.');
+          }
+        };
+      });
+    }
+    dessiner('');
   }
   function undercover() {
     var paires = melanger(UNDERCOVER).slice(0, Math.max(1, Math.ceil(S.manches / 2))), pi = 0;
@@ -1741,37 +2201,42 @@
   }
   function bombe(banque, titre) {
     var vies = S.joueurs.map(function () { return 3; });
-    var categories = melanger(banque), ci = 0;
+    var categories = melanger(banque), ci = 0, manches = 0;
     function manche() {
       var vivants = vies.map(function (v, i) { return v > 0 ? i : -1; }).filter(function (i) { return i >= 0; });
-      if (vivants.length <= 1) {
-        if (vivants.length) S.scores[vivants[0]] += 300;
-        return finPartie(titre);
+      if (vivants.length <= 1 || manches >= 12) {
+        return finPartie(titre + (vivants.length === 1
+          ? ' — dernier en vie : ' + S.joueurs[vivants[0]] : ' — meilleur score.'));
       }
+      manches++;
       var cat = categories[ci++ % categories.length];
-      var dits = [], explosion = Date.now() + 30000 + Math.random() * 30000, fini = false;
-      S.tour = vivants[0];
+      var dits = [], explosion = Date.now() + 25000 + Math.random() * 15000, fini = false;
+      if (!vies[S.tour]) S.tour = vivants[0];
       function tour() {
         if (fini) return;
         var d = montrer('<h2>💣 ' + esc(cat[0]) + '</h2>' + scoresHtml() +
           '<p class="mj-note">Vies : ' + S.joueurs.map(function (j, i) {
-            return esc(j) + ' ' + '❤️'.repeat(Math.max(0, vies[i])); }).join(' · ') + '</p>' +
-          '<div class="mj-gros">💣</div>' +
-          '<p class="mj-question">À ' + esc(S.joueurs[S.tour]) + ' ! Réponds et passe la bombe.</p>' +
-          '<input id="mj-rep" placeholder="Ta réponse">' +
-          '<button class="mj-btn" id="mj-val">Valider et passer</button><p id="mj-msg"></p>');
-        var timer = setInterval(function () {
+            return esc(j) + ' ' + ('❤️'.repeat(Math.max(0, vies[i])) || '💀'); }).join(' · ') + '</p>' +
+          '<div class="mj-gros"><span class="mj-bombe-anim">💣</span></div>' +
+          '<p class="mj-question">À ' + esc(S.joueurs[S.tour]) + ' ! Réponds (+10) et passe la bombe.</p>' +
+          '<input id="mj-rep" placeholder="Ta réponse" autocomplete="off">' +
+          '<button class="mj-btn" id="mj-val">Valider et passer</button><p id="mj-msg"></p>' +
+          (dits.length ? '<p class="mj-note">Déjà dit : ' + dits.map(esc).join(' · ') + '</p>' : ''));
+        var timer = intervalle(200, function () {
           if (Date.now() >= explosion && !fini) { fini = true; clearInterval(timer); explose(); }
-        }, 250);
+        });
         function explose() {
           vies[S.tour]--;
+          pts(S.tour, -20, false);
           var d2 = montrer('<h2>💥 BOUM !</h2>' +
-            '<p class="mj-question">' + esc(S.joueurs[S.tour]) + ' tenait la bombe : −1 vie.</p>' +
+            '<p class="mj-question">' + esc(S.joueurs[S.tour]) +
+            ' tenait la bombe : −1 vie, −20 pts.</p>' + scoresHtml() +
             '<button class="mj-btn" id="mj-suite">Nouvelle bombe →</button>');
           d2.querySelector('#mj-suite').onclick = manche;
         }
-        d.querySelector('#mj-val').onclick = function () {
+        function valider() {
           if (fini) return;
+          if (Date.now() >= explosion) { fini = true; clearInterval(timer); explose(); return; }
           var rep = d.querySelector('#mj-rep').value;
           var v = bombeValide(rep, cat, dits);
           if (!v.ok) {
@@ -1780,10 +2245,13 @@
             return;
           }
           clearInterval(timer);
-          dits.push(rep); S.scores[S.tour] += 20;
+          dits.push(rep); pts(S.tour, 10, true);
           do { S.tour = (S.tour + 1) % S.joueurs.length; } while (!vies[S.tour]);
           tour();
-        };
+        }
+        d.querySelector('#mj-val').onclick = valider;
+        d.querySelector('#mj-rep').addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') { e.preventDefault(); valider(); } });
       }
       tour();
     }
@@ -1812,8 +2280,9 @@
     var variante = VARIANTES_CIBLE.filter(function (v) { return v[0] === varianteId; })[0] ||
       VARIANTES_CIBLE[0];
     var d = montrer('<h2>🎯 5 Indices, 1 Cible</h2>' + scoresHtml() +
-      '<p class="mj-note">5 indices un par un. Trouve tôt, marque plus : ' +
-      '<b>100 · 80 · 60 · 40 · 20 pts</b>. Mauvaise réponse = bloqué sur cet indice.</p>' +
+      '<p class="mj-note">🕵️ Enquête : 5 indices un par un, buzze quand tu sais. ' +
+      'Trouve tôt, marque plus : <b>100 · 80 · 60 · 40 · 20 pts</b>. ' +
+      'Une seule tentative par cible : erreur = éliminé de la manche. 8 cibles.</p>' +
       '<div class="mj-choix">' + VARIANTES_CIBLE.map(function (v) {
         return '<button data-var="' + v[0] + '"' + (v[0] === variante[0] ? ' class="bon"' : '') +
           '>' + v[1] + '</button>'; }).join('') + '</div>' +
@@ -1827,22 +2296,21 @@
     d.querySelector('#mj-jouer').onclick = function () { partie(); };
     function partie() {
       var banque = variante[2]();
-      var cartes = melanger(banque).slice(0, Math.min(S.manches, banque.length)), ci = 0;
+      var cartes = melanger(banque).slice(0, Math.min(8, banque.length)), ci = 0;
       function manche() {
         if (ci >= cartes.length) return finPartie('🎯 5 Indices, 1 Cible — ' + variante[1]);
-        var cible = cartes[ci], indice = 0, bloques = {};
-        S.tour = ci % S.joueurs.length;
+        var cible = cartes[ci], indice = 0, elimines = {};
         function reveler(gagnant) {
-          var pts = gagnant == null ? 0 : pointsCible(indice);
-          if (gagnant != null) S.scores[gagnant] += pts;
+          var gain = gagnant == null ? 0 : pointsCible(indice);
+          if (gagnant != null) pts(gagnant, gain, true);
           var d2 = montrer('<div class="mj-cible-hero"><span class="mj-trophee">' +
             (gagnant == null ? '🎯' : '🏆') + '</span><h2>C’était : ' + esc(cible[0]) + '</h2></div>' +
             (gagnant == null ? '' : '<div class="mj-etincelles" aria-hidden="true"><span>✨</span><span>⭐</span><span>🎉</span><span>⭐</span><span>✨</span></div>') +
             scoresHtml() +
             '<p class="mj-question mj-feedback ' + (gagnant == null ? 'mauvais' : 'bon') + '">' + (gagnant == null
               ? 'Personne n’a trouvé cette fois.'
-              : '🏆 ' + esc(S.joueurs[gagnant]) + ' marque +' + pts + ' pts (indice ' + (indice + 1) + '/5)') + '</p>' +
-            '<div class="mj-indices mj-revelation">' + cible[1].slice(0, indice + 1).map(function (x, i) {
+              : '🏆 ' + esc(S.joueurs[gagnant]) + ' marque +' + gain + ' pts (indice ' + (indice + 1) + '/5)') + '</p>' +
+            '<div class="mj-indices mj-revelation">' + cible[1].map(function (x, i) {
               return '<div class="mj-indice">💡 ' + (i + 1) + '. ' + esc(x) + '</div>'; }).join('') + '</div>' +
             '<button class="mj-btn" id="mj-suite">' +
             (ci + 1 >= cartes.length ? 'Podium →' : 'Cible suivante →') + '</button>' +
@@ -1850,150 +2318,154 @@
           d2.querySelector('#mj-suite').onclick = function () { ci++; manche(); };
           d2.querySelector('#mj-variante').onclick = function () { cinqIndices(variante[0]); };
         }
-        function tour() {
+        function ecran(msg) {
           if (indice >= 5) return reveler(null);
-          var restants = S.joueurs.map(function (_, x) { return x; })
-            .filter(function (x) { return !bloques[x]; });
-          if (!restants.length) { indice++; bloques = {}; return tour(); }
-          if (bloques[S.tour]) { S.tour = (S.tour + 1) % S.joueurs.length; return tour(); }
-          var secondes = 30;
+          var eligibles = S.joueurs.map(function (_, x) { return x; })
+            .filter(function (x) { return !elimines[x]; });
+          if (!eligibles.length) return reveler(null);
           var d3 = montrer('<h2>🎯 5 Indices, 1 Cible</h2>' + scoresHtml() +
-            '<p class="mj-note">Manche ' + (ci + 1) + '/' + cartes.length + ' · ' + variante[1] +
-            ' · à <b>' + esc(S.joueurs[S.tour]) + '</b></p>' +
-            '<p><span class="mj-cible-pts">Indice ' + (indice + 1) + '/5 · vaut ' + pointsCible(indice) +
-            ' pts</span> · <span class="mj-chrono-sec" id="mj-sec">⏱ 30 s</span></p>' +
-            '<div class="mj-chrono"><i id="mj-barre"></i></div>' +
+            '<p class="mj-note">Cible ' + (ci + 1) + '/' + cartes.length + ' · ' + variante[1] + '</p>' +
+            '<p><span class="mj-cible-pts">Indice ' + (indice + 1) + '/5 · vaut ' +
+            pointsCible(indice) + ' pts</span></p>' +
             '<div class="mj-indices">' + cible[1].map(function (x, i) {
               return i <= indice
                 ? '<div class="mj-indice ' + (i === indice ? 'nouveau' : 'ancien') + '">💡 ' + (i + 1) + '. ' + esc(x) + '</div>'
                 : '<div class="mj-indice verrou">🔒 Indice ' + (i + 1) + ' · ' + pointsCible(i) + ' pts</div>';
             }).join('') + '</div>' +
+            (msg ? '<p class="mj-feedback mauvais">' + msg + '</p>' : '') +
+            '<p class="mj-note">Qui buzze ? (une seule tentative par cible)</p>' +
+            '<div class="mj-buzz">' + eligibles.slice(0, 2).map(function (x) {
+              return '<button data-buzz="' + x + '">🔔 ' + esc(S.joueurs[x]) + '</button>'; }).join('') + '</div>' +
+            (eligibles.length > 2 ? '<div class="mj-choix">' + eligibles.slice(2).map(function (x) {
+              return '<button data-buzz="' + x + '">🔔 ' + esc(S.joueurs[x]) + '</button>'; }).join('') + '</div>' : '') +
+            '<button class="mj-btn alt" id="mj-indice-suivant">' +
+            (indice < 4 ? '💡 Indice suivant (' + pointsCible(indice + 1) + ' pts)' : '🏳️ Abandonner la cible') +
+            '</button><div id="mj-zone"></div>');
+          d3.querySelector('#mj-indice-suivant').onclick = function () {
+            indice++; ecran(''); };
+          d3.querySelectorAll('[data-buzz]').forEach(function (b) {
+            b.onclick = function () { proposer(Number(b.dataset.buzz), d3); }; });
+        }
+        function proposer(joueur, d3) {
+          d3.querySelectorAll('[data-buzz]').forEach(function (bb) { bb.disabled = true; });
+          var zone = d3.querySelector('#mj-zone');
+          zone.innerHTML = '<p class="mj-question">À ' + esc(S.joueurs[joueur]) + ' :</p>' +
             '<input id="mj-rep" placeholder="' + variante[3] + '" list="mj-liste" autocomplete="off">' +
             '<datalist id="mj-liste">' + banque.map(function (c) {
               return '<option value="' + esc(c[0]) + '">'; }).join('') + '</datalist>' +
-            '<button class="mj-btn" id="mj-val">🎯 Proposer</button>' +
-            '<button class="mj-btn alt" id="mj-passe">Passer cet indice</button><div id="mj-msg"></div>');
-          var termine = false;
-          var timer = setInterval(function () {
-            if (termine) { clearInterval(timer); return; }
-            secondes--;
-            var barre = d3.querySelector('#mj-barre');
-            var sec = d3.querySelector('#mj-sec');
-            if (!barre || !document.body.contains(d3)) { clearInterval(timer); return; }
-            barre.style.transform = 'scaleX(' + Math.max(0, secondes / 30) + ')';
-            barre.classList.toggle('urgent', secondes <= 10);
-            if (sec) { sec.textContent = '⏱ ' + Math.max(0, secondes) + ' s';
-              sec.classList.toggle('urgent', secondes <= 10); }
-            if (secondes <= 0) { termine = true; clearInterval(timer);
-              indice++; bloques = {}; tour(); }
-          }, 1000);
-          function verrouiller() {
-            termine = true; clearInterval(timer);
-            ['#mj-val', '#mj-passe', '#mj-rep'].forEach(function (sel) {
-              var x = d3.querySelector(sel); if (x) x.disabled = true; });
-          }
-          function bloquer(message, classe) {
-            if (termine) return;
-            verrouiller();
-            bloques[S.tour] = true;
-            d3.querySelector('#mj-msg').innerHTML =
-              '<p class="mj-feedback ' + (classe || 'mauvais') + '">' + message + '</p>' +
-              '<button class="mj-btn" id="mj-suite">Continuer →</button>';
-            d3.querySelector('#mj-suite').onclick = function () {
-              S.tour = (S.tour + 1) % S.joueurs.length; tour(); };
-          }
-          d3.querySelector('#mj-passe').onclick = function () {
-            bloquer('⏭️ ' + esc(S.joueurs[S.tour]) + ' passe cet indice.', ''); };
-          function proposer() {
-            if (termine) return;
-            var rep = d3.querySelector('#mj-rep').value;
+            '<button class="mj-btn" id="mj-val">🎯 Proposer</button>';
+          function valider() {
+            var rep = zone.querySelector('#mj-rep').value;
             if (!rep.trim()) return;
-            if (reponseOk(rep, cible[0])) { verrouiller(); reveler(S.tour); }
-            else bloquer('❌ Non, ce n’est pas ça. ' + esc(S.joueurs[S.tour]) +
-              ' est bloqué sur cet indice.');
+            if (reponseOk(rep, cible[0])) reveler(joueur);
+            else {
+              elimines[joueur] = true;
+              if (S.stats) S.stats[joueur].mauvaises++;
+              ecran('❌ Non ! ' + esc(S.joueurs[joueur]) + ' est éliminé de cette manche.');
+            }
           }
-          d3.querySelector('#mj-val').onclick = proposer;
-          d3.querySelector('#mj-rep').addEventListener('keydown', function (e) {
-            if (e.key === 'Enter') { e.preventDefault(); proposer(); } });
+          zone.querySelector('#mj-val').onclick = valider;
+          zone.querySelector('#mj-rep').addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); valider(); } });
         }
-        tour();
+        ecran('');
       }
       manche();
     }
   }
   function avantApres() {
-    var paires = [], essais = 0;
-    while (paires.length < S.manches * 2 && essais++ < 500) {
+    var paires = [], essais = 0, vus = {};
+    while (paires.length < 8 && essais++ < 1000) {
       var a = EVENEMENTS[Math.floor(Math.random() * EVENEMENTS.length)];
       var b = EVENEMENTS[Math.floor(Math.random() * EVENEMENTS.length)];
-      if (a !== b && a[1] !== b[1]) paires.push([a, b]);
+      var cle = [a[0], b[0]].sort().join('|');
+      if (a !== b && a[1] !== b[1] && !vus[cle]) { vus[cle] = 1; paires.push([a, b]); }
     }
-    var pi = 0; S.tour = 0;
+    var pi = 0;
     function manche() {
-      if (pi >= paires.length) return finPartie('⏳ Avant ou Après ?');
+      if (pi >= paires.length) return finPartie('⏳ Avant ou Après ? — 8 duels.');
       var paire = paires[pi], premier = paire[0][1] < paire[1][1] ? 0 : 1;
       var ecart = Math.abs(paire[0][1] - paire[1][1]);
-      var d = montrer('<h2>⏳ Avant ou Après ?</h2>' + scoresHtml() +
-        '<p class="mj-note">À ' + esc(S.joueurs[S.tour]) + ' : lequel est arrivé en premier ?</p>' +
-        '<div class="mj-choix">' + paire.map(function (e, i) {
-          return '<button data-e="' + i + '">' + esc(e[0]) + '</button>'; }).join('') + '</div><div id="mj-msg"></div>');
-      d.querySelectorAll('[data-e]').forEach(function (btn) {
-        btn.onclick = function () {
-          var bon = Number(btn.dataset.e) === premier;
-          if (bon) S.scores[S.tour] += 100;
-          var msg = d.querySelector('#mj-msg');
-          msg.innerHTML = '<p>' + (bon ? '✅ +100 ! ' : '❌ Raté. ') + esc(paire[0][0]) + ' : ' + paire[0][1] +
-            ' · ' + esc(paire[1][0]) + ' : ' + paire[1][1] + '</p>' +
-            '<p class="mj-question">Bonus : l’écart est de…</p><div class="mj-choix">' +
-            ['Moins de 10 ans','10 à 49 ans','50 à 99 ans','100 ans ou plus'].map(function (t, i) {
-              return '<button data-g="' + i + '">' + t + '</button>'; }).join('') + '</div>';
-          var bonneTranche = ecart < 10 ? 0 : ecart < 50 ? 1 : ecart < 100 ? 2 : 3;
-          msg.querySelectorAll('[data-g]').forEach(function (bb) {
-            bb.onclick = function () {
-              if (Number(bb.dataset.g) === bonneTranche) S.scores[S.tour] += 50;
-              msg.innerHTML = '<p>Écart réel : ' + ecart + ' an' + (ecart > 1 ? 's' : '') + '.</p>' + scoresHtml() +
-                '<button class="mj-btn" id="mj-suite">Au suivant →</button>';
-              msg.querySelector('#mj-suite').onclick = function () {
-                pi++; S.tour = (S.tour + 1) % S.joueurs.length; manche(); };
+      var reponses = [], joueur = 0;
+      function demander() {
+        if (joueur >= S.joueurs.length) return reveler();
+        passeAppareil(joueur, function () {
+          var d = montrer('<h2>⏳ Avant ou Après ?</h2>' + scoresHtml() +
+            '<p class="mj-note">Duel ' + (pi + 1) + '/' + paires.length + ' · choix secret de ' +
+            esc(S.joueurs[joueur]) + '</p>' +
+            '<p class="mj-question">Lequel est arrivé en premier ?</p>' +
+            '<div class="mj-choix">' + paire.map(function (e, i) {
+              return '<button data-e="' + i + '">' + esc(e[0]) + '</button>'; }).join('') + '</div>' +
+            '<label>Bonus : écart estimé (années)<input id="mj-ecart" type="number" inputmode="numeric" placeholder="Ex. 25"></label>');
+          d.querySelectorAll('[data-e]').forEach(function (btn) {
+            btn.onclick = function () {
+              var champ = d.querySelector('#mj-ecart');
+              reponses[joueur] = { choix: Number(btn.dataset.e),
+                ecart: champ.value === '' ? null : Number(champ.value) };
+              joueur++; demander();
             };
           });
-        };
-      });
+        }, 'Choix secret, les autres ne regardent pas.');
+      }
+      function reveler() {
+        var lignes = S.joueurs.map(function (j, i) {
+          var r = reponses[i], bon = r.choix === premier;
+          var bonus = bon && r.ecart != null ? bonusEcart(r.ecart, ecart) : 0;
+          pts(i, (bon ? 100 : 0) + bonus, bon);
+          return '<button disabled>' + (bon ? '✅' : '❌') + ' ' + esc(j) +
+            (bon ? ' +100' + (bonus ? ' + bonus écart ' + bonus : '') : ' +0') + '</button>';
+        }).join('');
+        var d = montrer('<h2>⏳ Révélation</h2>' +
+          '<div class="mj-frise-ligne">' + paire.slice().sort(function (x, y) { return x[1] - y[1]; })
+            .map(function (e) {
+              return '<div class="mj-frise-carte"><b>' + e[1] + '</b>' + esc(e[0]) + '</div>'; }).join('') +
+          '</div><p class="mj-question">Écart réel : ' + ecart + ' an' + (ecart > 1 ? 's' : '') + '.</p>' +
+          '<div class="mj-choix">' + lignes + '</div>' + scoresHtml() +
+          '<button class="mj-btn" id="mj-suite">Duel suivant →</button>');
+        d.querySelector('#mj-suite').onclick = function () { pi++; manche(); };
+      }
+      demander();
     }
     manche();
   }
   function duelChiffres() {
-    var duels = melanger(DUELS_CHIFFRES).slice(0, S.manches * 2), di = 0;
-    var series = S.joueurs.map(function () { return 0; });
+    var duels = melanger(DUELS_CHIFFRES).slice(0, 8), di = 0;
     function manche() {
-      if (di >= duels.length) return finPartie('⚖️ Duel des Chiffres');
+      if (di >= duels.length) return finPartie('⚖️ Duel des Chiffres — 8 duels.');
       var duel = duels[di], choix = [], joueur = 0;
+      var question = /^Année/.test(duel[0])
+        ? 'Quelle année est la plus récente ?' : 'Lequel a la plus grande valeur ?';
       function demander() {
         if (joueur >= S.joueurs.length) return reveler();
         passeAppareil(joueur, function () {
           var d = montrer('<h2>⚖️ Duel des Chiffres</h2>' + scoresHtml() +
-            '<p class="mj-question">Lequel a la plus grande valeur ?</p><div class="mj-choix">' +
-            '<button data-c="0">' + esc(duel[0]) + '</button>' +
+            '<p class="mj-note">Duel ' + (di + 1) + '/' + duels.length + ' · choix secret de ' +
+            esc(S.joueurs[joueur]) + '</p>' +
+            '<p class="mj-question">' + question + '</p>' +
+            '<div class="mj-balance"><div class="mj-panel"><b>' + esc(duel[0]) + '</b></div>' +
+            '<div style="font-size:34px">⚖️</div>' +
+            '<div class="mj-panel"><b>' + esc(duel[2]) + '</b></div></div>' +
+            '<div class="mj-choix"><button data-c="0">' + esc(duel[0]) + '</button>' +
             '<button data-c="1">' + esc(duel[2]) + '</button></div>');
           d.querySelectorAll('[data-c]').forEach(function (b) {
             b.onclick = function () { choix[joueur] = Number(b.dataset.c); joueur++; demander(); }; });
         }, 'Choix secret, les autres ne regardent pas.');
       }
       function reveler() {
+        var egaliteValeurs = duel[1] === duel[3];
         var gagnant = duel[1] > duel[3] ? 0 : 1;
         var lignes = S.joueurs.map(function (j, i) {
-          var bon = choix[i] === gagnant;
-          series[i] = bon ? series[i] + 1 : 0;
-          var pts = bon ? 100 + Math.min(50, (series[i] - 1) * 25) : 0;
-          S.scores[i] += pts;
-          return '<button disabled>' + (bon ? '✅' : '❌') + ' ' + esc(j) + ' +' + pts +
-            (series[i] > 1 ? ' (série de ' + series[i] + ' 🔥)' : '') + '</button>';
+          var bon = egaliteValeurs || choix[i] === gagnant;
+          var p = egaliteValeurs ? 50 : bon ? 100 : 0;
+          pts(i, p, bon);
+          return '<button disabled>' + (bon ? '✅' : '❌') + ' ' + esc(j) + ' +' + p + '</button>';
         }).join('');
         var d = montrer('<h2>⚖️ Révélation</h2>' +
-          '<p class="mj-question">' + esc(duel[0]) + ' : ' + duel[1] + ' ' + esc(duel[4]) + '<br>' +
-          esc(duel[2]) + ' : ' + duel[3] + ' ' + esc(duel[4]) + '</p>' +
+          '<div class="mj-balance"><div class="mj-panel"><b>' + esc(duel[0]) + '</b><br>' +
+          duel[1] + ' ' + esc(duel[4]) + '</div><div style="font-size:34px">⚖️</div>' +
+          '<div class="mj-panel"><b>' + esc(duel[2]) + '</b><br>' + duel[3] + ' ' + esc(duel[4]) + '</div></div>' +
           '<div class="mj-choix">' + lignes + '</div>' + scoresHtml() +
-          '<button class="mj-btn" id="mj-suite">Suivant →</button>');
+          '<button class="mj-btn" id="mj-suite">Duel suivant →</button>');
         d.querySelector('#mj-suite').onclick = function () { di++; manche(); };
       }
       demander();
@@ -2001,30 +2473,48 @@
     manche();
   }
   function grandTri() {
-    var items = melanger(GRAND_TRI).slice(0, S.manches * 4);
+    var paires = [['Vivant','Non vivant'],['Naturel','Artificiel'],['Europe','Hors Europe'],
+      ['Avant 1900','Après 1900'],['Animal','Végétal'],['Science','Technologie']];
+    var cats = melanger(paires)[0];
+    var items = melanger(GRAND_TRI.filter(function (x) { return cats.indexOf(x[1]) >= 0; }))
+      .slice(0, 12);
     var series = S.joueurs.map(function () { return 0; });
+    var total = items.length, secondes = 120;
     S.tour = 0;
     function tour() {
-      if (!items.length) return finPartie('🗂️ Le Grand Tri');
-      var item = items[0], debut = Date.now();
-      var cats = item[1] === 'Vivant' || item[1] === 'Non vivant' ? ['Vivant','Non vivant']
-        : item[1] === 'Naturel' || item[1] === 'Artificiel' ? ['Naturel','Artificiel']
-        : ['Europe','Hors Europe'];
+      if (!items.length) return finPartie('🗂️ Le Grand Tri — 12 cartes triées.');
+      var item = items[0];
       var d = montrer('<h2>🗂️ Le Grand Tri</h2>' + scoresHtml() +
-        '<p class="mj-note">À ' + esc(S.joueurs[S.tour]) + ' · reste ' + items.length +
+        '<p class="mj-note">À <b>' + esc(S.joueurs[S.tour]) + '</b> · carte ' +
+        (total - items.length + 1) + '/' + total +
+        ' · <span class="mj-chrono-sec" id="mj-sec">⏱ ' + secondes + ' s</span>' +
         (series[S.tour] > 1 ? ' · série de ' + series[S.tour] + ' 🔥' : '') + '</p>' +
-        '<div class="mj-gros" style="font-size:44px">' + esc(item[0]) + '</div>' +
+        '<div class="mj-panel"><div class="mj-gros" style="font-size:40px">' + esc(item[0]) + '</div></div>' +
         '<div class="mj-buzz">' + cats.map(function (c) {
           return '<button data-c="' + c + '">' + c + '</button>'; }).join('') + '</div><div id="mj-msg"></div>');
+      var timer = intervalle(1000, function () {
+        secondes--;
+        var sec = d.querySelector('#mj-sec');
+        if (!sec || !document.body.contains(d)) { clearInterval(timer); return; }
+        sec.textContent = '⏱ ' + Math.max(0, secondes) + ' s';
+        sec.classList.toggle('urgent', secondes <= 15);
+        if (secondes <= 0) { clearInterval(timer);
+          finPartie('🗂️ Le Grand Tri — temps écoulé.'); }
+      });
       d.querySelectorAll('[data-c]').forEach(function (b) {
         b.onclick = function () {
+          clearInterval(timer);
+          d.querySelectorAll('[data-c]').forEach(function (x) { x.disabled = true; });
           var bon = b.dataset.c === item[1];
           series[S.tour] = bon ? series[S.tour] + 1 : 0;
-          var pts = bon ? Math.max(20, 100 - Math.floor((Date.now() - debut) / 100)) +
-            Math.min(50, (series[S.tour] - 1) * 10) : 0;
-          S.scores[S.tour] += pts; items.shift();
-          d.querySelector('#mj-msg').innerHTML = '<p>' + (bon ? '✅ +' + pts : '❌ C’était : ' + item[1]) + '</p>' +
-            '<button class="mj-btn" id="mj-suite">Au suivant →</button>';
+          var bonus = bon && series[S.tour] % 5 === 0 ? 20 : 0;
+          pts(S.tour, bon ? 10 + bonus : -5, bon);
+          items.shift();
+          d.querySelector('#mj-msg').innerHTML =
+            '<p class="mj-feedback ' + (bon ? 'bon' : 'mauvais') + '">' +
+            (bon ? '✅ +10' + (bonus ? ' + bonus série 20' : '') + ' !'
+                 : '❌ −5. C’était : ' + item[1] + '.') +
+            '</p><button class="mj-btn" id="mj-suite">Au suivant →</button>';
           d.querySelector('#mj-suite').onclick = function () {
             S.tour = (S.tour + 1) % S.joueurs.length; tour(); };
         };
@@ -2033,106 +2523,237 @@
     tour();
   }
   function finaleGenies() {
-    /* 8 manches mixtes, points doublés sur les 2 dernières. */
-    var quiz = melanger(QUIZ_CG.concat(QUIZ_LABO));
-    var estimations = melanger(ESTIMATIONS);
-    var faits = melanger(FAITS), emojis = melanger(EMOJI_HISTOIRE);
-    var capitales = questionsCapitales(), animaux = melanger(ANIMAUX);
-    var manche = 0, total = 8;
-    function mult() { return manche >= total - 2 ? 2 : 1; }
-    function suite() { manche++; jouer(); }
-    function jouer() {
-      if (manche >= total) return finPartie('👑 Finale des Génies — le titre de Génie de la soirée est attribué !');
-      var type = manche % 6;
-      var entete = '<h2>👑 Finale des Génies</h2>' + scoresHtml() +
-        '<p class="mj-note">Manche ' + (manche + 1) + '/' + total +
-        (mult() === 2 ? ' · ⭐ points doublés !' : '') + '</p>';
-      if (type === 0 || type === 3) { /* QCM à tour de rôle */
-        var q = type === 0 ? quiz[manche] : capitales[manche];
-        S.tour = manche % S.joueurs.length;
-        var d = montrer(entete + '<p class="mj-note">À ' + esc(S.joueurs[S.tour]) + '</p>' +
-          '<p class="mj-question">' + esc(q[0]) + '</p><div class="mj-choix">' +
-          q[1].map(function (c, i) { return '<button data-c="' + i + '">' + esc(c) + '</button>'; }).join('') +
-          '</div><div id="mj-msg"></div>');
-        d.querySelectorAll('[data-c]').forEach(function (b) {
-          b.onclick = function () {
-            var bon = Number(b.dataset.c) === q[2];
-            if (bon) S.scores[S.tour] += 100 * mult();
-            d.querySelector('#mj-msg').innerHTML = '<p>' + (bon ? '✅ +' + 100 * mult() : '❌ Réponse : ' + esc(q[1][q[2]])) +
-              '</p><button class="mj-btn" id="mj-suite">Suivant →</button>';
-            d.querySelector('#mj-suite').onclick = suite;
-          };
-        });
-      } else if (type === 1) { /* estimation secrète, le plus proche marque */
-        var est = estimations[manche], reps = [], joueur = 0;
-        (function demander() {
-          if (joueur >= S.joueurs.length) {
-            var ecarts = reps.map(function (r) { return Math.abs(r - est[1]); });
-            var meilleur = ecarts.indexOf(Math.min.apply(null, ecarts));
-            S.scores[meilleur] += 150 * mult();
-            var d2 = montrer(entete + '<p class="mj-question">Réponse : ' + est[1] + '</p>' +
-              '<div class="mj-choix">' + reps.map(function (r, i) {
-                return '<button disabled>' + (i === meilleur ? '⭐ ' : '') + esc(S.joueurs[i]) + ' : ' + r + '</button>';
-              }).join('') + '</div>' + scoresHtml() + '<button class="mj-btn" id="mj-suite">Suivant →</button>');
-            d2.querySelector('#mj-suite').onclick = suite;
-            return;
-          }
-          passeAppareil(joueur, function () {
-            var d3 = montrer(entete + '<p class="mj-question">' + esc(est[0]) + '</p>' +
-              '<input id="mj-num" type="number" inputmode="decimal" placeholder="Ton estimation secrète">' +
-              '<button class="mj-btn" id="mj-val">Valider</button>');
-            d3.querySelector('#mj-val').onclick = function () {
-              reps[joueur] = Number(d3.querySelector('#mj-num').value); joueur++; demander(); };
-          });
-        })();
-      } else if (type === 2) { /* vrai ou bluff, fait annoncé par l’écran */
-        var fait = faits[manche], estBluff = Math.random() < 0.5;
-        S.tour = manche % S.joueurs.length;
-        var d4 = montrer(entete + '<p class="mj-note">À ' + esc(S.joueurs[S.tour]) + ' de juger :</p>' +
-          '<p class="mj-question">« ' + esc(estBluff ? fait[1] : fait[0]) + ' »</p>' +
-          '<div class="mj-buzz"><button id="mj-vrai">✅ Vrai</button><button id="mj-bluff">🤥 Bluff</button></div><div id="mj-msg"></div>');
-        function juger(ditBluff) {
-          var bon = ditBluff === estBluff;
-          if (bon) S.scores[S.tour] += 100 * mult();
-          d4.querySelector('#mj-msg').innerHTML = '<p>' + (bon ? '✅ Bien vu !' : '❌ Piégé !') +
-            ' Le vrai fait : ' + esc(fait[0]) + '</p><button class="mj-btn" id="mj-suite">Suivant →</button>';
-          d4.querySelector('#mj-suite').onclick = suite;
-        }
-        d4.querySelector('#mj-vrai').onclick = function () { juger(false); };
-        d4.querySelector('#mj-bluff').onclick = function () { juger(true); };
-      } else if (type === 4) { /* classement animal */
-        var animal = animaux[manche];
-        S.tour = manche % S.joueurs.length;
-        var familles = ['Mammifère','Reptile','Amphibien','Oiseau','Poisson','Insecte','Mollusque'];
-        var d5 = montrer(entete + '<p class="mj-note">À ' + esc(S.joueurs[S.tour]) + ' : dans quelle famille ?</p>' +
-          '<div class="mj-gros" style="font-size:44px">' + esc(animal[0]) + '</div><div class="mj-choix">' +
-          familles.map(function (f) { return '<button data-f="' + f + '">' + f + '</button>'; }).join('') +
-          '</div><div id="mj-msg"></div>');
-        d5.querySelectorAll('[data-f]').forEach(function (b) {
-          b.onclick = function () {
-            var bon = b.dataset.f === animal[1];
-            if (bon) S.scores[S.tour] += 100 * mult();
-            d5.querySelector('#mj-msg').innerHTML = '<p>' + (bon ? '✅ +' + 100 * mult() : '❌ C’était : ' + animal[1]) +
-              '</p><button class="mj-btn" id="mj-suite">Suivant →</button>';
-            d5.querySelector('#mj-suite').onclick = suite;
-          };
-        });
-      } else { /* émojis histoire, saisie à tour de rôle */
-        var carte = emojis[manche];
-        S.tour = manche % S.joueurs.length;
-        var d6 = montrer(entete + '<p class="mj-note">À ' + esc(S.joueurs[S.tour]) + '</p>' +
-          '<div class="mj-gros">' + carte[0] + '</div>' +
-          '<input id="mj-rep" placeholder="Ta réponse…"><button class="mj-btn" id="mj-val">Valider</button><div id="mj-msg"></div>');
-        d6.querySelector('#mj-val').onclick = function () {
-          var bon = reponseOk(d6.querySelector('#mj-rep').value, carte[1]);
-          if (bon) S.scores[S.tour] += 150 * mult();
-          d6.querySelector('#mj-msg').innerHTML = '<p>' + (bon ? '✅ +' + 150 * mult() : '❌ C’était : ' + esc(carte[1])) +
-            '</p><button class="mj-btn" id="mj-suite">Suivant →</button>';
-          d6.querySelector('#mj-suite').onclick = suite;
-        };
-      }
+    /* 4 épreuves : quiz, estimation, bluff, émojis (doublée).
+       Classement provisoire avant la dernière, mort subite si égalité. */
+    var quiz = melanger(QUIZ_CG.concat(QUIZ_LABO)).slice(0, 4);
+    var estimations = melanger(ESTIMATIONS).slice(0, 2);
+    var faits = melanger(FAITS).slice(0, 2);
+    var emojis = melanger(EMOJI_HISTOIRE).slice(0, 2);
+    function entete(epreuve, nom) {
+      return '<h2>👑 Finale des Génies</h2>' + scoresHtml() +
+        '<p class="mj-note">Épreuve ' + epreuve + '/4 · ' + nom + '</p>';
     }
-    jouer();
+    function classementProvisoire(suite) {
+      var cl = classement(S.scores);
+      var d = montrer('<div class="mj-podium-titre"><span class="mj-trophee">👑</span>' +
+        '<h2>Classement provisoire</h2></div>' +
+        '<div class="mj-choix mj-podium">' + cl.map(function (c, i) {
+          return '<button disabled' + (i === 0 ? ' class="premier"' : '') + '>' +
+            (i + 1) + '. ' + esc(S.joueurs[c.joueur]) + ' — ' + c.score + ' pts</button>';
+        }).join('') + '</div>' +
+        '<p class="mj-question">⭐ Dernière épreuve : émojis, points doublés !</p>' +
+        '<button class="mj-btn" id="mj-suite">À la finale →</button>');
+      d.querySelector('#mj-suite').onclick = suite;
+    }
+    function terminer() {
+      var cl = classement(S.scores);
+      if (cl.length > 1 && cl[0].score === cl[1].score) return mortSubite();
+      return finPartie('👑 Finale des Génies — le titre de Génie de la soirée est attribué !');
+    }
+    function mortSubite() {
+      var q = quiz[3];
+      var d = montrer('<h2>⚡ Mort subite !</h2>' + scoresHtml() +
+        '<p class="mj-question">' + esc(q[0]) + '</p>' +
+        '<p class="mj-note">Premier buzzer, bonne réponse = vainqueur.</p>' +
+        '<div class="mj-buzz">' + S.joueurs.slice(0, 2).map(function (j, i) {
+          return '<button data-buzz="' + i + '">🔔 ' + esc(j) + '</button>'; }).join('') + '</div>' +
+        (S.joueurs.length > 2 ? '<div class="mj-choix">' + S.joueurs.slice(2).map(function (j, i) {
+          return '<button data-buzz="' + (i + 2) + '">🔔 ' + esc(j) + '</button>'; }).join('') + '</div>' : '') +
+        '<div id="mj-zone"></div>');
+      var bloque = {};
+      d.querySelectorAll('[data-buzz]').forEach(function (b) {
+        b.onclick = function () {
+          var joueur = Number(b.dataset.buzz);
+          if (bloque[joueur]) return;
+          d.querySelectorAll('[data-buzz]').forEach(function (x) { x.disabled = true; });
+          var zone = d.querySelector('#mj-zone');
+          zone.innerHTML = '<p class="mj-question">À ' + esc(S.joueurs[joueur]) + ' :</p>' +
+            '<div class="mj-choix">' + q[1].map(function (c, i) {
+              return '<button data-c="' + i + '">' + esc(c) + '</button>'; }).join('') + '</div>';
+          zone.querySelectorAll('[data-c]').forEach(function (bb) {
+            bb.onclick = function () {
+              if (Number(bb.dataset.c) === q[2]) {
+                pts(joueur, 1, true);
+                finPartie('⚡ Mort subite gagnée par ' + S.joueurs[joueur] + ' !');
+              } else {
+                bloque[joueur] = true;
+                if (S.stats) S.stats[joueur].mauvaises++;
+                var restants = S.joueurs.filter(function (_, i) { return !bloque[i]; });
+                if (restants.length === 1) {
+                  pts(restants[0], 1, true);
+                  finPartie('⚡ Mort subite : il ne reste que ' + S.joueurs[restants[0]] + ' !');
+                } else {
+                  zone.innerHTML = '<p class="mj-feedback mauvais">❌ Raté ! Un autre peut buzzer.</p>';
+                  d.querySelectorAll('[data-buzz]').forEach(function (x) {
+                    x.disabled = !!bloque[Number(x.dataset.buzz)]; });
+                }
+              }
+            };
+          });
+        };
+      });
+    }
+    /* Épreuve 1 — quiz au buzzer, 3 questions */
+    function epreuveQuiz(qi) {
+      if (qi >= 3) return epreuveEstimation(0);
+      var q = quiz[qi], bloque = {}, resolue = false;
+      var d = montrer(entete(1, '🧠 Quiz') +
+        '<p class="mj-question">' + esc(q[0]) + '</p>' +
+        '<div class="mj-buzz">' + S.joueurs.slice(0, 2).map(function (j, i) {
+          return '<button data-buzz="' + i + '">🔔 ' + esc(j) + '</button>'; }).join('') + '</div>' +
+        (S.joueurs.length > 2 ? '<div class="mj-choix">' + S.joueurs.slice(2).map(function (j, i) {
+          return '<button data-buzz="' + (i + 2) + '">🔔 ' + esc(j) + '</button>'; }).join('') + '</div>' : '') +
+        '<div id="mj-zone"></div>');
+      d.querySelectorAll('[data-buzz]').forEach(function (b) {
+        b.onclick = function () {
+          var joueur = Number(b.dataset.buzz);
+          if (resolue || bloque[joueur]) return;
+          d.querySelectorAll('[data-buzz]').forEach(function (x) { x.disabled = true; });
+          var zone = d.querySelector('#mj-zone');
+          zone.innerHTML = '<p class="mj-question">À ' + esc(S.joueurs[joueur]) + ' :</p>' +
+            '<div class="mj-choix">' + q[1].map(function (c, i) {
+              return '<button data-c="' + i + '">' + esc(c) + '</button>'; }).join('') + '</div>';
+          zone.querySelectorAll('[data-c]').forEach(function (bb) {
+            bb.onclick = function () {
+              if (resolue) return;
+              if (Number(bb.dataset.c) === q[2]) {
+                resolue = true; pts(joueur, 100, true);
+                zone.innerHTML = '<p class="mj-feedback bon">✅ +100 ! ' + esc(q[3] || '') + '</p>' +
+                  '<button class="mj-btn" id="mj-suite">Suivant →</button>';
+                zone.querySelector('#mj-suite').onclick = function () { epreuveQuiz(qi + 1); };
+              } else {
+                bloque[joueur] = true; pts(joueur, -20, false);
+                var restants = S.joueurs.filter(function (_, i) { return !bloque[i]; }).length;
+                if (!restants) {
+                  resolue = true;
+                  zone.innerHTML = '<p class="mj-feedback mauvais">❌ Réponse : ' + esc(q[1][q[2]]) + '</p>' +
+                    '<button class="mj-btn" id="mj-suite">Suivant →</button>';
+                  zone.querySelector('#mj-suite').onclick = function () { epreuveQuiz(qi + 1); };
+                } else {
+                  zone.innerHTML = '<p class="mj-feedback mauvais">❌ −20, bloqué. Un autre peut voler.</p>';
+                  d.querySelectorAll('[data-buzz]').forEach(function (x) {
+                    x.disabled = !!bloque[Number(x.dataset.buzz)]; });
+                }
+              }
+            };
+          });
+        };
+      });
+    }
+    /* Épreuve 2 — estimation secrète, 2 questions */
+    function epreuveEstimation(ei) {
+      if (ei >= estimations.length) return epreuveBluff(0);
+      var est = estimations[ei], reps = [], joueur = 0;
+      (function demander() {
+        if (joueur >= S.joueurs.length) {
+          var ecarts = reps.map(function (r) { return Math.abs(r - est[1]); });
+          var minE = Math.min.apply(null, ecarts);
+          reps.forEach(function (r, i) {
+            if (ecarts[i] === minE) pts(i, r === est[1] ? 150 : 100, true); });
+          var d2 = montrer(entete(2, '🔢 Estimation') +
+            '<p class="mj-question">Réponse : ' + est[1] + '</p>' +
+            '<div class="mj-choix">' + reps.map(function (r, i) {
+              return '<button disabled>' + (ecarts[i] === minE ? '⭐ ' : '') +
+                esc(S.joueurs[i]) + ' : ' + r + '</button>'; }).join('') + '</div>' +
+            scoresHtml() + '<button class="mj-btn" id="mj-suite">Suivant →</button>');
+          d2.querySelector('#mj-suite').onclick = function () { epreuveEstimation(ei + 1); };
+          return;
+        }
+        passeAppareil(joueur, function () {
+          var d3 = montrer(entete(2, '🔢 Estimation') +
+            '<p class="mj-question">' + esc(est[0]) + '</p>' +
+            '<input id="mj-num" type="number" inputmode="decimal" placeholder="Ton estimation secrète">' +
+            '<button class="mj-btn" id="mj-val">Verrouiller</button>');
+          d3.querySelector('#mj-val').onclick = function () {
+            var champ = d3.querySelector('#mj-num');
+            if (champ.value === '' || !isFinite(Number(champ.value))) return;
+            reps[joueur] = Number(champ.value); joueur++; demander(); };
+        });
+      })();
+    }
+    /* Épreuve 3 — bluff : 1 vraie affirmation parmi 3, choix secret */
+    function epreuveBluff(bi) {
+      if (bi >= faits.length) return classementProvisoire(function () { epreuveEmojis(0); });
+      var vrai = faits[bi][0];
+      var leurres = melanger(FAITS.filter(function (f) { return f !== faits[bi]; }))
+        .slice(0, 2).map(function (f) { return f[1]; });
+      var options = melanger([vrai].concat(leurres));
+      var choix = [], joueur = 0;
+      (function demander() {
+        if (joueur >= S.joueurs.length) {
+          var lignes = S.joueurs.map(function (j, i) {
+            var bon = options[choix[i]] === vrai;
+            pts(i, bon ? 100 : 0, bon);
+            return '<button disabled>' + (bon ? '🎯' : '😏') + ' ' + esc(j) +
+              (bon ? ' +100' : ' piégé !') + '</button>';
+          }).join('');
+          var d2 = montrer(entete(3, '🤥 Bluff') +
+            '<div class="mj-panel"><p class="mj-question">La vraie affirmation : ' + esc(vrai) + '</p></div>' +
+            '<div class="mj-choix">' + lignes + '</div>' + scoresHtml() +
+            '<button class="mj-btn" id="mj-suite">Suivant →</button>');
+          d2.querySelector('#mj-suite').onclick = function () { epreuveBluff(bi + 1); };
+          return;
+        }
+        passeAppareil(joueur, function () {
+          var d3 = montrer(entete(3, '🤥 Bluff') +
+            '<p class="mj-question">Laquelle est la vraie affirmation, ' +
+            esc(S.joueurs[joueur]) + ' ?</p>' +
+            '<div class="mj-choix">' + options.map(function (o, i) {
+              return '<button data-o="' + i + '">' + esc(o) + '</button>'; }).join('') + '</div>');
+          d3.querySelectorAll('[data-o]').forEach(function (b) {
+            b.onclick = function () { choix[joueur] = Number(b.dataset.o); joueur++; demander(); }; });
+        }, 'Choix secret, les autres ne regardent pas.');
+      })();
+    }
+    /* Épreuve 4 — émojis, points doublés */
+    function epreuveEmojis(ei) {
+      if (ei >= emojis.length) return terminer();
+      var carte = emojis[ei], bloque = {}, resolue = false;
+      var d = montrer(entete(4, '🏛️ Émojis ⭐ points doublés') +
+        '<div class="mj-panel"><div class="mj-gros">' + carte[0] + '</div></div>' +
+        '<div class="mj-buzz">' + S.joueurs.slice(0, 2).map(function (j, i) {
+          return '<button data-buzz="' + i + '">🔔 ' + esc(j) + '</button>'; }).join('') + '</div>' +
+        (S.joueurs.length > 2 ? '<div class="mj-choix">' + S.joueurs.slice(2).map(function (j, i) {
+          return '<button data-buzz="' + (i + 2) + '">🔔 ' + esc(j) + '</button>'; }).join('') + '</div>' : '') +
+        '<div id="mj-zone"></div>');
+      d.querySelectorAll('[data-buzz]').forEach(function (b) {
+        b.onclick = function () {
+          var joueur = Number(b.dataset.buzz);
+          if (resolue || bloque[joueur]) return;
+          d.querySelectorAll('[data-buzz]').forEach(function (x) { x.disabled = true; });
+          var zone = d.querySelector('#mj-zone');
+          zone.innerHTML = '<p class="mj-question">À ' + esc(S.joueurs[joueur]) + ' :</p>' +
+            '<input id="mj-rep" placeholder="Ta réponse…" autocomplete="off">' +
+            '<button class="mj-btn" id="mj-val">Valider</button>';
+          function valider() {
+            if (resolue) return;
+            if (reponseOk(zone.querySelector('#mj-rep').value, carte[1])) {
+              resolue = true; pts(joueur, 200, true);
+              zone.innerHTML = '<p class="mj-feedback bon">✅ ' + esc(carte[1]) + ' ! +200 pts</p>' +
+                '<button class="mj-btn" id="mj-suite">Suivant →</button>';
+              zone.querySelector('#mj-suite').onclick = function () { epreuveEmojis(ei + 1); };
+            } else {
+              bloque[joueur] = true; pts(joueur, -30, false);
+              var restants = S.joueurs.filter(function (_, i) { return !bloque[i]; }).length;
+              if (!restants) {
+                resolue = true;
+                zone.innerHTML = '<p class="mj-feedback mauvais">❌ C’était : ' + esc(carte[1]) + '</p>' +
+                  '<button class="mj-btn" id="mj-suite">Suivant →</button>';
+                zone.querySelector('#mj-suite').onclick = function () { epreuveEmojis(ei + 1); };
+              } else {
+                zone.innerHTML = '<p class="mj-feedback mauvais">❌ −30, bloqué. Un autre peut buzzer.</p>';
+                d.querySelectorAll('[data-buzz]').forEach(function (x) {
+                  x.disabled = !!bloque[Number(x.dataset.buzz)]; });
+              }
+            }
+          }
+          zone.querySelector('#mj-val').onclick = valider;
+          zone.querySelector('#mj-rep').addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); valider(); } });
+        };
+      });
+    }
+    epreuveQuiz(0);
   }
 
   var api = { JEUX: JEUX, PAR_ID: PAR_ID, ouvrir: ouvrir, fermer: fermer,
@@ -2150,7 +2771,9 @@
       INTRUS_SAVANT: INTRUS_SAVANT, BOMBES_CG: BOMBES_CG, DUELS_CHIFFRES: DUELS_CHIFFRES,
       LIEUX_MYSTERE: LIEUX_MYSTERE, QUIZ_LABO: QUIZ_LABO, EMOJI_HISTOIRE: EMOJI_HISTOIRE,
       GRAND_TRI: GRAND_TRI, MOTS_INTERDITS_SAVANT: MOTS_INTERDITS_SAVANT,
-      questionsCapitales: questionsCapitales } };
+      questionsCapitales: questionsCapitales, ACCENTS: ACCENTS, REGLES: REGLES,
+      distanceKm: distanceKm, pointsGeoKm: pointsGeoKm, bonusEcart: bonusEcart,
+      pointsSoiree: pointsSoiree, voisinsTerritoire: voisinsTerritoire } };
   global.EMOVIE_MINIJEUX20 = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
