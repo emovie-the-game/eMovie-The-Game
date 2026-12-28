@@ -263,11 +263,20 @@ const EMOVIE_COMPTE = (() => {
   /* ---------- Auth partagée (fabrique testable) ----------
      deps : stockage, stockageOAuth, fetchFn, configFn, maintenant,
      verrous (navigator.locks), onChangementUid(ancien, nouveau). */
+  /* Délai limite réseau : sans lui, une requête suspendue garde le polling
+     « en cours » et fige la partie. Le signal couvre aussi la lecture du corps. */
+  const DELAI_RESEAU_MS = 15000;
+  function signalLimite(ms = DELAI_RESEAU_MS) {
+    if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) return AbortSignal.timeout(ms);
+    if (typeof AbortController === 'undefined') return undefined;
+    const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal;
+  }
+
   function creerAuth(deps = {}) {
     const stockage = deps.stockage || (dansNavigateur ? localStorage : null);
     const stockageOAuth = deps.stockageOAuth ||
       (typeof sessionStorage !== 'undefined' ? sessionStorage : stockage);
-    const fetchFn = deps.fetchFn || ((...a) => fetch(...a));
+    const fetchFn = deps.fetchFn || ((url, o = {}) => fetch(url, { signal: signalLimite(), ...o }));
     const configFn = deps.configFn || config;
     const maintenant = deps.maintenant || (() => Date.now());
     const verrous = deps.verrous ||
@@ -679,14 +688,17 @@ const EMOVIE_COMPTE = (() => {
     if (!cfg) throw erreurJoueur(new Error('could not find the function'));
     const s = await auth();
     let r;
+    const signal = signalLimite();
     try {
       r = await fetch(cfg.supabaseUrl + '/rest/v1/rpc/' + nom, {
+        signal,
         method: 'POST',
         headers: { apikey: cfg.publishableKey, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' },
         body: JSON.stringify(args),
       });
-    } catch (e) { throw erreurJoueur(e); }
+    } catch (e) { throw erreurJoueur(signal && signal.aborted ? new TypeError('Failed to fetch') : e); }
     const data = await r.json().catch(() => null);
+    if (signal && signal.aborted && data === null) throw erreurJoueur(new TypeError('Failed to fetch'));
     if (r.status === 401 && !_reessai) {
       /* Jeton rejeté : un seul rafraîchissement sous verrou (ou adoption
          de celui d'un autre onglet), puis un seul réessai. */

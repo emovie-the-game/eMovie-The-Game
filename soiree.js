@@ -3137,17 +3137,24 @@
   }
   function parfaitEtatDepuisSalon(snap) {
     if (!snap.joueurs) snap = parfaitSnapshot(snap);
-    var P = parfaitApi(), etat = null, config = null;
-    var hote = snap.joueurs.filter(function (j) { return j.role === 'hote'; })[0];
+    var P = parfaitApi(), etat = null, config = null, departPar = null;
+    var hoteActuel = snap.joueurs.filter(function (j) { return j.role === 'hote'; })[0];
     parfaitMessages(snap).forEach(function (m) {
       var d = m.data;
       if (d.t === 'start') {
-        if (!hote || m.pseudo !== hote.pseudo) return;
         if (etat && etat.phase !== 'fini') return;
-        if (!Array.isArray(d.joueurs) || d.joueurs.length !== 2) return;
+        if (!Array.isArray(d.joueurs) || d.joueurs.length !== 2 ||
+            d.joueurs.indexOf(m.pseudo) < 0) return;
+        // L'hôte peut changer en cours de partie (absence > 45 s) : le premier
+        // départ reconstruit est validé par l'appartenance aux deux joueurs,
+        // pas par le rôle actuel. Une revanche reste réservée à l'hôte actuel
+        // ou à celui qui avait lancé la partie précédente.
+        if (etat && hoteActuel && m.pseudo !== hoteActuel.pseudo &&
+            m.pseudo !== departPar) return;
         try {
           etat = P.creer({ joueurs: d.joueurs, variante: d.v, univers: d.u, seed: d.seed });
           config = { variante: d.v, univers: d.u, seed: d.seed };
+          departPar = m.pseudo;
         } catch (e) { etat = null; }
         return;
       }
