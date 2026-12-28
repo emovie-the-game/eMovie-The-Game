@@ -6103,7 +6103,7 @@
     classement: classement, actionAuto: actionAuto, scoreEncheres: scoreEncheres,
     scoreAssignation: scoreAssignation, scoreRisque: scoreRisque, ressemblance: ressemblance,
     scoreClassement: scoreClassement, genererConnexions: genererConnexions, scoreMercato: scoreMercato, ouvrir: ouvrir, fermer: fermer,
-    onlineDispo: onlineDispo, ouvrirSalonOnline: ouvrirSalonOnline,
+    onlineDispo: onlineDispo, ouvrirSalonOnline: ouvrirSalonOnline, ouvrirFormat: function (id, univers) { var fmt = PAR_FORMAT[id]; if (!fmt || fmt.masque) { ouvrir(); return; } ui.format = id; ui.univers = univers && fmt.univers.indexOf(univers) >= 0 ? univers : fmt.univers[0]; ecranLobby(); },
     parfaitEtatDepuisSalon: parfaitEtatDepuisSalon,
     universUi: universUi, nomUnivers: nomUnivers,
     configDuelOnline: configDuelOnline, configMission3Online: configMission3Online,

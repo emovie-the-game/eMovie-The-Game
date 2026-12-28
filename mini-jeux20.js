@@ -3054,7 +3054,7 @@
     epreuveQuiz(0);
   }
 
-  var api = { JEUX: JEUX, PAR_ID: PAR_ID, ouvrir: ouvrir, fermer: fermer,
+  var api = { JEUX: JEUX, PAR_ID: PAR_ID, ouvrir: ouvrir, fermer: fermer, ouvrirJeu: function (id) { if (PAR_ID[id]) lobby(id, false); },
     _test: { melanger: melanger, norm: norm, reponseOk: reponseOk, pointsGeo: pointsGeo,
       classement: classement, chaineValide: chaineValide, bombeValide: bombeValide,
       intrusFamille: intrusFamille, pointsCible: pointsCible,

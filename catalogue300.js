@@ -3066,11 +3066,17 @@
       var codesRes = {}; res.forEach(function(x){codesRes[x.code]=1;});
       var exps = EXPERIENCES.filter(function(e){
         return (!ui.filtres.univers || e.univers===ui.filtres.univers) && modesExperience(e,ui.filtres.statut).length && (!ui.filtres.q || norm(e.nom+' '+e.desc).indexOf(norm(ui.filtres.q))>=0 || e.modes.some(function(m){return codesRes[m.code];}));});
-      var fiches = [];
-      var total = exps.length;
+      /* Recherche : expériences ET modes trouvés, directement jouables
+         (avant, les modes trouvés n'étaient jamais affichés). */
+      var fiches = ui.filtres.q ? res : [];
       var compte = f.querySelector('#c300-compte');
-      compte.textContent = exps.length+' expérience(s)';
-      var html = exps.map(carteExperience).join('') + fiches.slice(0,ui.affiches).map(carteFiche).join('');
+      compte.textContent = ui.filtres.q
+        ? exps.length+' expérience(s) · '+fiches.length+' mode(s) pour « '+ui.filtres.q+' »'
+        : exps.length+' expérience(s)';
+      var html = (exps.length ? '<h3 class="c300-rech-titre">Expériences</h3><div class="c300-exps-grille">'+exps.map(carteExperience).join('')+'</div>' : '') +
+        (fiches.length ? '<h3 class="c300-rech-titre">Modes trouvés</h3><div class="c300-modes-liste">'+fiches.slice(0,ui.affiches).map(function(fc,i){
+          var exp=EXPERIENCES.filter(function(e){return e.id===fc.experienceId;})[0]||{accent:'#a78bfa'};
+          return ligneMode(fc,i,exp);}).join('')+'</div>' : '');
       f.querySelector('#c300-liste').innerHTML = html || '<p>Aucun jeu ne correspond. Essaie un autre mot.</p>';
       f.querySelector('#c300-plus').style.display = fiches.length > ui.affiches ? '' : 'none';
       f.querySelectorAll('[data-c300-experience]').forEach(function(b){b.onclick=function(){ouvrirExperience(b.dataset.c300Experience);};});
