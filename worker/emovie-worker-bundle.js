@@ -1,6 +1,188 @@
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
+// src/pilote-logic.js
+var JEU_PILOTE = "pilote-quiz";
+var NB_QUESTIONS = 5;
+var DUREE_QUESTION_MS = 15e3;
+var DUREE_REVELATION_MS = 4e3;
+var POINTS_BONNE = 100;
+var BONUS_VITESSE_MAX = 50;
+var QUESTIONS = [
+  { texte: "Quelle est la capitale de la France ?", choix: ["Lyon", "Paris", "Marseille", "Lille"], bonne: 1 },
+  { texte: "Quelle est la capitale d'Ha\xEFti ?", choix: ["Cap-Ha\xEFtien", "Les Cayes", "Port-au-Prince", "Gona\xEFves"], bonne: 2 },
+  { texte: "Quelle plan\xE8te est surnomm\xE9e la plan\xE8te rouge ?", choix: ["V\xE9nus", "Jupiter", "Mars", "Saturne"], bonne: 2 },
+  { texte: "Combien font 7 \xD7 8 ?", choix: ["54", "56", "63", "48"], bonne: 1 },
+  { texte: "Quel est le plus grand oc\xE9an de la Terre ?", choix: ["Atlantique", "Indien", "Arctique", "Pacifique"], bonne: 3 },
+  { texte: "Quel est le symbole chimique de l'eau ?", choix: ["CO2", "H2O", "O2", "NaCl"], bonne: 1 },
+  { texte: "Sur quel continent se trouve le d\xE9sert du Sahara ?", choix: ["Asie", "Am\xE9rique du Sud", "Afrique", "Australie"], bonne: 2 },
+  { texte: "Quelle est la monnaie du Japon ?", choix: ["Won", "Yuan", "Yen", "Ringgit"], bonne: 2 },
+  { texte: "Quel est le plus grand mammif\xE8re du monde ?", choix: ["\xC9l\xE9phant", "Baleine bleue", "Girafe", "Hippopotame"], bonne: 1 },
+  { texte: "Combien de joueurs de football sont sur le terrain par \xE9quipe ?", choix: ["9", "10", "11", "12"], bonne: 2 },
+  { texte: "Bleu m\xE9lang\xE9 avec du jaune donne quelle couleur ?", choix: ["Violet", "Orange", "Vert", "Rose"], bonne: 2 },
+  { texte: "Quelle est la capitale de l'Espagne ?", choix: ["Barcelone", "Madrid", "S\xE9ville", "Valence"], bonne: 1 },
+  { texte: "Quel organe pompe le sang dans le corps ?", choix: ["Foie", "Poumon", "C\u0153ur", "Rein"], bonne: 2 },
+  { texte: "En quelle ann\xE9e a eu lieu le premier pas sur la Lune ?", choix: ["1959", "1969", "1979", "1989"], bonne: 1 },
+  { texte: "Quel pays a remport\xE9 la Coupe du monde de football 2022 ?", choix: ["France", "Br\xE9sil", "Argentine", "Croatie"], bonne: 2 }
+];
+function melanger(indices, rng) {
+  const a = [...indices];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+__name(melanger, "melanger");
+function demarrerPartie(salon, maintenant = Date.now(), rng = Math.random) {
+  const ordre = melanger(QUESTIONS.map((_, i) => i), rng).slice(0, NB_QUESTIONS);
+  const scores = {};
+  for (const j of salon.joueurs) scores[j.id] = { points: 0, bonnes: 0 };
+  salon.partie = {
+    jeuId: JEU_PILOTE,
+    phase: "question",
+    manche: 0,
+    ordre,
+    debutManche: maintenant,
+    finManche: maintenant + DUREE_QUESTION_MS,
+    finRevelation: 0,
+    reponses: {},
+    scores,
+    actionsVues: [],
+    gainsManche: {}
+  };
+  salon.seq++;
+  return { ok: true };
+}
+__name(demarrerPartie, "demarrerPartie");
+var questionActuelle = /* @__PURE__ */ __name((partie) => QUESTIONS[partie.ordre[partie.manche]], "questionActuelle");
+function reveler(salon, maintenant) {
+  const p = salon.partie;
+  const q = questionActuelle(p);
+  p.gainsManche = {};
+  for (const [id, r] of Object.entries(p.reponses)) {
+    const correct = r.choix === q.bonne;
+    const restant = Math.max(0, p.finManche - r.recuA);
+    const gain = correct ? POINTS_BONNE + Math.round(BONUS_VITESSE_MAX * restant / DUREE_QUESTION_MS) : 0;
+    p.gainsManche[id] = gain;
+    if (!p.scores[id]) p.scores[id] = { points: 0, bonnes: 0 };
+    p.scores[id].points += gain;
+    if (correct) p.scores[id].bonnes++;
+  }
+  p.phase = "revelation";
+  p.finRevelation = maintenant + DUREE_REVELATION_MS;
+  salon.seq++;
+}
+__name(reveler, "reveler");
+function verifierFinManche(salon, maintenant = Date.now()) {
+  const p = salon.partie;
+  if (!p || p.phase !== "question") return false;
+  const presents = salon.joueurs.filter((j) => j.connecte);
+  const concernes = presents.length ? presents : salon.joueurs;
+  if (concernes.length && concernes.every((j) => p.reponses[j.id])) {
+    reveler(salon, maintenant);
+    return true;
+  }
+  return false;
+}
+__name(verifierFinManche, "verifierFinManche");
+function repondre(salon, id, { choix, actionId } = {}, maintenant = Date.now()) {
+  const p = salon.partie;
+  if (!p) return { erreur: "partie_absente" };
+  if (!salon.joueurs.some((j) => j.id === id)) return { erreur: "pas_membre" };
+  const aid = String(actionId || "");
+  if (!/^[A-Za-z0-9-]{8,64}$/.test(aid)) return { erreur: "action_invalide" };
+  if (p.actionsVues.includes(aid)) return { ok: true, doublon: true };
+  if (p.phase !== "question") return { erreur: "manche_fermee" };
+  if (maintenant > p.finManche) return { erreur: "trop_tard" };
+  if (!Number.isInteger(choix) || choix < 0 || choix > 3)
+    return { erreur: "choix_invalide" };
+  if (p.reponses[id]) return { erreur: "deja_repondu" };
+  p.actionsVues.push(aid);
+  if (p.actionsVues.length > 500) p.actionsVues = p.actionsVues.slice(-500);
+  p.reponses[id] = { choix, recuA: maintenant };
+  salon.seq++;
+  verifierFinManche(salon, maintenant);
+  return { ok: true };
+}
+__name(repondre, "repondre");
+function tickPartie(salon, maintenant = Date.now()) {
+  const p = salon.partie;
+  if (!p) return false;
+  if (p.phase === "question" && maintenant >= p.finManche) {
+    reveler(salon, maintenant);
+    return true;
+  }
+  if (p.phase === "revelation" && maintenant >= p.finRevelation) {
+    if (p.manche + 1 >= NB_QUESTIONS) {
+      p.phase = "fin";
+    } else {
+      p.manche++;
+      p.reponses = {};
+      p.gainsManche = {};
+      p.phase = "question";
+      p.debutManche = maintenant;
+      p.finManche = maintenant + DUREE_QUESTION_MS;
+    }
+    salon.seq++;
+    return true;
+  }
+  return false;
+}
+__name(tickPartie, "tickPartie");
+function rejouer(salon, id, maintenant = Date.now(), rng = Math.random) {
+  if (salon.hoteId !== id) return { erreur: "hote_seul" };
+  if (!salon.partie || salon.partie.phase !== "fin")
+    return { erreur: "partie_en_cours" };
+  if (salon.joueurs.length < 2) return { erreur: "pas_assez_de_joueurs" };
+  return demarrerPartie(salon, maintenant, rng);
+}
+__name(rejouer, "rejouer");
+function echeancePartie(salon) {
+  const p = salon.partie;
+  if (!p) return null;
+  if (p.phase === "question") return p.finManche;
+  if (p.phase === "revelation") return p.finRevelation;
+  return null;
+}
+__name(echeancePartie, "echeancePartie");
+function vuePartie(salon) {
+  const p = salon.partie;
+  if (!p) return null;
+  const scores = salon.joueurs.map((j) => ({
+    id: j.id,
+    pseudo: j.pseudo,
+    points: (p.scores[j.id] || {}).points || 0,
+    bonnes: (p.scores[j.id] || {}).bonnes || 0
+  })).sort((a, b) => b.points - a.points);
+  const vue = {
+    jeuId: p.jeuId,
+    phase: p.phase,
+    manche: Math.min(p.manche + 1, NB_QUESTIONS),
+    totalManches: NB_QUESTIONS,
+    scores,
+    aRepondu: Object.keys(p.reponses),
+    finA: p.phase === "question" ? p.finManche : p.phase === "revelation" ? p.finRevelation : null,
+    serveurA: Date.now()
+  };
+  if (p.phase === "question" || p.phase === "revelation") {
+    const q = questionActuelle(p);
+    vue.question = { texte: q.texte, choix: q.choix };
+  }
+  if (p.phase === "revelation") {
+    const q = questionActuelle(p);
+    vue.bonneReponse = q.bonne;
+    vue.reponses = Object.entries(p.reponses).map(([id, r]) => ({
+      id,
+      choix: r.choix,
+      correct: r.choix === q.bonne,
+      gain: p.gainsManche[id] || 0
+    }));
+  }
+  return vue;
+}
+__name(vuePartie, "vuePartie");
+
 // src/room-logic.js
 var FORMATS = {
   "1v1": { joueursMax: 2, equipes: 2 },
@@ -129,7 +311,8 @@ function vuePublique(salon) {
     hoteId: salon.hoteId,
     seq: salon.seq,
     expireA: salon.expireA,
-    joueurs: salon.joueurs.map(({ id, pseudo, avatar, equipe, pret, connecte }) => ({ id, pseudo, avatar, equipe, pret, connecte }))
+    joueurs: salon.joueurs.map(({ id, pseudo, avatar, equipe, pret, connecte }) => ({ id, pseudo, avatar, equipe, pret, connecte })),
+    partie: vuePartie(salon)
   };
 }
 __name(vuePublique, "vuePublique");
@@ -275,6 +458,20 @@ var Salon = class {
   ecrire() {
     this.sql.exec("INSERT INTO etat(cle,valeur) VALUES('salon',?) ON CONFLICT(cle) DO UPDATE SET valeur=excluded.valeur", JSON.stringify(this.salon));
   }
+  async programmerAlarme() {
+    if (!this.salon) return;
+    const echeance = echeancePartie(this.salon);
+    const cible = echeance ? Math.min(echeance, this.salon.expireA) : this.salon.expireA;
+    await this.ctx.storage.setAlarm(cible);
+  }
+  // Avance chrono/revelation si l'echeance serveur est passee.
+  async avancerTemps() {
+    if (this.salon && tickPartie(this.salon)) {
+      this.ecrire();
+      this.diffuser();
+    }
+    await this.programmerAlarme();
+  }
   diffuser() {
     const msg = JSON.stringify({ type: "etat", salon: vuePublique(this.salon) });
     for (const ws of this.ctx.getWebSockets()) {
@@ -294,11 +491,12 @@ var Salon = class {
       const r = rejoindre(this.salon, corps.hote || {});
       if (r.erreur) return json(r, 400);
       this.ecrire();
-      await this.ctx.storage.setAlarm(this.salon.expireA);
+      await this.programmerAlarme();
       return json({ salon: vuePublique(this.salon) });
     }
     if (!this.salon || Date.now() > this.salon.expireA)
       return json({ erreur: "salon_introuvable" }, 404);
+    await this.avancerTemps();
     if (url.pathname === "/etat") return json({ salon: vuePublique(this.salon) });
     if (url.pathname === "/ws") {
       if (requete.headers.get("upgrade") !== "websocket")
@@ -322,6 +520,7 @@ var Salon = class {
       return;
     }
     if (!this.salon || !uid) return;
+    await this.avancerTemps();
     let r;
     switch (msg.type) {
       case "rejoindre":
@@ -342,15 +541,45 @@ var Salon = class {
       case "partir":
         r = partir(this.salon, uid);
         break;
+      case "repondre":
+        r = repondre(this.salon, uid, { choix: msg.choix, actionId: msg.actionId });
+        break;
+      case "rejouer":
+        r = rejouer(this.salon, uid);
+        break;
       default:
         r = { erreur: "action_inconnue" };
     }
     if (r.erreur) {
-      ws.send(JSON.stringify({ type: "erreur", erreur: r.erreur }));
+      ws.send(JSON.stringify({
+        type: "erreur",
+        erreur: r.erreur,
+        actionId: msg.actionId || null,
+        seq: this.salon.seq
+      }));
       return;
     }
+    if (r.doublon) {
+      ws.send(JSON.stringify({
+        type: "accuse",
+        actionId: msg.actionId,
+        doublon: true,
+        seq: this.salon.seq
+      }));
+      return;
+    }
+    if (msg.type === "lancer" && this.salon.jeuId === JEU_PILOTE)
+      demarrerPartie(this.salon);
+    if (msg.type === "partir" || msg.type === "expulser")
+      verifierFinManche(this.salon);
     this.ecrire();
     this.diffuser();
+    ws.send(JSON.stringify({
+      type: "accuse",
+      actionId: msg.actionId || null,
+      seq: this.salon.seq
+    }));
+    await this.programmerAlarme();
     if (msg.type === "expulser") {
       for (const autre of this.ctx.getWebSockets(msg.cibleId)) {
         try {
@@ -365,11 +594,17 @@ var Salon = class {
     const { uid } = ws.deserializeAttachment() || {};
     if (this.salon && uid && this.ctx.getWebSockets(uid).length <= 1) {
       deconnecter(this.salon, uid);
+      verifierFinManche(this.salon);
       this.ecrire();
       this.diffuser();
+      await this.programmerAlarme();
     }
   }
   async alarm() {
+    if (this.salon && Date.now() < this.salon.expireA) {
+      await this.avancerTemps();
+      return;
+    }
     for (const ws of this.ctx.getWebSockets()) {
       try {
         ws.close(4002, "expire");
