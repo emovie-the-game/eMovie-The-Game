@@ -3120,7 +3120,7 @@
       M08: 30, M09: 30, M10: 45, M11: 45, M12: 30, M13: 30, M14: 30, M16: 20,
       M17: 45, M18: 40, M19: 60, M20: 60 };
     var d = defauts[moteur] || 20;
-    var long = Math.min(90, d * 2); /* plafond serveur online : 90 s */
+    var long = Math.min(90, d * 2); /* défauts seulement : saisie libre 0 ou 5 à 120 s */
     return [[d, d + ' s'], [Math.max(5, Math.round(d / 2)), Math.max(5, Math.round(d / 2)) + ' s'],
       [long, long + ' s'], [0, 'Sans chrono']];
   }
@@ -3233,7 +3233,7 @@
     var script = document.createElement('script');
     script.src = (lettre === 'A' ? 'data-anime.js'
       : lettre === 'C' ? 'data-cinema.js'
-      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js') + '?v=1.0.5';
+      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js') + '?v=1.0.6';
     var scriptFini = false;
     script.onload = function () {
       if (scriptFini) return; scriptFini = true;
@@ -3242,7 +3242,7 @@
       var imgCle = lettre === 'A' ? 'EMOVIE_ANIME_IMAGES_V48' : 'EMOVIE_IMAGES_CINEMA_V48';
       if (imgSrc && !global[imgCle]) { var si = document.createElement('script');
         var imgFini = false;
-        si.src = imgSrc + '?v=1.0.5';
+        si.src = imgSrc + '?v=1.0.6';
         si.onload = function () { if (!imgFini) { imgFini = true; finir(!!packAC(lettre)); } };
         si.onerror = function () { if (!imgFini) { imgFini = true; finir(!!packAC(lettre)); } };
         document.body.appendChild(si); return; }
@@ -4479,10 +4479,12 @@
       else if (online.brouillon.cle) online.brouillon.saisie = champAvant.value;
     }
     var reponseFocus = champAvant && document.activeElement === champAvant;
+    var reglagesFocus = null;
     ['c300-on-manches', 'c300-on-chrono', 'c300-on-niveau'].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) { online.reglagesBrouillon = online.reglagesBrouillon || {};
-        online.reglagesBrouillon[id] = el.value; }
+        online.reglagesBrouillon[id] = el.value;
+        if (document.activeElement === el) reglagesFocus = id; }
     });
     online.codeSalon = snap.code;
     if (snap.variante && PAR_CODE[snap.variante]) online.fiche = snap.variante;
@@ -4519,22 +4521,24 @@
     if (etat.phase === 'attente') {
       var reg = online.reglages || reglagesDefaut(fiche);
       if (online.reglagesBrouillon) reg = {
-        manches: Number(online.reglagesBrouillon['c300-on-manches']) || reg.manches,
-        chronoSec: online.reglagesBrouillon['c300-on-chrono'] != null
-          ? Number(online.reglagesBrouillon['c300-on-chrono']) : reg.chronoSec,
+        manches: online.reglagesBrouillon['c300-on-manches'] != null &&
+            online.reglagesBrouillon['c300-on-manches'] !== ''
+          ? online.reglagesBrouillon['c300-on-manches'] : reg.manches,
+        chronoSec: online.reglagesBrouillon['c300-on-chrono'] != null &&
+            online.reglagesBrouillon['c300-on-chrono'] !== ''
+          ? online.reglagesBrouillon['c300-on-chrono'] : reg.chronoSec,
         niveau: online.reglagesBrouillon['c300-on-niveau'] || reg.niveau };
       corps += joueursOnlineHtml(snap.joueurs, false) +
         '<div class="salon-actions"><button class="btn btn-local" type="button" id="c300-on-pret">' +
         (moiSnap && moiSnap.pret ? '✅ Prêt' : 'Je suis prêt') + '</button></div>';
       if (hote || secours) {
         corps += '<div class="filtres c300-filtres-compact">' +
-          '<label>Manches<select id="c300-on-manches">' +
-          [3, 5, 10].map(function (m) { return '<option' + (reg.manches === m ? ' selected' : '') + '>' + m + '</option>'; }).join('') +
-          '</select></label>' +
-          '<label>Chrono par réponse<select id="c300-on-chrono">' +
-          chronoOptions(fiche.moteur).map(function (o) {
-            return '<option value="' + o[0] + '"' + (reg.chronoSec === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
-          '</select></label>' +
+          '<label>Manches<input id="c300-on-manches" type="number" inputmode="numeric" ' +
+          'min="1" max="20" step="1" value="' + esc(reg.manches) + '" ' +
+          'aria-label="Manches, de 1 à 20"></label>' +
+          '<label>Chrono par réponse (s)<input id="c300-on-chrono" type="number" inputmode="numeric" ' +
+          'min="0" max="120" step="1" value="' + esc(reg.chronoSec) + '" ' +
+          'aria-label="Chrono par réponse en secondes, 0 pour sans chrono, sinon de 5 à 120"></label>' +
           (fiche.moteur === 'M01'
             ? '<label>Indices max<select id="c300-on-niveau">' +
               [['facile', 'Facile (5 indices)'], ['normal', 'Normal (4 indices)'], ['expert', 'Expert (3 indices)']]
@@ -4604,9 +4608,18 @@
     if (reponseFocus) { var champApres = f.querySelector('#c300-on-reponse');
       if (champApres) { champApres.focus({ preventScroll: true });
         try { champApres.setSelectionRange(champApres.value.length, champApres.value.length); } catch (e) {} } }
+    if (reglagesFocus) { var champReg = f.querySelector('#' + reglagesFocus);
+      if (champReg) { champReg.focus({ preventScroll: true });
+        try { champReg.setSelectionRange(champReg.value.length, champReg.value.length); } catch (e) {} } }
     ['c300-on-manches', 'c300-on-chrono', 'c300-on-niveau'].forEach(function (id) {
       var el = f.querySelector('#' + id);
       if (el) el.addEventListener('change', function () {
+        /* Saisie libre bornée dès la sortie du champ, comme en local :
+           la valeur affichée est toujours celle envoyée au serveur. */
+        if (id === 'c300-on-manches')
+          el.value = bornerManches(el.value, reglagesDefaut(fiche).manches);
+        if (id === 'c300-on-chrono')
+          el.value = bornerChrono(el.value, reglagesDefaut(fiche).chronoSec);
         online.reglagesBrouillon = online.reglagesBrouillon || {};
         online.reglagesBrouillon[id] = el.value; });
     });
@@ -4630,8 +4643,10 @@
         if (snap.joueurs.length < 2) throw new Error('Il faut au moins 2 joueurs présents, chacun son téléphone.');
         if (!snap.joueurs.every(function (j) { return j.pret || j.role === 'hote'; }))
           throw new Error('Tous les joueurs doivent être prêts avant de lancer.');
-        var reg2 = { manches: Number(f.querySelector('#c300-on-manches').value),
-          chronoSec: Number(f.querySelector('#c300-on-chrono').value),
+        var reg2 = { manches: bornerManches(f.querySelector('#c300-on-manches').value,
+            reglagesDefaut(fiche).manches),
+          chronoSec: bornerChrono(f.querySelector('#c300-on-chrono').value,
+            reglagesDefaut(fiche).chronoSec),
           niveau: f.querySelector('#c300-on-niveau') ? f.querySelector('#c300-on-niveau').value : 'normal' };
         online.reglages = reg2; online.reglagesBrouillon = null; sauverSalonOnline();
         await verrouiller(f, (async function () {
@@ -4646,6 +4661,9 @@
     };
     if ((b = f.querySelector('#c300-on-revanche'))) b.onclick = function () {
       var reg3 = online.reglages || reglagesDefaut(fiche);
+      reg3 = { manches: bornerManches(reg3.manches, reglagesDefaut(fiche).manches),
+        chronoSec: bornerChrono(reg3.chronoSec, reglagesDefaut(fiche).chronoSec),
+        niveau: reg3.niveau || 'normal' };
       agir(function () { return rpcOnline('emovie_moteur_demarrer', { p_room: online.roomId, p_code: online.fiche || fiche.code,
         p_manches: reg3.manches, p_niveau: reg3.niveau, p_chrono_sec: reg3.chronoSec }); }); };
     if ((b = f.querySelector('#c300-on-suivante'))) b.onclick = function () {
