@@ -16,10 +16,10 @@ const EMOVIE_PORTE = (() => {
     ['gardien', '🧤'], ['ninja', '🥷'], ['oscar', '🏆'], ['legende', '👑'],
     ['dragon', '🐉'], ['buteur', '🎯'],
   ];
-  const COULEURS = ['#FF5A5F', '#22D3EE', '#A3E635', '#FBBF24', '#F472B6', '#7C3AED', '#FFF7ED'];
+  const COULEURS = ['#FF2E4D', '#22D3EE', '#A3E635', '#FBBF24', '#F472B6', '#D90429', '#FFFFFF'];
   const BANNIERES = [
-    ['arene', 'linear-gradient(120deg,#7C3AED,#160B2E)'],
-    ['duel', 'linear-gradient(100deg,#FF5A5F,#241243 52%,#22D3EE)'],
+    ['arene', 'linear-gradient(120deg,#D90429,#0B0B0B)'],
+    ['duel', 'linear-gradient(100deg,#FF2E4D,#0B0B0B 52%,#FFFFFF)'],
     ['stade', 'linear-gradient(120deg,#14532d,#22C55E)'],
     ['shonen', 'linear-gradient(120deg,#831843,#F472B6)'],
     ['cinema', 'linear-gradient(120deg,#451a03,#FBBF24)'],
@@ -75,14 +75,14 @@ const EMOVIE_PORTE = (() => {
     const sauve = lire(CLE_BROUILLON);
     if (sauve && typeof sauve === 'object') return {
       pseudo: String(sauve.pseudo || ''), avatar: sauve.avatar || 'q-duel',
-      couleur: sauve.couleur || '#FF5A5F', banniere: sauve.banniere || 'duel',
+      couleur: sauve.couleur || '#FF2E4D', banniere: sauve.banniere || 'duel',
     };
     const { profil } = profilLocal();
     const nom = String(profil.pseudo || '').trim();
     return {
       pseudo: (nom && !RESERVES.includes(nom.toLowerCase())) ? nom.slice(0, 20) : '',
       avatar: profil.avatar || 'q-duel',
-      couleur: /^#[0-9a-fA-F]{6}$/.test(profil.couleur || '') ? profil.couleur : '#FF5A5F',
+      couleur: /^#[0-9a-fA-F]{6}$/.test(profil.couleur || '') ? profil.couleur : '#FF2E4D',
       banniere: profil.banniere || 'duel',
     };
   }
@@ -98,37 +98,37 @@ const EMOVIE_PORTE = (() => {
     const st = document.createElement('style');
     st.id = 'porte-profil-css';
     st.textContent = `
-#porte-profil{position:fixed;inset:0;z-index:200;overflow:auto;background:radial-gradient(120% 90% at 50% 0%,#2A1454 0%,#160B2E 55%,#0D0620 100%);color:#FFF7ED;padding:calc(20px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));display:flex;justify-content:center}
+#porte-profil{position:fixed;inset:0;z-index:200;overflow:auto;background:radial-gradient(120% 90% at 50% 0%,rgba(217,4,41,.35) 0%,#0B0B0B 55%,#0B0B0B 100%);color:#FFFFFF;padding:calc(20px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));display:flex;justify-content:center}
 .porte-carte{width:100%;max-width:520px;margin:auto;display:grid;gap:16px}
-.porte-logo{justify-self:center;font-weight:950;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:#C4B5FD}
+.porte-logo{justify-self:center;font-weight:950;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:#FF2E4D}
 .porte-titre{font-size:clamp(30px,8vw,42px);line-height:1.05;margin:0;text-align:center;font-weight:950}
-.porte-titre .accent{color:#FF5A5F}
-.porte-sous{margin:0;text-align:center;color:#D8CCF5;line-height:1.45}
+.porte-titre .accent{color:#FF2E4D}
+.porte-sous{margin:0;text-align:center;color:#C9C9C9;line-height:1.45}
 .porte-apercu{border-radius:28px;padding:22px 20px;border:1px solid rgba(255,255,255,.22);box-shadow:0 24px 60px rgba(0,0,0,.45);display:grid;justify-items:center;gap:8px;text-align:center;transition:background .25s}
-.porte-avatar{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-size:42px;background:rgba(13,6,32,.55);border:4px solid #FF5A5F}
+.porte-avatar{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-size:42px;background:rgba(11,11,11,.55);border:4px solid #FF2E4D}
 .porte-pseudo-apercu{font-size:26px;font-weight:950;overflow-wrap:anywhere}
-.porte-apercu small{color:rgba(255,247,237,.85);font-weight:700}
+.porte-apercu small{color:rgba(255,255,255,.85);font-weight:700}
 .porte-bloc{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:16px;display:grid;gap:12px}
 .porte-label{font-weight:900;font-size:14px;letter-spacing:.04em}
-.porte-input{width:100%;box-sizing:border-box;border-radius:16px;border:2px solid rgba(255,255,255,.25);background:rgba(13,6,32,.6);color:#FFF7ED;font-size:19px;font-weight:800;padding:14px 16px;outline:none}
-.porte-input:focus{border-color:#22D3EE}
+.porte-input{width:100%;box-sizing:border-box;border-radius:16px;border:2px solid rgba(255,255,255,.25);background:#171717;color:#FFFFFF;font-size:19px;font-weight:800;padding:14px 16px;outline:none}
+.porte-input:focus{border-color:#FF2E4D;box-shadow:0 0 14px rgba(217,4,41,.45)}
 .porte-dispo{font-weight:800;min-height:22px;margin:0}
 .porte-dispo.libre{color:#A3E635}.porte-dispo.pris,.porte-dispo.forme{color:#FDA4AF}
 .porte-dispo.verification,.porte-dispo.indisponible{color:#FBBF24}
 .porte-choix{display:flex;flex-wrap:wrap;gap:8px}
-.porte-choix button{border:2px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#FFF7ED;border-radius:16px;min-width:48px;height:48px;font-size:22px;cursor:pointer;padding:0 10px}
-.porte-choix button.choisi{border-color:#A3E635;background:rgba(163,230,53,.16)}
-.porte-choix .pastille-couleur{border-radius:50%;min-width:44px;width:44px;height:44px}
+.porte-choix button{border:2px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#FFFFFF;border-radius:16px;min-width:48px;height:48px;font-size:22px;cursor:pointer;padding:0 10px}
+.porte-choix button.choisi{border-color:#FF2E4D;background:rgba(217,4,41,.22);box-shadow:0 0 12px rgba(255,46,77,.55)}
+.porte-choix .pastille-couleur{border-radius:50%;min-width:48px;width:48px;height:48px}
 .porte-choix .pastille-banniere{min-width:64px;border-radius:14px}
 .porte-regles{display:grid;gap:8px;margin:0;padding:0;list-style:none}
 .porte-regles li{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:10px 14px;font-weight:750;line-height:1.35}
-.porte-cta{border:0;border-radius:20px;padding:17px 20px;font-size:18px;font-weight:950;cursor:pointer;background:linear-gradient(100deg,#FF5A5F,#F472B6);color:#FFF7ED;box-shadow:0 16px 36px rgba(255,90,95,.35)}
+.porte-cta{border:0;border-radius:20px;padding:17px 20px;font-size:18px;font-weight:950;cursor:pointer;background:linear-gradient(100deg,#FF2E4D,#D90429);color:#FFFFFF;box-shadow:0 0 22px rgba(217,4,41,.55)}
 .porte-cta:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
-.porte-cta-google{background:#FFF7ED;color:#160B2E;box-shadow:0 16px 36px rgba(0,0,0,.35)}
-.porte-secondaire{border:2px solid rgba(255,255,255,.3);background:transparent;color:#FFF7ED;border-radius:20px;padding:14px 20px;font-size:16px;font-weight:900;cursor:pointer}
-.porte-note{margin:0;text-align:center;color:#B9A8E8;font-size:14px;line-height:1.45}
+.porte-cta-google{background:#FFFFFF;color:#0B0B0B;box-shadow:0 16px 36px rgba(0,0,0,.35)}
+.porte-secondaire{border:2px solid rgba(255,255,255,.3);background:transparent;color:#FFFFFF;border-radius:20px;padding:14px 20px;font-size:16px;font-weight:900;cursor:pointer}
+.porte-note{margin:0;text-align:center;color:#C9C9C9;font-size:14px;line-height:1.45}
 .porte-attente{display:grid;justify-items:center;gap:14px;padding:48px 0;text-align:center}
-.porte-spinner{width:46px;height:46px;border-radius:50%;border:5px solid rgba(255,255,255,.2);border-top-color:#FF5A5F;animation:porte-tourne .9s linear infinite}
+.porte-spinner{width:46px;height:46px;border-radius:50%;border:5px solid rgba(255,255,255,.2);border-top-color:#FF2E4D;animation:porte-tourne .9s linear infinite}
 @keyframes porte-tourne{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.porte-spinner{animation:none}.porte-apercu{transition:none}}`;
     document.head.appendChild(st);

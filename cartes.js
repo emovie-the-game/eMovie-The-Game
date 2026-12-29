@@ -831,7 +831,7 @@ const EMOVIE_CARTES = (() => {
     if (V && r) return V.htmlRessource(r, masquee ? 'masquee' : 'normale', 3, taille);
     const initiale = esc((carte.nom || '?').trim().split(/\s+/).map(m => m[0]).slice(0, 2).join('').toUpperCase());
     return '<div class="carte-repli" style="width:' + taille + 'px;height:' + taille + 'px;background:'
-      + (couleurValide(carte.couleur) || '#2E1A52') + (masquee ? ';filter:blur(6px)' : '') + '"><span>' + initiale + '</span></div>';
+      + (couleurValide(carte.couleur) || '#1F1F1F') + (masquee ? ';filter:blur(6px)' : '') + '"><span>' + initiale + '</span></div>';
   }
   function peindreAtlas(zone) {
     const V = window.EMOVIE_VISUELS_DATA;

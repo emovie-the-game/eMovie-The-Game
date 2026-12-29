@@ -17,7 +17,7 @@ const QIDUEL_SOCIAL = (() => {
     {id:'buteur',icone:'🎯',nom:'Buteur',categorie:'Football',rarete:'legendaire',niveau:6},
   ];
   const CADRES=[{id:'aucun',nom:'Aucun',niveau:1},{id:'corail',nom:'Corail',niveau:1},{id:'cyan',nom:'Cyan',niveau:1},{id:'lime',nom:'Lime victoire',niveau:3},{id:'or',nom:'Or légende',niveau:5}];
-  const BANNIERES=[{id:'arene',nom:'Arène violette',css:'linear-gradient(120deg,#7C3AED,#160B2E)'},{id:'duel',nom:'Corail contre cyan',css:'linear-gradient(100deg,#FF5A5F,#241243 52%,#22D3EE)'},{id:'stade',nom:'Stade',css:'linear-gradient(120deg,#14532d,#22C55E)'},{id:'shonen',nom:'Culture pop rose',css:'linear-gradient(120deg,#831843,#F472B6)'},{id:'cinema',nom:'Culture pop or',css:'linear-gradient(120deg,#451a03,#FBBF24)'}];
+  const BANNIERES=[{id:'arene',nom:'Arène néon',css:'linear-gradient(120deg,#D90429,#0B0B0B)'},{id:'duel',nom:'Corail contre cyan',css:'linear-gradient(100deg,#FF2E4D,#0B0B0B 52%,#FFFFFF)'},{id:'stade',nom:'Stade',css:'linear-gradient(120deg,#14532d,#22C55E)'},{id:'shonen',nom:'Culture pop rose',css:'linear-gradient(120deg,#831843,#F472B6)'},{id:'cinema',nom:'Culture pop or',css:'linear-gradient(120deg,#451a03,#FBBF24)'}];
   const STATUTS=['en-ligne','hors-ligne','en-partie','disponible','occupe'];
   const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
   /* Échappement HTML complet, attributs compris : guillemets, apostrophe
@@ -168,7 +168,7 @@ const QIDUEL_SOCIAL = (() => {
       +'#feuille-profil .perso-bannieres{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:8px}'
       +'#feuille-profil .perso-bannieres button{height:44px;border-radius:14px;border:2px solid rgba(255,255,255,.2);cursor:pointer;padding:0}'
       +'#feuille-profil .perso-bannieres button.choisi{border-color:#FFF7ED;box-shadow:0 0 0 3px rgba(255,247,237,.35)}'
-      +'#feuille-profil .btn-personnaliser{width:100%;min-height:52px;border-radius:16px;border:0;background:linear-gradient(135deg,#FF5A5F,#7C3AED);color:#FFF7ED;font-weight:900;font-size:16px;cursor:pointer;margin:0 0 6px}'
+      +'#feuille-profil .btn-personnaliser{width:100%;min-height:52px;border-radius:16px;border:0;background:linear-gradient(135deg,#FF2E4D,#D90429);color:#FFFFFF;box-shadow:0 0 18px rgba(217,4,41,.45);font-weight:900;font-size:16px;cursor:pointer;margin:0 0 6px}'
       +'#feuille-profil .compte-mdp-zone{margin-top:10px}'
       +'#feuille-profil .compte-mdp-zone[hidden]{display:none}'
       +'#feuille-profil .profil-banniere h2,#feuille-profil .profil-banniere p{overflow-wrap:anywhere}'
@@ -196,7 +196,7 @@ const QIDUEL_SOCIAL = (() => {
       <p class="perso-label">Avatar</p>
       <div class="perso-avatars">${AVATARS.map(a=>{const ok=avatarDebloque(a,st);return `<button type="button" data-avatar="${a.id}" ${ok?'':'disabled'} class="${a.id===p.avatar?'choisi':''}" title="${esc(a.nom)}${ok?'':' · niveau '+a.niveau}" aria-label="Avatar ${esc(a.nom)}">${a.icone}</button>`;}).join('')}</div>
       <p class="perso-label">Couleur</p>
-      <div class="perso-swatches">${['#FF5A5F','#22D3EE','#A3E635','#FBBF24','#F472B6','#7C3AED','#FFF7ED'].map(c=>`<button type="button" data-couleur="${c}" class="${(p.couleur||'').toLowerCase()===c.toLowerCase()?'choisi':''}" style="background:${c}" aria-label="Couleur ${c}"></button>`).join('')}<label>Autre <input id="pf-couleur-libre" type="color" value="${esc(/^#[0-9a-fA-F]{6}$/.test(p.couleur||'')?p.couleur:'#FF5A5F')}"></label></div>
+      <div class="perso-swatches">${['#FF5A5F','#22D3EE','#A3E635','#FBBF24','#F472B6','#D90429','#FFFFFF'].map(c=>`<button type="button" data-couleur="${c}" class="${(p.couleur||'').toLowerCase()===c.toLowerCase()?'choisi':''}" style="background:${c}" aria-label="Couleur ${c}"></button>`).join('')}<label>Autre <input id="pf-couleur-libre" type="color" value="${esc(/^#[0-9a-fA-F]{6}$/.test(p.couleur||'')?p.couleur:'#FF5A5F')}"></label></div>
       <p class="perso-label">Bannière</p>
       <div class="perso-bannieres">${BANNIERES.map(b=>`<button type="button" data-banniere="${b.id}" class="${b.id===p.banniere?'choisi':''}" style="background:${b.css}" title="${esc(b.nom)}" aria-label="Bannière ${esc(b.nom)}"></button>`).join('')}</div>
     </section>

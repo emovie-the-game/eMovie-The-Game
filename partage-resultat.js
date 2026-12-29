@@ -97,7 +97,7 @@
     canvas.width = W; canvas.height = H;
     var ctx = canvas.getContext('2d');
     var fond = ctx.createLinearGradient(0, 0, W, H);
-    fond.addColorStop(0, '#2E1A52'); fond.addColorStop(.55, '#160B2E'); fond.addColorStop(1, '#0A3D22');
+    fond.addColorStop(0, '#1F1F1F'); fond.addColorStop(.55, '#0B0B0B'); fond.addColorStop(1, '#0A3D22');
     ctx.fillStyle = fond; ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = '#FFD94D'; ctx.lineWidth = 6; arrondi(ctx, 28, 28, W - 56, H - 56, 44); ctx.stroke();
     ctx.textAlign = 'center'; ctx.fillStyle = '#FFD94D';
@@ -106,13 +106,13 @@
     /* Pas de doublon : le nom du jeu seulement s'il diffère du titre. */
     var jeuBas = d.jeu.toLowerCase(), titreBas = d.titre.toLowerCase();
     if (jeuBas !== 'emovie: the game' && titreBas.indexOf(jeuBas) < 0 && jeuBas.indexOf(titreBas) < 0) {
-      ctx.fillStyle = '#D8CFF5'; ctx.font = '700 34px system-ui, sans-serif';
+      ctx.fillStyle = '#D9D9D9'; ctx.font = '700 34px system-ui, sans-serif';
       ctx.fillText(tenir(ctx, d.jeu, W - 200), W / 2, y + 52); y += 52;
     }
     ctx.fillStyle = '#FFF7ED'; ctx.font = '900 60px system-ui, sans-serif';
     y += 78;
     decouper(ctx, '🏆 ' + d.titre, W - 180).forEach(function (l) { ctx.fillText(l, W / 2, y); y += 70; });
-    if (d.sousTitre) { ctx.fillStyle = '#D8CFF5'; ctx.font = '600 34px system-ui, sans-serif';
+    if (d.sousTitre) { ctx.fillStyle = '#D9D9D9'; ctx.font = '600 34px system-ui, sans-serif';
       ctx.fillText(tenir(ctx, d.sousTitre, W - 200), W / 2, y + 4); y += 54; }
     y += 18;
     /* Classement : ligne 1 médaille + nom (gauche) et points (droite),
@@ -132,7 +132,7 @@
       if (x.points) { ctx.textAlign = 'right'; ctx.fillStyle = '#FFD94D';
         ctx.fillText(x.points, zoneX + zoneW - 40, y + 52); }
       if (x.detail) {
-        ctx.textAlign = 'left'; ctx.fillStyle = '#D8CFF5';
+        ctx.textAlign = 'left'; ctx.fillStyle = '#D9D9D9';
         ctx.font = '600 30px system-ui, sans-serif';
         ctx.fillText(tenir(ctx, x.detail, zoneW - 110), zoneX + 102, y + 92);
       }
@@ -176,7 +176,7 @@
       ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 4;
       arrondi(ctx, tx, y, tw, th, 28); ctx.stroke();
     }
-    ctx.fillStyle = '#D8CFF5'; ctx.font = '700 32px system-ui, sans-serif';
+    ctx.fillStyle = '#D9D9D9'; ctx.font = '700 32px system-ui, sans-serif';
     ctx.fillText('Joue avec tes amis 👉 emovie-the-game.github.io/eMovie-The-Game', W / 2, H - 66);
     return canvas;
   }

@@ -1,7 +1,7 @@
 {
   "name": "eMovie : The Game",
   "short_name": "eMovie",
-  "version": "1.0.17",
+  "version": "1.0.18",
   "description": "Le stade, Pop Culture, Connaissance générale bientôt et La soirée : duels de mini-jeux entre amis, en ligne ou en local.",
   "lang": "fr",
   "dir": "ltr",
@@ -14,8 +14,8 @@
     "minimal-ui"
   ],
   "orientation": "portrait",
-  "background_color": "#160B2E",
-  "theme_color": "#160B2E",
+  "background_color": "#0B0B0B",
+  "theme_color": "#0B0B0B",
   "categories": [
     "games",
     "entertainment"

@@ -1084,14 +1084,14 @@
     var fond = document.querySelector('#fond'); if (fond) fond.classList.remove('ouvert'); }
   var ACCENTS = { 'Connaissance footballistique': '#22C55E', 'Déduction et bluff': '#F472B6',
     'Classement et prise de risque': '#FBBF24', 'Stratégie et construction d’équipe': '#22D3EE',
-    'Mémoire et rapidité': '#A3E635', 'Duels et compétition': '#FF5A5F', 'Créativité et opinion': '#7C3AED' };
+    'Mémoire et rapidité': '#A3E635', 'Duels et compétition': '#FF5A5F', 'Créativité et opinion': '#FF2E4D' };
   function ecranCatalogue(f) {
     arreterTimerEtape();
     var cats = {};
     JEUX43.forEach(function (j) { (cats[j.categorie] = cats[j.categorie] || []).push(j); });
     f.innerHTML = '<h2>⚽ 43 mini-jeux football</h2><p>Sept catégories, tous jouables en local sur ce téléphone. Online : contrat prêt, serveur à brancher, aucun faux salon.</p>' +
       Object.keys(cats).map(function (cat) {
-        return '<h3 style="color:' + (ACCENTS[cat] || '#7C3AED') + '">' + esc(cat) + ' · ' + cats[cat].length + '</h3><div class="jeux">' +
+        return '<h3 style="color:' + (ACCENTS[cat] || '#FF2E4D') + '">' + esc(cat) + ' · ' + cats[cat].length + '</h3><div class="jeux">' +
           cats[cat].map(function (j) {
             return '<article class="jeu" data-jf="' + esc(j.id) + '" tabindex="0" role="button"><div class="jeu-top"><div class="jeu-visuel">' + esc(j.icone) +
               '</div><div><h3>' + entier(j.numeroFoot,0,100,0) + '. ' + esc(j.nom) + '</h3><p class="desc">' + esc(j.descriptionCourte) + '</p></div></div>' +
@@ -1132,7 +1132,7 @@
     arreterTimerEtape();
     var noms = joueursLocaux();
     var reprise = jeu.id === 'foot-imposteur' ? lireReprise() : null;
-    f.innerHTML = '<p class="partie-etape" style="color:' + (ACCENTS[jeu.categorie] || '#7C3AED') + '">' + esc(jeu.categorie) + ' · jeu ' + entier(jeu.numeroFoot,0,100,0) + '/43 · ' + esc(jeu.nature) + '</p>' +
+    f.innerHTML = '<p class="partie-etape" style="color:' + (ACCENTS[jeu.categorie] || '#FF2E4D') + '">' + esc(jeu.categorie) + ' · jeu ' + entier(jeu.numeroFoot,0,100,0) + '/43 · ' + esc(jeu.nature) + '</p>' +
       '<h2>' + esc(jeu.icone) + ' ' + esc(jeu.nom) + '</h2><p>' + esc(jeu.descriptionCourte) + '</p>' +
       '<p><b>Règles.</b> ' + esc(jeu.regles) + '</p><p><b>Victoire.</b> ' + esc(jeu.victoire) + '</p><p><b>Points.</b> ' + esc(jeu.points) + '</p>' +
       '<p>👥 ' + entier(jeu.joueursMin,0,100,0) + '–' + entier(jeu.joueursMax,0,100,0) + ' joueurs · ⏱ ' + nombre(jeu.dureeMin) + ' min · local jouable, online à brancher' +
@@ -1237,7 +1237,7 @@
           '<p class="partie-note">Questions posées : ' + questionsPosees.length + '/' + entier(e.maxQuestions,0,100,0) + ' · chaque question coûte 25 pts</p>' +
           '<div class="choix-partie">' + tableau(e.choix).map(function (c) { return '<button type="button" data-val="' + esc(c) + '">Accuser ' + esc(c) + '</button>'; }).join('') + '</div>';
       } else corps = '<button class="btn-partie" type="button" id="jf-ok">Continuer</button>';
-      f.innerHTML = '<p class="partie-etape" style="color:' + (ACCENTS[p.jeu.categorie] || '#7C3AED') + '">' + esc(p.jeu.icone) + ' ' + esc(p.jeu.nom) +
+      f.innerHTML = '<p class="partie-etape" style="color:' + (ACCENTS[p.jeu.categorie] || '#FF2E4D') + '">' + esc(p.jeu.icone) + ' ' + esc(p.jeu.nom) +
         ' · variante ' + esc(p.variante) + ' · étape ' + (entier(p.index,0,500,0) + 1) + '/' + p.etapes.length + (joueur ? ' · ' + esc(joueur.nom) : ' · tous ensemble') + '</p>' +
         '<h2>' + esc(e.titre) + '</h2><p class="partie-note">' + esc(e.texte) + '</p>' +
         (e.type === 'discussion' ? '<ol class="classement-partie">' + p.joueurs.map(function (j, ji) {

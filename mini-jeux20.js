@@ -76,10 +76,10 @@
   var ACCENTS = { 'duel-savoirs':'#F59E0B','frise-temps':'#38BDF8','geopointeur':'#34D399',
     'conquete-monde':'#F87171','juste-chiffre':'#FBBF24','arbre-vivant':'#4ADE80',
     'vrai-faux-bluff':'#C084FC','capitale-express':'#60A5FA','cible-personnages':'#FB7185',
-    'avant-apres':'#A78BFA','cible-mots':'#F472B6','intrus-savant':'#2DD4BF',
+    'avant-apres':'#FF2E4D','cible-mots':'#F472B6','intrus-savant':'#2DD4BF',
     'bombe-categories':'#EF4444','duel-chiffres':'#FACC15','cible-lieux':'#38BDF8',
     'laboratoire-express':'#22D3EE','histoire-emojis':'#FB923C','grand-tri':'#A3E635',
-    'mot-interdit-savant':'#F87171','finale-genies':'#FBBF24','top10-can':'#4ADE80','top10-c1':'#38BDF8','top10-mondial':'#FBBF24','antidraft-stade':'#EF4444','antidraft-pop':'#EC4899','antidraft-connaissance':'#38BDF8','antidraft-soiree':'#F59E0B','sans-depasser-stade':'#22C55E','sans-depasser-pop':'#EC4899','sans-depasser-connaissance':'#F59E0B','sans-depasser-soiree':'#A78BFA' };
+    'mot-interdit-savant':'#F87171','finale-genies':'#FBBF24','top10-can':'#4ADE80','top10-c1':'#38BDF8','top10-mondial':'#FBBF24','antidraft-stade':'#EF4444','antidraft-pop':'#EC4899','antidraft-connaissance':'#38BDF8','antidraft-soiree':'#F59E0B','sans-depasser-stade':'#22C55E','sans-depasser-pop':'#EC4899','sans-depasser-connaissance':'#F59E0B','sans-depasser-soiree':'#FF2E4D' };
   var REGLES = {
     'duel-savoirs':['🎯 Buzze en premier, réponds en 8 s. 10 questions.','⭐ Bonne réponse 100 + bonus rapidité (30 max) · erreur −20, les autres peuvent voler.','🏆 Plus de points à la fin.'],
     'frise-temps':['🎯 Place chaque événement au bon endroit de la frise, sans voir sa date. 6 placements chacun.','⭐ Bien placé +100 · raté −20, la date est révélée.','🏆 Plus de points à la fin.'],
@@ -716,7 +716,7 @@
       d.setAttribute('aria-label', 'Mini-jeux');
       document.body.appendChild(d);
       var st = document.createElement('style');
-      st.textContent = '#mj20{position:fixed;inset:0;z-index:120;overflow:auto;background:linear-gradient(180deg,#160B2E,#241047);color:#FFF7ED;padding:18px 14px 90px;font-family:inherit}' +
+      st.textContent = '#mj20{position:fixed;inset:0;z-index:120;overflow:auto;background:linear-gradient(180deg,#0B0B0B,#171717);color:#FFFFFF;padding:18px 14px 90px;font-family:inherit}' +
         '#mj20 .mj-wrap{max-width:760px;margin:0 auto}#mj20 h2{font-size:28px;margin:8px 0}#mj20 h3{margin:6px 0}' +
         '#mj20 .mj-cartes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}' +
         '#mj20 .mj-carte{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:14px;text-align:left;color:inherit;cursor:pointer;min-height:118px}' +
@@ -731,7 +731,7 @@
         '#mj20 .mj-scores span.actif{outline:2px solid #F59E0B}#mj20 .mj-question{font-size:22px;font-weight:800;line-height:1.35;margin:16px 0}' +
         '#mj20 .mj-buzz{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}' +
         '#mj20 .mj-buzz button{min-height:120px;border-radius:22px;border:0;font-size:20px;font-weight:900;color:#fff;cursor:pointer}' +
-        '#mj20 .mj-buzz button:nth-child(1){background:linear-gradient(135deg,#2563EB,#7C3AED)}#mj20 .mj-buzz button:nth-child(2){background:linear-gradient(135deg,#DC2626,#F59E0B)}' +
+        '#mj20 .mj-buzz button:nth-child(1){background:linear-gradient(135deg,#2563EB,#D90429)}#mj20 .mj-buzz button:nth-child(2){background:linear-gradient(135deg,#DC2626,#F59E0B)}' +
         '#mj20 .mj-buzz button:disabled{opacity:.4}#mj20 .mj-carte-map{position:relative;height:300px;border-radius:20px;background:radial-gradient(circle at 30% 35%,#14532D 0 12%,transparent 13%),radial-gradient(circle at 55% 30%,#14532D 0 14%,transparent 15%),radial-gradient(circle at 72% 62%,#14532D 0 10%,transparent 11%),linear-gradient(180deg,#0C4A6E,#082F49);cursor:crosshair;overflow:hidden}' +
         '#mj20 .mj-pin{position:absolute;transform:translate(-50%,-100%);font-size:24px;pointer-events:none}' +
         '#mj20 .mj-grille16{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}' +
@@ -838,23 +838,23 @@
         '#mj20 .mj-balance{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:14px 0}' +
         '#mj20 .mj-balance .mj-panel{text-align:center;margin:0}' +
         '#mj20 .mj-bombe-anim{display:inline-block;animation:mjPulse .7s ease-in-out infinite}' +
-        '#mj20[data-theme="duel-savoirs"],#mj20[data-theme="capitale-express"]{background:radial-gradient(circle at 50% -10%,rgba(245,158,11,.45),transparent 55%),linear-gradient(180deg,#1B0B38,#241047)}' +
+        '#mj20[data-theme="duel-savoirs"],#mj20[data-theme="capitale-express"]{background:radial-gradient(circle at 50% -10%,rgba(245,158,11,.45),transparent 55%),linear-gradient(180deg,#1B0B38,#171717)}' +
         '#mj20[data-theme="frise-temps"],#mj20[data-theme="avant-apres"]{background:radial-gradient(circle at 85% 0,rgba(56,189,248,.4),transparent 50%),linear-gradient(180deg,#0B1E3A,#1B1040)}' +
-        '#mj20[data-theme="geopointeur"],#mj20[data-theme="conquete-monde"],#mj20[data-theme="cible-lieux"]{background:radial-gradient(circle at 15% 0,rgba(52,211,153,.38),transparent 52%),linear-gradient(180deg,#06281F,#160B2E)}' +
-        '#mj20[data-theme="arbre-vivant"],#mj20[data-theme="grand-tri"]{background:radial-gradient(circle at 50% -10%,rgba(74,222,128,.35),transparent 55%),linear-gradient(180deg,#0A2A18,#160B2E)}' +
-        '#mj20[data-theme="laboratoire-express"]{background:radial-gradient(circle at 80% 0,rgba(34,211,238,.42),transparent 52%),linear-gradient(180deg,#04222E,#160B2E)}' +
+        '#mj20[data-theme="geopointeur"],#mj20[data-theme="conquete-monde"],#mj20[data-theme="cible-lieux"]{background:radial-gradient(circle at 15% 0,rgba(52,211,153,.38),transparent 52%),linear-gradient(180deg,#06281F,#0B0B0B)}' +
+        '#mj20[data-theme="arbre-vivant"],#mj20[data-theme="grand-tri"]{background:radial-gradient(circle at 50% -10%,rgba(74,222,128,.35),transparent 55%),linear-gradient(180deg,#0A2A18,#0B0B0B)}' +
+        '#mj20[data-theme="laboratoire-express"]{background:radial-gradient(circle at 80% 0,rgba(34,211,238,.42),transparent 52%),linear-gradient(180deg,#04222E,#0B0B0B)}' +
         '#mj20[data-theme="bombe-categories"],#mj20[data-theme="mot-interdit-savant"]{background:radial-gradient(circle at 50% -10%,rgba(239,68,68,.45),transparent 55%),linear-gradient(180deg,#2E0A14,#1B0B38)}' +
-        '#mj20[data-theme="finale-genies"]{background:radial-gradient(circle at 50% -10%,rgba(251,191,36,.55),transparent 58%),linear-gradient(180deg,#2A1A04,#241047)}' +
-        '#mj20[data-theme^="cible-"]{background:radial-gradient(circle at 20% 0,rgba(251,113,133,.4),transparent 52%),linear-gradient(180deg,#2A0B2E,#160B2E)}' +
-        '#mj20[data-theme^="sans-depasser-"]{background:radial-gradient(circle at 50% -10%,rgba(167,139,250,.42),transparent 55%),linear-gradient(180deg,#170B33,#160B2E)}' +
-        '#mj20 .mj-sd-cible{padding:20px 18px;border-radius:28px;text-align:center;background:linear-gradient(160deg,rgba(167,139,250,.34),rgba(255,255,255,.05));border:1px solid rgba(196,181,253,.5);box-shadow:0 18px 38px rgba(0,0,0,.28);margin:12px 0}' +
+        '#mj20[data-theme="finale-genies"]{background:radial-gradient(circle at 50% -10%,rgba(251,191,36,.55),transparent 58%),linear-gradient(180deg,#2A1A04,#171717)}' +
+        '#mj20[data-theme^="cible-"]{background:radial-gradient(circle at 20% 0,rgba(251,113,133,.4),transparent 52%),linear-gradient(180deg,#14060A,#0B0B0B)}' +
+        '#mj20[data-theme^="sans-depasser-"]{background:radial-gradient(circle at 50% -10%,rgba(255,46,77,.42),transparent 55%),linear-gradient(180deg,#14060A,#0B0B0B)}' +
+        '#mj20 .mj-sd-cible{padding:20px 18px;border-radius:28px;text-align:center;background:linear-gradient(160deg,rgba(255,46,77,.34),rgba(255,255,255,.05));border:1px solid rgba(196,181,253,.5);box-shadow:0 18px 38px rgba(0,0,0,.28);margin:12px 0}' +
         '#mj20 .mj-sd-cible small{display:block;letter-spacing:.14em;font-weight:900;opacity:.85}' +
         '#mj20 .mj-sd-cible b{display:block;font-size:52px;line-height:1.05;margin:4px 0}' +
         '#mj20 .mj-sd-mult{display:inline-block;padding:5px 12px;border-radius:999px;background:linear-gradient(90deg,#F59E0B,#EC4899);color:#fff;font-weight:950}' +
         '#mj20 .mj-sd-liste{display:grid;gap:9px;margin:12px 0}' +
         '#mj20 .mj-sd-ligne{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 16px;border-radius:20px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03));color:inherit;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.18)}' +
         '#mj20 .mj-sd-ligne:active{transform:scale(.985)}' +
-        '#mj20 .mj-sd-ini{flex:0 0 44px;height:44px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-weight:950;background:color-mix(in srgb,var(--accent,#A78BFA) 30%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent,#A78BFA) 55%,transparent)}' +
+        '#mj20 .mj-sd-ini{flex:0 0 44px;height:44px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-weight:950;background:color-mix(in srgb,var(--accent,#FF2E4D) 30%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent,#FF2E4D) 55%,transparent)}' +
         '#mj20 .mj-sd-texte{flex:1;min-width:0}#mj20 .mj-sd-texte b{display:block;font-size:16px;line-height:1.2}#mj20 .mj-sd-texte small{opacity:.82}' +
         '#mj20 .mj-sd-val{font-size:20px;font-weight:950;white-space:nowrap}' +
         '#mj20 .mj-sd-exact{border-color:#FBBF24;background:linear-gradient(160deg,rgba(251,191,36,.32),rgba(255,255,255,.04))}' +
@@ -2921,7 +2921,7 @@
     }
     var partie = SD.creer({ joueurs: S.joueurs, variante: variante,
       manches: Math.max(3, Math.min(10, S.manches || 5)) });
-    var accent = ACCENTS[S.jeuId] || '#A78BFA';
+    var accent = ACCENTS[S.jeuId] || '#FF2E4D';
     function initiales(nom) {
       return String(nom || '?').split(/\s+/).map(function (m) { return m[0]; })
         .join('').slice(0, 2).toUpperCase();

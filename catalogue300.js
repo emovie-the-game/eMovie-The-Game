@@ -800,7 +800,7 @@
    {id:'mystere',nom:'Mystère Foot',icone:'🕵️',accent:'#22c55e',desc:'Indices progressifs, une cible à démasquer.',regle:'Trouve tôt, marque plus : les indices font baisser la récompense.',codes:codesFoot(1,5)},
    {id:'quiz',nom:'Quiz Football',icone:'⚡',accent:'#38bdf8',desc:'QCM éclair et vrai ou faux sous chrono.',regle:'10 questions, rapidité récompensée, séries à protéger.',codes:codesFoot(6,15)},
    {id:'estimation',nom:'Estimation Football',icone:'🎯',accent:'#f59e0b',desc:'Plus ou moins, chiffres et dates à estimer.',regle:'Le plus proche de la vraie valeur marque le plus.',codes:codesFoot(16,25)},
-   {id:'intrus',nom:'Intrus Football',icone:'🧩',accent:'#a78bfa',desc:'Trois se ressemblent, un seul casse la famille.',regle:'Trouve l’intrus avant les autres.',codes:codesFoot(26,30)},
+   {id:'intrus',nom:'Intrus Football',icone:'🧩',accent:'#FF2E4D',desc:'Trois se ressemblent, un seul casse la famille.',regle:'Trouve l’intrus avant les autres.',codes:codesFoot(26,30)},
    {id:'carrieres',nom:'Carrières et chronologies',icone:'🛤️',accent:'#fb7185',desc:'Parcours, transferts, âges et routes vers les titres.',regle:'Remets chaque histoire dans le bon ordre.',codes:codesFoot(31,40)},
    {id:'connexions',nom:'Connexions Football',icone:'🕸️',accent:'#2dd4bf',desc:'Coéquipiers, clubs et ponts entre joueurs.',regle:'Chaque lien doit être réel, aucun doublon.',codes:codesFoot(41,45).concat(['F056','F057','F059','F060'])},
    {id:'records',nom:'Records et palmarès',icone:'🏆',accent:'#facc15',desc:'Buteurs, capés, trophées et listes légendaires.',regle:'Retrouve les noms avant tes trois erreurs.',codes:codesFoot(46,52).concat(['F054','F055'])},
@@ -824,7 +824,7 @@
    {id:'pop-mystere',type:'mystere',nom:'Mystère Pop',icone:'🕵️',accent:'#f472b6',desc:'Indices progressifs, une cible culte à démasquer.',regle:'Trouve tôt, marque plus : les indices font baisser la récompense.',codes:codesPop(1,5)},
    {id:'pop-quiz',type:'quiz',nom:'Quiz Pop Culture',icone:'⚡',accent:'#38bdf8',desc:'QCM éclair et vrai ou faux cultes sous chrono.',regle:'10 questions, rapidité récompensée, séries à protéger.',codes:codesPop(6,15)},
    {id:'pop-estimation',type:'estimation',nom:'Estimation Pop',icone:'🎯',accent:'#f59e0b',desc:'Épisodes, budgets, années et recettes à estimer.',regle:'Le plus proche de la vraie valeur marque le plus.',codes:codesPop(16,25)},
-   {id:'pop-intrus',type:'intrus',nom:'Intrus Pop',icone:'🧩',accent:'#a78bfa',desc:'Trois se ressemblent, un seul casse la famille.',regle:'Trouve l’intrus avant les autres.',codes:codesPop(26,30)},
+   {id:'pop-intrus',type:'intrus',nom:'Intrus Pop',icone:'🧩',accent:'#FF2E4D',desc:'Trois se ressemblent, un seul casse la famille.',regle:'Trouve l’intrus avant les autres.',codes:codesPop(26,30)},
    {id:'pop-chronologies',type:'carrieres',nom:'Sagas et chronologies',icone:'🛤️',accent:'#fb7185',desc:'Arcs, sorties, parcours et tubes dans l’ordre.',regle:'Remets chaque histoire dans le bon ordre.',codes:codesPop(31,40)},
    {id:'pop-connexions',type:'connexions',nom:'Connexions Pop',icone:'🕸️',accent:'#2dd4bf',desc:'Critères croisés et chaînes de noms liés.',regle:'Chaque lien doit être réel, aucun doublon.',codes:codesPop(41,45).concat(['A056','A057','A059','A060'])},
    {id:'pop-records',type:'records',nom:'Tops et listes cultes',icone:'🏆',accent:'#facc15',desc:'Classements cachés et listes en rafale.',regle:'Retrouve les noms avant tes trois erreurs.',codes:codesPop(46,55)},
@@ -3091,7 +3091,7 @@
         : exps.length+' expérience(s)';
       var html = (exps.length ? '<h3 class="c300-rech-titre">Expériences</h3><div class="c300-exps-grille">'+exps.map(carteExperience).join('')+'</div>' : '') +
         (fiches.length ? '<h3 class="c300-rech-titre">Modes trouvés</h3><div class="c300-modes-liste">'+fiches.slice(0,ui.affiches).map(function(fc,i){
-          var exp=EXPERIENCES.filter(function(e){return e.id===fc.experienceId;})[0]||{accent:'#a78bfa'};
+          var exp=EXPERIENCES.filter(function(e){return e.id===fc.experienceId;})[0]||{accent:'#FF2E4D'};
           return ligneMode(fc,i,exp);}).join('')+'</div>' : '');
       f.querySelector('#c300-liste').innerHTML = html || '<p>Aucun jeu ne correspond. Essaie un autre mot.</p>';
       f.querySelector('#c300-plus').style.display = fiches.length > ui.affiches ? '' : 'none';
@@ -3233,7 +3233,7 @@
     var script = document.createElement('script');
     script.src = (lettre === 'A' ? 'data-anime.js'
       : lettre === 'C' ? 'data-cinema.js'
-      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js') + '?v=1.0.17';
+      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js') + '?v=1.0.18';
     var scriptFini = false;
     script.onload = function () {
       if (scriptFini) return; scriptFini = true;
@@ -3242,7 +3242,7 @@
       var imgCle = lettre === 'A' ? 'EMOVIE_ANIME_IMAGES_V48' : 'EMOVIE_IMAGES_CINEMA_V48';
       if (imgSrc && !global[imgCle]) { var si = document.createElement('script');
         var imgFini = false;
-        si.src = imgSrc + '?v=1.0.17';
+        si.src = imgSrc + '?v=1.0.18';
         si.onload = function () { if (!imgFini) { imgFini = true; finir(!!packAC(lettre)); } };
         si.onerror = function () { if (!imgFini) { imgFini = true; finir(!!packAC(lettre)); } };
         document.body.appendChild(si); return; }

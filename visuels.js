@@ -272,7 +272,7 @@
     }
     var initiale = esc((chaine(ref.texte,60).trim() || '?').charAt(0).toUpperCase());
     return '<div class="vis-cadre vis-repli" style="width:' + taille + 'px;height:' + taille +
-      'px;background:' + (couleurValide(ref.couleur) || '#2E1A52') + '" role="img" ' +
+      'px;background:' + (couleurValide(ref.couleur) || '#1F1F1F') + '" role="img" ' +
       'aria-label="Visuel de remplacement"><span>' + initiale + '</span></div>';
   }
   function peindre(zone) {

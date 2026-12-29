@@ -135,7 +135,7 @@ const EMOVIE_MISSIONS = (() => {
       regles:'Mémoire visuelle et classement chronologique.',
       jeux:['Reconnaissance visuelle','Football Timeline','Blind Ranking'], metrique:'memoire', objectif:5,
       recompense:{ xp:170, points:100, cosmetique:'Cadre Retro' } },
-    { id:'ultimate-xi', nom:'Ultimate XI Event', icone:'⭐', couleur:'#7C3AED',
+    { id:'ultimate-xi', nom:'Ultimate XI Event', icone:'⭐', couleur:'#D90429',
       description:'Construis ton meilleur onze sous contraintes.',
       regles:'Jeux de construction et cartes : composition vérifiée.',
       jeux:['Ultimate XI','Cartes football','Construis ton équipe'], metrique:'strategie', objectif:5,
@@ -549,7 +549,7 @@ const EMOVIE_MISSIONS = (() => {
           recompense:ev.recompense, periode:jourCle(ev.debut), debut:ev.debut, expiration:ev.fin },
           c.historique, etat, maintenant);
         const jours = Math.ceil(ev.tempsRestantMs / 864e5);
-        return `<div class="comp-tournoi" style="border-left:6px solid ${/^#[0-9a-fA-F]{3,8}$/.test(chaine(ev.couleur,10)) ? ev.couleur : '#7C3AED'}">
+        return `<div class="comp-tournoi" style="border-left:6px solid ${/^#[0-9a-fA-F]{3,8}$/.test(chaine(ev.couleur,10)) ? ev.couleur : '#D90429'}">
           <b>${esc(ev.icone)} ${esc(ev.nom)}</b> <small>${ev.statut === 'actif' ? 'EN COURS · encore ' + jours + ' jour(s)'
             : ev.statut === 'a-venir' ? 'À venir le ' + (dateISO(ev.debut) ? new Date(ev.debut).toLocaleDateString('fr-FR') : 'date inconnue') : 'Terminé'}</small>
           <p class="salon-note">${esc(ev.description)}<br>${esc(ev.regles)}<br>
