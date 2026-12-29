@@ -4,7 +4,7 @@
    JAMAIS la clé service_role ici, jamais dans le dépôt. */
 const QIDUEL_ONLINE = {
   supabaseUrl: 'https://dsqtgihaspkyustujqot.supabase.co',
-  cloudflareUrl: '', // salons Cloudflare : URL du Worker apres deploiement (etape 2)
+  cloudflareUrl: 'https://emovie-salons.dawenslamy77.workers.dev', // salons Cloudflare actifs (etape 2)
   publishableKey: 'sb_publishable_EGd6d9ibNkwruiuBvAWWfg_gLRVGaXV',
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = QIDUEL_ONLINE;

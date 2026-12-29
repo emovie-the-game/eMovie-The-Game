@@ -3233,7 +3233,7 @@
     var script = document.createElement('script');
     script.src = (lettre === 'A' ? 'data-anime.js'
       : lettre === 'C' ? 'data-cinema.js'
-      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js') + '?v=1.0.10';
+      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js') + '?v=1.0.11';
     var scriptFini = false;
     script.onload = function () {
       if (scriptFini) return; scriptFini = true;
@@ -3242,7 +3242,7 @@
       var imgCle = lettre === 'A' ? 'EMOVIE_ANIME_IMAGES_V48' : 'EMOVIE_IMAGES_CINEMA_V48';
       if (imgSrc && !global[imgCle]) { var si = document.createElement('script');
         var imgFini = false;
-        si.src = imgSrc + '?v=1.0.10';
+        si.src = imgSrc + '?v=1.0.11';
         si.onload = function () { if (!imgFini) { imgFini = true; finir(!!packAC(lettre)); } };
         si.onerror = function () { if (!imgFini) { imgFini = true; finir(!!packAC(lettre)); } };
         document.body.appendChild(si); return; }
@@ -4890,7 +4890,7 @@
       online.chronoTimer = setInterval(majChrono, 200);
     }
   }
-  /* Auto-avance révélation (v1.0.10) : l'hôte (ou le secours promu quand
+  /* Auto-avance révélation (v1.0.11) : l'hôte (ou le secours promu quand
      l'hôte a disparu) enchaîne après 6 s lisibles, une seule fois par
      manche (clé room|partie|manche) : double clic, reload et poll ne
      peuvent pas avancer deux fois — le serveur refuse de toute façon

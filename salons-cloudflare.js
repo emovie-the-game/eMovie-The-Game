@@ -1,7 +1,7 @@
 'use strict';
-/* eMovie — client salons Cloudflare (etape 2, en attente de deploiement).
-   Tant que config.cloudflareUrl est vide, disponible() vaut false et
-   l'ancien systeme Supabase reste seul en service : aucun faux online.
+/* eMovie — client salons Cloudflare (etape 2, Worker deploye).
+   config.cloudflareUrl pointe sur le Worker de production ;
+   l'ancien systeme Supabase reste en service pour les jeux actuels.
    Branchement a un jeu pilote a l'etape 3. */
 const EMOVIE_SALONS_CF = (() => {
   const base = () => String((typeof QIDUEL_ONLINE !== 'undefined' &&
