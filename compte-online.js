@@ -915,7 +915,7 @@ const EMOVIE_COMPTE = (() => {
     return { ok: true };
   }
 
-  /* Marqueur de fusion invité -> Google (v1.0.9). Posé juste avant la
+  /* Marqueur de fusion invité -> Google (v1.0.10). Posé juste avant la
      redirection, consommé au retour : il autorise la reprise de
      l'historique local et de la file de progression de CET invité par
      le compte Google qui vient de se connecter, et rien d'autre.
