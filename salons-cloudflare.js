@@ -29,13 +29,13 @@ const EMOVIE_SALONS_CF = (() => {
     return { jeton: data.jeton, id: data.id || '' };
   }
 
-  async function creer({ format = '1v1', jeuId = '', pseudo, avatar = '' }) {
+  async function creer({ format = '1v1', jeuId = '', pseudo, avatar = '', ...meta }) {
     if (!disponible()) throw new Error('salons_indisponibles');
     const { jeton: t, id } = await identite(pseudo);
     const r = await fetch(base() + '/salons', {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t },
-      body: JSON.stringify({ format, jeuId, pseudo, avatar }),
+      body: JSON.stringify({ format, jeuId, pseudo, avatar, ...meta }),
     });
     if (!r.ok) throw new Error('creation_impossible');
     const data = await r.json();
@@ -877,7 +877,427 @@ const EMOVIE_SALONS_CF = (() => {
     else brancherBouton();
   }
 
-  return { disponible, creer, connecter, ouvrirPilote, ouvrirImposteurCF, ouvrirBracketCF };
+  /* ---------- Adaptateur RPC : tous les jeux online sur Cloudflare ----------
+     Les écrans existants (catalogue, Soirée, Imposteur, salons
+     génériques) parlent toujours le même langage RPC ; ici on traduit
+     vers le Worker (WebSocket temps réel) et on synthétise les mêmes
+     formes de réponse que Supabase. Création : Cloudflare d'abord,
+     repli Supabase si le Worker est injoignable. Jonction par code :
+     Cloudflare d'abord, sinon l'ancien salon Supabase du même code
+     reste rejoignable. Un salon Cloudflare porte l'id « cf:CODE ». */
+  const salonsCF = new Map(); // code -> entrée connectée
+  const PREFIXE_CF = 'cf:';
+  const estRoomCF = (r) => typeof r === 'string' && r.startsWith(PREFIXE_CF);
+  const codeDepuisRoom = (r) => String(r).slice(PREFIXE_CF.length).toUpperCase();
+
+  function moteurPour(gameId, variante) {
+    if (gameId === 'catalogue300') return 'catalogue';
+    if (gameId === 'foot-imposteur') return 'foot-imposteur';
+    if (gameId === 'soiree') {
+      const fmt = String(variante || '').split('|')[0];
+      if (['trio-encheres', 'compose5-stats', 'compose11'].includes(fmt)) return 'compose';
+      if (['rapproche-zero', 'xi-aveugle'].includes(fmt)) return 'duel';
+      if (fmt === 'joueur-parfait') return 'parfait';
+      if (['culture-ldc', 'xi-ldc', 'culture-worldcup', 'xi-worldcup'].includes(fmt)) return 'mission3';
+      if (fmt === 'bracket-debat') return 'bracket-debat';
+      if (fmt === 'imposteur-texte') return 'foot-imposteur';
+    }
+    return 'generique';
+  }
+
+  const MESSAGES_ERREUR = {
+    salon_plein: 'qiduel_salon_plein', pseudo_pris: 'qiduel_pseudo_pris',
+    partie_commencee: 'qiduel_partie_commencee',
+    salon_introuvable: 'qiduel_salon_introuvable',
+    salon_expire: 'qiduel_salon_expire',
+    pas_tous_prets: 'Tous les joueurs doivent être prêts avant de lancer.',
+    pas_assez_de_joueurs: 'Pas assez de joueurs dans le salon pour lancer.',
+    hote_seul: "Seul l'hôte peut faire ça.",
+    deja_repondu: 'Réponse déjà envoyée pour cette manche.',
+    trop_tard: 'Trop tard, le chrono est fini.',
+    phase_incorrecte: "Ce n'est pas le moment pour cette action.",
+    indice_nom_interdit: "Ton indice ne doit pas contenir le nom du joueur secret.",
+    indice_vide: 'Écris un indice avant de l’envoyer.',
+    vote_soi_meme: 'Tu ne peux pas voter contre toi-même.',
+    deja_vote: 'Vote déjà envoyé.',
+    aucun_vote: 'Aucun vote reçu pour trancher.',
+    pas_membre: "Tu n'es plus dans ce salon.",
+    action_inconnue: "Cette action n'est pas disponible dans ce salon.",
+  };
+  const erreurCF = (code) => new Error(MESSAGES_ERREUR[code] || code || 'erreur');
+  const repliSupabase = () => { const e = new Error('cf_indisponible'); e.cfRepli = true; return e; };
+
+  function pseudoConnu() {
+    return (typeof window !== 'undefined' && window.EMOVIE_ERREURS &&
+      window.EMOVIE_ERREURS.pseudoSalon && window.EMOVIE_ERREURS.pseudoSalon()) || 'Joueur';
+  }
+
+  async function ouvrirEntree(code, { pseudo, jeton, id }) {
+    const existante = salonsCF.get(code);
+    if (existante) return existante;
+    const entree = { code, salon: null, uid: id || '', pseudo,
+      waiters: new Map(), client: null, entreePromise: null };
+    salonsCF.set(code, entree);
+    let resoudreEntree, rejeterEntree;
+    entree.entreePromise = new Promise((res, rej) => {
+      resoudreEntree = res; rejeterEntree = rej;
+    });
+    entree.entreePromise.catch(() => {});
+    const delaiEntree = setTimeout(() => rejeterEntree(erreurCF('salon_introuvable')), 12000);
+    try {
+      entree.client = await connecter(code, {
+        pseudo, jeton, id,
+        onEtat: (salon) => {
+          entree.salon = salon;
+          if (salon.joueurs.some((j) => j.id === entree.uid)) {
+            clearTimeout(delaiEntree); resoudreEntree(entree);
+          }
+        },
+        onAccuse: (msg) => {
+          const w = msg.actionId && entree.waiters.get(msg.actionId);
+          if (w) { entree.waiters.delete(msg.actionId); w.res(msg); }
+        },
+        onErreur: (codeErreur, msg) => {
+          const w = msg && msg.actionId && entree.waiters.get(msg.actionId);
+          if (w) { entree.waiters.delete(msg.actionId); w.rej(erreurCF(codeErreur)); }
+          if (ERREURS_FATALES.includes(codeErreur)) {
+            clearTimeout(delaiEntree); rejeterEntree(erreurCF(codeErreur));
+            salonsCF.delete(code);
+          }
+        },
+      });
+      entree.uid = entree.client.id || entree.uid;
+      await entree.entreePromise;
+      return entree;
+    } catch (e) {
+      clearTimeout(delaiEntree);
+      salonsCF.delete(code);
+      if (entree.client) entree.client.fermer();
+      throw e;
+    }
+  }
+
+  function envoyerAttendre(entree, msg) {
+    return new Promise((res, rej) => {
+      const aid = entree.client.envoyer(msg);
+      const timer = setTimeout(() => {
+        entree.waiters.delete(aid);
+        rej(new Error('Connexion impossible pour le moment, réessaie dans un instant.'));
+      }, 15000);
+      entree.waiters.set(aid, {
+        res: (m) => { clearTimeout(timer); res(m); },
+        rej: (e) => { clearTimeout(timer); rej(e); },
+      });
+    });
+  }
+
+  async function entreeDepuisRoom(room, ctx) {
+    const code = codeDepuisRoom(room);
+    const existante = salonsCF.get(code);
+    if (existante) { await existante.entreePromise; return existante; }
+    // Reprise après rechargement : même identité Supabase, le serveur
+    // rend la place du membre ; le pseudo n'écrase pas celui du salon.
+    return ouvrirEntree(code, { pseudo: pseudoConnu(),
+      jeton: ctx && ctx.jeton, id: ctx && ctx.uid });
+  }
+
+  function snapshotDepuis(entree) {
+    const s = entree.salon;
+    if (!s) throw erreurCF('salon_introuvable');
+    const chat = (s.chat || []).map((m) => ({
+      id: m.id, kind: m.kind, user_id: m.user_id, pseudo: m.pseudo,
+      body: m.body, created_at: m.a }));
+    // Joueur Parfait : l'écran reconstruit la partie depuis des
+    // messages de salon ; on les synthétise depuis l'état serveur
+    // (config + graine + actions validées, dans l'ordre).
+    if (s.partie && s.partie.seed && Array.isArray(s.partie.actions) &&
+        Array.isArray(s.partie.joueurs)) {
+      const base = Date.UTC(2026, 0, 1);
+      const msgs = [{ pseudo: s.partie.joueurs[0],
+        data: { t: 'start', joueurs: s.partie.joueurs,
+          v: s.partie.config.variante, u: s.partie.config.univers,
+          seed: s.partie.seed } }];
+      s.partie.actions.forEach((a, i) => msgs.push({
+        pseudo: s.partie.joueurs[a.joueur],
+        data: { t: 'a', seq: i + 1, j: a.joueur, k: a.k, c: a.c, e: a.e, g: a.g } }));
+      msgs.forEach((m, i) => chat.push({ id: 'jp-' + i, kind: 'joueur',
+        user_id: null, pseudo: m.pseudo,
+        body: '👑JP92|' + JSON.stringify(m.data),
+        created_at: new Date(base + i * 1000).toISOString() }));
+      chat.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+    }
+    return {
+      me: entree.uid,
+      room: { id: PREFIXE_CF + s.code, code: s.code, status: s.statut,
+        game_id: s.gameId || s.jeuId, visibility: s.visibilite || 'prive',
+        players_min: s.joueursMin || 2, players_max: s.joueursMax,
+        variant: s.variante || '', teams_mode: s.equipesMode || 'individuel',
+        round_seconds: s.dureeMancheSec, difficulty: s.difficulte,
+        host_id: s.hoteId },
+      players: s.joueurs.map((j) => ({ user_id: j.id, pseudo: j.pseudo,
+        avatar: j.avatar, role: j.id === s.hoteId ? 'hote' : 'joueur',
+        team: j.equipeNom || null, ready: !!j.pret,
+        connection: j.connecte ? 'connecte' : 'deconnecte' })),
+      chat,
+    };
+  }
+
+  function etatImposteur(entree) {
+    const s = entree.salon, p = s && s.partie;
+    if (!p) return { phase: 'attente', manche: 0, mon_secret: { imposteur: false },
+      joueurs: [], indices: [], revelation: null };
+    const rev = p.revelation ? {
+      imposteur_pseudo: p.revelation.imposteurPseudo,
+      sujet: p.revelation.sujet, club: p.revelation.club,
+      demasque: p.revelation.demasque,
+      votes_contre: p.revelation.votesContre, seuil: p.revelation.seuil,
+      joueurs: p.revelation.joueurs, votes: p.revelation.votes,
+      scores: p.revelation.scores.map((x) => ({ pseudo: x.pseudo, score: x.points })),
+    } : null;
+    const scoreDe = {};
+    if (p.revelation) for (const x of p.revelation.scores) scoreDe[x.id] = x.points;
+    return { phase: p.phase, manche: p.manche,
+      mon_secret: p.monSecret || { imposteur: false },
+      joueurs: s.joueurs.map((j) => ({ id: j.id, pseudo: j.pseudo,
+        moi: j.id === entree.uid, a_vu: (p.aVu || []).includes(j.id),
+        a_indice: (p.aIndice || []).includes(j.id),
+        a_vote: (p.aVote || []).includes(j.id), score: scoreDe[j.id] || 0 })),
+      indices: p.indices || [], revelation: rev };
+  }
+
+  function etatBracketSoiree(entree) {
+    const s = entree.salon, p = s && s.partie;
+    const univers = String(s.variante || '').split('|')[1] || 'football';
+    const base = { format: 'bracket-debat', univers, manches: 7,
+      joueurs: s.joueurs.map((j) => ({ id: j.id, pseudo: j.pseudo,
+        score: 0, a_repondu: false })) };
+    if (!p) return { ...base, phase: 'aucune', manche: 0, prompt: null, revelation: null };
+    if (p.phase === 'fin') {
+      const points = {};
+      for (const x of p.scores || []) points[x.id] = x.points;
+      return { ...base, phase: 'termine', manche: 7, prompt: null,
+        joueurs: base.joueurs.map((j) => ({ ...j, score: points[j.id] || 0 })),
+        revelation: { bonne: '🏆 ' + p.champion + ' champion du vote !', points } };
+    }
+    const manche = (p.historique || []).length + 1;
+    return { ...base, phase: 'prompt', manche,
+      joueurs: base.joueurs.map((j) => ({ ...j,
+        a_repondu: (p.aVote || []).includes(j.id) })),
+      prompt: { id: 'bracket-' + manche, kind: 'vote',
+        titre: p.niveau + ' — duel ' + p.duel + '/' + p.duelsNiveau,
+        corps: 'Débattez à voix haute, puis touchez votre choix.',
+        options: p.noms },
+      revelation: null };
+  }
+
+  async function appelWorker(chemin, ctx, options = {}) {
+    if (!disponible()) throw repliSupabase();
+    let r;
+    try {
+      r = await fetch(base() + chemin, { ...options,
+        headers: { 'content-type': 'application/json',
+          authorization: 'Bearer ' + (ctx && ctx.jeton || ''),
+          ...(options.headers || {}) } });
+    } catch { throw repliSupabase(); }
+    const data = await r.json().catch(() => null);
+    return { r, data };
+  }
+
+  const RPC_SALONS = ['qiduel_create_room', 'qiduel_join_room',
+    'qiduel_room_snapshot', 'qiduel_set_ready', 'qiduel_start_game',
+    'qiduel_heartbeat', 'qiduel_leave_room', 'qiduel_send_chat',
+    'qiduel_public_rooms', 'qiduel_enqueue_matchmaking',
+    'qiduel_matchmaking_status', 'qiduel_cancel_matchmaking',
+    'emovie_moteur_demarrer', 'emovie_moteur_etat', 'emovie_moteur_repondre',
+    'emovie_moteur_indice', 'emovie_moteur_suivante', 'emovie_moteur_forcer',
+    'emovie_compose_configurer', 'emovie_compose_demarrer',
+    'emovie_compose_etat', 'emovie_compose_agir',
+    'emovie_duel_configurer', 'emovie_duel_demarrer',
+    'emovie_duel_etat', 'emovie_duel_agir',
+    'emovie_mission3_configurer', 'emovie_mission3_demarrer',
+    'emovie_mission3_etat', 'emovie_mission3_agir',
+    'emovie_soiree_demarrer', 'emovie_soiree_etat',
+    'emovie_soiree_agir', 'emovie_soiree_forcer',
+    'emovie_imposteur_demarrer', 'emovie_imposteur_etat',
+    'emovie_imposteur_vu', 'emovie_imposteur_indice',
+    'emovie_imposteur_ouvrir_vote', 'emovie_imposteur_vote',
+    'emovie_imposteur_forcer'];
+
+  function concerneRPC(nom, args = {}) {
+    if (!disponible() || !RPC_SALONS.includes(nom)) return false;
+    if (nom === 'qiduel_create_room' || nom === 'qiduel_join_room' ||
+        nom === 'qiduel_public_rooms' || nom === 'qiduel_enqueue_matchmaking')
+      return true;
+    if (nom === 'qiduel_matchmaking_status' || nom === 'qiduel_cancel_matchmaking')
+      return String(args.p_id || '').startsWith('cfmm:');
+    return estRoomCF(args.p_room);
+  }
+
+  async function rpcCloudflare(nom, args = {}, ctx = {}) {
+    if (nom === 'qiduel_create_room') {
+      const moteur = moteurPour(args.p_game_id, args.p_variant);
+      const max = Math.max(2, Math.min(12, Number(args.p_players_max) || 8));
+      const { r, data } = await appelWorker('/salons', ctx, { method: 'POST',
+        body: JSON.stringify({ format: max > 8 ? 'groupe12' : 'libre',
+          jeuId: moteur, gameId: args.p_game_id, variante: args.p_variant || '',
+          visibilite: args.p_visibility || 'prive',
+          joueursMin: args.p_players_min, joueursMax: max,
+          equipesMode: args.p_teams_mode || 'individuel',
+          dureeMancheSec: args.p_round_seconds, difficulte: args.p_difficulty,
+          pseudo: args.p_pseudo }) });
+      if (!r.ok || !data || !data.code) throw repliSupabase();
+      try {
+        await ouvrirEntree(data.code, { pseudo: args.p_pseudo,
+          jeton: ctx.jeton, id: ctx.uid });
+      } catch { throw repliSupabase(); }
+      return { room_id: PREFIXE_CF + data.code, code: data.code };
+    }
+    if (nom === 'qiduel_join_room') {
+      const code = String(args.p_code || '').trim().toUpperCase();
+      const { r } = await appelWorker('/salons/' + encodeURIComponent(code), ctx);
+      if (r.status === 404) throw repliSupabase(); // ancien code Supabase
+      if (!r.ok) throw repliSupabase();
+      await ouvrirEntree(code, { pseudo: args.p_pseudo,
+        jeton: ctx.jeton, id: ctx.uid });
+      return { room_id: PREFIXE_CF + code, code };
+    }
+    if (nom === 'qiduel_public_rooms') {
+      const { r, data } = await appelWorker('/publics', ctx);
+      if (!r.ok || !Array.isArray(data)) throw repliSupabase();
+      return data;
+    }
+    if (nom === 'qiduel_enqueue_matchmaking') {
+      const moteur = moteurPour(args.p_game, args.p_variant);
+      const { r, data } = await appelWorker('/matchmaking', ctx, { method: 'POST',
+        body: JSON.stringify({ pseudo: args.p_pseudo, jeuId: moteur,
+          gameId: args.p_game, variante: args.p_variant || '',
+          difficulte: args.p_difficulty, wanted: args.p_wanted }) });
+      if (!r.ok || !data) throw repliSupabase();
+      if (data.statut === 'trouve' && data.code) {
+        await ouvrirEntree(data.code, { pseudo: args.p_pseudo,
+          jeton: ctx.jeton, id: ctx.uid });
+        return { statut: 'trouve', room_id: PREFIXE_CF + data.code, code: data.code };
+      }
+      return { statut: 'en_attente', id: 'cfmm:' + data.id };
+    }
+    if (nom === 'qiduel_matchmaking_status') {
+      const id = String(args.p_id).slice(5);
+      const { r, data } = await appelWorker(
+        '/matchmaking/' + encodeURIComponent(id), ctx);
+      if (!r.ok || !data) return { statut: 'annule' };
+      if (data.statut === 'trouve' && data.code) {
+        await ouvrirEntree(data.code, { pseudo: pseudoConnu(),
+          jeton: ctx.jeton, id: ctx.uid });
+        return { statut: 'trouve', room_id: PREFIXE_CF + data.code, code: data.code };
+      }
+      return { statut: data.statut || 'en_attente' };
+    }
+    if (nom === 'qiduel_cancel_matchmaking') {
+      const id = String(args.p_id).slice(5);
+      await appelWorker('/matchmaking/' + encodeURIComponent(id) + '/annuler',
+        ctx, { method: 'POST', body: '{}' }).catch(() => {});
+      return { ok: true };
+    }
+
+    const entree = await entreeDepuisRoom(args.p_room, ctx);
+    const jeu = (action, extra = {}) =>
+      envoyerAttendre(entree, { type: 'jeu', action, ...extra });
+    switch (nom) {
+      case 'qiduel_room_snapshot': return snapshotDepuis(entree);
+      case 'qiduel_heartbeat':
+        if (entree.client) entree.client.reconnecterMaintenant();
+        return { ok: true };
+      case 'qiduel_set_ready':
+        await envoyerAttendre(entree, { type: 'pret', pret: !!args.p_ready });
+        return { ok: true };
+      case 'qiduel_start_game':
+        await envoyerAttendre(entree, { type: 'lancer' });
+        return { ok: true };
+      case 'qiduel_leave_room': {
+        try { await envoyerAttendre(entree, { type: 'partir' }); } catch {}
+        salonsCF.delete(entree.code);
+        if (entree.client) entree.client.fermer();
+        return { ok: true };
+      }
+      case 'qiduel_send_chat': {
+        const body = String(args.p_body || '');
+        if (body.startsWith('👑JP92|')) {
+          let d = null;
+          try { d = JSON.parse(body.slice('👑JP92|'.length)); } catch {}
+          if (d && d.t === 'start') {
+            await jeu('demarrer', { config: { variante: d.v, univers: d.u },
+              joueurs: d.joueurs });
+            return { ok: true };
+          }
+          if (d && d.t === 'a') {
+            await jeu('agir', { actionClient: { k: d.k, c: d.c, e: d.e, g: d.g } });
+            return { ok: true };
+          }
+        }
+        await envoyerAttendre(entree, { type: 'chat', texte: body });
+        return { ok: true };
+      }
+      case 'emovie_moteur_demarrer':
+        await jeu('demarrer', { code: args.p_code, manches: args.p_manches,
+          niveau: args.p_niveau, chronoSec: args.p_chrono_sec });
+        return { ok: true };
+      case 'emovie_moteur_etat': return (entree.salon && entree.salon.partie) || null;
+      case 'emovie_moteur_repondre':
+        await jeu('repondre', { valeur: args.p_valeur, reponse: args.p_reponse ?? null });
+        return { ok: true };
+      case 'emovie_moteur_indice': await jeu('indice'); return { ok: true };
+      case 'emovie_moteur_suivante': await jeu('suivante'); return { ok: true };
+      case 'emovie_moteur_forcer': await jeu('forcer'); return { ok: true };
+      case 'emovie_compose_configurer': case 'emovie_duel_configurer':
+      case 'emovie_mission3_configurer':
+        await jeu('configurer', { config: args.p_config });
+        return { ok: true };
+      case 'emovie_compose_demarrer': case 'emovie_duel_demarrer':
+      case 'emovie_mission3_demarrer':
+        await jeu('demarrer', { config: args.p_config || null });
+        return { ok: true };
+      case 'emovie_compose_etat': case 'emovie_duel_etat':
+      case 'emovie_mission3_etat':
+        return (entree.salon && entree.salon.partie) || null;
+      case 'emovie_compose_agir': case 'emovie_duel_agir':
+      case 'emovie_mission3_agir':
+        await jeu('agir', { actionClient: args.p_action });
+        return { ok: true };
+      case 'emovie_soiree_demarrer':
+        await jeu('demarrer', { format: args.p_format, univers: args.p_univers,
+          manches: args.p_manches });
+        return { ok: true };
+      case 'emovie_soiree_etat': return etatBracketSoiree(entree);
+      case 'emovie_soiree_agir': {
+        const noms = (entree.salon.partie && entree.salon.partie.noms) || [];
+        const choix = noms.indexOf(args.p_action && args.p_action.choix);
+        if (choix < 0) throw erreurCF('choix_invalide');
+        await envoyerAttendre(entree, { type: 'voter-bracket', choix });
+        return { ok: true };
+      }
+      case 'emovie_soiree_forcer':
+        await envoyerAttendre(entree, { type: 'forcer' });
+        return { ok: true };
+      case 'emovie_imposteur_demarrer': await jeu('demarrer'); return { ok: true };
+      case 'emovie_imposteur_etat': return etatImposteur(entree);
+      case 'emovie_imposteur_vu':
+        await envoyerAttendre(entree, { type: 'vu' }); return { ok: true };
+      case 'emovie_imposteur_indice':
+        await envoyerAttendre(entree, { type: 'indice', texte: args.p_texte });
+        return { ok: true };
+      case 'emovie_imposteur_ouvrir_vote':
+        await envoyerAttendre(entree, { type: 'ouvrir-vote' }); return { ok: true };
+      case 'emovie_imposteur_vote':
+        await envoyerAttendre(entree, { type: 'vote', cibleId: args.p_cible });
+        return { ok: true };
+      case 'emovie_imposteur_forcer':
+        await envoyerAttendre(entree, { type: 'forcer' }); return { ok: true };
+      default: throw repliSupabase();
+    }
+  }
+
+  return { disponible, creer, connecter, ouvrirPilote, ouvrirImposteurCF, ouvrirBracketCF,
+    concerneRPC, rpcCloudflare, moteurPour };
 })();
 if (typeof window !== 'undefined') window.EMOVIE_SALONS_CF = EMOVIE_SALONS_CF;
 if (typeof module !== 'undefined' && module.exports) module.exports = EMOVIE_SALONS_CF;

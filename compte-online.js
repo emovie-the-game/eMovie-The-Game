@@ -786,6 +786,19 @@ const EMOVIE_COMPTE = (() => {
     const cfg = config();
     if (!cfg) throw erreurJoueur(new Error('could not find the function'));
     const s = await auth();
+    /* Salons de jeu : Cloudflare d'abord (temps réel), Supabase en
+       secours si le Worker est injoignable ou si le code est un ancien
+       salon Supabase. Compte/profil/progression restent Supabase. */
+    const CF = typeof window !== 'undefined' ? window.EMOVIE_SALONS_CF : null;
+    if (CF && CF.concerneRPC && CF.concerneRPC(nom, args)) {
+      try {
+        return await CF.rpcCloudflare(nom, args,
+          { jeton: s.access_token, uid: s.user && s.user.id });
+      } catch (e) {
+        if (!e || !e.cfRepli) throw erreurJoueur(e);
+        /* repli Supabase ci-dessous */
+      }
+    }
     let r;
     const signal = signalLimite();
     try {
