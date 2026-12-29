@@ -2161,6 +2161,22 @@
 
   /* ---------- partie locale : état, tours, points, fin, revanche ---------- */
   var MODES = ['solo', 'tour', 'simultane', 'equipes'];
+  /* Réglages numériques libres (demande Dawells 2026-12-29 : plus de
+     valeurs pré-installées) : manches 1 à 20, chrono 0 = sans chrono
+     ou 5 à 120 s. Toute saisie est bornée, jamais rejetée en silence. */
+  function bornerManches(valeur, defaut) {
+    if (valeur === '' || valeur == null) return defaut || 5;
+    var n = Math.round(Number(valeur));
+    if (!isFinite(n)) return defaut || 5;
+    return Math.max(1, Math.min(20, n));
+  }
+  function bornerChrono(valeur, defaut) {
+    if (valeur === '' || valeur == null) return defaut || 0;
+    var n = Math.round(Number(valeur));
+    if (!isFinite(n)) return defaut || 0;
+    if (n <= 0) return 0;
+    return Math.max(5, Math.min(120, n));
+  }
   function creerPartie(config) {
     config = config || {};
     var fiche = PAR_CODE[config.code];
@@ -2175,11 +2191,11 @@
     } else if ((fiche.code[0] !== 'F' || DATA_F_EXTRA[fiche.code]) && !packAC(fiche.code[0]))
       throw new Error('Les questions ' + fiche.universNom + ' ne sont pas encore ' +
         'chargées sur cet appareil. Reviens à la fiche du jeu pour les charger.');
-    var manches = [3, 5, 10].indexOf(config.manches) >= 0 ? config.manches : 5;
+    var manches = bornerManches(config.manches, 5);
     var niveau = ['facile', 'normal', 'expert'].indexOf(config.niveau) >= 0 ? config.niveau
       : (fiche.univers === 'culture' ? 'facile' : 'normal');
     var mode = MODES.indexOf(config.mode) >= 0 ? config.mode : 'tour';
-    var chronoSec = Math.max(0, Math.min(120, Number(config.chronoSec) || 0));
+    var chronoSec = bornerChrono(config.chronoSec, 0);
     var joueurs = (config.joueurs || []).map(function (n) { return String(n).trim().slice(0, 20); }).filter(Boolean);
     if (fiche.moteur === 'M20') {
       /* Rôles secrets : participants individuels, vote de tous à chaque
@@ -3217,7 +3233,7 @@
     var script = document.createElement('script');
     script.src = (lettre === 'A' ? 'data-anime.js'
       : lettre === 'C' ? 'data-cinema.js'
-      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js') + '?v=1.0.4';
+      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js') + '?v=1.0.5';
     var scriptFini = false;
     script.onload = function () {
       if (scriptFini) return; scriptFini = true;
@@ -3226,7 +3242,7 @@
       var imgCle = lettre === 'A' ? 'EMOVIE_ANIME_IMAGES_V48' : 'EMOVIE_IMAGES_CINEMA_V48';
       if (imgSrc && !global[imgCle]) { var si = document.createElement('script');
         var imgFini = false;
-        si.src = imgSrc + '?v=1.0.4';
+        si.src = imgSrc + '?v=1.0.5';
         si.onload = function () { if (!imgFini) { imgFini = true; finir(!!packAC(lettre)); } };
         si.onerror = function () { if (!imgFini) { imgFini = true; finir(!!packAC(lettre)); } };
         document.body.appendChild(si); return; }
@@ -3283,13 +3299,12 @@
             : '')
         : '') +
       '<div class="filtres c300-filtres-compact">' +
-       '<label>Manches<select id="c300-manches">'+[3,5,10].map(function(m){return '<option'+(reglagesDefaut(fiche).manches===m?' selected':'')+'>'+m+'</option>';}).join('')+'</select></label>' +
-      '<label>Chrono par réponse<select id="c300-chrono">' +
-      chronoOptions(fiche.moteur).map(function (o) {
-        return '<option value="' + o[0] + '"' +
-          (o[0] === reglagesDefaut(fiche).chronoSec ? ' selected' : '') +
-          '>' + o[1] + '</option>'; }).join('') +
-      '</select></label>' +
+      '<label>Manches<input id="c300-manches" type="number" inputmode="numeric" ' +
+      'min="1" max="20" step="1" value="' + reglagesDefaut(fiche).manches + '" ' +
+      'aria-label="Manches, de 1 à 20"></label>' +
+      '<label>Chrono par réponse (s)<input id="c300-chrono" type="number" inputmode="numeric" ' +
+      'min="0" max="120" step="1" value="' + reglagesDefaut(fiche).chronoSec + '" ' +
+      'aria-label="Chrono par réponse en secondes, 0 pour sans chrono, sinon de 5 à 120"></label>' +
       '<label>Niveau<select id="c300-niveau">' +
       '<option value="facile"' + (fiche.univers === 'culture' ? ' selected' : '') + '>Facile</option>' +
       '<option value="normal"' + (fiche.univers === 'culture' ? '' : ' selected') + '>Normal</option>' +
@@ -3324,12 +3339,25 @@
       f.querySelector('#c300-joueurs').textContent = liste.join(', ');
       champ.value = '';
     });
+    /* Saisie libre bornée dès la sortie du champ : la valeur affichée
+       est toujours celle qui sera jouée. */
+    var champManches = f.querySelector('#c300-manches');
+    var champChrono = f.querySelector('#c300-chrono');
+    var bornerChamps = function () {
+      champManches.value = bornerManches(champManches.value, reglagesDefaut(fiche).manches);
+      champChrono.value = bornerChrono(champChrono.value, reglagesDefaut(fiche).chronoSec);
+    };
+    champManches.addEventListener('change', bornerChamps);
+    champChrono.addEventListener('change', bornerChamps);
     f.querySelector('#c300-commencer').onclick = function () {
+      bornerChamps();
+      var manchesChoisies = Number(champManches.value);
+      var chronoChoisi = Number(champChrono.value);
       var demarrer = function () {
       try {
         ui.partie = creerPartie({ code: fiche.code,
-          manches: Number(f.querySelector('#c300-manches').value),
-          chronoSec: Number(f.querySelector('#c300-chrono').value),
+          manches: manchesChoisies,
+          chronoSec: chronoChoisi,
           niveau: f.querySelector('#c300-niveau').value,
           mode: f.querySelector('#c300-mode').value,
           joueurs: joueursLocaux() });
@@ -4815,7 +4843,7 @@
     peutSalonOnline: peutSalonOnline, badgeOnline: badgeOnline,
     brouillonVide: brouillonVide, construireReponseOnline: construireReponseOnline,
     htmlQuestionOnline: htmlQuestionOnline, reglagesDefaut: reglagesDefaut,
-    chronoOptions: chronoOptions,
+    chronoOptions: chronoOptions, bornerManches: bornerManches, bornerChrono: bornerChrono,
     DATA_AC: DATA_AC, DATA_F_EXTRA: DATA_F_EXTRA, ONLINE_PROUVE: ONLINE_PROUVE, SEUIL_QUESTIONS: SEUIL_QUESTIONS, provenanceAC: provenanceAC,
     packAC: packAC, chargerDataAC: chargerDataAC, universFusion: universFusion,
     scorePopulaire: scorePopulaire, VARIANTES_CULTURE: VARIANTES_CULTURE,
