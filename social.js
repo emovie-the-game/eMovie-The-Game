@@ -25,7 +25,7 @@ const QIDUEL_SOCIAL = (() => {
   const esc=s=>String(s??'').replace(/[&<>"'`]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
   const idPublic=(rand=Math.random)=>'QD-'+Array.from({length:6},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(rand()*31)]).join('');
   function profilInitial(pseudo='Invité',rand){return{version:1,pseudo:String(pseudo).slice(0,20)||'Invité',idPublic:idPublic(rand),avatar:'q-duel',cadre:'corail',couleur:'#FF5A5F',banniere:'duel',presentation:'',creeLe:new Date().toISOString(),statut:'disponible',visibilite:'public',masquerStats:false,invitations:'tous',presenceVisible:true,compte:'invite'};}
-  function niveau(xp){return (typeof QIDUEL_PROG!=='undefined')?QIDUEL_PROG.niveau(xp):Math.max(1,Math.floor(Math.sqrt(Math.max(0,xp)/100))+1);}
+  function niveau(xp){if(typeof QIDUEL_PROG!=='undefined')return QIDUEL_PROG.niveau(xp);const x=Math.max(0,xp);return Math.max(1,Math.floor((-75+Math.sqrt(5625+100*x))/50)+1);}
   function stats(historique=[]){
     const s={parties:historique.length,victoires:0,defaites:0,egalites:0,tempsMs:0,xp:0,serieActuelle:0,meilleureSerie:0,meilleurScore:0,parJeu:{},parUnivers:{}};
     let serie=0;
@@ -50,7 +50,11 @@ const QIDUEL_SOCIAL = (() => {
     if(!moi)return{enregistre:false,raison:'profil absent de la partie'};
     const issue=r.egalite&&moi.rang===1?'egalite':(moi.rang===1?'victoire':'defaite');
     const jour=new Date().toISOString().slice(0,10);
-    const xp=(typeof QIDUEL_PROG!=='undefined')?QIDUEL_PROG.calculerXP({issue,score:moi.score||0,difficulte:r.difficulte||1,dureeMs:r.dureeMs||0,decouverte:!etat.historique.some(h=>h.jeuId===r.jeuId),avecAmis:r.classement.length>2,serie:stats(etat.historique).serieActuelle,repetitionsJour:etat.historique.filter(h=>h.jeuId===r.jeuId&&String(h.date).slice(0,10)===jour).length,xpJour:etat.historique.filter(h=>String(h.date).slice(0,10)===jour).reduce((a,h)=>a+(h.xp||0),0)}):(issue==='victoire'?60:issue==='egalite'?35:20);
+    const compteurs=(typeof QIDUEL_PROG!=='undefined'&&QIDUEL_PROG.compteurs)?QIDUEL_PROG.compteurs():null;
+    const xpJourHist=etat.historique.filter(h=>String(h.date).slice(0,10)===jour).reduce((a,h)=>a+(h.xp||0),0);
+    const xpJour=Math.max(xpJourHist,(compteurs&&compteurs.xpJour.date===jour)?compteurs.xpJour.xp:0);
+    const decouverte=!etat.historique.some(h=>h.jeuId===r.jeuId)&&!(compteurs&&compteurs.parJeu[r.jeuId]);
+    const xp=(typeof QIDUEL_PROG!=='undefined')?QIDUEL_PROG.calculerXP({issue,decouverte,xpJour}):(issue==='victoire'?35:20);
     const entree={id:r.id||('partie-'+Date.now()),jeuId:r.jeuId,jeuNom:r.jeuNom,univers:r.univers||'football',date:r.date||new Date().toISOString(),dureeMs:r.dureeMs||0,score:moi.score||0,rang:moi.rang,joueurs:r.classement.length,issue,xp,adversaires:r.classement.filter(c=>norm(c.pseudo)!==norm(etat.profil.pseudo)).map(c=>c.pseudo),mode:r.mode||'local',competition:r.competition||null,source:r.source||'local',details:r.details||{}};
     if(etat.historique.some(h=>h.id===entree.id))return{enregistre:false,raison:'déjà enregistré'};
     etat.historique.unshift(entree);etat.historique=etat.historique.slice(0,100);
@@ -392,7 +396,8 @@ const QIDUEL_SOCIAL = (() => {
   function marquerIdPublicEnAttente(){etat.idPublicEnAttenteServeur=true;sauver();}
   api.enregistrerResultatLocal=r=>{const avant=stats(etat.historique),badgesAvant=new Set(badges(avant).map(b=>b.id));
     const res=enregistrerResultat(etat,r);sauver();
-    if(res.enregistre){window.QIDUEL_PROG?.apresResultat();
+    if(res.enregistre){try{window.QIDUEL_PROG?.finDePartie({id:res.entree.id,jeu:res.entree.jeuId,mode:res.entree.mode,univers:res.entree.univers,resultat:res.entree.issue,score:res.entree.score,dureeMs:res.entree.dureeMs,joueurs:res.entree.joueurs,xpFourni:res.entree.xp,sansFaute:!!(r.details&&r.details.sansFaute)});}catch(e){}
+      window.QIDUEL_PROG?.apresResultat();
       window.EMOVIE_COMPTE?.noterProgression({id:res.entree.id,type:res.entree.issue,univers:res.entree.univers});}
     if(res.enregistre&&window.QIDUEL_NOTIFS){const apres=stats(etat.historique),N=window.QIDUEL_NOTIFS;
       if(apres.niveau>avant.niveau)N.recevoir({type:'niveau',cle:'niveau|'+apres.niveau,titre:'Niveau '+apres.niveau+' atteint !',texte:apres.xp+' XP au total.',action:{kind:'ouvrir-profil'}});

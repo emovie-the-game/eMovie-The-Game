@@ -254,8 +254,10 @@ const EMOVIE_CARRIERE = (() => {
   }
 
   /* ---------- Graphiques exacts, périodes indiquées ---------- */
-  const niveauDepuisXp = xp => Math.min(999,
-    Math.max(1, Math.floor(Math.sqrt(Math.max(0, num(xp)) / 100)) + 1));
+  const niveauDepuisXp = xp => (typeof QIDUEL_PROG !== 'undefined' && QIDUEL_PROG.niveau)
+    ? QIDUEL_PROG.niveau(xp)
+    : Math.min(999, Math.max(1,
+      Math.floor((-75 + Math.sqrt(5625 + 100 * Math.max(0, num(xp)))) / 50) + 1));
   function seriesHebdo(historique = [], semainesBrut = 8, maintenantBrut = new Date()) {
     const ev = evenements(historique);
     const semaines = entier(semainesBrut, 1, 104, 8);

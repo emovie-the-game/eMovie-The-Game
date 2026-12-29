@@ -450,8 +450,28 @@ const EMOVIE_SALONS_CF = (() => {
         return;
       }
 
-      // Fin de partie
+      // Fin de partie : événement progression unique (id stable par
+      // seq serveur : re-rendu/reconnexion ne comptent pas double).
+      // Crédit seulement si le pseudo joué est celui du profil.
       arreterChrono();
+      try {
+        const S = window.QIDUEL_SOCIAL;
+        if (S && S.enregistrerResultatLocal) {
+          const classement = partie.scores.map((sc) => ({
+            pseudo: sc.pseudo, score: sc.points,
+            rang: 1 + partie.scores.filter((x) => x.points > sc.points).length }));
+          const moiScore = partie.scores.find((sc) => sc.id === monId);
+          S.enregistrerResultatLocal({
+            id: 'duel-eclair-' + salon.code + '-' + salon.seq,
+            jeuId: 'duel-eclair', jeuNom: 'Duel Éclair',
+            univers: 'connaissance', mode: 'en-ligne', source: 'cloudflare',
+            egalite: partie.scores.length > 1 &&
+              partie.scores[1].points === partie.scores[0].points,
+            classement,
+            details: { sansFaute: !!(moiScore &&
+              moiScore.bonnes >= partie.totalManches) } });
+        }
+      } catch (e) { /* progression en échec : la partie continue */ }
       const gagnant = partie.scores[0];
       const egalite = partie.scores.length > 1 &&
         partie.scores[1].points === gagnant.points;
