@@ -6,7 +6,7 @@
      conservés d'une version à l'autre pour rester jouable hors ligne.
    Réseau d'abord partout : en ligne, on sert toujours la version fraîche
    et on met le cache à jour ; hors ligne, on sert la copie gardée. */
-const CACHE = 'qiduel-v1.0.8';
+const CACHE = 'qiduel-v1.0.9';
 const PACKS = 'qiduel-packs-v1';
 const CACHES_GARDES = [CACHE, PACKS];
 
@@ -15,12 +15,12 @@ const CACHES_GARDES = [CACHE, PACKS];
    paresseux (catalogue, soirée, football, packs de données et visuels) :
    ceux-là entrent dans PACKS à leur premier usage réel. */
 const SHELL = [
-  'index.html', 'styles.css?v=1.0.8', 'manifest.webmanifest', 'icon-192.svg', 'icon-512.svg', 'icon-maskable-512.svg',
-  'erreurs-joueur.js?v=1.0.8', 'texte-joueur.js?v=1.0.8', 'compteurs-catalogue.js?v=1.0.8', 'logo-assets.js?v=1.0.8', 'config.js?v=1.0.8',
-  'catalogue.js?v=1.0.8', 'notifications.js?v=1.0.8', 'lobbies.js?v=1.0.8', 'engine.js?v=1.0.8',
-  'prototypes.js?v=1.0.8', 'app.js?v=1.0.8', 'play.js?v=1.0.8', 'salons.js?v=1.0.8', 'imposteur-online.js?v=1.0.8',
-  'progression.js?v=1.0.8', 'social.js?v=1.0.8', 'compte-online.js?v=1.0.8', 'porte-profil.js?v=1.0.8', 'competitif.js?v=1.0.8',
-  'guide.js?v=1.0.8', 'partage-resultat.js?v=1.0.8', 'hors-ligne.js?v=1.0.8',
+  'index.html', 'styles.css?v=1.0.9', 'manifest.webmanifest', 'icon-192.svg', 'icon-512.svg', 'icon-maskable-512.svg',
+  'erreurs-joueur.js?v=1.0.9', 'texte-joueur.js?v=1.0.9', 'compteurs-catalogue.js?v=1.0.9', 'logo-assets.js?v=1.0.9', 'config.js?v=1.0.9',
+  'catalogue.js?v=1.0.9', 'notifications.js?v=1.0.9', 'lobbies.js?v=1.0.9', 'engine.js?v=1.0.9',
+  'prototypes.js?v=1.0.9', 'app.js?v=1.0.9', 'play.js?v=1.0.9', 'salons.js?v=1.0.9', 'imposteur-online.js?v=1.0.9',
+  'progression.js?v=1.0.9', 'social.js?v=1.0.9', 'compte-online.js?v=1.0.9', 'porte-profil.js?v=1.0.9', 'competitif.js?v=1.0.9',
+  'guide.js?v=1.0.9', 'partage-resultat.js?v=1.0.9', 'hors-ligne.js?v=1.0.9',
 ];
 const SHELL_FICHIERS = new Set(SHELL.map((p) => p.split('?')[0].replace(/^\.\//, '') || 'index.html'));
 
