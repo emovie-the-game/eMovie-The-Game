@@ -1,5 +1,5 @@
 'use strict';
-/* eMovie — salons Cloudflare + jeu pilote « Duel Éclair » (etape 3).
+/* eMovie — salons Cloudflare + jeu pilote « Duel Éclair » (etapes 3-4).
    Le serveur valide actions, chrono et scores ; le client envoie des
    evenements numerotes (actionId unique par action, seq serveur) et
    ignore tout etat plus ancien que le dernier recu. L'ancien systeme
@@ -41,43 +41,143 @@ const EMOVIE_SALONS_CF = (() => {
     return { code: data.code, salon: data.salon, jeton: t, id };
   }
 
-  // Ouvre le WebSocket du salon. onEtat(salon) a chaque changement
-  // (seq strictement croissant), onErreur(code), onAccuse(msg).
+  const ERREURS_FATALES = ['salon_plein', 'partie_commencee', 'pseudo_pris',
+    'salon_expire', 'identite_invalide'];
+
+  // Ouvre le WebSocket du salon, avec robustesse (etape 4) :
+  // - reconnexion automatique (backoff exponentiel + jitter, plafond
+  //   15 s) avec la MEME identite : le serveur renvoie l'etat complet
+  //   et le membre reprend sa place, meme en pleine partie ;
+  // - actions non accusees conservees et renvoyees telles quelles
+  //   (meme actionId) apres reconnexion : le serveur dedoublonne ;
+  // - retour d'arriere-plan / retour du reseau : reconnexion
+  //   immediate si coupee, sinon demande de resynchronisation ;
+  // - heartbeat 'ping' toutes les 25 s (reponse auto cote Cloudflare,
+  //   sans reveiller le salon) ;
+  // - refus definitif (salon plein, expulse, expire) : pas de boucle.
+  // onEtat(salon) seq strictement croissant, onErreur(code),
+  // onAccuse(msg), onStatut('connecte'|'reconnexion'|'ferme', info).
   async function connecter(code, { pseudo, avatar = '', jeton: t0, id: id0,
-      onEtat, onErreur, onAccuse }) {
+      onEtat, onErreur, onAccuse, onStatut }) {
     if (!disponible()) throw new Error('salons_indisponibles');
     let t = t0, id = id0 || '';
     if (!t) { const ident = await identite(pseudo); t = ident.jeton; id = ident.id; }
-    const ws = new WebSocket(base().replace(/^http/, 'ws') +
-      '/salons/' + encodeURIComponent(code) + '/ws?jeton=' + encodeURIComponent(t));
-    let dernierSeq = -1;
-    ws.addEventListener('message', (e) => {
-      let msg; try { msg = JSON.parse(e.data); } catch { return; }
-      if (msg.type === 'etat' && msg.salon) {
-        if (typeof msg.salon.seq === 'number') {
-          if (msg.salon.seq < dernierSeq) return; // etat perime ignore
-          dernierSeq = msg.salon.seq;
-        }
-        if (onEtat) onEtat(msg.salon);
-      }
-      if (msg.type === 'accuse' && onAccuse) onAccuse(msg);
-      if ((msg.type === 'erreur' || msg.type === 'expulse') && onErreur)
-        onErreur(msg.erreur || 'expulse', msg);
-    });
-    const pret = new Promise((res, rej) => {
-      ws.addEventListener('open', res, { once: true });
-      ws.addEventListener('error', rej, { once: true });
-    });
-    await pret;
+    let ws = null, dernierSeq = -1, tentatives = 0;
+    let volontaire = false, fatal = false, timer = null, pingInt = null;
+    let premierReglement = null;
+    const enAttente = new Map(); // actionId -> message non accuse
+    const statut = (etat, info) => { if (onStatut) onStatut(etat, info); };
+
+    const envoyerBrut = (msg) => {
+      if (ws && ws.readyState === 1) { ws.send(JSON.stringify(msg)); return true; }
+      return false;
+    };
     const envoyer = (msg) => {
       const complet = { actionId: nouvelActionId(), ...msg };
-      if (ws.readyState === 1) ws.send(JSON.stringify(complet));
+      if (msg.type !== 'partir' && msg.type !== 'rejoindre') {
+        enAttente.set(complet.actionId, complet);
+        if (enAttente.size > 20)
+          enAttente.delete(enAttente.keys().next().value);
+      }
+      envoyerBrut(complet); // sinon renvoye a la reconnexion
       return complet.actionId;
     };
-    envoyer({ type: 'rejoindre', pseudo, avatar });
+
+    function programmerReconnexion() {
+      if (volontaire || fatal || timer) return;
+      const delai = Math.min(15000, 500 * 2 ** tentatives) +
+        Math.floor(Math.random() * 400);
+      tentatives++;
+      statut('reconnexion', { delai, tentatives });
+      timer = setTimeout(() => { timer = null; ouvrir(); }, delai);
+    }
+    function reconnecterMaintenant() {
+      if (volontaire || fatal) return;
+      if (ws && (ws.readyState === 0 || ws.readyState === 1)) {
+        envoyerBrut({ type: 'sync' }); // etat complet, sans seq consomme
+        return;
+      }
+      clearTimeout(timer); timer = null; ouvrir();
+    }
+    const surVisible = () => {
+      if (typeof document === 'undefined' || !document.hidden)
+        reconnecterMaintenant();
+    };
+    const surReseau = () => reconnecterMaintenant();
+    if (typeof document !== 'undefined')
+      document.addEventListener('visibilitychange', surVisible);
+    if (typeof window !== 'undefined')
+      window.addEventListener('online', surReseau);
+
+    function ouvrir() {
+      ws = new WebSocket(base().replace(/^http/, 'ws') +
+        '/salons/' + encodeURIComponent(code) + '/ws?jeton=' +
+        encodeURIComponent(t));
+      ws.addEventListener('open', () => {
+        tentatives = 0;
+        statut('connecte');
+        envoyer({ type: 'rejoindre', pseudo, avatar });
+        for (const msg of enAttente.values()) envoyerBrut(msg);
+        clearInterval(pingInt);
+        pingInt = setInterval(() => {
+          if (ws && ws.readyState === 1 &&
+              (typeof document === 'undefined' || !document.hidden))
+            try { ws.send('ping'); } catch { /* coupure en cours */ }
+        }, 25000);
+        if (premierReglement) { premierReglement.res(); premierReglement = null; }
+      });
+      ws.addEventListener('message', (e) => {
+        if (e.data === 'pong') return;
+        let msg; try { msg = JSON.parse(e.data); } catch { return; }
+        if (msg.type === 'etat' && msg.salon) {
+          if (typeof msg.salon.seq === 'number') {
+            if (msg.salon.seq < dernierSeq) return; // etat perime ignore
+            dernierSeq = msg.salon.seq;
+          }
+          if (onEtat) onEtat(msg.salon);
+        }
+        if (msg.type === 'accuse') {
+          if (msg.actionId) enAttente.delete(msg.actionId);
+          if (onAccuse) onAccuse(msg);
+        }
+        if (msg.type === 'erreur' || msg.type === 'expulse') {
+          if (msg.actionId) enAttente.delete(msg.actionId);
+          if (msg.type === 'expulse' || ERREURS_FATALES.includes(msg.erreur))
+            fatal = true;
+          if (onErreur) onErreur(msg.erreur || 'expulse', msg);
+        }
+      });
+      ws.addEventListener('close', (e) => {
+        clearInterval(pingInt); pingInt = null;
+        if (e.code === 4001 || e.code === 4002 || e.code === 4003)
+          fatal = true; // expulse / expire / refuse : pas de boucle
+        if (premierReglement) {
+          premierReglement.rej(new Error('salon_introuvable'));
+          premierReglement = null;
+          return;
+        }
+        if (volontaire || fatal) { statut('ferme', { code: e.code }); return; }
+        programmerReconnexion();
+      });
+      ws.addEventListener('error', () => { /* close suit toujours */ });
+    }
+
+    const pret = new Promise((res, rej) => {
+      premierReglement = { res, rej };
+    });
+    ouvrir();
+    await pret;
     return {
-      id, envoyer,
-      fermer: () => { try { ws.close(); } catch { /* deja ferme */ } },
+      id, jeton: t, envoyer, reconnecterMaintenant,
+      fermer: () => {
+        volontaire = true;
+        clearTimeout(timer); clearInterval(pingInt);
+        if (typeof document !== 'undefined')
+          document.removeEventListener('visibilitychange', surVisible);
+        if (typeof window !== 'undefined')
+          window.removeEventListener('online', surReseau);
+        try { if (ws) ws.close(); } catch { /* deja ferme */ }
+      },
     };
   }
 
@@ -101,6 +201,27 @@ const EMOVIE_SALONS_CF = (() => {
     if (!ecran || !contenu) return;
     let connexion = null, code = '', monId = '', salon = null;
     let chronoInt = null, reponseEnvoyee = -1, dernierRendu = '';
+    let statutReseau = '';
+    // Reprise apres fermeture/rechargement : code + pseudo (+ jeton
+    // invite temporaire, 2 h) en sessionStorage, jamais le compte.
+    const CLE_SESSION = 'emovie-pilote-session';
+    const lireSession = () => {
+      try { return JSON.parse(sessionStorage.getItem(CLE_SESSION) || 'null'); }
+      catch { return null; }
+    };
+    const sauverSession = (pseudo) => {
+      try {
+        sessionStorage.setItem(CLE_SESSION, JSON.stringify({
+          code, pseudo,
+          jeton: connexion && monId.startsWith('invite:')
+            ? connexion.jeton : '',
+          id: monId,
+        }));
+      } catch { /* stockage plein : reprise simplement absente */ }
+    };
+    const effacerSession = () => {
+      try { sessionStorage.removeItem(CLE_SESSION); } catch { /* ignore */ }
+    };
 
     const pseudoDefaut = () => {
       try {
@@ -108,16 +229,28 @@ const EMOVIE_SALONS_CF = (() => {
       } catch { return ''; }
     };
     const montrer = (html) => {
-      contenu.innerHTML = html;
+      contenu.innerHTML = (statutReseau
+        ? '<p class="partie-note" role="status">📡 ' + esc(statutReseau) + '</p>'
+        : '') + html;
       ecran.classList.add('ouvert');
     };
     const arreterChrono = () => { clearInterval(chronoInt); chronoInt = null; };
     const quitter = () => {
       arreterChrono();
+      effacerSession();
+      document.removeEventListener('visibilitychange', surVisibilite);
       if (connexion) { connexion.envoyer({ type: 'partir' }); connexion.fermer(); }
-      connexion = null; salon = null;
+      connexion = null; salon = null; statutReseau = '';
       ecran.classList.remove('ouvert');
     };
+    // Arriere-plan : chrono d'affichage en pause (le serveur garde le
+    // vrai chrono) ; retour : re-rendu + resync via la connexion.
+    const surVisibilite = () => {
+      if (document.hidden) { arreterChrono(); return; }
+      dernierRendu = '';
+      if (salon) rendre();
+    };
+    document.addEventListener('visibilitychange', surVisibilite);
     const scoresHtml = (partie) => '<div class="scores-partie">' +
       partie.scores.map((s) => '<span><b>' + esc(s.pseudo) + '</b> ' +
         s.points + ' pts</span>').join('') + '</div>';
@@ -138,9 +271,22 @@ const EMOVIE_SALONS_CF = (() => {
         '<input id="pilote-code" maxlength="6" autocomplete="off" placeholder="CODE DU SALON" ' +
           'style="text-transform:uppercase">' +
         '<button class="btn-partie secondaire" type="button" id="pilote-rejoindre">→ Rejoindre</button>' +
+        (lireSession() && lireSession().code
+          ? '<button class="btn-partie" type="button" id="pilote-reprendre">' +
+            '↩ Reprendre le salon ' + esc(lireSession().code) + '</button>'
+          : '') +
         '<button class="btn-partie secondaire" type="button" id="pilote-fermer">Fermer</button>');
       const pseudo = () => document.getElementById('pilote-pseudo').value.trim().slice(0, 20);
       document.getElementById('pilote-fermer').addEventListener('click', quitter);
+      const bReprendre = document.getElementById('pilote-reprendre');
+      if (bReprendre) bReprendre.addEventListener('click', async () => {
+        const sess = lireSession();
+        if (!sess) return;
+        bReprendre.disabled = true;
+        code = sess.code; monId = sess.id || '';
+        try { await brancher(sess.pseudo || pseudo(), sess.jeton || undefined, sess.id); }
+        catch { effacerSession(); ecranAccueil('Ce salon n’existe plus.'); }
+      });
       document.getElementById('pilote-creer').addEventListener('click', async (e) => {
         if (!pseudo()) { ecranAccueil('Choisis un pseudo pour jouer.'); return; }
         e.currentTarget.disabled = true;
@@ -164,14 +310,42 @@ const EMOVIE_SALONS_CF = (() => {
     async function brancher(pseudo, jeton, id) {
       connexion = await connecter(code, {
         pseudo, jeton, id,
-        onEtat: (s) => { salon = s; if (!monId && connexion) monId = connexion.id; rendre(); },
+        onEtat: (s) => {
+          salon = s;
+          if (!monId && connexion) monId = connexion.id;
+          // Pas encore membre (salon plein/partie commencee en cours
+          // de refus) : ne pas afficher un lobby qui n'est pas le sien.
+          if (monId && !s.joueurs.some((j) => j.id === monId)) return;
+          rendre();
+        },
+        onStatut: (etat) => {
+          statutReseau = etat === 'reconnexion'
+            ? 'Connexion perdue… reconnexion automatique, ta place est gardée.'
+            : '';
+          dernierRendu = '';
+          if (salon) rendre();
+        },
         onErreur: (err) => {
-          if (err === 'expulse') { quitter(); return; }
+          if (err === 'expulse') {
+            effacerSession();
+            if (connexion) connexion.fermer();
+            connexion = null; salon = null; statutReseau = '';
+            ecranAccueil('Tu as été retiré de ce salon.');
+            return;
+          }
+          if (ERREURS_FATALES.includes(err)) {
+            effacerSession();
+            if (connexion) connexion.fermer();
+            connexion = null; salon = null; statutReseau = '';
+            ecranAccueil(ERREURS[err] || 'Impossible de rejoindre ce salon.');
+            return;
+          }
           const el = document.getElementById('pilote-message');
           if (el) el.textContent = ERREURS[err] || 'Action refusée, réessaie.';
         },
       });
       if (connexion.id) monId = connexion.id;
+      sauverSession(pseudo);
     }
 
     function demarrerAffichageChrono(partie) {
