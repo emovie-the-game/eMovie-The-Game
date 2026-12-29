@@ -6,7 +6,7 @@
      conservés d'une version à l'autre pour rester jouable hors ligne.
    Réseau d'abord partout : en ligne, on sert toujours la version fraîche
    et on met le cache à jour ; hors ligne, on sert la copie gardée. */
-const CACHE = 'qiduel-v1.0.11';
+const CACHE = 'qiduel-v1.0.12';
 const PACKS = 'qiduel-packs-v1';
 const CACHES_GARDES = [CACHE, PACKS];
 
@@ -15,12 +15,12 @@ const CACHES_GARDES = [CACHE, PACKS];
    paresseux (catalogue, soirée, football, packs de données et visuels) :
    ceux-là entrent dans PACKS à leur premier usage réel. */
 const SHELL = [
-  'index.html', 'styles.css?v=1.0.11', 'manifest.webmanifest', 'icon-192.svg', 'icon-512.svg', 'icon-maskable-512.svg',
-  'erreurs-joueur.js?v=1.0.11', 'texte-joueur.js?v=1.0.11', 'compteurs-catalogue.js?v=1.0.11', 'logo-assets.js?v=1.0.11', 'config.js?v=1.0.11',
-  'catalogue.js?v=1.0.11', 'notifications.js?v=1.0.11', 'lobbies.js?v=1.0.11', 'engine.js?v=1.0.11',
-  'prototypes.js?v=1.0.11', 'app.js?v=1.0.11', 'play.js?v=1.0.11', 'salons.js?v=1.0.11', 'salons-cloudflare.js?v=1.0.11', 'imposteur-online.js?v=1.0.11',
-  'progression.js?v=1.0.11', 'social.js?v=1.0.11', 'compte-online.js?v=1.0.11', 'porte-profil.js?v=1.0.11', 'competitif.js?v=1.0.11',
-  'guide.js?v=1.0.11', 'partage-resultat.js?v=1.0.11', 'hors-ligne.js?v=1.0.11',
+  'index.html', 'styles.css?v=1.0.12', 'manifest.webmanifest', 'icon-192.svg', 'icon-512.svg', 'icon-maskable-512.svg',
+  'erreurs-joueur.js?v=1.0.12', 'texte-joueur.js?v=1.0.12', 'compteurs-catalogue.js?v=1.0.12', 'logo-assets.js?v=1.0.12', 'config.js?v=1.0.12',
+  'catalogue.js?v=1.0.12', 'notifications.js?v=1.0.12', 'lobbies.js?v=1.0.12', 'engine.js?v=1.0.12',
+  'prototypes.js?v=1.0.12', 'app.js?v=1.0.12', 'play.js?v=1.0.12', 'salons.js?v=1.0.12', 'salons-cloudflare.js?v=1.0.12', 'imposteur-online.js?v=1.0.12',
+  'progression.js?v=1.0.12', 'social.js?v=1.0.12', 'compte-online.js?v=1.0.12', 'porte-profil.js?v=1.0.12', 'competitif.js?v=1.0.12',
+  'guide.js?v=1.0.12', 'partage-resultat.js?v=1.0.12', 'hors-ligne.js?v=1.0.12',
 ];
 const SHELL_FICHIERS = new Set(SHELL.map((p) => p.split('?')[0].replace(/^\.\//, '') || 'index.html'));
 
