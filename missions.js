@@ -682,7 +682,19 @@ const EMOVIE_MISSIONS = (() => {
         sauver(); }
       ouvrir(); });
   }
-  api.ouvrir = ouvrir; api.etat = () => etat;
+  /* Accueil : missions du jour réelles, affichage seulement. */
+  function rendreAccueil(){
+    const zone = $('#missions-accueil'), liste = $('#missions-accueil-liste');
+    if (!zone || !liste) return;
+    try {
+      const jour = missionsActuelles().evaluees.filter(m => m.type === 'quotidienne');
+      if (!jour.length) { zone.hidden = true; return; }
+      liste.innerHTML = jour.map(m => `<div class="mission-accueil"><div><b>${esc(m.titre)}</b><span>${esc(texteRecompense(m.recompense))}</span></div><div class="prog-barre" role="progressbar" aria-valuenow="${entier(m.pct,0,100,0)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${entier(m.pct,0,100,0)}%"></i></div><span>${Math.max(0,nombre(m.progres))}/${Math.max(1,nombre(m.objectif,1))}${m.statut==='terminee'?' · Terminée ✅':m.statut==='recompense-recuperee'?' · Récompense récupérée':''}</span></div>`).join('');
+      zone.hidden = false;
+    } catch { zone.hidden = true; }
+  }
+  rendreAccueil();
+  api.ouvrir = ouvrir; api.etat = () => etat; api.rendreAccueil = rendreAccueil;
   return api;
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = EMOVIE_MISSIONS;

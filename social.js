@@ -202,6 +202,7 @@ const QIDUEL_SOCIAL = (() => {
     </section>
     <div class="profil-stats">${[['Parties',st.parties],['Victoires',st.victoires],['Défaites',st.defaites],['Égalités',st.egalites],['Taux victoire',st.tauxVictoire+' %'],['Temps',mins+' min'],['Meilleure série',st.meilleureSerie],['Meilleur score',st.meilleurScore]].map(x=>`<div><b>${x[1]}</b><span>${x[0]}</span></div>`).join('')}</div>
     <button class="btn-partie" type="button" data-ouvrir-progression>⭐ Progression, missions & collection</button>
+    <button class="btn-partie" type="button" data-ouvrir-plus>••• Plus : bibliothèque, cartes, missions…</button>
     <div id="compte-zone" aria-live="polite"></div><h3>Badges</h3><div class="chips">${bd.length?bd.map(b=>`<span class="chip">${b.icone} ${esc(b.nom)}</span>`).join(''):'<span class="chip">Joue une partie pour débloquer ton premier badge</span>'}</div>
     <h3>Jeux préférés · progression</h3><p class="salon-note">${st.jeuxPreferes.length?st.jeuxPreferes.map(j=>esc(j.jeuId)+' ('+j.parties+')').join(' · '):'Aucune partie validée pour l’instant.'}<br>Univers : ${Object.entries(st.parUnivers).map(([u,n])=>esc(u)+' '+n).join(' · ')||'—'}</p>
     <h3>Historique récent</h3>${etat.historique.length?etat.historique.slice(0,5).map(h=>`<p class="salon-note">${h.issue==='victoire'?'🏆':h.issue==='egalite'?'🤝':'⚔️'} ${esc(h.jeuNom)} · rang ${Number(h.rang)||0}/${Number(h.joueurs)||0} · ${Number(h.score)||0} pts</p>`).join(''):'<p class="salon-note">Termine un prototype local avec ton pseudo pour alimenter ton profil.</p>'}
@@ -221,6 +222,7 @@ const QIDUEL_SOCIAL = (() => {
     <button class="fermer" type="button" data-fermer-profil>Fermer</button>`;
     if(window.ouvrirFeuille)window.ouvrirFeuille('feuille-profil');else{f.classList.add('ouvert');$('#fond')?.classList.add('ouvert');}
     f.querySelector('[data-ouvrir-progression]').onclick=()=>window.QIDUEL_PROG?.ouvrirProgression();
+    f.querySelector('[data-ouvrir-plus]').onclick=()=>window.ouvrirFeuille?.('feuille-plus');
     f.querySelector('[data-fermer-profil]').onclick=()=>{f.classList.remove('ouvert');$('#fond')?.classList.remove('ouvert');};
     f.querySelector('#profil-form').onsubmit=e=>{e.preventDefault();if(!p.pseudoReclame)p.pseudo=$('#pf-pseudo').value.trim().slice(0,20)||p.pseudo;p.presentation=$('#pf-presentation').value.trim();p.statut=$('#pf-statut').value;p.visibilite=$('#pf-visibilite').value;p.invitations=$('#pf-invitations').value;p.cadre=$('#pf-cadre').value;p.masquerStats=$('#pf-masquer').checked;p.presenceVisible=$('#pf-presence').checked;sauver();ouvrirProfil();window.toast?.('Profil enregistré');window.EMOVIE_COMPTE?.synchroniser({force:true});};
     f.querySelectorAll('[data-avatar]').forEach(b=>b.onclick=()=>{p.avatar=b.dataset.avatar;sauver();ouvrirProfil();window.EMOVIE_COMPTE?.synchroniser({force:true});});

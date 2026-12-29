@@ -966,7 +966,7 @@ body.anim-reduites button.duel-carte:active{transform:none}
 .univ-soiree-img i{font-style:normal;font-weight:900;letter-spacing:.08em}
 .univ{transition:transform .18s ease,box-shadow .18s ease}
 .univ:hover,.univ:focus-visible{transform:translateY(-3px);box-shadow:0 18px 40px rgba(0,0,0,.35);outline:none}
-nav.bas{grid-template-columns:repeat(6,1fr)}
+nav.bas{grid-template-columns:repeat(4,1fr)}
 @media(min-width:700px){.univers{grid-template-columns:repeat(2,1fr)}}
 @media(min-width:1100px){.univers{grid-template-columns:repeat(4,1fr)}}
 .soiree-hero{padding:20px;border-radius:24px;margin-bottom:14px;border:1px solid rgba(255,46,77,.55);background:radial-gradient(420px 200px at 85% 0,rgba(255,217,77,.28),transparent 60%),linear-gradient(145deg,rgba(217,4,41,.42),rgba(219,39,119,.2))}
@@ -1494,3 +1494,11 @@ body.anim-reduites .btn-creer,body.anim-reduites .btn-local{transition:none}
 .guide-compteur{color:var(--neon)}
 .guide-progression span{background:linear-gradient(90deg,var(--rouge),var(--neon))}
 .compose-mode.actif,.loto-slots button.actif,.m3-scores span.actif,.m3-offre.choisi{border-color:var(--neon);box-shadow:var(--halo-neon-doux)}
+
+/* v1.0.19 — navigation 4 onglets + accueil amis/missions */
+.btn-amis{min-height:60px;font-size:18px}
+.missions-accueil{margin:18px 0}
+.mission-accueil{background:var(--surface);border:1px solid var(--bordure);border-radius:18px;padding:14px 16px;margin:0 0 10px;display:grid;gap:8px}
+.mission-accueil>div:first-child{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.mission-accueil span{color:var(--texte2)}
+.missions-accueil .btn{width:100%;min-height:48px}
