@@ -1,0 +1,16 @@
+name = "emovie-salons"
+main = "emovie-worker-bundle.js"
+compatibility_date = "2026-12-29"
+workers_dev = true
+
+[vars]
+SUPABASE_URL = "https://dsqtgihaspkyustujqot.supabase.co"
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_EGd6d9ibNkwruiuBvAWWfg_gLRVGaXV"
+
+[[durable_objects.bindings]]
+name = "SALONS"
+class_name = "Salon"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Salon"]
