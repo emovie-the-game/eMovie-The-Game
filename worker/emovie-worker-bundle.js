@@ -134,7 +134,9 @@ function rejouer(salon, id, maintenant = Date.now(), rng = Math.random) {
   if (salon.hoteId !== id) return { erreur: "hote_seul" };
   if (!salon.partie || salon.partie.phase !== "fin")
     return { erreur: "partie_en_cours" };
-  if (salon.joueurs.length < 2) return { erreur: "pas_assez_de_joueurs" };
+  const connectes = salon.joueurs.filter((j) => j.connecte);
+  if (connectes.length < 2) return { erreur: "pas_assez_de_joueurs" };
+  salon.joueurs = connectes;
   return demarrerPartie(salon, maintenant, rng);
 }
 __name(rejouer, "rejouer");
@@ -203,6 +205,7 @@ function nouveauSalon({ code, format = "1v1", jeuId = "", maintenant = Date.now(
     hoteId: null,
     joueurs: [],
     seq: 0,
+    actionsRecentes: [],
     creeA: maintenant,
     expireA: maintenant + DUREE_SALON_MS
   };
@@ -214,7 +217,10 @@ function rejoindre(salon, { id, pseudo, avatar = "" }, maintenant = Date.now()) 
   if (!id || !propre(pseudo, 24)) return { erreur: "identite_invalide" };
   const deja = salon.joueurs.find((j) => j.id === id);
   if (deja) {
-    deja.connecte = true;
+    if (!deja.connecte) {
+      deja.connecte = true;
+      salon.seq++;
+    }
     deja.dernierVu = maintenant;
     return { ok: true, dejaMembre: true };
   }
@@ -266,9 +272,11 @@ __name(changerEquipe, "changerEquipe");
 function lancer(salon, id) {
   if (salon.hoteId !== id) return { erreur: "hote_seul" };
   if (salon.statut !== "lobby") return { erreur: "deja_lance" };
-  if (salon.joueurs.length < 2) return { erreur: "pas_assez_de_joueurs" };
-  if (!salon.joueurs.every((j) => j.pret || j.id === salon.hoteId))
+  const connectes = salon.joueurs.filter((j) => j.connecte);
+  if (connectes.length < 2) return { erreur: "pas_assez_de_joueurs" };
+  if (!connectes.every((j) => j.pret || j.id === salon.hoteId))
     return { erreur: "pas_tous_prets" };
+  salon.joueurs = connectes;
   salon.statut = "en_cours";
   salon.seq++;
   return { ok: true };
@@ -284,23 +292,38 @@ function expulser(salon, hoteId, cibleId) {
   return { ok: true };
 }
 __name(expulser, "expulser");
+var nouvelHote = /* @__PURE__ */ __name((salon) => (salon.joueurs.find((j) => j.connecte) || salon.joueurs[0] || {}).id || null, "nouvelHote");
 function partir(salon, id) {
+  if (!salon.joueurs.some((j) => j.id === id)) return { erreur: "pas_membre" };
   salon.joueurs = salon.joueurs.filter((j) => j.id !== id);
-  if (salon.hoteId === id) salon.hoteId = salon.joueurs[0]?.id || null;
+  if (salon.hoteId === id) salon.hoteId = nouvelHote(salon);
   salon.seq++;
   return { ok: true, vide: salon.joueurs.length === 0 };
 }
 __name(partir, "partir");
 function deconnecter(salon, id, maintenant = Date.now()) {
   const j = salon.joueurs.find((x) => x.id === id);
-  if (j) {
+  if (j && j.connecte) {
     j.connecte = false;
     j.dernierVu = maintenant;
+    if (salon.hoteId === id) salon.hoteId = nouvelHote(salon);
     salon.seq++;
   }
   return { ok: true };
 }
 __name(deconnecter, "deconnecter");
+function actionDejaVue(salon, actionId) {
+  return !!actionId && Array.isArray(salon.actionsRecentes) && salon.actionsRecentes.includes(actionId);
+}
+__name(actionDejaVue, "actionDejaVue");
+function noterAction(salon, actionId) {
+  if (!actionId) return;
+  if (!Array.isArray(salon.actionsRecentes)) salon.actionsRecentes = [];
+  salon.actionsRecentes.push(actionId);
+  if (salon.actionsRecentes.length > 200)
+    salon.actionsRecentes = salon.actionsRecentes.slice(-200);
+}
+__name(noterAction, "noterAction");
 function vuePublique(salon) {
   return {
     code: salon.code,
@@ -447,6 +470,12 @@ var Salon = class {
   }
   constructor(ctx) {
     this.ctx = ctx;
+    try {
+      ctx.setWebSocketAutoResponse(
+        new WebSocketRequestResponsePair("ping", "pong")
+      );
+    } catch {
+    }
     this.sql = ctx.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS etat (cle TEXT PRIMARY KEY, valeur TEXT)`);
     this.salon = this.lire();
@@ -521,6 +550,20 @@ var Salon = class {
     }
     if (!this.salon || !uid) return;
     await this.avancerTemps();
+    if (msg.type === "sync") {
+      ws.send(JSON.stringify({ type: "etat", salon: vuePublique(this.salon) }));
+      return;
+    }
+    const aid = typeof msg.actionId === "string" ? msg.actionId : "";
+    if (aid && msg.type !== "rejoindre" && actionDejaVue(this.salon, aid)) {
+      ws.send(JSON.stringify({
+        type: "accuse",
+        actionId: aid,
+        doublon: true,
+        seq: this.salon.seq
+      }));
+      return;
+    }
     let r;
     switch (msg.type) {
       case "rejoindre":
@@ -557,8 +600,21 @@ var Salon = class {
         actionId: msg.actionId || null,
         seq: this.salon.seq
       }));
+      if (msg.type === "rejoindre" && [
+        "salon_plein",
+        "partie_commencee",
+        "pseudo_pris",
+        "salon_expire",
+        "identite_invalide"
+      ].includes(r.erreur)) {
+        try {
+          ws.close(4003, r.erreur);
+        } catch {
+        }
+      }
       return;
     }
+    if (aid && msg.type !== "rejoindre") noterAction(this.salon, aid);
     if (r.doublon) {
       ws.send(JSON.stringify({
         type: "accuse",
@@ -589,6 +645,9 @@ var Salon = class {
         }
       }
     }
+  }
+  async webSocketError(ws) {
+    await this.webSocketClose(ws);
   }
   async webSocketClose(ws) {
     const { uid } = ws.deserializeAttachment() || {};
