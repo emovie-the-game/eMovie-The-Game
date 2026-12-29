@@ -134,9 +134,9 @@ function rejouer(salon, id, maintenant = Date.now(), rng = Math.random) {
   if (salon.hoteId !== id) return { erreur: "hote_seul" };
   if (!salon.partie || salon.partie.phase !== "fin")
     return { erreur: "partie_en_cours" };
-  const connectes = salon.joueurs.filter((j) => j.connecte);
-  if (connectes.length < 2) return { erreur: "pas_assez_de_joueurs" };
-  salon.joueurs = connectes;
+  const connectes3 = salon.joueurs.filter((j) => j.connecte);
+  if (connectes3.length < 2) return { erreur: "pas_assez_de_joueurs" };
+  salon.joueurs = connectes3;
   return demarrerPartie(salon, maintenant, rng);
 }
 __name(rejouer, "rejouer");
@@ -185,12 +185,372 @@ function vuePartie(salon) {
 }
 __name(vuePartie, "vuePartie");
 
+// src/imposteur-logic.js
+var JEU_IMPOSTEUR = "foot-imposteur";
+var IMPOSTEUR_MIN = 4;
+var IMPOSTEUR_MAX = 12;
+var SUJETS = [
+  ["Bukayo Saka", "Arsenal"],
+  ["William Saliba", "Arsenal"],
+  ["Martin \xD8degaard", "Arsenal"],
+  ["Erling Haaland", "Manchester City"],
+  ["Gianluigi Donnarumma", "Manchester City"],
+  ["Virgil van Dijk", "Liverpool"],
+  ["Alisson", "Liverpool"],
+  ["Alexander Isak", "Liverpool"],
+  ["Cole Palmer", "Chelsea"],
+  ["Bruno Fernandes", "Manchester United"],
+  ["Marcus Rashford", "Manchester United"],
+  ["Lamine Yamal", "FC Barcelone"],
+  ["Kylian Mbapp\xE9", "Real Madrid"],
+  ["Vin\xEDcius J\xFAnior", "Real Madrid"],
+  ["Jude Bellingham", "Real Madrid"],
+  ["Harry Kane", "Bayern Munich"],
+  ["Jamal Musiala", "Bayern Munich"],
+  ["Lautaro Mart\xEDnez", "Inter Milan"],
+  ["Khvicha Kvaratskhelia", "Paris Saint-Germain"],
+  ["Ousmane Demb\xE9l\xE9", "Paris Saint-Germain"],
+  ["Mohamed Salah", "Liverpool"],
+  ["Son Heung-min", "Tottenham Hotspur"],
+  ["Declan Rice", "Arsenal"],
+  ["Rodri", "Manchester City"],
+  ["Trent Alexander-Arnold", "Real Madrid"],
+  ["Raphinha", "FC Barcelone"],
+  ["Pedri", "FC Barcelone"],
+  ["Florian Wirtz", "Liverpool"],
+  ["J\xE9r\xE9my Doku", "Manchester City"],
+  ["Gabriel", "Arsenal"]
+];
+function normTexte(p) {
+  return String(p || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ø/g, "o").replace(/æ/g, "ae").replace(/œ/g, "oe").replace(/[^a-z0-9 ]/g, " ");
+}
+__name(normTexte, "normTexte");
+var connectes = /* @__PURE__ */ __name((salon) => salon.joueurs.filter((j) => j.connecte), "connectes");
+var membre = /* @__PURE__ */ __name((salon, id) => salon.joueurs.some((j) => j.id === id), "membre");
+function demarrerImposteur(salon, rng = Math.random) {
+  const presents = connectes(salon);
+  if (presents.length < IMPOSTEUR_MIN) return { erreur: "pas_assez_de_joueurs" };
+  if (presents.length > IMPOSTEUR_MAX) return { erreur: "salon_plein" };
+  salon.joueurs = presents;
+  const manche = salon.partie && salon.partie.jeuId === JEU_IMPOSTEUR ? salon.partie.manche + 1 : 1;
+  const imposteur = presents[Math.floor(rng() * presents.length)];
+  const [sujet, club] = SUJETS[Math.floor(rng() * SUJETS.length)];
+  salon.partie = {
+    jeuId: JEU_IMPOSTEUR,
+    manche,
+    phase: "secret",
+    sujet,
+    club,
+    imposteurId: imposteur.id,
+    vus: {},
+    indices: {},
+    votes: {}
+  };
+  salon.seq++;
+  return { ok: true };
+}
+__name(demarrerImposteur, "demarrerImposteur");
+function avancerSiComplet(salon) {
+  const p = salon.partie;
+  if (!p) return false;
+  const presents = connectes(salon);
+  if (!presents.length) return false;
+  const faits = p.phase === "secret" ? p.vus : p.phase === "indices" ? p.indices : p.phase === "vote" ? p.votes : null;
+  if (!faits) return false;
+  if (!presents.every((j) => faits[j.id] !== void 0)) return false;
+  p.phase = p.phase === "secret" ? "indices" : p.phase === "indices" ? "discussion" : "revelation";
+  salon.seq++;
+  return true;
+}
+__name(avancerSiComplet, "avancerSiComplet");
+function verifierAvanceImposteur(salon) {
+  return avancerSiComplet(salon);
+}
+__name(verifierAvanceImposteur, "verifierAvanceImposteur");
+function imposteurVu(salon, id) {
+  const p = salon.partie;
+  if (!p || p.phase !== "secret") return { erreur: "phase_incorrecte" };
+  if (!membre(salon, id)) return { erreur: "pas_membre" };
+  if (p.vus[id]) return { ok: true, doublon: true };
+  p.vus[id] = true;
+  salon.seq++;
+  avancerSiComplet(salon);
+  return { ok: true };
+}
+__name(imposteurVu, "imposteurVu");
+function imposteurIndice(salon, id, texte) {
+  const p = salon.partie;
+  if (!p || p.phase !== "indices") return { erreur: "phase_incorrecte" };
+  if (!membre(salon, id)) return { erreur: "pas_membre" };
+  const propre2 = String(texte || "").trim().slice(0, 80);
+  if (!propre2) return { erreur: "indice_vide" };
+  const entoure = " " + normTexte(propre2) + " ";
+  for (const mot of normTexte(p.sujet).split(" ")) {
+    if (mot.length > 2 && entoure.includes(" " + mot + " "))
+      return { erreur: "indice_nom_interdit" };
+  }
+  p.indices[id] = propre2;
+  salon.seq++;
+  avancerSiComplet(salon);
+  return { ok: true };
+}
+__name(imposteurIndice, "imposteurIndice");
+function imposteurOuvrirVote(salon, id) {
+  const p = salon.partie;
+  if (salon.hoteId !== id) return { erreur: "hote_seul" };
+  if (!p || p.phase !== "discussion") return { erreur: "phase_incorrecte" };
+  p.phase = "vote";
+  salon.seq++;
+  return { ok: true };
+}
+__name(imposteurOuvrirVote, "imposteurOuvrirVote");
+function imposteurVote(salon, id, cibleId) {
+  const p = salon.partie;
+  if (!p || p.phase !== "vote") return { erreur: "phase_incorrecte" };
+  if (!membre(salon, id)) return { erreur: "pas_membre" };
+  if (cibleId === id) return { erreur: "vote_soi_meme" };
+  if (!membre(salon, cibleId)) return { erreur: "cible_introuvable" };
+  p.votes[id] = cibleId;
+  salon.seq++;
+  avancerSiComplet(salon);
+  return { ok: true };
+}
+__name(imposteurVote, "imposteurVote");
+function imposteurForcer(salon, id) {
+  const p = salon.partie;
+  if (salon.hoteId !== id) return { erreur: "hote_seul" };
+  if (!p) return { erreur: "partie_absente" };
+  const suivante = {
+    secret: "indices",
+    indices: "discussion",
+    discussion: "vote",
+    vote: "revelation"
+  }[p.phase];
+  if (!suivante) return { erreur: "deja_revele" };
+  p.phase = suivante;
+  salon.seq++;
+  return { ok: true };
+}
+__name(imposteurForcer, "imposteurForcer");
+function imposteurRejouer(salon, id, rng = Math.random) {
+  if (salon.hoteId !== id) return { erreur: "hote_seul" };
+  if (!salon.partie || salon.partie.phase !== "revelation")
+    return { erreur: "partie_en_cours" };
+  return demarrerImposteur(salon, rng);
+}
+__name(imposteurRejouer, "imposteurRejouer");
+function revelation(salon) {
+  const p = salon.partie;
+  const n = salon.joueurs.length;
+  const contre = Object.values(p.votes).filter((c) => c === p.imposteurId).length;
+  const demasque = contre > n / 2;
+  const pseudo = /* @__PURE__ */ __name((id) => (salon.joueurs.find((j) => j.id === id) || {}).pseudo || "?", "pseudo");
+  return {
+    imposteurId: p.imposteurId,
+    imposteurPseudo: pseudo(p.imposteurId),
+    sujet: p.sujet,
+    club: p.club,
+    demasque,
+    votesContre: contre,
+    seuil: Math.floor(n / 2) + 1,
+    joueurs: n,
+    votes: Object.entries(p.votes).map(([votant, cible]) => ({
+      votant: pseudo(votant),
+      cible: pseudo(cible)
+    })),
+    scores: salon.joueurs.map((j) => ({
+      id: j.id,
+      pseudo: j.pseudo,
+      points: (p.indices[j.id] ? 10 : 0) + (p.votes[j.id] === p.imposteurId ? 100 : 0) + (j.id === p.imposteurId && !demasque ? 150 : 0)
+    })).sort((a, b) => b.points - a.points)
+  };
+}
+__name(revelation, "revelation");
+function vueImposteur(salon, pourId) {
+  const p = salon.partie;
+  if (!p || p.jeuId !== JEU_IMPOSTEUR) return null;
+  const moiImposteur = p.imposteurId === pourId;
+  const vue = {
+    jeuId: p.jeuId,
+    manche: p.manche,
+    phase: p.phase,
+    monSecret: p.phase === "revelation" || !moiImposteur ? { imposteur: moiImposteur, sujet: p.sujet, club: p.club } : { imposteur: true },
+    aVu: Object.keys(p.vus),
+    aIndice: Object.keys(p.indices),
+    aVote: Object.keys(p.votes),
+    indices: ["discussion", "vote", "revelation"].includes(p.phase) ? salon.joueurs.filter((j) => p.indices[j.id]).map((j) => ({ pseudo: j.pseudo, texte: p.indices[j.id] })) : []
+  };
+  if (p.phase === "revelation") vue.revelation = revelation(salon);
+  return vue;
+}
+__name(vueImposteur, "vueImposteur");
+
+// src/bracket-logic.js
+var JEU_BRACKET = "bracket-debat";
+var BRACKET_MIN = 2;
+var BRACKET_MAX = 12;
+var NOMS_BRACKET = [
+  "Kylian Mbapp\xE9",
+  "Erling Haaland",
+  "Lamine Yamal",
+  "Vin\xEDcius J\xFAnior",
+  "Jude Bellingham",
+  "Harry Kane",
+  "Mohamed Salah",
+  "Bukayo Saka",
+  "Jamal Musiala",
+  "Lautaro Mart\xEDnez",
+  "Ousmane Demb\xE9l\xE9",
+  "Raphinha",
+  "Cole Palmer",
+  "Rodri",
+  "Virgil van Dijk",
+  "Trent Alexander-Arnold"
+];
+var connectes2 = /* @__PURE__ */ __name((salon) => salon.joueurs.filter((j) => j.connecte), "connectes");
+var membre2 = /* @__PURE__ */ __name((salon, id) => salon.joueurs.some((j) => j.id === id), "membre");
+var NIVEAUX = ["Quarts de finale", "Demi-finales", "Finale"];
+function melanger2(a, rng) {
+  const x = [...a];
+  for (let i = x.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [x[i], x[j]] = [x[j], x[i]];
+  }
+  return x;
+}
+__name(melanger2, "melanger");
+function demarrerBracket(salon, rng = Math.random) {
+  const presents = connectes2(salon);
+  if (presents.length < BRACKET_MIN) return { erreur: "pas_assez_de_joueurs" };
+  if (presents.length > BRACKET_MAX) return { erreur: "salon_plein" };
+  salon.joueurs = presents;
+  salon.partie = {
+    jeuId: JEU_BRACKET,
+    phase: "duel",
+    niveau: 0,
+    // 0 quarts, 1 demies, 2 finale
+    noms: melanger2(NOMS_BRACKET, rng).slice(0, 8),
+    vainqueurs: [],
+    // vainqueurs du niveau en cours, dans l'ordre
+    votes: {},
+    // duel courant : id joueur -> 0 ou 1
+    votesFinaux: {},
+    // votes de la finale, pour le bareme 100/20
+    historique: [],
+    // { niveau, a, b, votesA, votesB, vainqueur }
+    champion: null
+  };
+  salon.seq++;
+  return { ok: true };
+}
+__name(demarrerBracket, "demarrerBracket");
+var duelCourant = /* @__PURE__ */ __name((p) => {
+  const i = p.vainqueurs.length * 2;
+  return [p.noms[i], p.noms[i + 1]];
+}, "duelCourant");
+function trancherSiComplet(salon) {
+  const p = salon.partie;
+  if (!p || p.phase !== "duel") return false;
+  const presents = connectes2(salon);
+  if (!presents.length || !presents.every((j) => p.votes[j.id] !== void 0))
+    return false;
+  const [a, b] = duelCourant(p);
+  const votesA = Object.values(p.votes).filter((v) => v === 0).length;
+  const votesB = Object.values(p.votes).filter((v) => v === 1).length;
+  const vainqueur = votesA >= votesB ? a : b;
+  p.historique.push({ niveau: p.niveau, a, b, votesA, votesB, vainqueur });
+  if (p.niveau === 2) p.votesFinaux = { ...p.votes };
+  p.vainqueurs.push(vainqueur);
+  p.votes = {};
+  if (p.vainqueurs.length * 2 >= p.noms.length) {
+    if (p.vainqueurs.length === 1) {
+      p.champion = p.vainqueurs[0];
+      p.phase = "fin";
+    } else {
+      p.noms = p.vainqueurs;
+      p.vainqueurs = [];
+      p.niveau++;
+    }
+  }
+  salon.seq++;
+  return true;
+}
+__name(trancherSiComplet, "trancherSiComplet");
+function verifierAvanceBracket(salon) {
+  return trancherSiComplet(salon);
+}
+__name(verifierAvanceBracket, "verifierAvanceBracket");
+function bracketVoter(salon, id, choix) {
+  const p = salon.partie;
+  if (!p || p.phase !== "duel") return { erreur: "phase_incorrecte" };
+  if (!membre2(salon, id)) return { erreur: "pas_membre" };
+  if (choix !== 0 && choix !== 1) return { erreur: "choix_invalide" };
+  if (p.votes[id] !== void 0) return { erreur: "deja_vote" };
+  p.votes[id] = choix;
+  salon.seq++;
+  trancherSiComplet(salon);
+  return { ok: true };
+}
+__name(bracketVoter, "bracketVoter");
+function bracketForcer(salon, id) {
+  const p = salon.partie;
+  if (salon.hoteId !== id) return { erreur: "hote_seul" };
+  if (!p || p.phase !== "duel") return { erreur: "phase_incorrecte" };
+  if (!Object.keys(p.votes).length) return { erreur: "aucun_vote" };
+  const presents = connectes2(salon).filter((j) => p.votes[j.id] !== void 0);
+  const sauvegarde = salon.joueurs;
+  salon.joueurs = presents.length ? presents : sauvegarde;
+  const ok = trancherSiComplet(salon);
+  salon.joueurs = sauvegarde;
+  return ok ? { ok: true } : { erreur: "aucun_vote" };
+}
+__name(bracketForcer, "bracketForcer");
+function bracketRejouer(salon, id, rng = Math.random) {
+  if (salon.hoteId !== id) return { erreur: "hote_seul" };
+  if (!salon.partie || salon.partie.phase !== "fin")
+    return { erreur: "partie_en_cours" };
+  return demarrerBracket(salon, rng);
+}
+__name(bracketRejouer, "bracketRejouer");
+function vueBracket(salon, pourId) {
+  const p = salon.partie;
+  if (!p || p.jeuId !== JEU_BRACKET) return null;
+  const vue = {
+    jeuId: p.jeuId,
+    phase: p.phase,
+    niveau: NIVEAUX[p.niveau] || "Finale",
+    duel: p.phase === "duel" ? p.vainqueurs.length + 1 : null,
+    duelsNiveau: p.noms.length / 2,
+    noms: p.phase === "duel" ? duelCourant(p) : [],
+    aVote: Object.keys(p.votes),
+    monVote: p.votes[pourId] !== void 0 ? p.votes[pourId] : null,
+    historique: p.historique,
+    champion: p.champion
+  };
+  if (p.phase === "fin") {
+    const [fa, fb] = [
+      p.historique[p.historique.length - 1].a,
+      p.historique[p.historique.length - 1].b
+    ];
+    const choixChampion = p.champion === fa ? 0 : 1;
+    vue.scores = salon.joueurs.map((j) => ({
+      id: j.id,
+      pseudo: j.pseudo,
+      points: p.votesFinaux[j.id] === choixChampion ? 100 : 20
+    })).sort((x, y) => y.points - x.points);
+  }
+  return vue;
+}
+__name(vueBracket, "vueBracket");
+
 // src/room-logic.js
 var FORMATS = {
   "1v1": { joueursMax: 2, equipes: 2 },
   "2v2": { joueursMax: 4, equipes: 2 },
   "4v4": { joueursMax: 8, equipes: 2 },
-  libre: { joueursMax: 8, equipes: 0 }
+  libre: { joueursMax: 8, equipes: 0 },
+  groupe12: { joueursMax: 12, equipes: 0 }
+  // Imposteur / Bracket (4-12, 2-12)
 };
 var DUREE_SALON_MS = 2 * 60 * 60 * 1e3;
 function nouveauSalon({ code, format = "1v1", jeuId = "", maintenant = Date.now() }) {
@@ -272,11 +632,11 @@ __name(changerEquipe, "changerEquipe");
 function lancer(salon, id) {
   if (salon.hoteId !== id) return { erreur: "hote_seul" };
   if (salon.statut !== "lobby") return { erreur: "deja_lance" };
-  const connectes = salon.joueurs.filter((j) => j.connecte);
-  if (connectes.length < 2) return { erreur: "pas_assez_de_joueurs" };
-  if (!connectes.every((j) => j.pret || j.id === salon.hoteId))
+  const connectes3 = salon.joueurs.filter((j) => j.connecte);
+  if (connectes3.length < 2) return { erreur: "pas_assez_de_joueurs" };
+  if (!connectes3.every((j) => j.pret || j.id === salon.hoteId))
     return { erreur: "pas_tous_prets" };
-  salon.joueurs = connectes;
+  salon.joueurs = connectes3;
   salon.statut = "en_cours";
   salon.seq++;
   return { ok: true };
@@ -324,7 +684,7 @@ function noterAction(salon, actionId) {
     salon.actionsRecentes = salon.actionsRecentes.slice(-200);
 }
 __name(noterAction, "noterAction");
-function vuePublique(salon) {
+function vuePublique(salon, pourId = "") {
   return {
     code: salon.code,
     format: salon.format,
@@ -335,7 +695,7 @@ function vuePublique(salon) {
     seq: salon.seq,
     expireA: salon.expireA,
     joueurs: salon.joueurs.map(({ id, pseudo, avatar, equipe, pret, connecte }) => ({ id, pseudo, avatar, equipe, pret, connecte })),
-    partie: vuePartie(salon)
+    partie: salon.jeuId === "foot-imposteur" ? vueImposteur(salon, pourId) : salon.jeuId === "bracket-debat" ? vueBracket(salon, pourId) : vuePartie(salon)
   };
 }
 __name(vuePublique, "vuePublique");
@@ -502,10 +862,13 @@ var Salon = class {
     await this.programmerAlarme();
   }
   diffuser() {
-    const msg = JSON.stringify({ type: "etat", salon: vuePublique(this.salon) });
     for (const ws of this.ctx.getWebSockets()) {
       try {
-        ws.send(msg);
+        const { uid } = ws.deserializeAttachment() || {};
+        ws.send(JSON.stringify({
+          type: "etat",
+          salon: vuePublique(this.salon, uid || "")
+        }));
       } catch {
       }
     }
@@ -521,12 +884,12 @@ var Salon = class {
       if (r.erreur) return json(r, 400);
       this.ecrire();
       await this.programmerAlarme();
-      return json({ salon: vuePublique(this.salon) });
+      return json({ salon: vuePublique(this.salon, (corps.hote || {}).id || "") });
     }
     if (!this.salon || Date.now() > this.salon.expireA)
       return json({ erreur: "salon_introuvable" }, 404);
     await this.avancerTemps();
-    if (url.pathname === "/etat") return json({ salon: vuePublique(this.salon) });
+    if (url.pathname === "/etat") return json({ salon: vuePublique(this.salon, url.searchParams.get("uid") || "") });
     if (url.pathname === "/ws") {
       if (requete.headers.get("upgrade") !== "websocket")
         return json({ erreur: "websocket_requis" }, 426);
@@ -535,7 +898,7 @@ var Salon = class {
       const uid = url.searchParams.get("uid");
       this.ctx.acceptWebSocket(serveur, [uid]);
       serveur.serializeAttachment({ uid, pseudo: url.searchParams.get("pseudo") || "" });
-      serveur.send(JSON.stringify({ type: "etat", salon: vuePublique(this.salon) }));
+      serveur.send(JSON.stringify({ type: "etat", salon: vuePublique(this.salon, uid || "") }));
       return new Response(null, { status: 101, webSocket: client });
     }
     return json({ erreur: "introuvable" }, 404);
@@ -551,7 +914,7 @@ var Salon = class {
     if (!this.salon || !uid) return;
     await this.avancerTemps();
     if (msg.type === "sync") {
-      ws.send(JSON.stringify({ type: "etat", salon: vuePublique(this.salon) }));
+      ws.send(JSON.stringify({ type: "etat", salon: vuePublique(this.salon, uid) }));
       return;
     }
     const aid = typeof msg.actionId === "string" ? msg.actionId : "";
@@ -560,6 +923,15 @@ var Salon = class {
         type: "accuse",
         actionId: aid,
         doublon: true,
+        seq: this.salon.seq
+      }));
+      return;
+    }
+    if (msg.type === "lancer" && this.salon.jeuId === JEU_IMPOSTEUR && this.salon.joueurs.filter((j) => j.connecte).length < IMPOSTEUR_MIN) {
+      ws.send(JSON.stringify({
+        type: "erreur",
+        erreur: "pas_assez_de_joueurs",
+        actionId: msg.actionId || null,
         seq: this.salon.seq
       }));
       return;
@@ -588,7 +960,27 @@ var Salon = class {
         r = repondre(this.salon, uid, { choix: msg.choix, actionId: msg.actionId });
         break;
       case "rejouer":
-        r = rejouer(this.salon, uid);
+        r = this.salon.jeuId === JEU_IMPOSTEUR ? imposteurRejouer(this.salon, uid) : this.salon.jeuId === JEU_BRACKET ? bracketRejouer(this.salon, uid) : rejouer(this.salon, uid);
+        break;
+      // Imposteur Football (etape 5) : memes actions que Supabase.
+      case "vu":
+        r = imposteurVu(this.salon, uid);
+        break;
+      case "indice":
+        r = imposteurIndice(this.salon, uid, msg.texte);
+        break;
+      case "ouvrir-vote":
+        r = imposteurOuvrirVote(this.salon, uid);
+        break;
+      case "vote":
+        r = imposteurVote(this.salon, uid, msg.cibleId);
+        break;
+      // Bracket debat (etape 5).
+      case "voter-bracket":
+        r = bracketVoter(this.salon, uid, msg.choix);
+        break;
+      case "forcer":
+        r = this.salon.jeuId === JEU_BRACKET ? bracketForcer(this.salon, uid) : imposteurForcer(this.salon, uid);
         break;
       default:
         r = { erreur: "action_inconnue" };
@@ -624,10 +1016,16 @@ var Salon = class {
       }));
       return;
     }
-    if (msg.type === "lancer" && this.salon.jeuId === JEU_PILOTE)
-      demarrerPartie(this.salon);
-    if (msg.type === "partir" || msg.type === "expulser")
+    if (msg.type === "lancer") {
+      if (this.salon.jeuId === JEU_PILOTE) demarrerPartie(this.salon);
+      else if (this.salon.jeuId === JEU_IMPOSTEUR) demarrerImposteur(this.salon);
+      else if (this.salon.jeuId === JEU_BRACKET) demarrerBracket(this.salon);
+    }
+    if (msg.type === "partir" || msg.type === "expulser") {
       verifierFinManche(this.salon);
+      verifierAvanceImposteur(this.salon);
+      verifierAvanceBracket(this.salon);
+    }
     this.ecrire();
     this.diffuser();
     ws.send(JSON.stringify({
@@ -654,6 +1052,8 @@ var Salon = class {
     if (this.salon && uid && this.ctx.getWebSockets(uid).length <= 1) {
       deconnecter(this.salon, uid);
       verifierFinManche(this.salon);
+      verifierAvanceImposteur(this.salon);
+      verifierAvanceBracket(this.salon);
       this.ecrire();
       this.diffuser();
       await this.programmerAlarme();
