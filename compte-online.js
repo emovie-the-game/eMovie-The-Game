@@ -95,6 +95,15 @@ const EMOVIE_COMPTE = (() => {
         brut.includes('schema cache') || brut.includes('does not exist')) return MSG_BIENTOT;
     if (brut.includes('identifiant public') && (brut.includes('déjà pris') || brut.includes('deja pris')))
       return 'Cet identifiant public est déjà pris.';
+    if (brut.includes('pseudo est déjà pris') || brut.includes('pseudo est deja pris'))
+      return 'Ce pseudo est déjà pris. Choisis-en un autre.';
+    if (brut.includes('déjà ton pseudo') || brut.includes('deja ton pseudo') ||
+        brut.includes('pseudo déjà choisi') || brut.includes('pseudo deja choisi'))
+      return 'Tu as déjà ton pseudo, il ne peut pas être changé pour le moment.';
+    if (brut.includes('connecte-toi avec google'))
+      return 'Connecte-toi avec Google pour créer ton profil.';
+    if (brut.includes('pseudo invalide'))
+      return 'Pseudo invalide : 3 à 20 caractères, lettres, chiffres, espace, tiret ou point.';
     if (brut.includes('invalid login credentials')) return 'Email ou mot de passe incorrect.';
     if (brut.includes('already registered') || brut.includes('already exists') || brut.includes('user_already_exists'))
       return 'Un compte existe déjà avec cet email : connecte-toi plutôt.';
@@ -826,6 +835,58 @@ const EMOVIE_COMPTE = (() => {
     window.location.assign(cfg.supabaseUrl + '/auth/v1/authorize?provider=google&redirect_to=' + retour);
   }
 
+  /* ---------- Profil obligatoire : pseudo unique (v1.0.7) ----------
+     Un pseudo par compte Google (user_id), unique insensible à la
+     casse, immuable après réclamation : tout est tranché côté
+     serveur (profil-pseudo-unique-v107.sql), le client ne fait
+     qu'afficher l'état et les refus propres. */
+  async function etatProfilGoogle() {
+    let info = null;
+    try { info = await sessionInfo({ rafraichir: true }); } catch { info = infoCache; }
+    const google = !!(info && !info.invite && (info.providers || []).includes('google'));
+    if (!google) return { google: false, reclame: false, pseudo: '', info };
+    try {
+      const d = await rpc('emovie_mon_profil_reclame', {});
+      return { google: true, reclame: !!(d && d.reclame),
+        pseudo: (d && d.pseudo) || '', publicId: (d && d.public_id) || '',
+        avatar: (d && d.avatar) || '', info };
+    } catch (e) {
+      /* RPC pas encore appliquée ou réseau : on le dit, la porte
+         reste fermée avec un réessai, jamais un faux accès. */
+      return { google: true, reclame: false, pseudo: '', indisponible: true,
+        message: (e && e.message) || MSG_BIENTOT, info };
+    }
+  }
+
+  async function pseudoDisponible(pseudo) {
+    const d = await rpc('emovie_pseudo_disponible', { p_pseudo: String(pseudo || '') });
+    return { disponible: !!(d && d.disponible), raison: (d && d.raison) || '',
+      message: (d && d.message) || '' };
+  }
+
+  async function reclamerPseudo(pseudo, avatar, presentation) {
+    const d = await rpc('emovie_reclamer_pseudo', {
+      p_pseudo: String(pseudo || ''),
+      p_avatar: avatar || null,
+      p_presentation: presentation || null,
+    });
+    /* Le pseudo réclamé devient le pseudo local ; l'historique et la
+       personnalisation de l'appareil ne sont pas touchés. */
+    const S = moduleSocial();
+    if (S && S.etat && S.sauver) {
+      const etatSocial = S.etat();
+      if (etatSocial && etatSocial.profil && d && d.pseudo) {
+        etatSocial.profil.pseudo = d.pseudo;
+        if (d.public_id) etatSocial.profil.idPublic = d.public_id;
+        etatSocial.profil.pseudoReclame = true;
+        S.sauver();
+      }
+    }
+    synchroniser({ force: true }).catch(() => {});
+    return { reclame: !!(d && d.reclame), deja: !!(d && d.deja),
+      pseudo: (d && d.pseudo) || '', publicId: (d && d.public_id) || '' };
+  }
+
   /* Déconnexion explicite : on pousse ce qui peut l'être, on purge le
      carnet de l'ancien compte, puis retour en invité neuf. La file de
      progression non envoyée n'est pas effacée : étiquetée à l'ancien
@@ -1110,6 +1171,7 @@ const EMOVIE_COMPTE = (() => {
   Object.assign(api, {
     auth, rpc, sessionInfo, lierEmail, connexionEmail, inscriptionEmail, deconnexion,
     connexionGoogle, recuperationMotDePasse, changerMotDePasse,
+    etatProfilGoogle, pseudoDisponible, reclamerPseudo,
     synchroniser, battement, demanderAmi, repondreAmi, retirerAmi, bloquer, signaler,
     noterProgression, fileProgression: () => fileProg.file(), synchroniserProgression,
     classementMondial, notificationsLire, activerPush, desactiverPush,
