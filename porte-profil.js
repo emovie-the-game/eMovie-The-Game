@@ -223,9 +223,10 @@ const EMOVIE_PORTE = (() => {
       brouillon.banniere = b.dataset.banniere; ecrire(CLE_BROUILLON, brouillon); rendreCreation();
     });
     const btnGoogle = el.querySelector('#porte-google');
-    if (btnGoogle) btnGoogle.onclick = () => {
+    if (btnGoogle) btnGoogle.onclick = async () => {
       ecrire(CLE_BROUILLON, brouillon);
-      try { window.EMOVIE_COMPTE.connexionGoogle(); }
+      btnGoogle.disabled = true;
+      try { await window.EMOVIE_COMPTE.connexionGoogle(); }
       catch (e) { dispo = { etat: 'indisponible', message: e.message || 'Connexion Google indisponible.' }; rendreCreation(); }
     };
     const btnReclamer = el.querySelector('#porte-reclamer');

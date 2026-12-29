@@ -13,6 +13,7 @@ const EMOVIE_COMPTE = (() => {
   const CLE_LIE = 'emovie-compte-lie';
   const CLE_OAUTH = 'emovie-oauth-attendu';
   const CLE_FILE = 'emovie-progression-file';
+  const CLE_FUSION_GOOGLE = 'emovie-fusion-google-v1';
   const MSG_BIENTOT = 'Synchronisation bientôt disponible';
   const MSG_RESEAU = 'Connexion impossible pour le moment, réessaie dans un instant.';
   const MSG_SESSION = 'Ta session a expiré, reconnecte-toi.';
@@ -84,6 +85,67 @@ const EMOVIE_COMPTE = (() => {
       id: String(id || (t + '|' + u + '|' + Date.now().toString(36) + '|' + Math.random().toString(36).slice(2, 8))),
       type: t,
       univers: u,
+    };
+  }
+
+  /* Redirection OAuth : toujours le dossier du jeu, jamais un fichier
+     ni un hash. Sous GitHub Pages, /eMovie-The-Game/index.html et
+     /eMovie-The-Game donnent donc le même retour /eMovie-The-Game/. */
+  function urlRetourGoogle(origin, pathname) {
+    let chemin = String(pathname || '/');
+    if (!chemin.startsWith('/')) chemin = '/' + chemin;
+    chemin = chemin.split(/[?#]/)[0];
+    if (/\/[^/]+\.[^/]+$/.test(chemin)) chemin = chemin.replace(/\/[^/]+$/, '/');
+    if (!chemin.endsWith('/')) chemin += '/';
+    return String(origin || '').replace(/\/$/, '') + chemin;
+  }
+
+  /* Historique local -> événements serveur rejouables. Les ids sont
+     ceux des parties : le serveur dédoublonne par (compte, id), donc
+     rejouer après fusion ne compte jamais deux fois sur le compte
+     Google. Plafond 100 = historique local conservé. */
+  function evenementsHistoriqueFusion(historique) {
+    const parId = new Map();
+    for (const h of Array.isArray(historique) ? historique : []) {
+      if (!h || !h.id) continue;
+      const ev = evenementProgression(h.issue || h.type, h.univers, h.id);
+      if (ev && !parId.has(ev.id)) parId.set(ev.id, ev);
+      if (parId.size >= 100) break;
+    }
+    return [...parId.values()];
+  }
+
+  /* Fusion profil local invité -> compte Google, sans écraser.
+     Le serveur déjà renseigné gagne toujours ; le local ne remplit
+     que le profil neuf/vide. Un pseudo déjà réclamé sur un autre
+     compte n'est jamais poussé. L'identifiant public serveur gagne. */
+  function fusionnerProfilSnapshot(local, serveur, autoriserLocal) {
+    const l = local || {}, sv = serveur || {};
+    const propre = (v) => texte(v).trim();
+    const pseudoServeur = propre(sv.pseudo);
+    const pseudoServeurReel = pseudoServeur &&
+      !['joueur', 'invite', 'invité'].includes(pseudoServeur.toLowerCase());
+    const presentationServeur = propre(sv.presentation);
+    const avatarServeur = propre(sv.avatar);
+    const serveurNeuf = !pseudoServeurReel && !presentationServeur &&
+      (!avatarServeur || avatarServeur === 'q-duel');
+    const prendreLocal = !!autoriserLocal;
+    return {
+      p_pseudo: pseudoServeurReel ? pseudoServeur
+        : (prendreLocal && !l.pseudoReclame ? (propre(l.pseudo) || null) : null),
+      p_public_id: propre(sv.public_id || sv.idPublic) || null,
+      p_avatar: (!serveurNeuf && avatarServeur) ? avatarServeur
+        : (prendreLocal ? (propre(l.avatar) || null) : (avatarServeur || null)),
+      p_presentation: presentationServeur || (prendreLocal ? (l.presentation || '') : null),
+      p_visibilite: (!serveurNeuf && propre(sv.visibilite)) ? propre(sv.visibilite)
+        : (prendreLocal ? (l.visibilite || 'public') : (propre(sv.visibilite) || null)),
+      p_invitations: (!serveurNeuf && propre(sv.invitations)) ? propre(sv.invitations)
+        : (prendreLocal ? (l.invitations || 'tous') : (propre(sv.invitations) || null)),
+      p_presence_visible: (!serveurNeuf && typeof sv.presence_visible === 'boolean')
+        ? sv.presence_visible
+        : (prendreLocal ? l.presenceVisible !== false
+          : (typeof sv.presence_visible === 'boolean' ? sv.presence_visible : true)),
+      p_statut: propre(l.statut) || propre(sv.statut) || 'disponible',
     };
   }
 
@@ -615,12 +677,39 @@ const EMOVIE_COMPTE = (() => {
       })().finally(() => { envoiEnCours = null; });
       return envoiEnCours;
     }
-    return { noter, file, sauver, synchroniser };
+    /* Fusion invité -> Google : les événements en attente de l'ancien
+       invité et l'historique local rejouable sont ré-étiquetés au
+       compte Google. Dédoublonnage par id, rien n'est jeté. */
+    function adopterPourCompte(ancienUid, nouveauUid, evenements) {
+      if (!nouveauUid) return { adoptes: 0, total: file().length };
+      const parId = new Map();
+      let adoptes = 0;
+      for (const brut of file()) {
+        const ev = normaliserEntree(brut);
+        if (!ev) continue;
+        if (!ev.proprietaireUid || ev.proprietaireUid === ancienUid) {
+          if (ev.proprietaireUid !== nouveauUid) adoptes++;
+          parId.set(ev.id, { ...ev, proprietaireUid: nouveauUid });
+        } else parId.set(ev.id, ev);
+      }
+      for (const brut of Array.isArray(evenements) ? evenements : []) {
+        const ev = normaliserEntree(brut);
+        if (ev && !parId.has(ev.id)) {
+          parId.set(ev.id, { ...ev, proprietaireUid: nouveauUid });
+          adoptes++;
+        }
+      }
+      const propre = [...parId.values()];
+      sauver(propre);
+      return { adoptes, total: propre.length };
+    }
+    return { noter, file, sauver, synchroniser, adopterPourCompte };
   }
 
   const api = { parseHashSession, urlB64ToUint8, evenementProgression, messageJoueur,
     normaliserJoueur, normaliserClassement, normaliserSnapshot, infoDepuis,
-    creerAuth, creerFileProgression, MSG_BIENTOT, CLE_SESSION, CLE_LIE, CLE_OAUTH, CLE_FILE };
+    urlRetourGoogle, evenementsHistoriqueFusion, fusionnerProfilSnapshot,
+    creerAuth, creerFileProgression, MSG_BIENTOT, CLE_SESSION, CLE_LIE, CLE_OAUTH, CLE_FILE, CLE_FUSION_GOOGLE };
   if (!dansNavigateur) return api;
 
   /* ---------- État navigateur ---------- */
@@ -819,20 +908,64 @@ const EMOVIE_COMPTE = (() => {
   async function recuperationMotDePasse(email) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim()))
       throw new Error('Adresse email invalide, vérifie-la.');
-    const retour = encodeURIComponent(window.location.origin + window.location.pathname);
+    const retour = encodeURIComponent(urlRetourGoogle(window.location.origin, window.location.pathname));
     await appelAuth('/auth/v1/recover?redirect_to=' + retour, {
       method: 'POST', body: JSON.stringify({ email: String(email).trim() }),
     });
     return { ok: true };
   }
 
-  function connexionGoogle() {
+  /* Marqueur de fusion invité -> Google (v1.0.9). Posé juste avant la
+     redirection, consommé au retour : il autorise la reprise de
+     l'historique local et de la file de progression de CET invité par
+     le compte Google qui vient de se connecter, et rien d'autre.
+     Expiration 30 minutes ; aucun jeton, aucun email dedans. */
+  function lireFusionGoogle() {
+    try {
+      const m = JSON.parse(localStorage.getItem(CLE_FUSION_GOOGLE) || 'null');
+      if (!m || typeof m !== 'object' || !Number(m.le)) return null;
+      if (Date.now() - Number(m.le) > 30 * 60000 || Date.now() - Number(m.le) < -60000) {
+        localStorage.removeItem(CLE_FUSION_GOOGLE);
+        return null;
+      }
+      return m;
+    } catch { return null; }
+  }
+  function effacerFusionGoogle() {
+    try { localStorage.removeItem(CLE_FUSION_GOOGLE); } catch {}
+  }
+  function historiqueLocal() {
+    const S = moduleSocial();
+    const etatSocial = (S && S.etat && S.etat()) || {};
+    return Array.isArray(etatSocial.historique) ? etatSocial.historique : [];
+  }
+
+  async function connexionGoogle() {
     const cfg = config();
     if (!cfg) throw new Error(MSG_BIENTOT);
+    /* Avant de partir : pousser ce qui peut l'être sous l'identité
+       actuelle, et préparer la fusion si on est invité. Un échec
+       réseau ne bloque pas la connexion : le marqueur garde les ids
+       d'historique à rejouer, la file locale n'est pas touchée. */
+    let info = null;
+    try { info = await sessionInfo(); } catch { info = infoCache; }
+    const invite = (!info || info.invite || info.inconnu) && !AUTH.marqueurLie();
+    if (invite) {
+      try {
+        localStorage.setItem(CLE_FUSION_GOOGLE, JSON.stringify({
+          uidInvite: (info && info.id) || AUTH.uidActuel() || '',
+          proprietaireUid: profilLocal().proprietaireUid || '',
+          le: Date.now(),
+          evenements: evenementsHistoriqueFusion(historiqueLocal()),
+        }));
+      } catch {}
+    } else effacerFusionGoogle();
+    await synchroniserProgression().catch(() => {});
+    await synchroniser({ force: true }).catch(() => {});
     /* Marqueur posé avant la redirection : seul ce retour OAuth précis
        pourra déposer une session dans le hash. */
     AUTH.marquerOAuthAttendu();
-    const retour = encodeURIComponent(window.location.origin + window.location.pathname);
+    const retour = encodeURIComponent(urlRetourGoogle(window.location.origin, window.location.pathname));
     window.location.assign(cfg.supabaseUrl + '/auth/v1/authorize?provider=google&redirect_to=' + retour);
   }
 
@@ -915,7 +1048,8 @@ const EMOVIE_COMPTE = (() => {
     const etatSocial = (S && S.etat && S.etat()) || {};
     return { ...(etatSocial.profil || {}),
       idPublicEnAttenteServeur: !!etatSocial.idPublicEnAttenteServeur,
-      proprietaireUid: etatSocial.proprietaireUid || '' };
+      proprietaireUid: etatSocial.proprietaireUid || '',
+      pseudoReclame: !!(etatSocial.profil && etatSocial.profil.pseudoReclame) };
   };
 
   function fusionnerNotifications(liste) {
@@ -991,8 +1125,55 @@ const EMOVIE_COMPTE = (() => {
         const uid = info.id || AUTH.uidActuel();
         syncUidEnCours = uid;
         const S = moduleSocial();
-        /* Changement de compte détecté ici aussi (ex. session déjà
-           remplacée avant cette version) : purge avant le snapshot. */
+        const pAvant = profilLocal();
+        const fusion = lireFusionGoogle();
+        const google = !info.invite && (info.providers || []).includes('google');
+        const fusionGoogle = !!(fusion && google && uid &&
+          fusion.uidInvite !== uid);
+        /* Changement de compte ou premier branchement : lecture
+           serveur d'abord, fusion sans écraser, puis écriture du
+           résultat. Sans cela, le pseudo local d'un invité (ou d'un
+           autre compte) écrasait le profil Google existant, ou le
+           trigger du pseudo immuable faisait échouer la synchro. */
+        const premierBranchement = !pAvant.proprietaireUid;
+        const changementCompte = !!(pAvant.proprietaireUid && uid &&
+          pAvant.proprietaireUid !== uid);
+        if (changementCompte || premierBranchement || fusionGoogle) {
+          const lecture = await rpc('emovie_compte_snapshot', {
+            p_pseudo: null, p_public_id: null, p_avatar: null,
+            p_presentation: null, p_visibilite: null, p_invitations: null,
+            p_presence_visible: true, p_statut: pAvant.statut || 'disponible',
+          });
+          const serveur = normaliserSnapshot(lecture).profil || {};
+          const autoriserLocal = fusionGoogle || premierBranchement;
+          const argsFusion = fusionnerProfilSnapshot(pAvant, serveur, autoriserLocal);
+          if (S && S.preparerPourUid && uid) S.preparerPourUid(uid);
+          let dataFusion;
+          try {
+            dataFusion = await rpc('emovie_compte_snapshot', argsFusion);
+          } catch (e) {
+            /* Pseudo réclamé entre-temps ou identifiant pris : on
+               relit le serveur et on adopte, jamais d'écrasement. */
+            if (!/pseudo|identifiant public/i.test(e.message || '')) throw e;
+            dataFusion = await rpc('emovie_compte_snapshot', {
+              p_pseudo: null, p_public_id: null, p_avatar: null,
+              p_presentation: null, p_visibilite: null, p_invitations: null,
+              p_presence_visible: true, p_statut: pAvant.statut || 'disponible',
+            });
+          }
+          if (!appliquerSnapshot(dataFusion, uid))
+            return { ok: false, snapshot, message: MSG_SESSION };
+          if (fusionGoogle) {
+            fileProg.adopterPourCompte(
+              fusion.uidInvite || fusion.proprietaireUid || '', uid,
+              fusion.evenements || []);
+            effacerFusionGoogle();
+            synchroniserProgression().catch(() => {});
+          } else if (fusion && google && fusion.uidInvite === uid) {
+            effacerFusionGoogle();
+          }
+          return { ok: true, snapshot, message: '' };
+        }
         if (S && S.preparerPourUid && uid) S.preparerPourUid(uid);
         const p = profilLocal();
         const argsSnapshot = (idPublic) => ({

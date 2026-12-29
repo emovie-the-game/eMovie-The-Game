@@ -279,7 +279,7 @@ const QIDUEL_SOCIAL = (() => {
     }
     const occupe=(b,fn)=>async()=>{if(b.disabled)return;b.disabled=true;try{await fn();}catch(e){window.toast?.(e.message);}finally{b.disabled=false;}};
     const valeurs=()=>({email:$('#compte-email')?.value.trim()||'',mdp:$('#compte-mdp')?.value||''});
-    zone.querySelector('[data-compte-google]')?.addEventListener('click',e=>occupe(e.currentTarget,async()=>{C.connexionGoogle();})());
+    zone.querySelector('[data-compte-google]')?.addEventListener('click',e=>occupe(e.currentTarget,async()=>{await C.connexionGoogle();})());
     zone.querySelector('#compte-form')?.addEventListener('submit',async e=>{e.preventDefault();const {email,mdp}=valeurs();
       try{const r=await C.lierEmail(email,mdp);window.toast?.(r.confirmationRequise?'Vérifie ta boîte mail pour confirmer ton adresse':'Email lié : ton profil te suit partout');rendreCompte();}
       catch(err){window.toast?.(err.message);}});
