@@ -686,8 +686,9 @@
         '<button class="btn btn-local" type="button" id="df-valider">Valider</button> ' +
         (indicesVus < tableau(d.indices).length ? '<button class="suggestion" type="button" id="df-indice">Indice suivant (−' + Math.max(0,nombre(objet(tableau(d.indices)[indicesVus]).cout)) + ' pts)</button> ' : '') +
         '<button class="suggestion" type="button" id="df-passer">Passer</button>' +
-        '<p>' + partie.joueurs.map(function (j) { return esc(j.nom) + ' : ' + nombre(j.score) + ' pts'; }).join(' · ') + '</p>' +
-        '<button class="fermer" type="button" id="df-fermer">Fermer</button>';
+        '<div class="scores-partie">' + partie.joueurs.map(function (j) {
+          return '<span>' + esc(j.nom) + ' · ' + nombre(j.score) + ' pts</span>'; }).join('') + '</div>' +
+        '<button class="fermer" type="button" id="df-fermer">Quitter la partie</button>';
       f.querySelector('#df-fermer').onclick = function () { fermer(f); };
       var bi = f.querySelector('#df-indice');
       if (bi) bi.onclick = function () { indicesVus++; rendre(); };
@@ -701,9 +702,11 @@
       var pts = points(d, indicesVus, v.correct);
       joueur.score = nombre(joueur.score) + pts;
       enregistrerPerformance(d, { correct: v.correct, tempsMs: Date.now() - debut, indices: indicesVus, abandon: !!abandon });
-      f.innerHTML = '<h3>' + (v.correct ? '✅ Bonne réponse, +' + pts + ' pts' : '❌ ' + (abandon ? 'Manche passée' : 'Raté')) + '</h3>' +
+      f.innerHTML = '<h3 role="status">' + (v.correct ? '✓ Correct, +' + pts + ' pts' : abandon ? '⏭ Manche passée' : '✕ Faux') + '</h3>' +
         '<p>Réponse : <b>' + esc(objet(d.reponse).valeur) + '</b></p>' +
-        '<button class="btn btn-local" type="button" id="df-suite">Manche suivante</button>';
+        '<button class="btn btn-local" type="button" id="df-suite">Manche suivante</button>' +
+        '<button class="fermer" type="button" id="df-fermer">Quitter la partie</button>';
+      f.querySelector('#df-fermer').onclick = function () { fermer(f); };
       var suiteFaite = false;
       f.querySelector('#df-suite').onclick = function () {
         if (suiteFaite) return; suiteFaite = true; partie.manche++; ecranManche(f); };

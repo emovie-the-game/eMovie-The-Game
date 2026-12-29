@@ -14,6 +14,26 @@
 
   function esc(s) { return String(s == null ? '—' : s).replace(/[&<>"]/g, function (c) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  /* Étape 5b salon : code géant + WhatsApp (#rejoindre aboutit ici
+     via routerSalon) + copie du code (délégation salons.js). */
+  function partageSalonHtml(code, nomJeu) {
+    var L = global.QIDUEL_LOBBIES;
+    var baseJeu = typeof location !== 'undefined' ? location.href : '';
+    var lien = L && L.lienWhatsApp ? L.lienWhatsApp(baseJeu, code, nomJeu, true)
+      : 'https://wa.me/?text=' + encodeURIComponent(
+          'Rejoins mon salon ' + nomJeu + ' sur eMovie ! Code : ' + code);
+    return '<div class="partage-salon">' +
+      '<a class="btn-partage-wa" target="_blank" rel="noopener" href="' + esc(lien) +
+      '">💬 Inviter sur WhatsApp</a>' +
+      '<button class="btn-copier-code" type="button" data-copier-code="' + esc(code) +
+      '">📋 Copier le code</button></div>';
+  }
+  function codeSalonGeantHtml(code, nomJeu) {
+    return '<p class="code-salon-libelle">Partage le code</p>' +
+      '<p class="code-salon-geant" aria-label="Code du salon ' + esc(code) + '">' +
+      esc(code) + '</p>' + partageSalonHtml(code, nomJeu);
+  }
   function feuille() {
     var f = document.querySelector('#feuille-imposteur-online');
     if (!f) {
@@ -308,14 +328,17 @@
     if (ancienIndice) indiceBrouillon = ancienIndice.value;
     var indiceFocus = ancienIndice && document.activeElement === ancienIndice;
     var signature = JSON.stringify([snap.statut, snap.joueurs.map(function (j) {
-        return [j.pseudo, j.pret, j.connexion, j.role]; }),
+        return [j.pseudo, j.pret, j.connexion, j.role, j.avatar]; }),
       phase, etat.manche, etat.indices, etat.revelation,
       (etat.joueurs || []).map(function (j) { return [j.a_vu, j.a_indice, j.a_vote, j.score]; })]);
     if (silencieux && signature === dernierEtat) return;
     dernierEtat = signature;
 
-    var corps = '<h2>🕵️ Salon ' + esc(snap.code) + '</h2>' +
-      '<p class="salon-note">Partage ce code à tes amis. ' + snap.joueurs.length + '/12 joueurs, minimum 4.</p>' +
+    var corps = '<h2>🕵️ Imposteur Football</h2>' +
+      (phase === 'attente'
+        ? codeSalonGeantHtml(snap.code, 'Imposteur Football')
+        : '<p class="salon-note">Salon <b class="c300-code-salon">' + esc(snap.code) + '</b></p>') +
+      '<p class="salon-note">' + snap.joueurs.length + '/12 joueurs, minimum 4.</p>' +
       '<ul class="liste-joueurs">' + snap.joueurs.map(function (j, idx) {
         var premierHote = snap.joueurs.findIndex(function (x) {
           return x.role === 'hote' && x.connexion === 'connecte'; });
@@ -325,9 +348,10 @@
           (j.connexion !== 'connecte' ? ' · 📴 déconnecté' : '') + '</span></li>'; }).join('') + '</ul>';
 
     if (phase === 'attente') {
-      corps += '<div class="salon-actions"><button class="btn btn-local" type="button" id="io-pret">' +
-        (moi && moi.pret ? '✅ Prêt' : 'Je suis prêt') + '</button></div>';
-      if (hote) corps += '<button class="btn btn-creer" type="button" id="io-lancer">▶ Lancer la manche (4 joueurs minimum, tous prêts)</button>';
+      corps += '<button class="btn btn-local btn-pret-geant" type="button" id="io-pret" aria-pressed="' +
+        (moi && moi.pret ? 'true' : 'false') + '">' +
+        (moi && moi.pret ? '✅ Prêt' : 'Je suis prêt') + '</button>';
+      if (hote) corps += '<button class="btn btn-creer btn-pret-geant" type="button" id="io-lancer">▶ Lancer la manche (4 joueurs minimum, tous prêts)</button>';
       else corps += (moi && moi.pret)
         ? '<p>✅ Tu es prêt. En attente du lancement par l’hôte…</p>'
         : '<p>En attente de l’hôte… Mets-toi prêt.</p>';

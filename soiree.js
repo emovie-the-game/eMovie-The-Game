@@ -30,6 +30,27 @@
   function tirer(a, n, rng) { return melanger(a, rng).slice(0, n); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
+
+  /* Étape 5b salon : code géant + WhatsApp (#rejoindre aboutit ici
+     via routerSalon) + copie du code (délégation salons.js). */
+  function partageSalonHtml(code, nomJeu) {
+    var L = global.QIDUEL_LOBBIES;
+    var baseJeu = typeof location !== 'undefined' ? location.href : '';
+    var lien = L && L.lienWhatsApp ? L.lienWhatsApp(baseJeu, code, nomJeu, true)
+      : 'https://wa.me/?text=' + encodeURIComponent(
+          'Rejoins mon salon ' + nomJeu + ' sur eMovie ! Code : ' + code);
+    return '<div class="partage-salon">' +
+      '<a class="btn-partage-wa" target="_blank" rel="noopener" href="' + esc(lien) +
+      '">💬 Inviter sur WhatsApp</a>' +
+      '<button class="btn-copier-code" type="button" data-copier-code="' + esc(code) +
+      '">📋 Copier le code</button></div>';
+  }
+  function codeSalonGeantHtml(code, nomJeu) {
+    return '<p class="code-salon-libelle">Partage le code</p>' +
+      '<p class="code-salon-geant" aria-label="Code du salon ' + esc(code) + '">' +
+      esc(code) + '</p>' + partageSalonHtml(code, nomJeu);
+  }
+
   /* Schéma JSON commun decks/manches. scoring.type distingue objectif
      (serveur/local vérifie) et vote/debat (subjectif, jamais présenté
      comme un fait). */
@@ -719,7 +740,7 @@
   }
 
   /* ---------- interface soirée ---------- */
-  var ui = { feuille: null, session: null, format: null, univers: 'football', mode: 'local',
+  var ui = { feuille: null, session: null, format: null, univers: 'football', mode: 'local', filtreDispo: '',
     selection: [], ordre: [], timer: null, online: null, onlineMe: null,
     pollEnCours: false, pollEchecs: 0, pollProchain: 0, pollErreur: '',
     onlineEnvoi: false, onlineGen: 0, composeSilence: null,
@@ -887,6 +908,20 @@
       function (ok) { if (ok && global[cle]) suiteImg(); else suite(false); });
   }
   function ouvrir() {
+    /* Étape 5a : chips de disponibilité (vérité online =
+       onlineDispo) + favoris par format ET univers, liste
+       verticale. Onglets Stade/Pop inchangés. */
+    if (['', 'online', 'local', 'favoris'].indexOf(ui.filtreDispo) < 0)
+      ui.filtreDispo = '';
+    var F = global.EMOVIE_FAVORIS || null;
+    function cleFav(fmt) { return 'soiree:' + fmt.id + '@' + ui.univers; }
+    function estFav(fmt) { return !!(F && F.contient(cleFav(fmt))); }
+    function formatsUnivers() {
+      return FORMATS.filter(function (fmt) {
+        return !fmt.masque && fmt.univers.indexOf(ui.univers) >= 0; });
+    }
+    var chipsDispo = [['', 'Tous'], ['online', '🌐 En ligne'],
+      ['local', '📱 Local'], ['favoris', '⭐ Favoris']];
     var f = montrer('<div class="soiree-hero"><span class="pastille soiree-pastille">ENTRE AMIS</span>' +
       '<h2>🎉 La soirée</h2><p>Un téléphone, des duels, des revanches.</p>' +
       '<div class="soiree-hero-badges"><span>📱 Même téléphone</span><span>🌐 En ligne</span><span>⚽ 🍿</span></div></div>' +
@@ -897,6 +932,12 @@
         return '<button type="button" class="soiree-univ soiree-univ-' + u[0] + (ui.univers === u[0] ? ' actif' : '') +
           '" data-soiree-univers="' + u[0] + '" role="tab" aria-selected="' + (ui.univers === u[0]) + '">' +
           '<span class="soiree-univ-ic" aria-hidden="true">' + u[1] + '</span><b>' + u[2] + '</b><small>' + u[3] + '</small></button>'; }).join('') + '</div>' +
+      '<div class="rech-chips chips-dispo" role="group" aria-label="Filtrer par disponibilité">' +
+      chipsDispo.map(function (c) {
+        return '<button class="rech-chip" type="button" data-soiree-dispo="' +
+          c[0] + '" aria-pressed="false">' + c[1] +
+          ' <span class="chip-compte"></span></button>';
+      }).join('') + '</div>' +
       '<div id="soiree-formats"></div>' +
       '<button class="fermer" type="button" id="soiree-fermer">Fermer</button>');
     f.querySelector('#soiree-fermer').onclick = fermer;
@@ -906,25 +947,70 @@
     f.querySelectorAll('[data-soiree-univers]').forEach(function (b) {
       b.onclick = function () { ui.univers = b.dataset.soireeUnivers; ouvrir(); }; });
     var zone = f.querySelector('#soiree-formats');
-    zone.innerHTML = FORMATS.filter(function (fmt) {
-      return !fmt.masque && fmt.univers.indexOf(ui.univers) >= 0; }).map(function (fmt) {
-      var dispo = fmt.univers.indexOf(ui.univers) >= 0;
-      return '<article class="c300-carte soiree-jeu soiree-jeu-' + ui.univers + (dispo ? '' : ' c300-indispo') +
-        (fmt.mission3 ? ' m3-carte m3-theme-' + fmt.mission3.theme : '') + '">' +
-        '<div class="soiree-jeu-tete"><span class="soiree-jeu-ic" aria-hidden="true">' + fmt.icone + '</span>' +
-        '<span class="c300-badges">' +
-        (fmt.priorite === 1 ? '<span class="c300-badge soiree-badge-star" title="Prioritaire">⭐</span>' : '') +
-        '<span class="c300-badge c300-ok" title="Local">📱</span>' +
-        (onlineDispo(fmt, ui.univers)
-          ? '<span class="c300-badge c300-online-badge" title="En ligne">🌐</span>'
-          : '<span class="c300-badge c300-masque">Local seul</span>') +
-        '</span></div>' +
-        '<h3>' + esc(fmt.nom) + '</h3><p class="soiree-jeu-desc">' + esc(texteJoueur(fmt.regle)) + '</p>' +
-        '<p class="soiree-jeu-meta"><span>👥 ' + fmt.min + '–' + fmt.max + '</span><span>⏱ ' + fmt.duree + '</span></p>' +
-        '<button class="btn btn-local soiree-jeu-btn" type="button" data-soiree-format="' + fmt.id + '">Jouer →</button></article>';
-    }).join('');
-    zone.querySelectorAll('[data-soiree-format]').forEach(function (b) {
-      b.onclick = function () { ui.format = b.dataset.soireeFormat; ecranLobby(); }; });
+    function majChips() {
+      var base = formatsUnivers();
+      var comptes = { '': base.length,
+        online: base.filter(function (fmt) {
+          return onlineDispo(fmt, ui.univers); }).length,
+        local: base.length,
+        favoris: base.filter(estFav).length };
+      f.querySelectorAll('[data-soiree-dispo]').forEach(function (b) {
+        var actif = b.dataset.soireeDispo === ui.filtreDispo;
+        b.classList.toggle('actif', actif);
+        b.setAttribute('aria-pressed', String(actif));
+        var c = b.querySelector('.chip-compte');
+        if (c) c.textContent = '(' + comptes[b.dataset.soireeDispo] + ')';
+      });
+    }
+    function rendreFormats() {
+      majChips();
+      var liste = formatsUnivers().filter(function (fmt) {
+        if (ui.filtreDispo === 'online') return onlineDispo(fmt, ui.univers);
+        if (ui.filtreDispo === 'favoris') return estFav(fmt);
+        return true; /* Tous et Local : tout format visible est local */
+      });
+      zone.innerHTML = liste.length ? liste.map(function (fmt) {
+        return '<article class="c300-carte soiree-jeu soiree-jeu-' + ui.univers +
+          ' soiree-format-ligne' +
+          (fmt.mission3 ? ' m3-carte m3-theme-' + fmt.mission3.theme : '') + '">' +
+          '<span class="soiree-jeu-ic" aria-hidden="true">' + fmt.icone + '</span>' +
+          '<div class="soiree-format-texte"><h3>' + esc(fmt.nom) + '</h3>' +
+          '<p class="soiree-jeu-desc">' + esc(texteJoueur(fmt.regle)) + '</p>' +
+          '<p class="soiree-jeu-meta"><span>👥 ' + fmt.min + '–' + fmt.max + '</span><span>⏱ ' + fmt.duree + '</span>' +
+          '<span>📱 Local</span>' +
+          (onlineDispo(fmt, ui.univers)
+            ? '<span>🌐 En ligne</span>' : '<span>Local seul</span>') +
+          '</p></div>' +
+          '<div class="soiree-format-actions">' +
+          (F ? F.htmlEtoile(cleFav(fmt), fmt.nom) : '') +
+          '<button class="btn btn-local soiree-jeu-btn" type="button" data-soiree-format="' + fmt.id + '">Jouer →</button></div></article>';
+      }).join('')
+      : '<div class="rech-vide etat-vide-dispo"><span aria-hidden="true">⭐</span>' +
+        '<b>Aucun favori ici pour l’instant.</b>' +
+        '<p>Touche l’étoile ☆ d’un format pour le garder sous la main dans cet univers.</p>' +
+        '<button class="btn btn-local" type="button" data-soiree-dispo-tous>Voir tous les formats</button></div>';
+      zone.querySelectorAll('[data-soiree-format]').forEach(function (b) {
+        b.onclick = function () { ui.format = b.dataset.soireeFormat; ecranLobby(); }; });
+      var tous = zone.querySelector('[data-soiree-dispo-tous]');
+      if (tous) tous.onclick = function () {
+        ui.filtreDispo = ''; rendreFormats(); };
+    }
+    f.querySelectorAll('[data-soiree-dispo]').forEach(function (b) {
+      b.onclick = function () {
+        ui.filtreDispo = b.dataset.soireeDispo;
+        rendreFormats();
+      };
+    });
+    if (F) F.brancher(f, function () {
+      /* Étoile : re-rendu de la zone seulement sous le filtre
+         Favoris, scroll préservé ; sinon compteurs à jour. */
+      if (ui.filtreDispo === 'favoris') {
+        var y = f.scrollTop;
+        rendreFormats();
+        f.scrollTop = y;
+      } else majChips();
+    });
+    rendreFormats();
   }
   function ecranLobby() {
     var fmt = PAR_FORMAT[ui.format];
@@ -3258,8 +3344,9 @@
           snap.joueurs.every(function (j) { return j.pret || j.role === 'hote'; });
         var f = montrer('<section class="parfait-lobby"><div class="parfait-hero">' +
           '<span class="parfait-couronne">👑</span><p>SALON EN LIGNE · 2 JOUEURS</p>' +
-          '<h2>Le Joueur Parfait</h2><div class="parfait-code">' + esc(o.code || '') + '</div>' +
+          '<h2>Le Joueur Parfait</h2><div class="parfait-code code-salon-geant">' + esc(o.code || '') + '</div>' +
           '<p class="parfait-code-aide">Partage ce code à ton ami</p></div>' +
+          partageSalonHtml(o.code || '', 'Le Joueur Parfait') +
           '<ul class="liste-joueurs parfait-salon-joueurs">' + snap.joueurs.map(function (j, i) {
             return '<li><span class="pastille-joueur">' + esc(parfaitInitiales(j.pseudo)) +
               '</span>' + esc(j.pseudo) + (i === moi ? ' (toi)' : '') +
@@ -3277,11 +3364,11 @@
                   (v[0] === cfg.variante && v[1] === cfg.univers ? ' actif' : '') +
                   '" data-parfait-salon-variante="' + v[0] + '|' + v[1] + '">' +
                   v[2] + '</button>'; }).join('') + '</div>' +
-              '<button class="btn btn-creer parfait-grand-btn" type="button" id="parfait-on-lancer"' +
+              '<button class="btn btn-creer parfait-grand-btn btn-pret-geant" type="button" id="parfait-on-lancer"' +
               (tousPrets ? '' : ' disabled') + '>▶ Lancer le duel</button>' +
               (tousPrets ? '' : '<p class="parfait-attente">Il faut 2 joueurs, et ton ami doit se déclarer prêt.</p>')
-            : '<button class="btn btn-creer parfait-grand-btn" type="button" id="parfait-on-pret"' +
-              (pretMoi ? ' disabled' : '') + '>' +
+            : '<button class="btn btn-creer parfait-grand-btn btn-pret-geant" type="button" id="parfait-on-pret" aria-pressed="' +
+              (pretMoi ? 'true' : 'false') + '"' + (pretMoi ? ' disabled' : '') + '>' +
               (pretMoi ? '✅ Tu es prêt' : '✅ Je suis prêt') + '</button>' +
               '<p class="parfait-attente">En attente du lancement par l’hôte…</p>') +
           '<p class="c300-erreur" id="parfait-erreur" role="alert"></p>' +
@@ -4247,7 +4334,9 @@
         var corps = '<p class="c300-meta">🌐 Salon en ligne · ' + esc(fmt.nom) + ' · ' +
           universNom + ' · ' + modeNom +
           (etat.manche > 1 ? ' · Manche ' + etat.manche : '') + '</p>' +
-          '<h2>Code <span class="c300-code-salon">' + esc(o.code || '') + '</span></h2>' +
+          (phase === 'aucune' || phase === 'attente'
+            ? codeSalonGeantHtml(o.code || '', fmt.nom)
+            : '<h2>Code <span class="c300-code-salon">' + esc(o.code || '') + '</span></h2>') +
           '<ul class="liste-joueurs">' + joueurs.map(function (j) {
             return '<li>' + esc(j.pseudo) + (j.moi ? ' (toi)' : '') +
               (couronneUnique(joueurs, j) ? ' · 👑 hôte' : '') +
@@ -4267,7 +4356,8 @@
         } else if (phase === 'aucune' || phase === 'attente') {
           corps += '<p>Partage le code : 2 joueurs, chacun son téléphone. ' +
             'Tout le monde se déclare prêt, puis l’hôte lance.</p>' +
-            '<button class="btn btn-local" type="button" id="compose-on-pret">' +
+            '<button class="btn btn-local btn-pret-geant" type="button" id="compose-on-pret" aria-pressed="' +
+            (moi && moi.pret ? 'true' : 'false') + '">' +
             (moi && moi.pret ? '✅ Prêt — retirer' : 'Je suis prêt') + '</button>';
           if (hote) {
             corps += '<h3>Réglages de l’hôte</h3>' +
@@ -4303,7 +4393,7 @@
               '</select></label>' +
               '<button class="btn btn-local" type="button" id="compose-on-appliquer">' +
               'Appliquer les réglages</button>' +
-              '<button class="btn btn-creer" type="button" id="compose-on-lancer">' +
+              '<button class="btn btn-creer btn-pret-geant" type="button" id="compose-on-lancer">' +
               '▶ Lancer la partie</button>';
           } else {
             corps += '<p class="c300-meta">⏳ En attente de l’hôte : il peut encore ' +
@@ -4859,8 +4949,10 @@
         universNom +
         (['choix', 'reponse', 'revelation'].indexOf(phase) >= 0
           ? ' · ' + (cfg.jeu === 'xi' ? 'Poste ' : 'Manche ') + tourAffiche + '/' + toursTotal : '') +
-        (etat.manche > 1 ? ' · Manche ' + etat.manche : '') + '</p>' +
-        '<h2>Code <span class="c300-code-salon">' + esc(o.code || '') + '</span></h2>' +
+          (etat.manche > 1 ? ' · Manche ' + etat.manche : '') + '</p>' +
+        (phase === 'configuration' || phase === 'aucune'
+          ? codeSalonGeantHtml(o.code || '', fmt.nom)
+          : '<h2>Code <span class="c300-code-salon">' + esc(o.code || '') + '</span></h2>') +
         '<ul class="liste-joueurs">' + joueurs.map(function (j) {
           return '<li>' + esc(j.pseudo) + (j.moi ? ' (toi)' : '') +
             (couronneUnique(joueurs, j) ? ' · 👑 hôte' : '') +
@@ -4879,7 +4971,8 @@
       } else if (phase === 'configuration' || phase === 'aucune') {
         corps += '<p>Partage le code : 2 joueurs, chacun son téléphone. ' +
           'Tout le monde se déclare prêt, puis l’hôte lance.</p>' +
-          '<button class="btn btn-local" type="button" id="duel-on-pret">' +
+          '<button class="btn btn-local btn-pret-geant" type="button" id="duel-on-pret" aria-pressed="' +
+          (moi && moi.pret ? 'true' : 'false') + '">' +
           (moi && moi.pret ? '✅ Prêt — retirer' : 'Je suis prêt') + '</button>';
         if (hote) {
           corps += '<h3>Réglages de l’hôte</h3>';
@@ -4907,7 +5000,7 @@
           }
           corps += '<button class="btn btn-local" type="button" id="duel-on-appliquer">' +
             'Appliquer les réglages</button>' +
-            '<button class="btn btn-creer" type="button" id="duel-on-lancer">' +
+            '<button class="btn btn-creer btn-pret-geant" type="button" id="duel-on-lancer">' +
             '▶ Lancer le duel</button>';
         } else {
           corps += '<p class="c300-meta">⏳ En attente de l’hôte : il peut encore ' +
@@ -5425,7 +5518,9 @@
             ? ' · question ' + tourAffiche + '/' + toursTotal
             : phase === 'tour' ? ' · poste ' + tourAffiche + '/11' : '') +
           (etat.manche > 1 ? ' · manche ' + etat.manche : ''), true) +
-        '<h2>Code <span class="c300-code-salon">' + esc(o.code || '') + '</span></h2>' +
+        (phase === 'configuration'
+          ? codeSalonGeantHtml(o.code || '', fmt.nom)
+          : '<h2>Code <span class="c300-code-salon">' + esc(o.code || '') + '</span></h2>') +
         '<ul class="liste-joueurs">' + joueurs.map(function (j) {
           return '<li>' + esc(j.pseudo) + (j.moi ? ' (toi)' : '') +
             (couronneUnique(joueurs, j) ? ' · 👑 hôte' : '') +
@@ -5444,7 +5539,8 @@
         var minJ = 2, maxJ = fmt.max;
         corps += '<p>Partage le code : ' + minJ + ' à ' + maxJ + ' joueurs, ' +
           'chacun son téléphone. Les invités se déclarent prêts, puis l’hôte lance.</p>' +
-          '<button class="btn btn-local" type="button" id="m3-on-pret">' +
+          '<button class="btn btn-local btn-pret-geant" type="button" id="m3-on-pret" aria-pressed="' +
+          (moi && moi.pret ? 'true' : 'false') + '">' +
           (moi && moi.pret ? '✅ Prêt — retirer' : 'Je suis prêt') + '</button>';
         if (hote) {
           corps += '<h3>Réglages de l’hôte</h3>';
@@ -5482,7 +5578,7 @@
           }
           corps += '<button class="btn btn-local" type="button" id="m3-on-appliquer">' +
             'Appliquer les réglages</button>' +
-            '<button class="btn btn-creer" type="button" id="m3-on-lancer">▶ Lancer la partie</button>';
+            '<button class="btn btn-creer btn-pret-geant" type="button" id="m3-on-lancer">▶ Lancer la partie</button>';
         } else {
           corps += '<p class="c300-meta">⏳ En attente de l’hôte : il peut encore ' +
             'changer les réglages avant le lancement.</p>';
@@ -5924,15 +6020,18 @@
         return '<li>' + esc(j.pseudo) + (j.role === 'hote' ? ' · hôte' : '') +
           (j.ready || j.pret ? ' · prêt' : '') + '</li>'; }).join('');
       var corps = '<p class="c300-meta">🌐 Salon en ligne · ' + esc(fmt.nom) + '</p>' +
-        '<h2>Code <span class="c300-code-salon">' + esc(o.code) + '</span></h2>' +
+        (!etat.phase || etat.phase === 'aucune'
+          ? codeSalonGeantHtml(o.code || '', fmt.nom)
+          : '<h2>Code <span class="c300-code-salon">' + esc(o.code) + '</span></h2>') +
         '<ul class="liste-joueurs">' + joueurs + '</ul>';
       var prompt = etat.prompt;
       if (etat.erreur) {
         corps += '<p class="salon-alerte">⚠️ ' + esc(etat.erreur) + '</p>';
       } else if (!etat.phase || etat.phase === 'aucune') {
         corps += '<p>Partage le code, tout le monde se déclare prêt, puis l’hôte lance.</p>' +
-          '<button class="btn btn-local" type="button" id="soiree-on-pret">Je suis prêt</button>' +
-          (o.hote ? '<button class="btn btn-creer" type="button" id="soiree-on-lancer">Lancer la soirée</button>'
+          '<button class="btn btn-local btn-pret-geant" type="button" id="soiree-on-pret" aria-pressed="' +
+          (moiSnap && (moiSnap.ready || moiSnap.pret) ? 'true' : 'false') + '">Je suis prêt</button>' +
+          (o.hote ? '<button class="btn btn-creer btn-pret-geant" type="button" id="soiree-on-lancer">Lancer la soirée</button>'
                   : '<p class="c300-meta">En attente de l’hôte…</p>');
       } else if (etat.phase === 'prompt' && prompt) {
         var deja = (etat.joueurs || []).filter(function (j) {
@@ -5950,7 +6049,7 @@
           corps += '<div class="' + (etat.format === 'connexions' ? 'cx-grille' : 'choix-partie') + '">' + prompt.items.map(function (x) {
             var selAvant = ui.onlineSelectionCle === prompt.id &&
               (ui.onlineSelection || []).indexOf(x.id) >= 0;
-            return '<button type="button" data-on-item="' + esc(x.id) + '"' +
+            return '<button type="button" data-on-item="' + esc(x.id) + '" aria-pressed="' + !!selAvant + '"' +
               (selAvant ? ' class="' + (etat.format === 'connexions' ? 'cx-carte ' : '') + 'choisi"' : (etat.format === 'connexions' ? ' class="cx-carte"' : '')) + '>' +
               (etat.format === 'connexions' ? '<b>' + esc(x.label) + '</b><span class="cx-check">✓</span>' : esc(x.label)) + (etat.format !== 'connexions' && x.tags && x.tags.length
                 ? '<br><small>' + esc(x.tags.join(' · ')) + '</small>' : '') +
@@ -5985,8 +6084,14 @@
           'Révéler avec les réponses reçues</button>';
       } else if (etat.phase === 'revelation' || etat.phase === 'termine') {
         var classement = (etat.joueurs || []).slice().sort(function (a, b) { return b.score - a.score; });
-        corps += '<div class="c300-verdict ok"><h2>' +
-          (etat.phase === 'termine' ? '🏆 Soirée terminée' : '✨ Révélation') + '</h2>' +
+        var mesPtsRev = (etat.revelation && etat.revelation.points && ui.onlineMe != null)
+          ? etat.revelation.points[ui.onlineMe] : null;
+        corps += '<div class="c300-verdict ' +
+          (mesPtsRev == null ? 'neutre' : mesPtsRev > 0 ? 'ok' : mesPtsRev < 0 ? 'rate' : 'partiel') +
+          '" role="status"><h2>' +
+          (etat.phase === 'termine' ? '🏆 Soirée terminée' : '✨ Révélation') +
+          (mesPtsRev == null ? '' : mesPtsRev > 0 ? ' · ✓ +' + mesPtsRev + ' pts'
+            : mesPtsRev < 0 ? ' · ✕ ' + mesPtsRev + ' pts' : ' · 0 pt') + '</h2>' +
           (etat.revelation && etat.revelation.bonne
             ? '<p class="c300-reponse">' + esc(etat.revelation.bonne) + '</p>' : '') +
           (etat.revelation && etat.revelation.valeur != null
@@ -6090,6 +6195,7 @@
           ui.onlineSelection = selection.slice();
           ui.onlineSelectionCle = prompt ? prompt.id : null;
           b.classList.toggle('choisi', i < 0);
+          b.setAttribute('aria-pressed', i < 0 ? 'true' : 'false');
           var z = f.querySelector('#soiree-on-selection');
           if (z) z.textContent = 'Sélection : ' + selection.length + ' élément(s), dans cet ordre.';
         }; });

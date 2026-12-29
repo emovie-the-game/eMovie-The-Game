@@ -15,6 +15,68 @@ const EMOVIE_SALONS_CF = (() => {
     ? crypto.randomUUID()
     : 'a-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
 
+  /* Étape 5b salon : code géant + partage + face-à-face, partagés
+     pilote/cf5. Copie du code : délégation unique dans salons.js
+     ([data-copier-code]). WhatsApp via helpers purs de lobbies.js. */
+  const lienWA = (code, nomJeu, avecLienRejoindre) => {
+    const L = typeof QIDUEL_LOBBIES !== 'undefined' ? QIDUEL_LOBBIES : null;
+    const baseJeu = typeof location !== 'undefined' ? location.href : '';
+    if (L && L.lienWhatsApp) return L.lienWhatsApp(baseJeu, code, nomJeu, avecLienRejoindre);
+    return 'https://wa.me/?text=' + encodeURIComponent(
+      'Rejoins mon salon ' + nomJeu + ' sur eMovie ! Code : ' + code);
+  };
+  const codeGeantHtml = (code) =>
+    '<p class="code-salon-libelle">Partage le code</p>' +
+    '<p class="code-salon-geant" aria-label="Code du salon ' + esc(code) + '">' +
+    esc(code) + '</p>';
+  const partageSalonHtml = (code, nomJeu, avecLienRejoindre) =>
+    '<div class="partage-salon">' +
+    '<a class="btn-partage-wa" target="_blank" rel="noopener" href="' +
+    esc(lienWA(code, nomJeu, avecLienRejoindre)) + '">💬 Inviter sur WhatsApp</a>' +
+    '<button class="btn-copier-code" type="button" data-copier-code="' + esc(code) +
+    '">📋 Copier le code</button></div>';
+  /* Joueurs du lobby : face-à-face seulement si format en équipes
+     (1v1/2v2/4v4) ET au moins 2 équipes distinctes présentes ;
+     sinon liste actuelle. Rien d'inventé pour libre/groupe12. */
+  function joueursLobbyHtml(salon, monId, jeSuisHote) {
+    const ligne = (j) =>
+      '<span class="pseudo-joueur">' + (j.id === salon.hoteId ? '👑 ' : '') +
+      '<b>' + esc(j.pseudo) + '</b>' + (j.id === monId ? ' (toi)' : '') +
+      (j.pret || j.id === salon.hoteId ? ' ✓ prêt' : ' …') +
+      (j.connecte ? '' : ' (déconnecté)') + '</span>' +
+      (jeSuisHote && j.id !== monId
+        ? '<button class="btn-retirer-joueur" type="button" data-expulser="' +
+          esc(j.id) + '">Retirer</button>' : '');
+    const L = typeof QIDUEL_LOBBIES !== 'undefined' ? QIDUEL_LOBBIES : null;
+    const groupes = L && L.grouperEquipes &&
+      ['1v1', '2v2', '4v4'].includes(salon.format)
+      ? L.grouperEquipes(salon.joueurs,
+          (j) => j.equipeNom || (Number.isInteger(j.equipe)
+            ? 'Équipe ' + (j.equipe + 1) : ''))
+      : null;
+    if (!groupes)
+      return '<div class="scores-partie">' + salon.joueurs.map((j) =>
+        '<span>' + ligne(j) + '</span>').join('') + '</div>';
+    return '<div class="equipes-face">' + groupes.map((g, i) =>
+      (i ? '<span class="equipes-vs" aria-hidden="true">VS</span>' : '') +
+      '<section class="equipe-col"><h3>' + esc(g.nom) + '</h3><ul>' +
+      g.joueurs.map((j) => '<li>' + ligne(j) + '</li>').join('') +
+      '</ul></section>').join('') + '</div>';
+  }
+  /* Retirer (hôte seulement) : message serveur existant 'expulser'. */
+  function brancherRetirer(contenu, salon, envoyer) {
+    contenu.querySelectorAll('[data-expulser]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const cible = salon.joueurs.find((j) => j.id === b.dataset.expulser);
+        if (!cible) return;
+        if (typeof confirm === 'function' &&
+            !confirm('Retirer ' + cible.pseudo + ' du salon ?')) return;
+        b.disabled = true;
+        envoyer({ type: 'expulser', cibleId: cible.id });
+      });
+    });
+  }
+
   async function identite(pseudo) {
     const A = typeof window !== 'undefined' ? window.EMOVIE_AUTH : null;
     const session = A && A.sessionActuelle ? A.sessionActuelle() : null;
@@ -358,6 +420,7 @@ const EMOVIE_SALONS_CF = (() => {
         if (!el) { arreterChrono(); return; }
         const restant = Math.max(0, partie.finA - (Date.now() + decalage));
         el.textContent = '⏱ ' + Math.ceil(restant / 1000) + ' s';
+        el.classList.toggle('urgent', restant <= 5000);
       };
       maj();
       chronoInt = setInterval(maj, 250);
@@ -376,17 +439,19 @@ const EMOVIE_SALONS_CF = (() => {
         arreterChrono();
         montrer(
           '<p class="partie-etape">⚡ Duel Éclair · salon ' + esc(salon.code) + '</p>' +
-          '<h2>Partage le code : ' + esc(salon.code) + '</h2>' +
-          '<div class="scores-partie">' + salon.joueurs.map((j) =>
-            '<span>' + (j.id === salon.hoteId ? '👑 ' : '') + '<b>' + esc(j.pseudo) +
-            '</b>' + (j.pret || j.id === salon.hoteId ? ' ✓ prêt' : ' …') +
-            (j.connecte ? '' : ' (déconnecté)') + '</span>').join('') + '</div>' +
+          codeGeantHtml(salon.code) +
+          /* Duel Éclair direct : #rejoindre ne route pas ici, donc
+             WhatsApp = code + chemin Plus > Duel Éclair + base. */
+          partageSalonHtml(salon.code, 'Duel Éclair', false) +
+          joueursLobbyHtml(salon, monId, jeSuisHote) +
           '<p class="partie-note" id="pilote-message" role="alert"></p>' +
           (!jeSuisHote
-            ? '<button class="btn-partie" type="button" id="pilote-pret">' +
+            ? '<button class="btn-partie btn-pret-geant" type="button" id="pilote-pret" aria-pressed="' +
+              (moi && moi.pret ? 'true' : 'false') + '">' +
               (moi && moi.pret ? 'Je ne suis plus prêt' : '✓ Je suis prêt') + '</button>'
-            : '<button class="btn-partie" type="button" id="pilote-lancer">▶ Lancer la partie</button>') +
+            : '<button class="btn-partie btn-pret-geant" type="button" id="pilote-lancer">▶ Lancer la partie</button>') +
           '<button class="btn-partie secondaire" type="button" id="pilote-quitter">Quitter</button>');
+        brancherRetirer(contenu, salon, (m) => connexion.envoyer(m));
         document.getElementById('pilote-quitter').addEventListener('click', quitter);
         const bPret = document.getElementById('pilote-pret');
         if (bPret) bPret.addEventListener('click', () => {
@@ -411,20 +476,22 @@ const EMOVIE_SALONS_CF = (() => {
           '<div class="choix-partie">' + partie.question.choix.map((c, i) =>
             '<button type="button" data-choix="' + i + '"' +
             (deja ? ' disabled' : '') +
-            (deja && reponseEnvoyee === i ? ' class="choisi"' : '') + '>' +
+            (deja && reponseEnvoyee === i ? ' class="choisi" aria-pressed="true"' : ' aria-pressed="false"') + '>' +
             esc(c) + '</button>').join('') + '</div>' +
           '<p class="partie-note">' + (deja
             ? 'Réponse envoyée ✓ — en attente des autres…'
             : partie.aRepondu.length + ' / ' + salon.joueurs.length + ' ont répondu') +
           '</p><p class="partie-note" id="pilote-message" role="alert"></p>' +
-          scoresHtml(partie));
+          scoresHtml(partie) +
+          '<button class="btn-partie secondaire" type="button" id="pilote-quitter">Quitter</button>');
+        document.getElementById('pilote-quitter').addEventListener('click', quitter);
         demarrerAffichageChrono(partie);
         contenu.querySelectorAll('[data-choix]').forEach((b) => {
           b.addEventListener('click', () => {
             // Anti double-clic : verrou local immediat, le serveur
             // refuse de toute facon une 2e reponse ou un doublon.
             contenu.querySelectorAll('[data-choix]').forEach((x) => { x.disabled = true; });
-            b.classList.add('choisi');
+            b.classList.add('choisi'); b.setAttribute('aria-pressed', 'true');
             reponseEnvoyee = Number(b.dataset.choix);
             connexion.envoyer({ type: 'repondre', choix: reponseEnvoyee });
           });
@@ -437,15 +504,21 @@ const EMOVIE_SALONS_CF = (() => {
         montrer(
           '<p class="partie-etape">Question ' + partie.manche + ' / ' +
             partie.totalManches + ' · réponse</p>' +
-          '<h2>' + (mienne
-            ? (mienne.correct ? '✅ Bonne réponse ! +' + mienne.gain + ' pts'
-                               : '❌ Raté cette fois')
+          '<h2 role="status">' + (mienne
+            ? (mienne.correct ? '✓ Correct ! +' + mienne.gain + ' pts'
+                               : '✕ Faux')
             : '⏱ Pas de réponse') + '</h2>' +
           '<div class="choix-partie">' + partie.question.choix.map((c, i) =>
             '<button type="button" disabled' +
-            (i === partie.bonneReponse ? ' class="choisi"' : '') + '>' +
-            (i === partie.bonneReponse ? '✓ ' : '') + esc(c) + '</button>').join('') +
-          '</div>' + scoresHtml(partie));
+            (i === partie.bonneReponse ? ' class="est-correct"'
+              : (mienne && mienne.choix === i ? ' class="est-faux"' : '')) + '>' +
+            (i === partie.bonneReponse ? '✓ '
+              : (mienne && mienne.choix === i ? '✕ ' : '')) + esc(c) +
+            (mienne && mienne.choix === i ? ' <small>(ta réponse)</small>' : '') +
+            '</button>').join('') +
+          '</div>' + scoresHtml(partie) +
+          '<button class="btn-partie secondaire" type="button" id="pilote-quitter">Quitter</button>');
+        document.getElementById('pilote-quitter').addEventListener('click', quitter);
         arreterChrono();
         return;
       }
@@ -657,19 +730,22 @@ const EMOVIE_SALONS_CF = (() => {
         montrer(
           '<p class="partie-etape">' + cfg.icone + ' ' + esc(cfg.nom) +
             ' · salon ' + esc(salon.code) + '</p>' +
-          '<h2>Partage le code : ' + esc(salon.code) + '</h2>' +
+          codeGeantHtml(salon.code) +
+          /* Imposteur : #rejoindre aboutit (routerSalon) ; Bracket
+             direct : code + chemin Plus > Bracket débat, sans lien
+             trompeur. cfg.lienRejoindre tranche par jeu. */
+          partageSalonHtml(salon.code, cfg.nom, !!cfg.lienRejoindre) +
           '<p class="partie-note">' + esc(cfg.regle) + '</p>' +
-          '<div class="scores-partie">' + salon.joueurs.map((j) =>
-            '<span>' + (j.id === salon.hoteId ? '👑 ' : '') + '<b>' + esc(j.pseudo) +
-            '</b>' + (j.pret || j.id === salon.hoteId ? ' ✓ prêt' : ' …') +
-            (j.connecte ? '' : ' (déconnecté)') + '</span>').join('') + '</div>' +
+          joueursLobbyHtml(salon, monId, jeSuisHote) +
           '<p class="partie-note" id="cf5-message" role="alert"></p>' +
           (!jeSuisHote
-            ? '<button class="btn-partie" type="button" id="cf5-pret">' +
+            ? '<button class="btn-partie btn-pret-geant" type="button" id="cf5-pret" aria-pressed="' +
+              (moi && moi.pret ? 'true' : 'false') + '">' +
               (moi && moi.pret ? 'Je ne suis plus prêt' : '✓ Je suis prêt') + '</button>'
-            : '<button class="btn-partie" type="button" id="cf5-lancer">▶ Lancer la partie (' +
+            : '<button class="btn-partie btn-pret-geant" type="button" id="cf5-lancer">▶ Lancer la partie (' +
               cfg.minJoueurs + ' joueurs minimum)</button>') +
           '<button class="btn-partie secondaire" type="button" id="cf5-quitter">Quitter</button>');
+        brancherRetirer(contenu, salon, (m) => connexion.envoyer(m));
         document.getElementById('cf5-quitter').addEventListener('click', quitter);
         const bPret = document.getElementById('cf5-pret');
         if (bPret) bPret.addEventListener('click', () => {
@@ -710,7 +786,7 @@ const EMOVIE_SALONS_CF = (() => {
 
   function ouvrirImposteurCF() {
     ouvrirJeuCF({
-      jeuId: 'foot-imposteur', nom: 'Imposteur Football', icone: '🕵️',
+      jeuId: 'foot-imposteur', nom: 'Imposteur Football', icone: '🕵️', lienRejoindre: true,
       accroche: '4 à 12 joueurs, un imposteur parmi vous',
       regle: 'Tous voient le même footballeur secret sauf l’imposteur. ' +
         'Indices, discussion, vote secret. Bon vote +100, imposteur non démasqué +150.',

@@ -1502,3 +1502,130 @@ body.anim-reduites .btn-creer,body.anim-reduites .btn-local{transition:none}
 .mission-accueil>div:first-child{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .mission-accueil span{color:var(--texte2)}
 .missions-accueil .btn{width:100%;min-height:48px}
+
+/* ===== Étape 5a univers : favoris, chips disponibilité, listes verticales =====
+   Noir #0B0B0B / surface #171717 / rouge #D90429 / néon #FF2E4D.
+   Cibles tactiles >= 48px, aucun bouton imbriqué. */
+.btn-favori{flex:0 0 auto;width:48px;height:48px;min-width:48px;min-height:48px;display:inline-grid;place-items:center;padding:0;border-radius:14px;border:1px solid var(--bordure,#2A2A2A);background:var(--surface,#171717);color:var(--texte2,#C9C9C9);font-size:24px;line-height:1;cursor:pointer;transition:transform .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease}
+.btn-favori:hover{border-color:rgba(255,46,77,.55);color:#fff}
+.btn-favori:active{transform:scale(.94)}
+.btn-favori.actif{color:var(--neon,#FF2E4D);border-color:var(--neon,#FF2E4D);background:rgba(217,4,41,.16);box-shadow:0 0 14px rgba(255,46,77,.45)}
+.btn-favori:focus-visible,.rech-chip:focus-visible{outline:2px solid var(--neon,#FF2E4D);outline-offset:2px}
+.chips-dispo{padding:10px 2px 6px}
+.chips-dispo .rech-chip{gap:6px}
+.chip-compte{opacity:.75;font-size:.85em;font-weight:800}
+.etat-vide-dispo{margin:14px 0}
+.etat-vide-dispo p{margin:8px 0 14px;line-height:1.45}
+.etat-vide-dispo .btn,.etat-vide-dispo .mj-btn{min-height:48px}
+.c300-favori-badge{background:rgba(217,4,41,.18);color:#FFD7DE;border:1px solid rgba(255,46,77,.45)}
+.c300-filtre-univers{grid-template-columns:1fr}
+.c300-exp-hero-actions{display:flex;justify-content:flex-end;margin-top:10px}
+
+/* Catalogue Stade/Pop : expériences en liste verticale pleine largeur */
+#c300-liste{display:block}
+.c300-exps-liste{display:flex;flex-direction:column;gap:10px}
+.c300-experience-ligne{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;min-height:0!important;margin:0!important;padding:16px}
+.c300-experience-ligne .soiree-jeu-ic{flex:0 0 auto}
+.c300-exp-texte{flex:1;min-width:0}
+.c300-exp-texte h3{margin:0 0 4px;font-size:18px;line-height:1.2}
+.c300-exp-texte .soiree-jeu-desc{-webkit-line-clamp:2}
+.c300-exp-texte .c300-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.c300-exp-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.c300-exp-actions .soiree-jeu-btn{margin-top:0!important;min-height:48px!important;white-space:nowrap}
+.c300-mode-actions .btn-favori{align-self:center}
+
+/* Soirée : formats en liste verticale pleine largeur */
+#soiree-formats{display:flex;flex-direction:column;gap:10px}
+.soiree-format-ligne{display:flex;flex-direction:row;align-items:center;gap:14px;width:100%;box-sizing:border-box;min-height:0!important;padding:16px}
+.soiree-format-ligne .soiree-jeu-ic{flex:0 0 auto}
+.soiree-format-texte{flex:1;min-width:0}
+.soiree-format-texte h3{margin:0 0 4px}
+.soiree-format-texte .soiree-jeu-desc{-webkit-line-clamp:2}
+.soiree-format-texte .soiree-jeu-meta{margin:9px 0 0!important}
+.soiree-format-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.soiree-format-actions .soiree-jeu-btn{margin-top:0!important;min-height:48px!important;white-space:nowrap}
+
+/* Mini-jeux Connaissance : ligne article (styles injectés adaptés aussi) */
+#mj20 .mj-wrap .mj-cartes{display:flex;flex-direction:column;gap:10px}
+#mj20 .mj-carte.mj-carte-ligne{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box}
+#mj20 .mj-carte-jouer{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:none;border:0;padding:0;color:inherit;text-align:left;cursor:pointer;min-height:48px;font:inherit}
+#mj20 .mj-carte-texte{flex:1;min-width:0}
+
+@media(max-width:560px){
+  .c300-experience-ligne,.soiree-format-ligne{flex-wrap:wrap;padding:14px}
+  .c300-exp-texte,.soiree-format-texte{flex:1 1 calc(100% - 64px)}
+  .c300-exp-actions,.soiree-format-actions{width:100%}
+  .c300-exp-actions .soiree-jeu-btn,.soiree-format-actions .soiree-jeu-btn{flex:1}
+}
+@media(prefers-reduced-motion:reduce){
+  .btn-favori{transition:none}
+  .btn-favori:active{transform:none}
+}
+body.anim-reduites .btn-favori{transition:none}
+body.anim-reduites .btn-favori:active{transform:none}
+
+/* ===== Étape 5b salon : code géant, partage, face-à-face, Prêt géant =====
+   Noir/rouge/néon (5a). Cibles >= 48px, Prêt/Lancer >= 64px. */
+.code-salon-libelle{text-align:center;margin:14px 0 2px;color:var(--texte2,#C9C9C9);font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:.85rem}
+.code-salon-geant{display:block;text-align:center;margin:2px auto 12px;padding:10px 14px;max-width:100%;box-sizing:border-box;font-size:clamp(44px,14vw,72px);line-height:1.05;font-weight:950;letter-spacing:.14em;color:#fff;text-shadow:0 0 18px rgba(255,46,77,.75),0 0 42px rgba(217,4,41,.45);overflow-wrap:anywhere}
+h2.code-salon-geant{margin-top:6px}
+.partage-salon{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:10px 0 14px}
+.partage-salon .btn-partage-wa,.partage-salon .btn-copier-code{flex:1 1 150px;min-height:52px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:999px;font-weight:900;font-size:16px;text-decoration:none;cursor:pointer;box-sizing:border-box}
+.btn-partage-wa{background:linear-gradient(135deg,var(--rouge,#D90429),var(--neon,#FF2E4D));color:#fff;border:0;box-shadow:0 0 18px rgba(255,46,77,.4)}
+.btn-copier-code{background:var(--surface,#171717);color:#fff;border:1px solid rgba(255,46,77,.55)}
+.btn-partage-wa:focus-visible,.btn-copier-code:focus-visible,.btn-pret-geant:focus-visible,.btn-retirer-joueur:focus-visible{outline:2px solid var(--neon,#FF2E4D);outline-offset:2px}
+.btn-pret-geant{min-height:64px!important;width:100%;font-size:1.12rem!important;font-weight:950;padding:16px 18px}
+.btn-pret-geant[aria-pressed="true"]{box-shadow:0 0 0 2px var(--neon,#FF2E4D),0 0 22px rgba(255,46,77,.5)}
+.equipes-face{display:flex;align-items:stretch;gap:10px;margin:14px 0}
+.equipe-col{flex:1 1 0;min-width:0;background:var(--surface,#171717);border:1px solid var(--bordure,#2A2A2A);border-radius:16px;padding:12px}
+.equipe-col:first-of-type{border-color:rgba(255,46,77,.6);box-shadow:0 0 16px rgba(217,4,41,.25)}
+.equipe-col h3{margin:0 0 10px;text-align:center;font-size:1rem;overflow-wrap:anywhere}
+.equipe-col ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.equipe-col li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:800;overflow-wrap:anywhere}
+.equipe-col .pseudo-joueur{overflow-wrap:anywhere;min-width:0}
+.equipes-vs{align-self:center;flex:0 0 auto;font-weight:950;font-size:1.3rem;color:var(--neon,#FF2E4D);text-shadow:0 0 14px rgba(255,46,77,.8)}
+.liste-joueurs .pseudo-joueur,.scores-partie .pseudo-joueur{overflow-wrap:anywhere;min-width:0}
+.btn-retirer-joueur{min-height:48px;margin-left:auto;padding:8px 12px;border-radius:999px;background:none;border:1px solid rgba(255,46,77,.55);color:#FFD7DE;font-weight:800;cursor:pointer}
+@media(max-width:380px){.equipes-face{gap:6px}.equipe-col{padding:10px 8px}.equipes-vs{font-size:1.05rem}}
+@media(prefers-reduced-motion:reduce){.code-salon-geant,.equipes-vs{text-shadow:none}.btn-partage-wa{box-shadow:none}}
+body.anim-reduites .code-salon-geant,body.anim-reduites .equipes-vs{text-shadow:none}
+.liste-joueurs .btn-pret-geant,.equipe-col .btn-pret-geant{width:auto;flex:0 0 auto}
+
+/* ===== Étape 5c écrans de match : verdicts, chrono, scores, cibles =====
+   Noir/rouge/néon (5a/5b). Vert/or = sémantique seulement (correct /
+   partiel), jamais décoration d'univers. Aucune règle touchée. */
+:root{--ok:#22C55E;--ko:#FF2E4D;--partiel:#F5C542}
+/* Verdicts : couleur + libellé ✓/✕ côté JS, jamais couleur seule */
+.c300-verdict.ok{border-color:rgba(34,197,94,.6);background:linear-gradient(145deg,rgba(34,197,94,.14),rgba(255,255,255,.03))}
+.c300-verdict.rate{border-color:rgba(255,46,77,.6);background:linear-gradient(145deg,rgba(217,4,41,.16),rgba(255,255,255,.03))}
+.c300-verdict.partiel{border-color:rgba(245,197,66,.6);background:linear-gradient(145deg,rgba(245,197,66,.13),rgba(255,255,255,.03))}
+.c300-verdict.neutre{border-color:var(--bordure,#2A2A2A);background:linear-gradient(145deg,var(--surface2,#1F1F1F),var(--surface,#171717))}
+.c300-verdict h2{font-size:clamp(24px,6.5vw,32px);line-height:1.15}
+/* Réponses révélées : bonne = ✓ + vert sémantique, mienne fausse = ✕ + rouge */
+.choix-partie button.est-correct,button.est-correct{border:2px solid var(--ok);background:rgba(34,197,94,.16);color:#fff;box-shadow:0 0 14px rgba(34,197,94,.35)}
+.choix-partie button.est-faux,button.est-faux{border:2px solid var(--ko);background:rgba(217,4,41,.18);color:#fff;box-shadow:0 0 14px rgba(255,46,77,.35)}
+.choix-partie button[aria-pressed="true"],.cx-carte[aria-pressed="true"]{border-color:var(--neon,#FF2E4D);box-shadow:var(--halo-neon,0 0 14px rgba(255,46,77,.45))}
+.cx-carte.choisi{border-color:var(--neon,#FF2E4D);box-shadow:0 0 0 3px rgba(255,46,77,.35),0 14px 28px rgba(0,0,0,.35)}
+/* Chrono néon + urgent (formes existantes conservées, aucun chrono ajouté) */
+.chrono{background:var(--surface2,#1F1F1F);border:1px solid var(--bordure,#2A2A2A)}
+.chrono-barre{background:linear-gradient(90deg,var(--rouge-fonce,#8F031C),var(--rouge,#D90429),var(--neon,#FF2E4D));box-shadow:0 0 10px rgba(255,46,77,.7)}
+.chrono-barre.urgent{background:linear-gradient(90deg,var(--rouge,#D90429),var(--neon,#FF2E4D));animation:animPulse .6s ease-in-out infinite}
+#pilote-chrono.urgent,#jf-chrono.urgent,.chrono-urgent{color:var(--neon,#FF2E4D);font-weight:950;text-shadow:0 0 12px rgba(255,46,77,.8)}
+.cx-jauge{background:var(--surface2,#1F1F1F);border:1px solid var(--bordure,#2A2A2A)}
+.cx-jauge i{background:linear-gradient(90deg,var(--rouge-fonce,#8F031C),var(--rouge,#D90429),var(--neon,#FF2E4D));box-shadow:0 0 10px rgba(255,46,77,.7)}
+/* Scores : pastilles uniformes, actif néon */
+.scores-partie span{background:var(--surface,#171717);border:1px solid var(--bordure,#2A2A2A);color:var(--texte,#fff);font-weight:800}
+.scores-partie span.actif{border-color:var(--neon,#FF2E4D);background:rgba(217,4,41,.16);box-shadow:var(--halo-neon-doux,0 0 14px rgba(217,4,41,.35))}
+/* Question de match : taille lisible, pas de mur de texte */
+#partie-contenu h2,.feuille h2:not(.code-salon-geant){font-size:clamp(24px,6.5vw,32px);line-height:1.18;overflow-wrap:anywhere}
+/* Cibles tactiles >= 48px (match) */
+.loto-slots button,.m3-slots button{min-height:48px}
+.parfait-actions button,.parfait-vote button,.parfait-vote-btns button{min-height:48px}
+#mj20 .mj-wrap .mj-frise-slot{flex:0 0 48px;min-width:48px;min-height:52px}
+@media(max-width:380px){.loto-grille button{min-height:48px}}
+@media(prefers-reduced-motion:reduce){
+  .chrono-barre.urgent{animation:none}
+  .c300-verdict,.c300-verdict.ok,.c300-verdict.rate,.c300-verdict.partiel{animation:none}
+  #pilote-chrono.urgent,#jf-chrono.urgent,.chrono-urgent{text-shadow:none}
+}
+body.anim-reduites .chrono-barre.urgent{animation:none}

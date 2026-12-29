@@ -1,5 +1,5 @@
 'use strict';
-/* eMovie v1.0.19 — messages joueur partagés + pseudo de salon + reprise.
+/* eMovie v1.0.20 — messages joueur partagés + pseudo de salon + reprise.
    Un seul endroit traduit les erreurs serveur/réseau en phrases courtes :
    aucun code technique (qiduel_…, PGRST…, constraint…) n'atteint l'écran.
    Les modules salon délèguent ici quand ce fichier est chargé ; chacun
@@ -158,7 +158,7 @@ const EMOVIE_ERREURS = (() => {
   function chargerScript(src, suite) {
     const sc = document.createElement('script');
     sc.src = src + (src.includes('?') ? '&' : '?') + 'v=' +
-      (document.querySelector('meta[name="emovie-version"]')?.content || 'v1.0.19').replace(/^v/, '');
+      (document.querySelector('meta[name="emovie-version"]')?.content || 'v1.0.20').replace(/^v/, '');
     sc.onload = suite;
     sc.onerror = suite;
     document.body.appendChild(sc);

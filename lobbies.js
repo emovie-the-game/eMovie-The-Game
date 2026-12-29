@@ -49,6 +49,45 @@ const QIDUEL_LOBBIES = (() => {
     const m = String(hash || '').match(/rejoindre=([A-Za-z0-9]{6})/);
     return m && codeValide(m[1]) ? m[1].toUpperCase() : null;
   }
+  /* Étape 5b salon : lien WhatsApp d'invitation (pur, sans DOM).
+     avecLienRejoindre=true seulement si #rejoindre=CODE aboutit
+     vraiment dans le bon lobby (générique/catalogue/soirée/imposteur).
+     Sinon (Duel Éclair, Bracket CF directs) : code + chemin Plus >
+     <jeu> + lien de base, jamais un #rejoindre trompeur. */
+  function lienWhatsApp(base, code, nomJeu, avecLienRejoindre) {
+    const c = chaine(code, 12).trim().toUpperCase();
+    const jeu = chaine(nomJeu, 60).trim() || 'eMovie';
+    const basePropre = String(base || '').replace(/#.*$/, '');
+    const lignes = ['Rejoins mon salon ' + jeu + ' sur eMovie ! Code : ' + c];
+    if (avecLienRejoindre) {
+      if (basePropre) lignes.push(lienInvitation(basePropre, c));
+    } else {
+      lignes.push('Ouvre le jeu, va dans Plus > ' + jeu + ', puis entre le code.');
+      if (basePropre) lignes.push(basePropre);
+    }
+    return 'https://wa.me/?text=' + encodeURIComponent(lignes.join('\n'));
+  }
+  /* Groupe les joueurs par équipe pour l'affichage face à face.
+     cle : nom de propriété ou fonction joueur -> valeur.
+     null si moins de 2 équipes distinctes non vides (rien à opposer :
+     l'appelant garde sa liste actuelle, on n'invente aucune équipe).
+     Les sans-équipe ferment la marche (« Sans équipe »). */
+  function grouperEquipes(joueurs, cle = 'equipe') {
+    const liste = tableau(joueurs);
+    const valeur = (j) => {
+      const v = typeof cle === 'function' ? cle(objet(j)) : objet(j)[cle];
+      return v == null ? '' : String(v).trim();
+    };
+    const distinctes = [...new Set(liste.map(valeur).filter(Boolean))];
+    if (distinctes.length < 2) return null;
+    const groupes = distinctes.map((nom) => ({
+      nom, sansEquipe: false,
+      joueurs: liste.filter((j) => valeur(j) === nom),
+    }));
+    const sans = liste.filter((j) => !valeur(j));
+    if (sans.length) groupes.push({ nom: 'Sans équipe', sansEquipe: true, joueurs: sans });
+    return groupes;
+  }
 
   function validerParametres(pBrut = {}) {
     const p = objet(pBrut), erreurs = [];
@@ -470,7 +509,7 @@ const QIDUEL_LOBBIES = (() => {
   }
 
   const apiPublique = { ALPHABET, VISIBILITES, MODES_EQIPES, ERREURS, genererCode, codeValide,
-    lienInvitation, codeDepuisLien, validerParametres, parametresSains, creerSalon, creerRegistre, creerMatchmaking, etatOnline };
+    lienInvitation, codeDepuisLien, lienWhatsApp, grouperEquipes, validerParametres, parametresSains, creerSalon, creerRegistre, creerMatchmaking, etatOnline };
   if (typeof module !== 'undefined' && module.exports) module.exports = apiPublique;
   return apiPublique;
 })();

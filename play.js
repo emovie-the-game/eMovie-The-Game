@@ -21,7 +21,15 @@
   const uneFois = fn => { let fait = false;
     return (...args) => { if (fait) return; fait = true; return fn(...args); }; };
 
-  function montrer(html) { contenu.innerHTML = html; ecran.classList.add('ouvert'); ecran.scrollTop = 0; }
+  function montrer(html) {
+    /* 5c : Quitter en match, sauf écrans avec sortie existante. */
+    const avecQuitter = partie && html.indexOf('id="p-quitter"') < 0 &&
+      html.indexOf('id="p-changer"') < 0;
+    contenu.innerHTML = html + (avecQuitter
+      ? bouton('p-quitter-match', 'Quitter la partie', 'secondaire') : '');
+    if (avecQuitter) document.getElementById('p-quitter-match')
+      .addEventListener('click', fermer);
+    ecran.classList.add('ouvert'); ecran.scrollTop = 0; }
   function fermer() { arreterChrono(); ecran.classList.remove('ouvert'); partie = null; }
   function bouton(id, texte, cls) { return '<button class="btn-partie ' + (cls || '') + '" type="button" id="' + id + '">' + texte + '</button>'; }
   function scoresHtml() {
@@ -146,13 +154,15 @@
       ecranPassage(joueur, 'Choisis 3 profils en secret.', () => {
         const choisis = new Set();
         montrer('<p class="partie-etape">Composition · ' + escP(joueur.pseudo) + '</p><h2>Choisis ton trio</h2>' + chronoHtml() +
-          '<div class="choix-partie">' + proto.profils.map((p) => '<button type="button" data-profil="' + escP(p) + '">' + escP(p) + '</button>').join('') + '</div>' +
+          '<div class="choix-partie">' + proto.profils.map((p) => '<button type="button" aria-pressed="false" data-profil="' + escP(p) + '">' + escP(p) + '</button>').join('') + '</div>' +
           bouton('p-valider', 'Valider mon trio (0/3)'));
         const valider = document.getElementById('p-valider');
         contenu.querySelectorAll('[data-profil]').forEach((b) => b.addEventListener('click', () => {
           const p = b.dataset.profil;
-          if (choisis.has(p)) { choisis.delete(p); b.classList.remove('choisi'); }
-          else if (choisis.size < 3) { choisis.add(p); b.classList.add('choisi'); }
+          if (choisis.has(p)) { choisis.delete(p); b.classList.remove('choisi');
+            b.setAttribute('aria-pressed', 'false'); }
+          else if (choisis.size < 3) { choisis.add(p); b.classList.add('choisi');
+            b.setAttribute('aria-pressed', 'true'); }
           valider.textContent = 'Valider mon trio (' + choisis.size + '/3)';
         }));
         let fini = false;

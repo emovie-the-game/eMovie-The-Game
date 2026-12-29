@@ -60,6 +60,37 @@
   const bandeauOnline = etat.branche ? '' :
     '<p class="salon-alerte">🌐 <b>Online pas encore branché.</b> Il manque une étape compte : créer le projet Supabase gratuit <b>eMovie</b> (séparé de NOETIQ), appliquer le schéma fourni, puis coller URL + clé publishable dans <code>config.js</code>. En attendant, aucun faux salon : le <b>mode local</b> ci-dessous est réel et jouable tout de suite.</p>';
 
+  /* Étape 5b salon : partage WhatsApp + face-à-face équipes.
+     Copie du code : délégation unique ici, les autres lobbys
+     (CF, catalogue300, soirée, imposteur) émettent [data-copier-code]. */
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest && e.target.closest('[data-copier-code]');
+    if (!b) return;
+    const code = b.dataset.copierCode || '';
+    try {
+      await navigator.clipboard.writeText(code);
+      const avant = b.textContent;
+      b.textContent = '✓ Code copié';
+      setTimeout(() => { if (b.isConnected) b.textContent = avant; }, 2000);
+    } catch { toast(code); }
+  });
+  const NOM_JEU_SALON = { soiree: 'Soirée', catalogue300: 'QCM éclair',
+    'foot-imposteur': 'Imposteur Football' };
+  const partageWhatsAppHtml = (code, nomJeu) =>
+    '<a class="btn-partage-wa" target="_blank" rel="noopener" href="' +
+    esc(L.lienWhatsApp(location.href, code, nomJeu, true)) +
+    '">💬 Inviter sur WhatsApp</a>';
+  /* Face-à-face si >= 2 équipes distinctes, sinon null (liste actuelle). */
+  function equipesFaceHtml(joueurs, ligne) {
+    const groupes = L.grouperEquipes ? L.grouperEquipes(joueurs, 'equipe') : null;
+    if (!groupes) return null;
+    return '<div class="equipes-face">' + groupes.map((g, i) =>
+      (i ? '<span class="equipes-vs" aria-hidden="true">VS</span>' : '') +
+      '<section class="equipe-col"><h3>' + esc(g.nom) + '</h3><ul>' +
+      g.joueurs.map((j) => '<li>' + ligne(j, true) + '</li>').join('') +
+      '</ul></section>').join('') + '</div>';
+  }
+
   /* ---------- Client online Supabase (REST + RPC d'autorité) ----------
      Auth partagée : window.EMOVIE_AUTH (compte-online) si présent, sinon
      session relue dans localStorage à CHAQUE auth (jamais un cache périmé
@@ -371,16 +402,27 @@
     const scrollSalon = feuilleSalon && feuilleSalon.classList.contains('ouvert')
       ? feuilleSalon.scrollTop : null;
     const selChat = chatFocus ? [ancienChat.selectionStart, ancienChat.selectionEnd] : null;
+    const ligneJoueur = (j, dansEquipe) => {
+      const idx = snap.joueurs.indexOf(j);
+      return '<span class="pastille-joueur">' + esc(j.avatar || (j.pseudo || '?')[0]) + '</span>' +
+        '<span class="pseudo-joueur">' + esc(j.pseudo) +
+        (j.role === 'hote' && snap.joueurs.findIndex((x) => x.role === 'hote' && x.connexion === 'connecte') === idx ? ' 👑 hôte' : '') +
+        (!dansEquipe && j.equipe ? ' · ' + esc(j.equipe) : '') +
+        (j.pret ? ' · ✅ prêt' : ' · …') +
+        (j.connexion !== 'connecte' ? ' · 📴 déconnecté' : '') + '</span>';
+    };
     $('#salon-contenu').innerHTML =
-      '<h2 id="t-salon">Salon ' + esc(snap.code) + '</h2>' +
+      '<h2 id="t-salon">Salon <span class="code-salon-geant">' + esc(snap.code) + '</span></h2>' +
       '<p class="salon-note">' + esc(snap.parametres.jeuId) + ' · ' + esc(snap.parametres.visibilite) + ' · ' +
       snap.joueurs.length + '/' + snap.parametres.joueursMax + ' joueurs · variante ' + esc(LIB_VAR[snap.parametres.variante] || snap.parametres.variante) + '</p>' +
-      '<div class="salon-actions"><button class="btn btn-local" id="s-inviter" type="button">🔗 Copier le lien d’invitation</button>' +
-      '<button class="btn btn-local" id="s-pret" type="button">' + (moi && moi.pret ? '✅ Prêt' : 'Je suis prêt') + '</button></div>' +
-      '<ul class="liste-joueurs">' + snap.joueurs.map((j, idx) =>
-        '<li><span class="pastille-joueur">' + esc(j.avatar || (j.pseudo || '?')[0]) + '</span><span>' + esc(j.pseudo) +
-        (j.role === 'hote' && snap.joueurs.findIndex((x) => x.role === 'hote' && x.connexion === 'connecte') === idx ? ' 👑 hôte' : '') + (j.equipe ? ' · ' + esc(j.equipe) : '') +
-        (j.pret ? ' · prêt' : '') + (j.connexion !== 'connecte' ? ' · 📴 déconnecté' : '') + '</span></li>').join('') + '</ul>' +
+      '<div class="partage-salon">' +
+      partageWhatsAppHtml(snap.code, NOM_JEU_SALON[snap.parametres.jeuId] || 'eMovie') +
+      '<button class="btn-copier-code" id="s-inviter" type="button">🔗 Copier le lien d’invitation</button></div>' +
+      '<button class="btn btn-local btn-pret-geant" id="s-pret" type="button" aria-pressed="' +
+      (moi && moi.pret ? 'true' : 'false') + '">' + (moi && moi.pret ? '✅ Prêt' : 'Je suis prêt') + '</button>' +
+      (equipesFaceHtml(snap.joueurs, ligneJoueur) ||
+        '<ul class="liste-joueurs">' + snap.joueurs.map((j) =>
+          '<li>' + ligneJoueur(j, false) + '</li>').join('') + '</ul>') +
       '<div class="chat-salon">' + snap.chat.map((m) => '<p>' + (m.type === 'systeme'
         ? '<i>' + esc(m.texte) + '</i>' : '<b>' + esc(m.pseudo) + '</b> ' + esc(m.texte)) + '</p>').join('') + '</div>' +
       '<form id="form-chat" class="joueur-ligne"><input id="chat-texte" maxlength="280" placeholder="Message au salon… 😀" value="' + esc(chatBrouillon) + '"><button type="submit">Envoyer</button></form>' +
@@ -448,7 +490,7 @@
       if (routerSalon(snap)) return;
       Online.rpc('qiduel_heartbeat', { p_room: snap.id }).catch(() => {});
       const signature = JSON.stringify([snap.statut, snap.parametres,
-        snap.joueurs.map((j) => [j.pseudo, j.pret, j.role, j.connexion]), snap.chat]);
+        snap.joueurs.map((j) => [j.pseudo, j.pret, j.role, j.connexion, j.equipe, j.avatar]), snap.chat]);
       if (signature === signatureLobby) return;
       signatureLobby = signature;
       rendreLobbyOnline(snap);
@@ -651,7 +693,7 @@
     '<label>Équipes<select id="l-equipes"><option value="individuel">Individuel</option><option value="choix">Choix libre</option><option value="auto">Automatique</option><option value="duel-1v1">1 contre 1</option><option value="equilibrees">Équilibrées</option><option value="multi">Plusieurs équipes</option></select></label>' +
     '<label>Variante<select id="l-variante">' + optionsVariantes() + '</select></label>' +
     '<div id="l-lobby"></div>' +
-    '<button class="btn btn-creer" id="l-lancer" type="button">▶ Lancer la partie locale</button></div>');
+    '<button class="btn btn-creer btn-pret-geant" id="l-lancer" type="button">▶ Lancer la partie locale</button></div>');
   function reconstruireLobbyLocal() {
     const jeu = QIDUEL_CATALOGUE.JEUX.find((j) => j.id === $('#l-jeu').value) || jeuxLancables()[0];
     local.jeuId = jeu.id;
@@ -668,13 +710,22 @@
   function rendreLobbyLocal() {
     const s = local.salon; if (!s) return;
     const snap = s.instantane();
+    const ligneLocale = (j, dansEquipe) =>
+      '<span class="pastille-joueur">' + esc(j.avatar || (j.pseudo || '?')[0]) + '</span>' +
+      '<span class="pseudo-joueur">' + esc(j.pseudo) +
+      (j.role === 'hote' ? ' 👑' : '') +
+      (!dansEquipe && j.equipe ? ' · ' + esc(j.equipe) : '') + '</span>' +
+      '<button class="btn-pret-geant" type="button" data-pret-local="' + esc(j.id) +
+      '" aria-pressed="' + (j.pret ? 'true' : 'false') + '">' +
+      (j.pret ? '✅ Prêt' : 'Prêt ?') + '</button>';
     $('#l-lobby').innerHTML =
-      '<p class="salon-note">Code local ' + esc(snap.code) + ' (ce téléphone seulement) · ' +
-      snap.joueurs.length + ' joueur(s), minimum ' + snap.parametres.joueursMin + '</p>' +
-      '<ul class="liste-joueurs">' + snap.joueurs.map((j) =>
-        '<li><span class="pastille-joueur">' + esc(j.avatar || (j.pseudo || '?')[0]) + '</span><span>' + esc(j.pseudo) +
-        (j.role === 'hote' ? ' 👑' : '') + (j.equipe ? ' · ' + esc(j.equipe) : '') + '</span>' +
-        '<button type="button" data-pret-local="' + j.id + '">' + (j.pret ? '✅ Prêt' : 'Prêt ?') + '</button></li>').join('') + '</ul>' +
+      '<p class="code-salon-libelle">Code local (ce téléphone seulement)</p>' +
+      '<p class="code-salon-geant">' + esc(snap.code) + '</p>' +
+      '<p class="salon-note">' + snap.joueurs.length +
+      ' joueur(s), minimum ' + snap.parametres.joueursMin + '</p>' +
+      (equipesFaceHtml(snap.joueurs, ligneLocale) ||
+        '<ul class="liste-joueurs">' + snap.joueurs.map((j) =>
+          '<li>' + ligneLocale(j, false) + '</li>').join('') + '</ul>') +
       '<div class="chat-salon">' + snap.chat.slice(-6).map((m) => '<p><i>' + esc(m.texte) + '</i></p>').join('') + '</div>';
     $$('[data-pret-local]').forEach((b) => b.addEventListener('click', () => {
       const j = s.joueur(b.dataset.pretLocal); s.setPret(j.id, !j.pret); rendreLobbyLocal();

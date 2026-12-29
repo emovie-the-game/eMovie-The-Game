@@ -386,9 +386,9 @@
         (revelations < 3 ? '<button class="suggestion" type="button" id="vis-reveler">' +
           'Révéler un peu plus (−25 pts)</button> ' : '') +
         '<button class="suggestion" type="button" id="vis-passer">Passer</button>' +
-        '<p>' + partie.joueurs.map(function (j) {
-          return esc(j.nom) + ' : ' + nombre(j.score) + ' pts'; }).join(' · ') + '</p>' +
-        '<button class="fermer" type="button" id="vis-fermer">Fermer</button>';
+        '<div class="scores-partie">' + partie.joueurs.map(function (j) {
+          return '<span>' + esc(j.nom) + ' · ' + nombre(j.score) + ' pts</span>'; }).join('') + '</div>' +
+        '<button class="fermer" type="button" id="vis-fermer">Quitter la partie</button>';
       peindre(f);
       f.querySelector('#vis-fermer').onclick = function () { fermer(f); };
       var br = f.querySelector('#vis-reveler');
@@ -402,11 +402,13 @@
       var correct = valeur === m.reponse;
       var pts = pointsManche(revelations, correct);
       joueur.score = nombre(joueur.score) + pts;
-      f.innerHTML = '<h3>' + (correct ? '✅ Bonne réponse, +' + pts + ' pts'
-        : '❌ ' + (valeur ? 'Raté' : 'Manche passée')) + '</h3>' +
+      f.innerHTML = '<h3 role="status">' + (correct ? '✓ Correct, +' + pts + ' pts'
+        : valeur ? '✕ Faux' : '⏭ Manche passée') + '</h3>' +
         '<div class="vis-centre">' + htmlRessource(m.ressource, 'normale', 1, 160) + '</div>' +
         '<p>Réponse : <b>' + esc(m.reponse) + '</b></p>' +
-        '<button class="btn btn-local" type="button" id="vis-suite">Manche suivante</button>';
+        '<button class="btn btn-local" type="button" id="vis-suite">Manche suivante</button>' +
+        '<button class="fermer" type="button" id="vis-fermer">Quitter la partie</button>';
+      f.querySelector('#vis-fermer').onclick = function () { fermer(f); };
       peindre(f);
       var suiteFaite = false;
       f.querySelector('#vis-suite').onclick = function () {

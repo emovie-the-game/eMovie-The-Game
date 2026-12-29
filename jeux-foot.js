@@ -1091,7 +1091,7 @@
     JEUX43.forEach(function (j) { (cats[j.categorie] = cats[j.categorie] || []).push(j); });
     f.innerHTML = '<h2>⚽ 43 mini-jeux football</h2><p>Sept catégories, tous jouables en local sur ce téléphone. Online : contrat prêt, serveur à brancher, aucun faux salon.</p>' +
       Object.keys(cats).map(function (cat) {
-        return '<h3 style="color:' + (ACCENTS[cat] || '#FF2E4D') + '">' + esc(cat) + ' · ' + cats[cat].length + '</h3><div class="jeux">' +
+        return '<h3>' + esc(cat) + ' · ' + cats[cat].length + '</h3><div class="jeux">' +
           cats[cat].map(function (j) {
             return '<article class="jeu" data-jf="' + esc(j.id) + '" tabindex="0" role="button"><div class="jeu-top"><div class="jeu-visuel">' + esc(j.icone) +
               '</div><div><h3>' + entier(j.numeroFoot,0,100,0) + '. ' + esc(j.nom) + '</h3><p class="desc">' + esc(j.descriptionCourte) + '</p></div></div>' +
@@ -1132,7 +1132,7 @@
     arreterTimerEtape();
     var noms = joueursLocaux();
     var reprise = jeu.id === 'foot-imposteur' ? lireReprise() : null;
-    f.innerHTML = '<p class="partie-etape" style="color:' + (ACCENTS[jeu.categorie] || '#FF2E4D') + '">' + esc(jeu.categorie) + ' · jeu ' + entier(jeu.numeroFoot,0,100,0) + '/43 · ' + esc(jeu.nature) + '</p>' +
+    f.innerHTML = '<p class="partie-etape">' + esc(jeu.categorie) + ' · jeu ' + entier(jeu.numeroFoot,0,100,0) + '/43 · ' + esc(jeu.nature) + '</p>' +
       '<h2>' + esc(jeu.icone) + ' ' + esc(jeu.nom) + '</h2><p>' + esc(jeu.descriptionCourte) + '</p>' +
       '<p><b>Règles.</b> ' + esc(jeu.regles) + '</p><p><b>Victoire.</b> ' + esc(jeu.victoire) + '</p><p><b>Points.</b> ' + esc(jeu.points) + '</p>' +
       '<p>👥 ' + entier(jeu.joueursMin,0,100,0) + '–' + entier(jeu.joueursMax,0,100,0) + ' joueurs · ⏱ ' + nombre(jeu.dureeMin) + ' min · local jouable, online à brancher' +
@@ -1195,6 +1195,8 @@
       return;
     }
     var debut = Date.now(), indicesVus = 0, choixSel = [], questionsPosees = [], soumis = false;
+    var deadlineEtape = nombre(e.tempsSec) > 0
+      ? Date.now() + Math.min(3600, nombre(e.tempsSec)) * 1000 : 0;
     function rendre(extra) {
       var corps = '';
       if (e.type === 'reponse' && e.choix) corps = '<div class="choix-partie">' + e.choix.map(function (c) {
@@ -1209,7 +1211,7 @@
       } else if (e.type === 'classement') {
         corps = '<p class="partie-note">Touche dans ton ordre (' + choixSel.length + '/' + (entier(e.choisir,0,100,0) || tableau(e.items).length) + ') : ' + choixSel.map(esc).join(' → ') + '</p>' +
           '<div class="choix-partie">' + tableau(e.items).map(function (n) {
-            return '<button type="button" data-val="' + esc(n) + '"' + (choixSel.indexOf(n) >= 0 ? ' class="choisi" disabled' : '') + '>' + esc(n) + '</button>'; }).join('') + '</div>' +
+            return '<button type="button" data-val="' + esc(n) + '" aria-pressed="' + (choixSel.indexOf(n) >= 0) + '"' + (choixSel.indexOf(n) >= 0 ? ' class="choisi" disabled' : '') + '>' + esc(n) + '</button>'; }).join('') + '</div>' +
           '<button class="btn-partie" type="button" id="jf-ok">Valider le classement</button>';
       } else if (e.type === 'blind') {
         var prises = Object.keys(p.blind[e.joueur] || {});
@@ -1220,7 +1222,7 @@
           .reduce(function (s, i) { return s + Math.max(0, nombre(i.valeur)); }, 0);
         corps = '<p class="partie-note">Sélection ' + choixSel.length + '/' + (entier(e.choisir,0,100,0) || 1) + (nombre(e.budget) ? ' · budget ' + cout + '/' + nombre(e.budget) : '') + '</p>' +
           '<div class="choix-partie">' + e.items.map(function (i) {
-            return '<button type="button" data-val="' + esc(i.id) + '"' + (choixSel.indexOf(i.id) >= 0 ? ' class="choisi"' : '') + '><b>' + esc(i.nom) + '</b> · ' + esc(i.poste) + ' · ' + esc(i.club) + ' · ' + esc(i.nationalite) + ' · ' + nombre(i.valeur) + ' pts de jeu</button>'; }).join('') + '</div>' +
+            return '<button type="button" data-val="' + esc(i.id) + '" aria-pressed="' + (choixSel.indexOf(i.id) >= 0) + '"' + (choixSel.indexOf(i.id) >= 0 ? ' class="choisi"' : '') + '><b>' + esc(i.nom) + '</b> · ' + esc(i.poste) + ' · ' + esc(i.club) + ' · ' + esc(i.nationalite) + ' · ' + nombre(i.valeur) + ' pts de jeu</button>'; }).join('') + '</div>' +
           '<button class="btn-partie" type="button" id="jf-ok">Valider la sélection</button>';
       } else if (e.type === 'enchere') {
         corps = '<p class="partie-note">Budget restant : ' + Math.max(0, nombre(p.joueurs[e.joueur].budget,300)) + '</p>' +
@@ -1237,8 +1239,10 @@
           '<p class="partie-note">Questions posées : ' + questionsPosees.length + '/' + entier(e.maxQuestions,0,100,0) + ' · chaque question coûte 25 pts</p>' +
           '<div class="choix-partie">' + tableau(e.choix).map(function (c) { return '<button type="button" data-val="' + esc(c) + '">Accuser ' + esc(c) + '</button>'; }).join('') + '</div>';
       } else corps = '<button class="btn-partie" type="button" id="jf-ok">Continuer</button>';
-      f.innerHTML = '<p class="partie-etape" style="color:' + (ACCENTS[p.jeu.categorie] || '#FF2E4D') + '">' + esc(p.jeu.icone) + ' ' + esc(p.jeu.nom) +
-        ' · variante ' + esc(p.variante) + ' · étape ' + (entier(p.index,0,500,0) + 1) + '/' + p.etapes.length + (joueur ? ' · ' + esc(joueur.nom) : ' · tous ensemble') + '</p>' +
+      f.innerHTML = '<p class="partie-etape">' + esc(p.jeu.icone) + ' ' + esc(p.jeu.nom) +
+        ' · variante ' + esc(p.variante) + ' · étape ' + (entier(p.index,0,500,0) + 1) + '/' + p.etapes.length + (joueur ? ' · ' + esc(joueur.nom) : ' · tous ensemble') +
+        (deadlineEtape ? ' · <span id="jf-chrono">⏱ ' +
+          Math.max(0, Math.ceil((deadlineEtape - Date.now()) / 1000)) + ' s</span>' : '') + '</p>' +
         '<h2>' + esc(e.titre) + '</h2><p class="partie-note">' + esc(e.texte) + '</p>' +
         (e.type === 'discussion' ? '<ol class="classement-partie">' + p.joueurs.map(function (j, ji) {
           return '<li><span><b>' + esc(j.nom) + '</b></span><small>' + esc(p.propositions[ji] || '—') + '</small></li>'; }).join('') + '</ol>' : '') +
@@ -1293,11 +1297,15 @@
        classement ou erreur re-rendent sans empiler d'intervalles. */
     if (nombre(e.tempsSec) > 0) {
       var gen = ++timerGen;
-      var deadline = Date.now() + Math.min(3600, nombre(e.tempsSec)) * 1000;
+      var deadline = deadlineEtape;
       timerEtape = setInterval(function () {
         if (gen !== timerGen) return;
         if (!document.body.contains(f) || !f.classList.contains('ouvert')) {
           arreterTimerEtape(); return; }
+        var elChrono = f.querySelector('#jf-chrono');
+        if (elChrono) { var resteMs = Math.max(0, deadline - Date.now());
+          elChrono.textContent = '⏱ ' + Math.ceil(resteMs / 1000) + ' s';
+          elChrono.classList.toggle('urgent', resteMs <= 5000); }
         if (Date.now() >= deadline) {
           arreterTimerEtape();
           soumettre(e.type === 'reponse' ? '' : null); }
