@@ -3233,7 +3233,7 @@
     var script = document.createElement('script');
     script.src = (lettre === 'A' ? 'data-anime.js'
       : lettre === 'C' ? 'data-cinema.js'
-      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js') + '?v=1.0.7';
+      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js') + '?v=1.0.8';
     var scriptFini = false;
     script.onload = function () {
       if (scriptFini) return; scriptFini = true;
@@ -3242,7 +3242,7 @@
       var imgCle = lettre === 'A' ? 'EMOVIE_ANIME_IMAGES_V48' : 'EMOVIE_IMAGES_CINEMA_V48';
       if (imgSrc && !global[imgCle]) { var si = document.createElement('script');
         var imgFini = false;
-        si.src = imgSrc + '?v=1.0.7';
+        si.src = imgSrc + '?v=1.0.8';
         si.onload = function () { if (!imgFini) { imgFini = true; finir(!!packAC(lettre)); } };
         si.onerror = function () { if (!imgFini) { imgFini = true; finir(!!packAC(lettre)); } };
         document.body.appendChild(si); return; }
@@ -3909,7 +3909,9 @@
     offsetMs: 0, deadlineMs: null, chronoSec: 0,
     brouillon: brouillonVide(''), cache: null, envoiCle: null,
     pollEnCours: false, pollEchecs: 0, pollProchain: 0, pollErreur: '',
-    rendreDemande: false, envoiEnCours: false, reglagesBrouillon: null };
+    rendreDemande: false, envoiEnCours: false, reglagesBrouillon: null,
+    autoCle: null, autoTimer: null, autoDebut: 0, autoFaite: null,
+    vusJoueurs: {}, dernierBattement: 0 };
   try {
     var repriseOn = JSON.parse(global.localStorage.getItem('emovie-catalogue300-salon') || 'null');
     if (repriseOn) { online.roomId = repriseOn.roomId; online.codeSalon = repriseOn.code;
@@ -3929,11 +3931,14 @@
   function arreterOnline() {
     if (online.timer) clearInterval(online.timer);
     if (online.chronoTimer) clearInterval(online.chronoTimer);
-    online.timer = online.chronoTimer = null;
+    if (online.autoTimer) clearInterval(online.autoTimer);
+    online.timer = online.chronoTimer = online.autoTimer = null;
+    online.autoCle = null;
     online.pollEchecs = 0; online.pollProchain = 0; online.rendreDemande = false;
   }
   /* Erreurs joueur traduites : jamais de code serveur brut. */
   function erreurJoueur(err) {
+    if (global.EMOVIE_ERREURS) return global.EMOVIE_ERREURS.message(err);
     var brut = String((err && (err.message || err.msg || err.hint)) || err || '');
     var bas = brut.toLowerCase(), statut = err && err.statut;
     if (statut === 404 || /pgrst202|schema cache|could not find the function|does not exist/.test(bas))
@@ -3944,7 +3949,17 @@
       return 'Trop de tentatives, attends une minute puis réessaie.';
     if (statut === 401 || statut === 403 || /jwt|invalid refresh|refresh token|session.*expir/.test(bas))
       return 'Ta session a expiré, reconnecte-toi.';
-    if (/duplicate key|violates|constraint|column|syntax|permission denied|row-level/.test(bas))
+    if (bas.indexOf('qiduel_partie_commencee') >= 0)
+        return 'La partie a déjà commencé dans ce salon. Demande à ton ami de te réinviter pour la prochaine.';
+      if (bas.indexOf('qiduel_salon_introuvable') >= 0)
+        return 'Salon introuvable : vérifie le code, ou la partie a peut-être déjà commencé.';
+      if (bas.indexOf('qiduel_pseudo_pris') >= 0)
+        return 'Ce pseudo est déjà pris dans ce salon. Choisis-en un autre.';
+      if (bas.indexOf('qiduel_salon_plein') >= 0)
+        return 'Ce salon est complet : plus de place libre.';
+      if (bas.indexOf('qiduel_non_connecte') >= 0)
+        return 'Connecte-toi pour jouer en ligne.';
+      if (/duplicate key|violates|constraint|column|syntax|permission denied|row-level/.test(bas))
       return 'Oups, ça n’a pas marché. Réessaie dans un instant.';
     if (/[àâéèêëîïôöùûüç]/i.test(brut) ||
         /^(salon|joueur|action|pas assez|tous les|il faut|ce salon|partie|réponse|donne un|complète|draft|touche d’abord|choisis|entre le|connexion requise)/i.test(brut))
@@ -4289,7 +4304,7 @@
       return;
     }
     if (online.roomId && online.fiche === code) { online.signature = null; rendreOnline(false); demarrerPollOnline(); return; }
-    var pseudo = joueursLocaux()[0] || '';
+    var pseudo = (global.EMOVIE_ERREURS && global.EMOVIE_ERREURS.pseudoSalon()) || joueursLocaux()[0] || '';
     var autreSalon = online.roomId && online.fiche !== code
       ? '<p class="salon-alerte">Tu as un salon en cours pour ' + esc(online.fiche || '') +
         ' (code ' + esc(online.codeSalon || '') + '). ' +
@@ -4309,7 +4324,14 @@
       '<p class="c300-erreur" id="c300-on-erreur" role="alert"></p>' +
       '<button class="suggestion" type="button" id="c300-on-retour">Retour à la fiche</button> ' +
       '<button class="fermer" type="button" id="c300-on-fermer">Fermer</button>');
-    function erreur(e) { f.querySelector('#c300-on-erreur').textContent = '⚠️ ' + erreurJoueur(e); }
+    function erreur(e) {
+      f.querySelector('#c300-on-erreur').textContent = '⚠️ ' + erreurJoueur(e);
+      var pris = global.EMOVIE_ERREURS ? global.EMOVIE_ERREURS.estPseudoPris(e)
+        : /déjà pris dans ce salon/.test(erreurJoueur(e));
+      if (pris) { var champP = f.querySelector('#c300-on-pseudo');
+        if (champP) { champP.classList.add('champ-erreur'); champP.focus();
+          try { champP.select(); } catch (x) {} } }
+    }
     f.querySelector('#c300-on-retour').onclick = function () { ouvrirFiche(code); };
     f.querySelector('#c300-on-fermer').onclick = fermer;
     var bRep = f.querySelector('#c300-on-reprendre');
@@ -4386,19 +4408,30 @@
     if (snap && snap.room) {
       return { code: snap.room.code, statut: snap.room.status, gameId: snap.room.game_id,
         variante: snap.room.variant,
+        parametres: { dureeMancheSec: snap.room.round_seconds }, 
         joueurs: (snap.players || []).map(function (j) { return { id: j.user_id, pseudo: j.pseudo,
           avatar: j.avatar, role: j.role, pret: j.ready, connexion: j.connection,
           moi: j.user_id === snap.me }; }) };
     }
-    return { code: snap.code, statut: snap.statut,
+    return { code: snap.code, statut: snap.statut, parametres: snap.parametres || {},
       joueurs: (snap.joueurs || []).map(function (j) { return { id: j.id, pseudo: j.pseudo,
         avatar: j.avatar, role: j.role, pret: j.pret, connexion: j.connexion, moi: j.moi }; }) };
   }
   function joueursOnlineHtml(joueurs, avecRepondu) {
+    /* Une seule couronne : si le serveur renvoie deux rôles hôte
+       (transfert en cours), seul le premier connecté la garde. */
+    var couronne = null;
+    joueurs.forEach(function (j) {
+      if (couronne === null && j.role === 'hote' && j.connexion === 'connecte') couronne = j.pseudo;
+    });
+    if (couronne === null) joueurs.forEach(function (j) {
+      if (couronne === null && j.role === 'hote') couronne = j.pseudo;
+    });
     return '<ul class="liste-joueurs">' + joueurs.map(function (j) {
+      var deconnecte = j.connexion && j.connexion !== 'connecte';
       return '<li><span class="pastille-joueur">' + esc(j.avatar || (j.pseudo || '?')[0]) + '</span><span>' +
-        esc(j.pseudo) + (j.role === 'hote' ? ' 👑 hôte' : '') + (j.moi ? ' (toi)' : '') +
-        (j.pret ? ' · prêt' : '') + (j.connexion !== 'connecte' ? ' · ' + esc(j.connexion) : '') +
+        esc(j.pseudo) + (j.role === 'hote' && j.pseudo === couronne ? ' 👑 hôte' : '') + (j.moi ? ' (toi)' : '') +
+        (j.pret ? ' · prêt' : '') + (deconnecte ? ' · 📴 déconnecté' : '') +
         (avecRepondu ? (j.a_repondu ? ' · ✅ a répondu' : ' · ⏳ réfléchit') : '') +
         (j.score != null ? ' · <b>' + j.score + ' pts</b>' : '') + '</span></li>';
     }).join('') + '</ul>';
@@ -4416,7 +4449,12 @@
       snap = normaliserSnapshot(await rpcOnline('qiduel_room_snapshot', { p_room: room }));
       etat = await rpcOnline('emovie_moteur_etat', { p_room: room });
       if (online.roomId !== room) return; // quitté / fermé entre-temps
-      rpcOnline('qiduel_heartbeat', { p_room: room }).catch(function () {});
+      /* Heartbeat du poll espacé : le gardien de présence (salons.js)
+         bat déjà toutes les 15 s, feuille ouverte ou non. */
+      if (Date.now() - online.dernierBattement > 14000) {
+        online.dernierBattement = Date.now();
+        rpcOnline('qiduel_heartbeat', { p_room: room }).catch(function () {});
+      }
       online.pollEchecs = 0; online.pollProchain = 0; online.pollErreur = '';
     } catch (e) {
       online.pollEchecs++;
@@ -4461,6 +4499,8 @@
     if (['ferme', 'fermé', 'expire', 'expiré', 'closed', 'expired']
         .indexOf(String(snap.statut || '').toLowerCase()) >= 0) {
       arreterOnline(); online.signature = null;
+      online.roomId = online.codeSalon = null; sauverSalonOnline();
+      if (global.EMOVIE_ERREURS) global.EMOVIE_ERREURS.majBanniereReprise();
       var fSortie = montrer('<h2>🌐 Salon ' + esc(snap.code || online.codeSalon || '') + '</h2>' +
         '<p class="salon-alerte">' +
         (String(snap.statut).toLowerCase().indexOf('exp') === 0
@@ -4546,7 +4586,16 @@
                   (reg.niveau === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
               '</select></label>' : '') + '</div>' +
           '<button class="btn btn-creer" type="button" id="c300-on-lancer">▶ Lancer la partie (2 joueurs minimum, tous prêts)</button>';
-      } else corps += '<p>En attente de l’hôte… Mets-toi prêt.</p>';
+      } else {
+        var chronoSalon = snap.parametres && snap.parametres.dureeMancheSec;
+        corps += '<p class="c300-meta">⚙️ Réglages de l’hôte : ' + esc(reg.manches) +
+          ' manches par défaut · chrono ' +
+          (chronoSalon ? esc(chronoSalon) + ' s par réponse' : 'choisi par l’hôte') +
+          '.</p>' +
+          (moiSnap && moiSnap.pret
+            ? '<p>✅ Tu es prêt. En attente du lancement par l’hôte…</p>'
+            : '<p>En attente de l’hôte… Mets-toi prêt.</p>');
+      }
     } else if (etat.phase === 'question') {
       var reponduNb = (etat.joueurs || []).filter(function (j) { return j.a_repondu; }).length;
       corps += '<p class="partie-etape">Manche ' + etat.manche + '/' + etat.manches +
@@ -4591,10 +4640,12 @@
           ((hote || secours)
             ? '<button class="btn btn-creer" type="button" id="c300-on-revanche">Revanche (même jeu, nouveau tirage)</button>'
             : '<p>L’hôte peut lancer la revanche.</p>');
-      } else {
+      } else if (hote || secours) {
         corps += '<button class="btn btn-creer" type="button" id="c300-on-suivante">' +
           (etat.manche >= etat.manches ? 'Voir le classement final' : 'Manche suivante') + '</button>' +
-          '<p class="c300-meta">La suite arrive automatiquement.</p>';
+          '<p class="c300-meta" id="c300-on-auto">La suite arrive automatiquement dans <b>6 s</b>…</p>';
+      } else {
+        corps += '<p class="c300-meta" id="c300-on-auto">⏳ La suite arrive automatiquement dans <b>6 s</b>…</p>';
       }
     }
     corps += '<p class="c300-erreur" id="c300-on-erreur" role="alert"></p>' +
@@ -4667,7 +4718,8 @@
       agir(function () { return rpcOnline('emovie_moteur_demarrer', { p_room: online.roomId, p_code: online.fiche || fiche.code,
         p_manches: reg3.manches, p_niveau: reg3.niveau, p_chrono_sec: reg3.chronoSec }); }); };
     if ((b = f.querySelector('#c300-on-suivante'))) b.onclick = function () {
-      agir(function () { return rpcOnline('emovie_moteur_suivante', { p_room: online.roomId }); }); };
+      avancerManche(cleManche); };
+    programmerAutoAvance(snap, etat, cleManche, hote || secours);
     if ((b = f.querySelector('#c300-on-forcer'))) b.onclick = function () {
       agir(function () { return rpcOnline('emovie_moteur_forcer', { p_room: online.roomId }); }); };
     if ((b = f.querySelector('#c300-on-indice'))) b.onclick = function () {
@@ -4838,6 +4890,75 @@
       online.chronoTimer = setInterval(majChrono, 200);
     }
   }
+  /* Auto-avance révélation (v1.0.8) : l'hôte (ou le secours promu quand
+     l'hôte a disparu) enchaîne après 6 s lisibles, une seule fois par
+     manche (clé room|partie|manche) : double clic, reload et poll ne
+     peuvent pas avancer deux fois — le serveur refuse de toute façon
+     hors phase révélation. L'invité ne voit aucun bouton, juste le
+     compte à rebours ; si l'hôte disparaît, secours devient vrai au
+     poll suivant et son client prend le relais (jamais d'attente
+     infinie : après 30 s le serveur laisse tout présent avancer). */
+  var AUTO_AVANCE_MS = 6000;
+  function avancerManche(cle) {
+    if (!online.roomId || online.autoFaite === cle || online.envoiEnCours) return;
+    online.autoFaite = cle;
+    if (online.autoTimer) { clearInterval(online.autoTimer); online.autoTimer = null; }
+    online.autoCle = null;
+    online.envoiEnCours = true;
+    rpcOnline('emovie_moteur_suivante', { p_room: online.roomId })
+      .then(function () { online.signature = null; rendreOnline(false); })
+      .catch(function (e) {
+        /* Phase déjà avancée par un autre : pas une erreur joueur. */
+        if (/avancé entre-temps|réservée|enchaîne/.test(erreurJoueur(e))) {
+          online.signature = null; rendreOnline(false); return;
+        }
+        online.autoFaite = null;
+        var z = document.querySelector('#c300-on-erreur');
+        if (z) z.textContent = '⚠️ ' + erreurJoueur(e);
+      })
+      .finally(function () { online.envoiEnCours = false; });
+  }
+  function programmerAutoAvance(snap, etat, cle, jePeuxAvancer) {
+    if (etat.phase !== 'revelation') {
+      if (online.autoTimer) { clearInterval(online.autoTimer); online.autoTimer = null; }
+      online.autoCle = null;
+      return;
+    }
+    if (online.autoCle !== cle) {
+      online.autoCle = cle;
+      online.autoDebut = Date.now();
+      if (online.autoTimer) clearInterval(online.autoTimer);
+      online.autoTimer = setInterval(function () {
+        var restant = Math.max(0, AUTO_AVANCE_MS - (Date.now() - online.autoDebut));
+        var zone = document.querySelector('#c300-on-auto');
+        if (zone) zone.innerHTML = '⏳ La suite arrive automatiquement dans <b>' +
+          Math.ceil(restant / 1000) + ' s</b>…';
+        if (restant <= 0) {
+          var cache = online.cache;
+          var secoursMaintenant = cache && cache.etat && cache.etat.moi &&
+            cache.etat.moi.hote_ou_secours;
+          var moiCache = cache && cache.snap && cache.snap.joueurs.filter(
+            function (j) { return j.moi; })[0];
+          if (secoursMaintenant || (moiCache && moiCache.role === 'hote')) {
+            clearInterval(online.autoTimer); online.autoTimer = null;
+            avancerManche(cle);
+          } else if (Date.now() - online.autoDebut >= 32000) {
+            /* Filet anti-blocage : après 30 s de révélation le serveur
+               laisse n'importe quel présent enchaîner. */
+            clearInterval(online.autoTimer); online.autoTimer = null;
+            avancerManche(cle);
+          } else if (zone) {
+            zone.textContent = '⏳ L’hôte enchaîne la suite…';
+          }
+        }
+      }, 250);
+    }
+    /* Secours promu en cours de révélation (hôte parti) : si le délai
+       est déjà écoulé, enchaîner sans attendre un nouveau cycle. */
+    if (jePeuxAvancer && online.autoFaite !== cle &&
+        Date.now() - online.autoDebut >= AUTO_AVANCE_MS)
+      avancerManche(cle);
+  }
   async function quitterOnline() {
     if (online.envoiEnCours) return;
     online.envoiEnCours = true;
@@ -4849,7 +4970,9 @@
     sauverSalonOnline();
     if (room) { try { await rpcOnline('qiduel_leave_room', { p_room: room }); } catch (e) {} }
     online.envoiEnCours = false; online.reglagesBrouillon = null;
-    ouvrirCatalogue();
+    if (global.EMOVIE_ERREURS) global.EMOVIE_ERREURS.majBanniereReprise();
+    fermer(); /* retour à l'accueil, pas dans Pop Culture/catalogue */
+    if (global.scrollTo) global.scrollTo({ top: 0 });
   }
 
   var api = { MOTEURS: MOTEURS, UNIVERS: UNIVERS, SUJETS: SUJETS, FICHES: FICHES, PAR_CODE: PAR_CODE,

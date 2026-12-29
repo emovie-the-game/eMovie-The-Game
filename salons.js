@@ -67,6 +67,7 @@
      invité si une session existe (liée ou non) et que son refresh échoue :
      changer d'identité en silence casserait salons et progression. */
   function erreurJoueur(err) {
+    if (window.EMOVIE_ERREURS) return window.EMOVIE_ERREURS.message(err);
     const brut = String((err && (err.message || err.msg || err.hint)) || err || '');
     const bas = brut.toLowerCase(), statut = err && err.statut;
     if (statut === 404 || /pgrst202|schema cache|could not find the function|does not exist|relation .* does not/.test(bas))
@@ -77,7 +78,17 @@
       return 'Trop de tentatives, attends une minute puis réessaie.';
     if (statut === 401 || statut === 403 || /jwt|invalid refresh|refresh token|session.*expir/.test(bas))
       return 'Ta session a expiré, reconnecte-toi.';
-    if (/duplicate key|violates|constraint|column|syntax|permission denied|row-level/.test(bas))
+    if (bas.indexOf('qiduel_partie_commencee') >= 0)
+        return 'La partie a déjà commencé dans ce salon. Demande à ton ami de te réinviter pour la prochaine.';
+      if (bas.indexOf('qiduel_salon_introuvable') >= 0)
+        return 'Salon introuvable : vérifie le code, ou la partie a peut-être déjà commencé.';
+      if (bas.indexOf('qiduel_pseudo_pris') >= 0)
+        return 'Ce pseudo est déjà pris dans ce salon. Choisis-en un autre.';
+      if (bas.indexOf('qiduel_salon_plein') >= 0)
+        return 'Ce salon est complet : plus de place libre.';
+      if (bas.indexOf('qiduel_non_connecte') >= 0)
+        return 'Connecte-toi pour jouer en ligne.';
+      if (/duplicate key|violates|constraint|column|syntax|permission denied|row-level/.test(bas))
       return 'Oups, ça n’a pas marché. Réessaie dans un instant.';
     /* Messages serveur déjà en français joueur : conservés tels quels. */
     if (/[àâéèêëîïôöùûüç]/i.test(brut) || /^(salon|joueur|action|pas assez|tous les|il faut|ce salon|partie|pseudo|code|connexion requise|trop d)/i.test(brut))
@@ -276,7 +287,13 @@
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'hidden') battementPresence(); });
   window.addEventListener('focus', battementPresence);
-  window.addEventListener('online', battementPresence);
+  window.addEventListener('online', () => {
+    battementPresence();
+    if (presenceRoom) toast('📶 Connexion retrouvée, tu es toujours dans le salon.');
+  });
+  window.addEventListener('offline', () => {
+    if (presenceRoom) toast('📴 Tu es hors ligne : les autres te voient déconnecté, ta place est gardée un moment.');
+  });
   window.EMOVIE_PRESENCE = { demarrer: demarrerPresence, arreter: arreterPresence,
     battement: battementPresence };
 
@@ -360,10 +377,10 @@
       snap.joueurs.length + '/' + snap.parametres.joueursMax + ' joueurs · variante ' + esc(LIB_VAR[snap.parametres.variante] || snap.parametres.variante) + '</p>' +
       '<div class="salon-actions"><button class="btn btn-local" id="s-inviter" type="button">🔗 Copier le lien d’invitation</button>' +
       '<button class="btn btn-local" id="s-pret" type="button">' + (moi && moi.pret ? '✅ Prêt' : 'Je suis prêt') + '</button></div>' +
-      '<ul class="liste-joueurs">' + snap.joueurs.map((j) =>
+      '<ul class="liste-joueurs">' + snap.joueurs.map((j, idx) =>
         '<li><span class="pastille-joueur">' + esc(j.avatar || (j.pseudo || '?')[0]) + '</span><span>' + esc(j.pseudo) +
-        (j.role === 'hote' ? ' 👑 hôte' : '') + (j.equipe ? ' · ' + esc(j.equipe) : '') +
-        (j.pret ? ' · prêt' : '') + (j.connexion !== 'connecte' ? ' · absent' : '') + '</span></li>').join('') + '</ul>' +
+        (j.role === 'hote' && snap.joueurs.findIndex((x) => x.role === 'hote' && x.connexion === 'connecte') === idx ? ' 👑 hôte' : '') + (j.equipe ? ' · ' + esc(j.equipe) : '') +
+        (j.pret ? ' · prêt' : '') + (j.connexion !== 'connecte' ? ' · 📴 déconnecté' : '') + '</span></li>').join('') + '</ul>' +
       '<div class="chat-salon">' + snap.chat.map((m) => '<p>' + (m.type === 'systeme'
         ? '<i>' + esc(m.texte) + '</i>' : '<b>' + esc(m.pseudo) + '</b> ' + esc(m.texte)) + '</p>').join('') + '</div>' +
       '<form id="form-chat" class="joueur-ligne"><input id="chat-texte" maxlength="280" placeholder="Message au salon… 😀" value="' + esc(chatBrouillon) + '"><button type="submit">Envoyer</button></form>' +
@@ -452,6 +469,32 @@
     pollTimer = setInterval(rafraichirLobby, 2000);
   }
 
+  /* Pseudo de salon : profil réclamé pré-rempli, sinon unique local
+     (jamais « Joueur 1 » partagé entre téléphones). */
+  function preRemplirPseudos() {
+    const p = window.EMOVIE_ERREURS && window.EMOVIE_ERREURS.pseudoSalon();
+    if (!p) return;
+    ['#c-pseudo', '#r-pseudo', '#mm-pseudo'].forEach((sel) => {
+      const champ = $(sel);
+      if (champ && (!champ.value.trim() || /^joueur ?1$/i.test(champ.value.trim())))
+        champ.value = p;
+    });
+  }
+  preRemplirPseudos();
+  document.addEventListener('click', (e) => {
+    if (e.target.closest && e.target.closest('[data-ouvrir]')) preRemplirPseudos();
+  }, true);
+  function surlignerErreurSalon(err) {
+    const msg = erreurJoueur(err);
+    const pris = window.EMOVIE_ERREURS ? window.EMOVIE_ERREURS.estPseudoPris(err)
+      : msg.includes('déjà pris dans ce salon');
+    const champ = pris ? $('#r-pseudo')
+      : /introuvable|déjà commencé/.test(msg) ? $('#r-code') : null;
+    if (champ) { champ.classList.add('champ-erreur'); champ.focus();
+      try { champ.select(); } catch {} }
+    return msg;
+  }
+
   let envoiFormulaire = false;
   $('#form-creer').addEventListener('submit', async (e) => {
     e.preventDefault(); if (!exigerOnline() || envoiFormulaire) return;
@@ -487,7 +530,7 @@
       const r = await verrouiller($('#form-rejoindre'),
         Online.rpc('qiduel_join_room', { p_code: code, p_pseudo: pseudo }));
       ouvrirLobbyOnline(r.room_id || r.id);
-    } catch (err) { toast(erreurJoueur(err)); }
+    } catch (err) { toast(surlignerErreurSalon(err)); }
     finally { envoiFormulaire = false; }
   });
   $('#r-publics').addEventListener('click', async () => {

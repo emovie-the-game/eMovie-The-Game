@@ -6,7 +6,7 @@
   var branche = typeof QIDUEL_ONLINE !== 'undefined' && QIDUEL_ONLINE.supabaseUrl && QIDUEL_ONLINE.publishableKey;
   var session = null, roomId = null, codeSalon = null, timer = null, dernierEtat = null; var dernierCleRenduIo = null;
   var pollEnCours = false, pollEchecs = 0, pollProchain = 0, pollErreur = '';
-  var indiceBrouillon = '', envoiEnCours = false;
+  var indiceBrouillon = '', envoiEnCours = false, dernierBattementIo = 0;
   try {
     var reprise = JSON.parse(localStorage.getItem('emovie-imposteur-salon') || 'null');
     if (reprise) { roomId = reprise.roomId; codeSalon = reprise.code; }
@@ -43,6 +43,7 @@
   }
   /* Erreurs joueur traduites : jamais de code serveur brut à l'écran. */
   function erreurJoueur(err) {
+    if (global.EMOVIE_ERREURS) return global.EMOVIE_ERREURS.message(err);
     var brut = String((err && (err.message || err.msg || err.hint)) || err || '');
     var bas = brut.toLowerCase(), statut = err && err.statut;
     if (statut === 404 || /pgrst202|schema cache|could not find the function|does not exist/.test(bas))
@@ -53,7 +54,17 @@
       return 'Trop de tentatives, attends une minute puis réessaie.';
     if (statut === 401 || statut === 403 || /jwt|invalid refresh|refresh token|session.*expir/.test(bas))
       return 'Ta session a expiré, reconnecte-toi.';
-    if (/duplicate key|violates|constraint|column|syntax|permission denied|row-level/.test(bas))
+    if (bas.indexOf('qiduel_partie_commencee') >= 0)
+        return 'La partie a déjà commencé dans ce salon. Demande à ton ami de te réinviter pour la prochaine.';
+      if (bas.indexOf('qiduel_salon_introuvable') >= 0)
+        return 'Salon introuvable : vérifie le code, ou la partie a peut-être déjà commencé.';
+      if (bas.indexOf('qiduel_pseudo_pris') >= 0)
+        return 'Ce pseudo est déjà pris dans ce salon. Choisis-en un autre.';
+      if (bas.indexOf('qiduel_salon_plein') >= 0)
+        return 'Ce salon est complet : plus de place libre.';
+      if (bas.indexOf('qiduel_non_connecte') >= 0)
+        return 'Connecte-toi pour jouer en ligne.';
+      if (/duplicate key|violates|constraint|column|syntax|permission denied|row-level/.test(bas))
       return 'Oups, ça n’a pas marché. Réessaie dans un instant.';
     if (/[àâéèêëîïôöùûüç]/i.test(brut) ||
         /^(salon|joueur|action|pas assez|tous les|il faut|ce salon|partie|imposteur|connexion requise|aucune manche|manche déjà|lance d’abord|ton indice|indice)/i.test(brut))
@@ -159,8 +170,8 @@
       return;
     }
     if (roomId) { rendreSalon(f); demarrerPoll(f); return; }
-    var pseudo = '';
-    try { pseudo = (JSON.parse(localStorage.getItem('qiduel-joueurs-locaux') || '[]')[0]) || ''; } catch (e) {}
+    var pseudo = (global.EMOVIE_ERREURS && global.EMOVIE_ERREURS.pseudoSalon()) || '';
+    if (!pseudo) { try { pseudo = (JSON.parse(localStorage.getItem('qiduel-joueurs-locaux') || '[]')[0]) || ''; } catch (e) {} }
     f.innerHTML = '<h2>🕵️ Imposteur Football en ligne</h2>' +
       '<p>4 à 12 joueurs, chacun son téléphone. Crée un salon et partage le code, ou rejoins celui d’un ami.</p>' +
       '<label>Ton pseudo<input class="rech-input" id="io-pseudo" maxlength="20" value="' + esc(pseudo) + '" autocomplete="off"></label>' +
@@ -169,7 +180,15 @@
       '<button class="btn btn-rejoindre" type="button" id="io-rejoindre">Rejoindre par code</button>' +
       '<p id="io-erreur" role="alert"></p><button class="fermer" type="button" id="io-fermer">Fermer</button>';
     f.querySelector('#io-fermer').onclick = function () { fermer(f); };
-    function erreur(e) { f.querySelector('#io-erreur').textContent = '⚠️ ' + erreurJoueur(e); }
+    function erreur(e) {
+      f.querySelector('#io-erreur').textContent = '⚠️ ' + erreurJoueur(e);
+      var pris = global.EMOVIE_ERREURS ? global.EMOVIE_ERREURS.estPseudoPris(e)
+        : /déjà pris dans ce salon/.test(erreurJoueur(e));
+      var champ = pris ? f.querySelector('#io-pseudo')
+        : /introuvable|déjà commencé/.test(erreurJoueur(e)) ? f.querySelector('#io-code') : null;
+      if (champ) { champ.classList.add('champ-erreur'); champ.focus();
+        try { champ.select(); } catch (x) {} }
+    }
     f.querySelector('#io-creer').onclick = async function () {
       if (envoiEnCours) return;
       var p = f.querySelector('#io-pseudo').value.trim(); if (!p) return erreur(new Error('Choisis un pseudo'));
@@ -232,7 +251,10 @@
             avatar: j.avatar, role: j.role, pret: j.ready, connexion: j.connection, moi: j.user_id === snap.me }; }) };
       }
       etat = await rpc('emovie_imposteur_etat', { p_room: roomId });
-      rpc('qiduel_heartbeat', { p_room: roomId }).catch(function () {});
+      if (Date.now() - dernierBattementIo > 14000) {
+        dernierBattementIo = Date.now();
+        rpc('qiduel_heartbeat', { p_room: roomId }).catch(function () {});
+      }
     } catch (e) {
       pollEnCours = false;
       pollEchecs++;
@@ -273,7 +295,8 @@
         this.disabled = true;
         if (global.EMOVIE_PRESENCE) global.EMOVIE_PRESENCE.arreter(roomId);
         try { await rpc('qiduel_leave_room', { p_room: roomId }); } catch (e) {}
-        roomId = null; codeSalon = null; sauverSalon(); ouvrir();
+        roomId = null; codeSalon = null; sauverSalon(); fermer(f);
+        if (global.EMOVIE_ERREURS) global.EMOVIE_ERREURS.majBanniereReprise();
       };
       return;
     }
@@ -293,16 +316,21 @@
 
     var corps = '<h2>🕵️ Salon ' + esc(snap.code) + '</h2>' +
       '<p class="salon-note">Partage ce code à tes amis. ' + snap.joueurs.length + '/12 joueurs, minimum 4.</p>' +
-      '<ul class="liste-joueurs">' + snap.joueurs.map(function (j) {
+      '<ul class="liste-joueurs">' + snap.joueurs.map(function (j, idx) {
+        var premierHote = snap.joueurs.findIndex(function (x) {
+          return x.role === 'hote' && x.connexion === 'connecte'; });
         return '<li><span class="pastille-joueur">' + esc(j.avatar || '?') + '</span><span>' + esc(j.pseudo) +
-          (j.role === 'hote' ? ' 👑 hôte' : '') + (j.moi ? ' (toi)' : '') +
-          (j.connexion !== 'connecte' ? ' · absent' : '') + '</span></li>'; }).join('') + '</ul>';
+          (j.role === 'hote' && idx === premierHote ? ' 👑 hôte' : '') + (j.moi ? ' (toi)' : '') +
+          (j.pret ? ' · prêt' : '') +
+          (j.connexion !== 'connecte' ? ' · 📴 déconnecté' : '') + '</span></li>'; }).join('') + '</ul>';
 
     if (phase === 'attente') {
       corps += '<div class="salon-actions"><button class="btn btn-local" type="button" id="io-pret">' +
         (moi && moi.pret ? '✅ Prêt' : 'Je suis prêt') + '</button></div>';
       if (hote) corps += '<button class="btn btn-creer" type="button" id="io-lancer">▶ Lancer la manche (4 joueurs minimum, tous prêts)</button>';
-      else corps += '<p>En attente de l’hôte…</p>';
+      else corps += (moi && moi.pret)
+        ? '<p>✅ Tu es prêt. En attente du lancement par l’hôte…</p>'
+        : '<p>En attente de l’hôte… Mets-toi prêt.</p>';
     } else if (phase === 'secret') {
       corps += etat.mon_secret.imposteur
         ? '<h3>🎭 Tu es l’imposteur</h3><p>Tu ne connais pas le joueur secret. Écoute les indices et bluffe.</p>'
@@ -373,6 +401,8 @@
       try { await verrouiller(f, rpc('qiduel_leave_room', { p_room: roomId })); } catch (e) {}
       envoiEnCours = false;
       roomId = null; codeSalon = null; sauverSalon(); fermer(f);
+      if (global.EMOVIE_ERREURS) global.EMOVIE_ERREURS.majBanniereReprise();
+      if (global.scrollTo) global.scrollTo({ top: 0 });
     };
     var b;
     if ((b = f.querySelector('#io-pret'))) b.onclick = function () {

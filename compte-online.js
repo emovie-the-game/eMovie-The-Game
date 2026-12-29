@@ -89,6 +89,7 @@ const EMOVIE_COMPTE = (() => {
 
   /* Traduction joueur d'une erreur serveur / réseau. Jamais de code brut. */
   function messageJoueur(err) {
+    if (typeof window !== 'undefined' && window.EMOVIE_ERREURS && /qiduel_|salon introuvable|salon ferm|pseudo_pris|partie_commencee/.test(String((err && err.message) || err || '').toLowerCase())) return window.EMOVIE_ERREURS.message(err);
     const brut = String((err && (err.message || err.msg || err.error_description || err.hint)) || err || '').toLowerCase();
     const statut = err && err.statut;
     if (statut === 404 || brut.includes('could not find the function') || brut.includes('pgrst202') ||

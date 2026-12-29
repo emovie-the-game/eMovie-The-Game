@@ -787,6 +787,34 @@
       global.__emovieSoireeFermeture);
   }
   function joueursLocaux() { try { return JSON.parse(global.localStorage.getItem('qiduel-joueurs-locaux') || '[]'); } catch (e) { return []; } }
+  /* Pseudo salon : profil réclamé pré-rempli, sinon unique local. */
+  function pseudoSalonSoiree() {
+    if (global.EMOVIE_ERREURS) return global.EMOVIE_ERREURS.pseudoSalon();
+    var noms = joueursLocaux();
+    return (noms[0] && !/^joueur ?1$/i.test(noms[0])) ? noms[0] : 'Joueur-' +
+      Math.random().toString(36).slice(2, 6).toUpperCase();
+  }
+  function surlignerChampSalon(f, pseudoSel, codeSel, e) {
+    var msg = erreurJoueur(e);
+    var pris = global.EMOVIE_ERREURS ? global.EMOVIE_ERREURS.estPseudoPris(e)
+      : /déjà pris dans ce salon/.test(msg);
+    var champ = pris ? f.querySelector(pseudoSel)
+      : /introuvable|déjà commencé/.test(msg) ? f.querySelector(codeSel) : null;
+    if (champ) { champ.classList.add('champ-erreur'); champ.focus();
+      try { champ.select(); } catch (x) {} }
+  }
+  /* Une seule couronne affichée, même pendant un transfert d'hôte. */
+  function couronneUnique(joueurs, j) {
+    if (!j || j.role !== 'hote') return false;
+    var hotes = (joueurs || []).filter(function (x) { return x.role === 'hote'; });
+    var premier = hotes.filter(function (x) { return !x.absent; })[0] || hotes[0];
+    return premier === j;
+  }
+  function retourAccueil() {
+    fermer();
+    if (global.EMOVIE_ERREURS) global.EMOVIE_ERREURS.majBanniereReprise();
+    if (global.scrollTo) global.scrollTo({ top: 0 });
+  }
   var packScriptsEnCours = {}, packScriptsEssais = {};
   function chargerPack(univers, suite) {
     /* onerror + anti-boucle : dédup en vol, 2 essais max par script,
@@ -942,7 +970,7 @@
       var joueurs = Array.prototype.map.call(f.querySelectorAll('.soiree-nom'), function (i) { return i.value.trim(); }).filter(Boolean);
       ui.mode = f.querySelector('#soiree-mode').value;
       var manches = Number(f.querySelector('#soiree-manches').value);
-      if (ui.mode === 'online') return ecranOnline(joueurs[0] || 'Joueur 1', manches);
+      if (ui.mode === 'online') return ecranOnline(pseudoSalonSoiree(), manches);
       chargerPack(ui.univers, function () {
         try { var deck = construireDeck(ui.univers);
           ui.session = creerSession({ format: ui.format, univers: ui.univers, joueurs: joueurs,
@@ -1104,7 +1132,7 @@
         '<section class="compose-online"><h3>🌐 En ligne — 2 joueurs, chacun son téléphone</h3>' +
         '<p class="c300-meta" id="compose-on-reglages"></p>' +
         '<label>Ton pseudo<input class="rech-input" id="compose-on-pseudo" maxlength="20" value="' +
-        esc(noms[0] || 'Joueur 1') + '"></label>' +
+        esc(pseudoSalonSoiree()) + '"></label>' +
         '<button class="btn btn-creer" type="button" id="compose-on-creer">Créer un salon (code à partager)</button>' +
         '<label>Code d’un ami<input class="rech-input" id="compose-on-code" maxlength="6" style="text-transform:uppercase" autocomplete="off"></label>' +
         '<button class="btn btn-rejoindre" type="button" id="compose-on-rejoindre">Rejoindre par code</button>' +
@@ -1166,6 +1194,7 @@
       f.querySelector('#compose-budget').onchange = majReglagesOnline;
       function erreurOnlineCompose(e) {
         f.querySelector('#compose-on-erreur').textContent = '⚠️ ' + erreurRpcCompose(e);
+        surlignerChampSalon(f, '#compose-on-pseudo', '#compose-on-code', e);
       }
       f.querySelector('#compose-on-creer').onclick = function () {
         if (ui.onlineEnvoi) return;
@@ -1739,7 +1768,7 @@
     return '<section class="compose-online duel-online"><h3>🌐 En ligne — duel 2 joueurs, chacun son téléphone</h3>' +
       '<p class="c300-meta" id="' + prefix + '-on-reglages">' + esc(reglage || '') + '</p>' +
       '<label>Ton pseudo<input class="rech-input" id="' + prefix + '-on-pseudo" maxlength="20" value="' +
-      esc(pseudo || 'Joueur 1') + '"></label>' +
+      esc(pseudoSalonSoiree()) + '"></label>' +
       '<button class="btn btn-creer" type="button" id="' + prefix + '-on-creer">Créer un salon (code à partager)</button>' +
       '<label>Code d’un ami<input class="rech-input" id="' + prefix + '-on-code" maxlength="6" style="text-transform:uppercase" autocomplete="off"></label>' +
       '<button class="btn btn-rejoindre" type="button" id="' + prefix + '-on-rejoindre">Rejoindre par code</button>' +
@@ -1749,6 +1778,7 @@
     function erreur(e) {
       var z = f.querySelector('#' + prefix + '-on-erreur');
       if (z) z.textContent = '⚠️ ' + erreurRpcDuel(e);
+      surlignerChampSalon(f, '#' + prefix + '-on-pseudo', '#' + prefix + '-on-code', e);
     }
     f.querySelector('#' + prefix + '-on-creer').onclick = function () {
       if (ui.onlineEnvoi) return;
@@ -2296,7 +2326,7 @@
       ', chacun son téléphone</h3>' +
       '<p class="c300-meta" id="m3-on-reglages"></p>' +
       '<label>Ton pseudo<input class="rech-input" id="m3-on-pseudo" maxlength="20" value="' +
-      esc(noms[0] || 'Joueur 1') + '"></label>' +
+      esc(pseudoSalonSoiree()) + '"></label>' +
       '<button class="btn btn-creer" type="button" id="m3-on-creer">Créer un salon (code à partager)</button>' +
       '<label>Code d’un ami<input class="rech-input" id="m3-on-code" maxlength="6" ' +
       'style="text-transform:uppercase" autocomplete="off"></label>' +
@@ -2858,7 +2888,7 @@
           '<button class="btn btn-creer parfait-grand-btn" type="button" id="parfait-lancer">▶ Jouer à 2</button>'
         : '<section class="compose-online parfait-online"><h3>🌐 Salon en ligne · 2 joueurs</h3>' +
           '<label>Ton pseudo<input class="rech-input" id="parfait-on-pseudo" maxlength="20" value="' +
-          esc(etat.nom1 || noms[0] || 'Joueur 1') + '"></label>' +
+          esc(pseudoSalonSoiree()) + '"></label>' +
           '<button class="btn btn-creer" type="button" id="parfait-on-creer">Créer un salon</button>' +
           '<div class="parfait-ou"><span>ou</span></div>' +
           '<label>Code d’un ami<input class="rech-input parfait-code-input" id="parfait-on-code" maxlength="6" autocomplete="off" placeholder="ABC123"></label>' +
@@ -2879,7 +2909,8 @@
         f.querySelectorAll('[data-parfait-variante]').forEach(function (x) {
           x.classList.toggle('actif', x === b); }); }; });
     f.querySelector('#parfait-retour').onclick = ouvrir;
-    function erreur(e) { f.querySelector('#parfait-erreur').textContent = '⚠️ ' + erreurJoueur(e); }
+    function erreur(e) { f.querySelector('#parfait-erreur').textContent = '⚠️ ' + erreurJoueur(e);
+      surlignerChampSalon(f, '#parfait-on-pseudo', '#parfait-on-code', e); }
     var lancer = f.querySelector('#parfait-lancer');
     if (lancer) lancer.onclick = function () {
       try {
@@ -3216,7 +3247,7 @@
         verrouiller(ui.feuille, rpc('qiduel_leave_room', { p_room: o.roomId })
           .catch(function () {}))
           .then(function () { ui.onlineEnvoi = false; ui.online = null;
-            sauverSalonOnline(); ouvrir(); });
+            sauverSalonOnline(); retourAccueil(); });
       }
       if (!etat) {
         var cfg = o.config || { variante: 'stats', univers: 'football' };
@@ -3319,7 +3350,7 @@
         '<button class="suggestion" type="button" id="parfait-on-oublier">Oublier ce salon</button>' +
         '<button class="fermer" type="button" id="parfait-on-fermer">Fermer</button>');
       document.querySelector('#parfait-on-oublier').onclick = function () {
-        ui.online = null; sauverSalonOnline(); ouvrir(); };
+        ui.online = null; sauverSalonOnline(); retourAccueil(); };
       document.querySelector('#parfait-on-fermer').onclick = fermer;
     });
   }
@@ -3684,6 +3715,7 @@
   /* ---------- online Supabase, aucun faux salon ---------- */
   /* Erreurs joueur traduites : jamais de code serveur brut. */
   function erreurJoueur(err) {
+    if (global.EMOVIE_ERREURS) return global.EMOVIE_ERREURS.message(err);
     var brut = String((err && (err.message || err.msg || err.hint)) || err || '');
     var bas = brut.toLowerCase(), statut = err && err.statut;
     if (statut === 404 || /pgrst202|schema cache|could not find the function|does not exist/.test(bas))
@@ -3694,7 +3726,17 @@
       return 'Trop de tentatives, attends une minute puis réessaie.';
     if (statut === 401 || statut === 403 || /jwt|invalid refresh|refresh token|session.*expir/.test(bas))
       return 'Ta session a expiré, reconnecte-toi.';
-    if (/duplicate key|violates|constraint|column|syntax|permission denied|row-level/.test(bas))
+    if (bas.indexOf('qiduel_partie_commencee') >= 0)
+        return 'La partie a déjà commencé dans ce salon. Demande à ton ami de te réinviter pour la prochaine.';
+      if (bas.indexOf('qiduel_salon_introuvable') >= 0)
+        return 'Salon introuvable : vérifie le code, ou la partie a peut-être déjà commencé.';
+      if (bas.indexOf('qiduel_pseudo_pris') >= 0)
+        return 'Ce pseudo est déjà pris dans ce salon. Choisis-en un autre.';
+      if (bas.indexOf('qiduel_salon_plein') >= 0)
+        return 'Ce salon est complet : plus de place libre.';
+      if (bas.indexOf('qiduel_non_connecte') >= 0)
+        return 'Connecte-toi pour jouer en ligne.';
+      if (/duplicate key|violates|constraint|column|syntax|permission denied|row-level/.test(bas))
       return 'Oups, ça n’a pas marché. Réessaie dans un instant.';
     if (/[àâéèêëîïôöùûüç]/i.test(brut) ||
         /^(salon|joueur|action|pas assez|tous les|il faut|ce salon|partie|pseudo|code|connexion requise|en ligne|compose|configure|prompt|ce n’est pas|aucune)/i.test(brut))
@@ -3813,7 +3855,7 @@
       var room = ui.online && ui.online.roomId;
       var suite = function () { ui.onlineEnvoi = false; ui.online = null;
         ui.composeSilence = null; ui.duelSilence = null; ui.m3Silence = null;
-        sauverSalonOnline(); ouvrir(); };
+        sauverSalonOnline(); retourAccueil(); };
       if (room) rpc('qiduel_leave_room', { p_room: room })
         .catch(function () {}).then(suite);
       else suite();
@@ -3931,7 +3973,8 @@
       '<button class="suggestion" type="button" id="soiree-on-retour">Retour</button>');
     f.querySelector('#soiree-on-retour').onclick = ecranLobby;
     function erreur(e) { f.querySelector('#soiree-on-erreur').textContent =
-      '⚠️ ' + erreurJoueur(e); }
+      '⚠️ ' + erreurJoueur(e);
+      surlignerChampSalon(f, '#soiree-on-pseudo', '#soiree-on-code', e); }
     f.querySelector('#soiree-on-creer').onclick = function () {
       if (ui.onlineEnvoi) return;
       var p = f.querySelector('#soiree-on-pseudo').value.trim(); if (!p) return erreur(new Error('Pseudo requis'));
@@ -4207,9 +4250,9 @@
           '<h2>Code <span class="c300-code-salon">' + esc(o.code || '') + '</span></h2>' +
           '<ul class="liste-joueurs">' + joueurs.map(function (j) {
             return '<li>' + esc(j.pseudo) + (j.moi ? ' (toi)' : '') +
-              (j.role === 'hote' ? ' · 👑 hôte' : '') +
+              (couronneUnique(joueurs, j) ? ' · 👑 hôte' : '') +
               (j.pret ? ' · ✅ prêt' : ' · pas prêt') +
-              (j.absent ? ' · absent' : '') + '</li>'; }).join('') + '</ul>' +
+              (j.absent ? ' · 📴 déconnecté' : '') + '</li>'; }).join('') + '</ul>' +
           '<p class="c300-meta">Réglages : ' + esc(fmt.nom) + ' · ' + universNom + ' · ' +
           (cfg.mode === 'choix-force'
             ? 'Choix forcé, premier ' +
@@ -4570,7 +4613,7 @@
           verrouiller(f, rpc('qiduel_leave_room', { p_room: o.roomId })
             .catch(function () {}))
             .then(function () { ui.onlineEnvoi = false; ui.online = null;
-              ui.composeSilence = null; sauverSalonOnline(); ouvrir(); }); };
+              ui.composeSilence = null; sauverSalonOnline(); retourAccueil(); }); };
         /* Polling 2 s, signature de version : l’invité suit la même
            partie que l’hôte sans recharger à chaque tick. */
         var signature = signatureComposeOnline(snap, etat);
@@ -4614,7 +4657,7 @@
         '<button class="fermer" type="button" id="compose-on-fermer">Fermer</button>');
       var oublier = document.querySelector('#compose-on-oublier');
       if (oublier) oublier.onclick = function () {
-        ui.online = null; sauverSalonOnline(); ouvrir(); };
+        ui.online = null; sauverSalonOnline(); retourAccueil(); };
       var b = document.querySelector('#compose-on-fermer');
       if (b) b.onclick = fermer;
     });
@@ -4820,9 +4863,9 @@
         '<h2>Code <span class="c300-code-salon">' + esc(o.code || '') + '</span></h2>' +
         '<ul class="liste-joueurs">' + joueurs.map(function (j) {
           return '<li>' + esc(j.pseudo) + (j.moi ? ' (toi)' : '') +
-            (j.role === 'hote' ? ' · 👑 hôte' : '') +
+            (couronneUnique(joueurs, j) ? ' · 👑 hôte' : '') +
             (j.pret ? ' · ✅ prêt' : ' · pas prêt') +
-            (j.absent ? ' · absent' : '') + '</li>'; }).join('') + '</ul>' +
+            (j.absent ? ' · 📴 déconnecté' : '') + '</li>'; }).join('') + '</ul>' +
         '<p class="c300-meta">Réglages : ' + esc(fmt.nom) + ' · ' + universNom + ' · ' +
         (cfg.jeu === 'xi' ? '11 postes, premier choix verrouille' +
           (cfg.mode === 'budget' ? ' · 💰 Budget ' + (cfg.budget || 900) + ' M€' : '')
@@ -5107,7 +5150,7 @@
         verrouiller(f, rpc('qiduel_leave_room', { p_room: o.roomId })
           .catch(function () {}))
           .then(function () { ui.onlineEnvoi = false; ui.online = null;
-            ui.duelSilence = null; sauverSalonOnline(); ouvrir(); }); };
+            ui.duelSilence = null; sauverSalonOnline(); retourAccueil(); }); };
       var signature = signatureDuelOnline(snap, etat);
       if (!ui.duelSilence || ui.duelSilence.cle !== signature)
         ui.duelSilence = { cle: signature, depuis: Date.now() };
@@ -5147,7 +5190,7 @@
         '<button class="fermer" type="button" id="duel-on-fermer">Fermer</button>');
       var oublier = document.querySelector('#duel-on-oublier');
       if (oublier) oublier.onclick = function () {
-        ui.online = null; sauverSalonOnline(); ouvrir(); };
+        ui.online = null; sauverSalonOnline(); retourAccueil(); };
       var b = document.querySelector('#duel-on-fermer');
       if (b) b.onclick = fermer;
     });
@@ -5168,6 +5211,7 @@
     function erreur(e) {
       var z = f.querySelector('#m3-on-erreur');
       if (z) z.textContent = '⚠️ ' + erreurRpcMission3(e);
+      surlignerChampSalon(f, '#m3-on-pseudo', '#m3-on-code', e);
     }
     f.querySelector('#m3-on-creer').onclick = function () {
       if (ui.onlineEnvoi) return;
@@ -5384,9 +5428,9 @@
         '<h2>Code <span class="c300-code-salon">' + esc(o.code || '') + '</span></h2>' +
         '<ul class="liste-joueurs">' + joueurs.map(function (j) {
           return '<li>' + esc(j.pseudo) + (j.moi ? ' (toi)' : '') +
-            (j.role === 'hote' ? ' · 👑 hôte' : '') +
+            (couronneUnique(joueurs, j) ? ' · 👑 hôte' : '') +
             (j.pret ? ' · ✅ prêt' : ' · pas prêt') +
-            (j.abandonne ? ' · 🏳️ abandonné' : j.absent ? ' · absent' : '') +
+            (j.abandonne ? ' · 🏳️ abandonné' : j.absent ? ' · 📴 déconnecté' : '') +
             '</li>'; }).join('') + '</ul>' +
         '<p class="c300-meta">Réglages : ' + esc(resumeConfigMission3(fmt, cfg)) + '</p>';
       if (o.erreurInitiale) corps += '<p class="salon-alerte">⚠️ ' +
@@ -5775,7 +5819,7 @@
           .catch(function () {}))
           .then(function () {
             ui.onlineEnvoi = false; ui.online = null; ui.m3Silence = null;
-            sauverSalonOnline(); ouvrir(); }); };
+            sauverSalonOnline(); retourAccueil(); }); };
       var signature = signatureMission3Online(snap, etat);
       if (!ui.m3Silence || ui.m3Silence.cle !== signature)
         ui.m3Silence = { cle: signature, depuis: Date.now() };
@@ -5818,7 +5862,7 @@
         '<button class="fermer" type="button" id="m3-on-fermer">Fermer</button>');
       var oublier = document.querySelector('#m3-on-oublier');
       if (oublier) oublier.onclick = function () {
-        ui.online = null; sauverSalonOnline(); ouvrir(); };
+        ui.online = null; sauverSalonOnline(); retourAccueil(); };
       var b = document.querySelector('#m3-on-fermer');
       if (b) b.onclick = fermer;
     });
@@ -6025,7 +6069,7 @@
         verrouiller(f, rpc('qiduel_leave_room', { p_room: o.roomId })
           .catch(function () {}))
           .then(function () { ui.onlineEnvoi = false; ui.online = null;
-            sauverSalonOnline(); ouvrir(); }); };
+            sauverSalonOnline(); retourAccueil(); }); };
       var selection = (prompt && ui.onlineSelectionCle === prompt.id &&
         ui.onlineSelection) ? ui.onlineSelection.slice() : [];
       f.querySelectorAll('[data-on-item]').forEach(function (b) {
