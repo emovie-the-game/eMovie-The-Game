@@ -14,3 +14,4 @@ class_name = "Salon"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Salon"]
+# Worker eMovie salons — déploiement Cloudflare
