@@ -585,6 +585,15 @@ const EMOVIE_SALONS_CF = (() => {
     deja_vote: 'Vote déjà envoyé.',
     aucun_vote: 'Personne n’a encore voté.',
     deja_revele: 'Manche déjà révélée.',
+    config_invalide: 'Réglages refusés, vérifie la configuration.',
+    mode_invalide: 'Mode de jeu inconnu.',
+    categorie_invalide: 'Catégorie inconnue.',
+    trop_imposteurs: 'Trop d’imposteurs pour le nombre de joueurs.',
+    cible_invalide: 'Ce joueur ne peut pas être visé maintenant.',
+    joueur_elimine: 'Tu es éliminé pour cette manche.',
+    devinette_vide: 'Écris ta devinette d’abord.',
+    deja_devine: 'Dernière chance déjà utilisée.',
+    mauvaise_devinette: '✕ Mauvaise devinette.',
   };
 
   // Ecran generique de salon Cloudflare pour un jeu migre :
@@ -637,7 +646,7 @@ const EMOVIE_SALONS_CF = (() => {
       set brouillon(v) { brouillon = v; },
     };
 
-    function ecranAccueil(message) {
+    function ecranAccueil(message, configPrecedente) {
       dernierRendu = 'accueil';
       const sess = lireSession();
       montrer(
@@ -648,6 +657,9 @@ const EMOVIE_SALONS_CF = (() => {
         '<label class="sr" for="cf5-pseudo">Ton pseudo</label>' +
         '<input id="cf5-pseudo" maxlength="20" autocomplete="off" placeholder="Ton pseudo" value="' +
           esc(pseudoDefaut()) + '">' +
+        /* Hook optionnel (Imposteur) : réglages de création, lus par
+           cfg.lireConfig() et transmis en cfg.config à creer(). */
+        (cfg.configAccueilHtml ? cfg.configAccueilHtml(configPrecedente) : '') +
         '<button class="btn-partie" type="button" id="cf5-creer">＋ Créer un salon</button>' +
         '<label class="sr" for="cf5-code">Code du salon</label>' +
         '<input id="cf5-code" maxlength="6" autocomplete="off" placeholder="CODE DU SALON" ' +
@@ -666,15 +678,16 @@ const EMOVIE_SALONS_CF = (() => {
         catch { effacerSession(); ecranAccueil('Ce salon n’existe plus.'); }
       });
       document.getElementById('cf5-creer').addEventListener('click', async (e) => {
-        if (!pseudo()) { ecranAccueil('Choisis un pseudo pour jouer.'); return; }
+        const config = cfg.lireConfig ? cfg.lireConfig() : (cfg.config || null);
+        if (!pseudo()) { ecranAccueil('Choisis un pseudo pour jouer.', config); return; }
         e.currentTarget.disabled = true;
         try {
           const cree = await creer({ format: cfg.format || 'groupe12', jeuId: cfg.jeuId, pseudo: pseudo(),
-            config: cfg.config || null, joueursMin: cfg.minJoueurs,
+            config, joueursMin: cfg.minJoueurs,
             joueursMax: cfg.joueursMax || undefined });
           code = cree.code; monId = cree.id;
           await brancher(pseudo(), cree.jeton, cree.id);
-        } catch { ecranAccueil('Impossible de créer le salon. Vérifie ta connexion, puis réessaie.'); }
+        } catch { ecranAccueil('Impossible de créer le salon. Vérifie ta connexion, puis réessaie.', config); }
       });
       document.getElementById('cf5-rejoindre').addEventListener('click', async (e) => {
         const c = document.getElementById('cf5-code').value.trim().toUpperCase();
@@ -738,6 +751,8 @@ const EMOVIE_SALONS_CF = (() => {
              trompeur. cfg.lienRejoindre tranche par jeu. */
           partageSalonHtml(salon.code, cfg.nom, !!cfg.lienRejoindre) +
           '<p class="partie-note">' + esc(cfg.regle) + '</p>' +
+          /* Hook optionnel (Imposteur) : config du salon dans le lobby. */
+          (cfg.configLobbyHtml ? cfg.configLobbyHtml(salon, jeSuisHote) : '') +
           joueursLobbyHtml(salon, monId, jeSuisHote) +
           '<p class="partie-note" id="cf5-message" role="alert"></p>' +
           (!jeSuisHote
@@ -748,6 +763,7 @@ const EMOVIE_SALONS_CF = (() => {
               cfg.minJoueurs + ' joueurs minimum)</button>') +
           '<button class="btn-partie secondaire" type="button" id="cf5-quitter">Quitter</button>');
         brancherRetirer(contenu, salon, (m) => connexion.envoyer(m));
+        if (cfg.brancherLobby) cfg.brancherLobby(ctx, salon, jeSuisHote);
         document.getElementById('cf5-quitter').addEventListener('click', quitter);
         const bPret = document.getElementById('cf5-pret');
         if (bPret) bPret.addEventListener('click', () => {
@@ -786,106 +802,443 @@ const EMOVIE_SALONS_CF = (() => {
     if (r) r.addEventListener('click', () => { r.disabled = true; ctx.envoyer({ type: 'rejouer' }); });
   };
 
+  /* Imposteur amélioré : config complète à la création (transmise en
+     config à creer(), modifiable par l'hôte dans le lobby via
+     'config-imposteur'), manches/tours, éliminations, égalité,
+     dernière chance, scores cumulés. Le serveur arbitre tout ; aucun
+     rôle d'autrui n'est affiché avant la révélation. */
+  const IMP_MODES = [
+    ['classique', '🎭 Classique'],
+    ['double-agent', '👥 Double agent (2 imposteurs complices)'],
+    ['aveugle', '🙈 Imposteur aveugle (aucun indice)'],
+    ['indice-secret', '🤫 Indice secret (catégorie vague)'],
+    ['rapide', '⚡ Rapide (1 tour, vote immédiat)'],
+    ['survie', '💀 Survie (votes successifs)'],
+    ['chaos', '🌀 Chaos (règle surprise par manche)'],
+  ];
+  const IMP_CATEGORIES = [
+    ['football', '⚽ Football'],
+    ['films', '🎬 Films & séries'],
+    ['anime', '🍥 Animés'],
+    ['musique', '🎵 Musique'],
+    ['animaux', '🐾 Animaux'],
+    ['nourriture', '🍽️ Nourriture'],
+    ['lieux', '📍 Lieux'],
+    ['objets', '🧰 Objets'],
+    ['melange', '🎲 Mélange'],
+  ];
+  const IMP_DIFFICULTES = [
+    ['facile', 'Facile'], ['normal', 'Normal'], ['difficile', 'Difficile'],
+  ];
+  const IMP_DEFAUT = { mode: 'classique', categorie: 'football',
+    nbImposteurs: 1, manches: 3, tours: 3, tempsDiscussion: 60,
+    difficulte: 'normal', secondeChance: true, eliminesParlent: false };
+  const libelleImp = (liste, valeur) => {
+    const t = liste.find((x) => x[0] === valeur);
+    return t ? t[1] : String(valeur ?? '');
+  };
+
   function ouvrirImposteurCF() {
+    let chronoInt = null, brouillonIndice = '', brouillonDevinette = '';
+    const arreterChrono = () => { clearInterval(chronoInt); chronoInt = null; };
+
+    const champSelect = (id, libelle, options, valeur) =>
+      '<label style="display:block;margin:10px 0;font-weight:800">' + libelle +
+      '<select id="' + id + '" style="display:block;width:100%;min-height:52px;' +
+      'margin-top:6px;font-size:16px;border-radius:14px;padding:10px">' +
+      options.map(([v, l]) => '<option value="' + esc(v) + '"' +
+        (String(v) === String(valeur) ? ' selected' : '') + '>' + esc(l) +
+        '</option>').join('') + '</select></label>';
+    const champOuiNon = (id, libelle, valeur) =>
+      champSelect(id, libelle, [['oui', 'Oui'], ['non', 'Non']],
+        valeur ? 'oui' : 'non');
+    const nombres = (min, max, suffixe) => {
+      const out = [];
+      for (let i = min; i <= max; i++) out.push([i, i + (suffixe || '')]);
+      return out;
+    };
+    /* Formulaire de config (accueil + lobby hôte), préfixe d'ids unique. */
+    const configFormHtml = (prefixe, c0) => {
+      const c = { ...IMP_DEFAUT, ...(c0 || {}) };
+      return '<div aria-label="Réglages de la partie">' +
+        '<h3>⚙️ Réglages</h3>' +
+        champSelect(prefixe + 'mode', 'Mode', IMP_MODES, c.mode) +
+        champSelect(prefixe + 'categorie', 'Catégorie', IMP_CATEGORIES, c.categorie) +
+        champSelect(prefixe + 'nbImposteurs', 'Imposteurs', nombres(1, 3), c.nbImposteurs) +
+        champSelect(prefixe + 'manches', 'Manches', nombres(1, 10), c.manches) +
+        champSelect(prefixe + 'tours', 'Tours par manche', nombres(1, 5), c.tours) +
+        champSelect(prefixe + 'tempsDiscussion', 'Discussion',
+          [[0, 'Sans limite'], [30, '30 s'], [60, '60 s'], [90, '90 s'],
+           [120, '2 min']], c.tempsDiscussion) +
+        champSelect(prefixe + 'difficulte', 'Difficulté', IMP_DIFFICULTES, c.difficulte) +
+        champOuiNon(prefixe + 'secondeChance', 'Dernière chance de l’imposteur', c.secondeChance) +
+        champOuiNon(prefixe + 'eliminesParlent', 'Les éliminés peuvent parler', c.eliminesParlent) +
+        '</div>';
+    };
+    const lireConfigForm = (prefixe) => {
+      const val = (nom) => {
+        const el = document.getElementById(prefixe + nom);
+        return el ? el.value : undefined;
+      };
+      const nb = (nom, defaut) => {
+        const n = Number(val(nom));
+        return Number.isFinite(n) ? n : defaut;
+      };
+      return {
+        mode: val('mode') || IMP_DEFAUT.mode,
+        categorie: val('categorie') || IMP_DEFAUT.categorie,
+        nbImposteurs: Math.min(3, Math.max(1, nb('nbImposteurs', 1))),
+        manches: Math.min(10, Math.max(1, nb('manches', 3))),
+        tours: Math.min(5, Math.max(1, nb('tours', 3))),
+        tempsDiscussion: Math.max(0, nb('tempsDiscussion', 60)),
+        difficulte: val('difficulte') || IMP_DEFAUT.difficulte,
+        secondeChance: val('secondeChance') !== 'non',
+        eliminesParlent: val('eliminesParlent') === 'oui',
+      };
+    };
+    const configResumeHtml = (c0) => {
+      const c = { ...IMP_DEFAUT, ...(c0 || {}) };
+      const ligne = (l, v) => '<span>' + l + ' <b>' + esc(v) + '</b></span>';
+      return '<div class="scores-partie" aria-label="Configuration">' +
+        ligne('Mode', libelleImp(IMP_MODES, c.mode)) +
+        ligne('Catégorie', libelleImp(IMP_CATEGORIES, c.categorie)) +
+        ligne('Imposteurs', c.nbImposteurs) +
+        ligne('Manches', c.manches) +
+        ligne('Tours', c.tours) +
+        ligne('Discussion', c.tempsDiscussion ? c.tempsDiscussion + ' s' : 'libre') +
+        ligne('Difficulté', libelleImp(IMP_DIFFICULTES, c.difficulte)) +
+        ligne('Dernière chance', c.secondeChance ? 'oui' : 'non') +
+        ligne('Éliminés parlent', c.eliminesParlent ? 'oui' : 'non') +
+        '</div>';
+    };
+    const configSalon = (salon) =>
+      (salon.partie && salon.partie.config) || salon.config || null;
+
     ouvrirJeuCF({
-      jeuId: 'foot-imposteur', nom: 'Imposteur Football', icone: '🕵️', lienRejoindre: true,
-      accroche: '4 à 12 joueurs, un imposteur parmi vous',
-      regle: 'Tous voient le même footballeur secret sauf l’imposteur. ' +
-        'Indices, discussion, vote secret. Bon vote +100, imposteur non démasqué +150.',
-      minJoueurs: 4,
+      jeuId: 'foot-imposteur', nom: 'Imposteur', icone: '🕵️', lienRejoindre: true,
+      accroche: '3 à 12 joueurs, des imposteurs parmi vous',
+      regle: 'Tous voient le même secret, sauf les imposteurs. Indices, ' +
+        'discussion, vote, éliminations. Civils : +3 si l’imposteur est ' +
+        'découvert, +1 si ton vote vise juste. Imposteur : +4 s’il survit, ' +
+        '+3 s’il devine le secret, +1 s’il trompe la majorité.',
+      minJoueurs: 3,
+      configAccueilHtml: (c) => configFormHtml('imp-', c),
+      lireConfig: () => lireConfigForm('imp-'),
+      configLobbyHtml: (salon, jeSuisHote) =>
+        configResumeHtml(configSalon(salon)) +
+        (jeSuisHote
+          ? '<details><summary style="min-height:48px;font-weight:900">' +
+            '⚙️ Modifier les réglages</summary>' +
+            configFormHtml('imp-lobby-', configSalon(salon)) +
+            '<button class="btn-partie" type="button" id="imp-appliquer-config">' +
+            '✓ Appliquer les réglages</button></details>'
+          : ''),
+      brancherLobby: (ctx) => {
+        const b = document.getElementById('imp-appliquer-config');
+        if (b) b.addEventListener('click', () => {
+          b.disabled = true;
+          ctx.envoyer({ type: 'config-imposteur',
+            config: lireConfigForm('imp-lobby-') });
+        });
+      },
       cleRendu: (salon, monId) => {
         const p = salon.partie;
-        if (!p) return 'lobby|' + salon.seq;
-        // Pendant la saisie d'indice, ne re-rendre que si mon etat change.
+        if (!p || salon.statut === 'lobby') return 'lobby|' + salon.seq;
+        /* Saisies en cours : ne pas écraser indice/devinette quand un
+           autre joueur agit ; re-rendre quand MON état change. */
         if (p.phase === 'indices')
-          return 'indices|' + p.manche + '|' + p.aIndice.includes(monId);
-        return salon.seq + '|' + p.phase + p.manche;
+          return 'indices|' + p.manche + '|' + p.tour + '|' +
+            (p.aIndice || []).includes(monId);
+        if (p.phase === 'derniere-chance')
+          return 'derniere-chance|' + p.manche + '|' + p.tour + '|' +
+            ((p.dernierElimine && p.dernierElimine.pseudo) || '');
+        return salon.seq + '|' + p.phase + '|' + p.manche + '|' + p.tour;
       },
       rendrePartie(ctx, p, jeSuisHote) {
         const salon = ctx.salon, monId = ctx.monId;
-        const tete = '<p class="partie-etape">🕵️ Imposteur Football · manche ' + p.manche + '</p>';
+        const cfg = { ...IMP_DEFAUT, ...(p.config || {}) };
+        const moi = salon.joueurs.find((j) => j.id === monId) || {};
+        /* vivants/elimines/candidats : ids ou objets {id,pseudo}. */
+        const normaliser = (liste) => (Array.isArray(liste) ? liste : [])
+          .map((x) => {
+            if (x && typeof x === 'object')
+              return { id: x.id || '', pseudo: x.pseudo || x.nom || '' };
+            const j = salon.joueurs.find((y) => y.id === x);
+            return { id: String(x), pseudo: j ? j.pseudo : String(x) };
+          }).filter((x) => x.pseudo);
+        const vivants = normaliser(p.vivants);
+        const elimines = normaliser(p.elimines);
+        const candidats = normaliser(p.candidatsEgalite);
+        const jeVis = !vivants.length || vivants.some((v) => v.id === monId);
+        const noms = (liste) => liste.map((x) =>
+          typeof x === 'string' ? x : (x.pseudo || x.nom || '')).filter(Boolean);
+        const secret = p.monSecret || {};
+        const phaseLibelle = { secret: '🤫 Secret', indices: '✍️ Indices',
+          discussion: '💬 Discussion', vote: '🗳️ Vote',
+          egalite: '⚖️ Égalité', elimination: '💀 Élimination',
+          'derniere-chance': '🎯 Dernière chance',
+          revelation: '🎭 Révélation', fin: '🏆 Fin' }[p.phase] || p.phase;
+        const tete = '<p class="partie-etape">🕵️ Imposteur · Manche ' +
+          p.manche + '/' + (p.manches || cfg.manches) + ' · Tour ' +
+          (p.tour || 1) + '/' + (p.tours || cfg.tours) + ' · ' +
+          esc(phaseLibelle) + '</p>' +
+          (p.regleChaos
+            ? '<p class="partie-note">🌀 Règle chaos : <b>' +
+              esc(p.regleChaos) + '</b></p>' : '');
+        const etatJoueurs =
+          (vivants.length
+            ? '<div class="scores-partie" aria-label="Joueurs en vie">' +
+              vivants.map((v) => '<span>🟢 <b>' + esc(v.pseudo) + '</b>' +
+                (v.id === monId ? ' (toi)' : '') + '</span>').join('') + '</div>'
+            : '') +
+          (elimines.length
+            ? '<div class="scores-partie" aria-label="Joueurs éliminés">' +
+              elimines.map((v) => '<span>✕ <b>' + esc(v.pseudo) + '</b>' +
+                (v.id === monId ? ' (toi)' : '') + '</span>').join('') + '</div>'
+            : '');
+        const scoresHtml = (liste) => {
+          const tri = [...(liste || [])].sort((a, b) => b.points - a.points);
+          return tri.length
+            ? '<ol class="classement-partie">' + tri.map((sc, i) =>
+                '<li><span>' + (i + 1) + '. ' + esc(sc.pseudo) +
+                (sc.id === monId ? ' (toi)' : '') + '</span><b>' +
+                sc.points + ' pts</b></li>').join('') + '</ol>'
+            : '';
+        };
         const pied = '<p class="partie-note" id="cf5-message" role="alert"></p>' +
           boutonForcer(ctx, jeSuisHote) +
           '<button class="btn-partie secondaire" type="button" id="cf5-quitter">Quitter</button>';
+        const finirRendu = () => {
+          brancherForcer(ctx);
+          const q = document.getElementById('cf5-quitter');
+          if (q) q.addEventListener('click', () => { arreterChrono(); ctx.quitter(); });
+        };
+        const indicesHtml = (p.indices || []).length
+          ? '<ol class="classement-partie">' + p.indices.map((i) =>
+              '<li><span><b>' + esc(i.pseudo) + '</b></span><small>' +
+              esc(i.texte) + '</small></li>').join('') + '</ol>'
+          : '<p class="partie-note">Aucun indice pour l’instant.</p>';
+        const voteHtml = (cibles, titre, note) => {
+          const jeVote = (p.aVote || []).includes(monId);
+          if (!jeVis)
+            return '<h2>' + titre + '</h2><p class="partie-note">' +
+              'Tu es éliminé : tu regardes le vote. (' +
+              (p.aVote || []).length + ' vote(s) reçu(s))</p>';
+          if (jeVote)
+            return '<h2>' + titre + '</h2><p class="partie-note">' +
+              'Vote envoyé ✓ En attente des autres… (' +
+              (p.aVote || []).length + '/' +
+              (vivants.length || salon.joueurs.length) + ')</p>';
+          return '<h2>' + titre + '</h2><p class="partie-note">' + note + '</p>' +
+            '<div class="choix-partie">' + cibles
+              .filter((j) => j.id !== monId)
+              .map((j) => '<button type="button" data-vote="' + esc(j.id) +
+                '">🗳️ ' + esc(j.pseudo) + '</button>').join('') + '</div>';
+        };
+        const brancherVote = () => {
+          document.querySelectorAll('[data-vote]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              document.querySelectorAll('[data-vote]').forEach((x) => { x.disabled = true; });
+              btn.classList.add('choisi');
+              btn.setAttribute('aria-pressed', 'true');
+              ctx.envoyer({ type: 'vote', cibleId: btn.dataset.vote });
+            });
+          });
+        };
+
+        arreterChrono();
         if (p.phase === 'secret') {
-          const jeVu = p.aVu.includes(monId);
-          ctx.montrer(tete + (p.monSecret.imposteur
-            ? '<h2>🎭 Tu es l’imposteur</h2><p class="partie-note">Tu ne connais pas le joueur secret. Écoute les indices et bluffe.</p>'
-            : '<h2>🤫 Joueur secret : ' + esc(p.monSecret.sujet) + '</h2>' +
-              '<p class="partie-note">' + esc(p.monSecret.club) + ' · ne dis jamais son nom.</p>') +
-            (jeVu ? '<p class="partie-note">En attente des autres joueurs… (' +
-                p.aVu.length + '/' + salon.joueurs.length + ')</p>'
-              : '<button class="btn-partie" type="button" id="cf5-vu">J’ai vu, je cache</button>') + pied);
+          const jeVu = (p.aVu || []).includes(monId);
+          const categorie = secret.categorie || cfg.categorie;
+          const coImposteurs = noms(secret.coImposteurs || []);
+          ctx.montrer(tete + (secret.imposteur
+            ? '<h2>🎭 Tu es imposteur</h2>' +
+              '<p class="partie-note">Indice : la catégorie est <b>' +
+              esc(libelleImp(IMP_CATEGORIES, categorie)) + '</b>. ' +
+              'Écoute les indices et bluffe.</p>' +
+              (coImposteurs.length
+                ? '<p class="partie-note">Tes complices : <b>' +
+                  esc(coImposteurs.join(', ')) + '</b></p>' : '')
+            : '<h2>🤫 Secret : ' + esc(secret.sujet || '') + '</h2>' +
+              '<p class="partie-note">' +
+              (secret.club ? esc(secret.club) + ' · ' : '') +
+              esc(libelleImp(IMP_CATEGORIES, categorie)) +
+              ' · ne dis jamais le nom secret.</p>') +
+            etatJoueurs +
+            (jeVu
+              ? '<p class="partie-note">En attente des autres joueurs… (' +
+                (p.aVu || []).length + '/' +
+                (vivants.length || salon.joueurs.length) + ')</p>'
+              : '<button class="btn-partie" type="button" id="cf5-vu">' +
+                '✓ J’ai vu, je cache</button>') + pied);
           const b = document.getElementById('cf5-vu');
           if (b) b.addEventListener('click', () => { b.disabled = true; ctx.envoyer({ type: 'vu' }); });
         } else if (p.phase === 'indices') {
-          const jeIndice = p.aIndice.includes(monId);
+          const jeIndice = (p.aIndice || []).includes(monId);
+          const jePeux = jeVis || cfg.eliminesParlent;
           ctx.montrer(tete + '<h2>✍️ Ton indice</h2>' +
-            '<p class="partie-note">Un indice sur le joueur secret, sans son nom ni son prénom. +10 pts.</p>' +
-            (jeIndice ? '<p class="partie-note">Indice envoyé ✓ En attente des autres… (' +
-                p.aIndice.length + '/' + salon.joueurs.length + ')</p>'
-              : '<label class="sr" for="cf5-indice">Ton indice</label>' +
-                '<input id="cf5-indice" maxlength="80" autocomplete="off" placeholder="Ton indice" value="' +
-                esc(ctx.brouillon) + '">' +
-                '<button class="btn-partie" type="button" id="cf5-envoyer-indice">Envoyer mon indice</button>') + pied);
+            '<p class="partie-note">Un indice sur le secret, sans le nommer.' +
+            '</p>' +
+            etatJoueurs +
+            (!jePeux
+              ? '<p class="partie-note">Tu es éliminé : tu regardes les indices arriver.</p>'
+              : jeIndice
+                ? '<p class="partie-note">Indice envoyé ✓ En attente des autres… (' +
+                  (p.aIndice || []).length + '/' +
+                  (vivants.length || salon.joueurs.length) + ')</p>'
+                : '<label class="sr" for="cf5-indice">Ton indice</label>' +
+                  '<input id="cf5-indice" maxlength="80" autocomplete="off" ' +
+                  'placeholder="Ton indice" value="' + esc(brouillonIndice) + '">' +
+                  '<button class="btn-partie" type="button" id="cf5-envoyer-indice">' +
+                  '✓ Envoyer mon indice</button>') + pied);
           const champ = document.getElementById('cf5-indice');
-          if (champ) champ.addEventListener('input', () => { ctx.brouillon = champ.value; });
+          if (champ) champ.addEventListener('input', () => { brouillonIndice = champ.value; });
           const b = document.getElementById('cf5-envoyer-indice');
           if (b) b.addEventListener('click', () => {
             const texte = champ.value.trim();
             if (!texte) { ctx.message('Écris un indice d’abord.'); return; }
-            b.disabled = true; ctx.brouillon = '';
+            b.disabled = true; brouillonIndice = '';
             ctx.envoyer({ type: 'indice', texte });
           });
         } else if (p.phase === 'discussion') {
-          ctx.montrer(tete + '<h2>💬 Discussion</h2>' +
-            '<ol class="classement-partie">' + p.indices.map((i) =>
-              '<li><span><b>' + esc(i.pseudo) + '</b></span><small>' + esc(i.texte) +
-              '</small></li>').join('') + '</ol>' +
-            '<p class="partie-note">Discutez à voix haute. Ne dites jamais le nom du joueur secret.</p>' +
+          ctx.montrer(tete + '<h2>💬 Discussion' +
+            (p.deadlineDiscussion
+              ? ' · <span id="imp-chrono" role="timer"></span>' : '') + '</h2>' +
+            indicesHtml + etatJoueurs +
+            '<p class="partie-note">' +
+            (cfg.mode === 'muet'
+              ? 'Mode muet : pas un mot à voix haute, jugez les indices écrits.'
+              : 'Discutez à voix haute, sans jamais nommer le secret.') +
+            (elimines.length
+              ? (cfg.eliminesParlent
+                  ? ' Les éliminés peuvent parler.'
+                  : ' Les éliminés se taisent.')
+              : '') + '</p>' +
             (jeSuisHote
-              ? '<button class="btn-partie" type="button" id="cf5-ouvrir-vote">Ouvrir le vote secret</button>'
+              ? '<button class="btn-partie" type="button" id="cf5-ouvrir-vote">' +
+                '🗳️ Ouvrir le vote secret</button>'
               : '<p class="partie-note">L’hôte ouvrira le vote.</p>') + pied);
           const b = document.getElementById('cf5-ouvrir-vote');
           if (b) b.addEventListener('click', () => { b.disabled = true; ctx.envoyer({ type: 'ouvrir-vote' }); });
+          if (p.deadlineDiscussion) {
+            const maj = () => {
+              const el = document.getElementById('imp-chrono');
+              if (!el) { arreterChrono(); return; }
+              const restant = Math.max(0, p.deadlineDiscussion - Date.now());
+              const s = Math.ceil(restant / 1000);
+              el.textContent = '⏱ ' + Math.floor(s / 60) + ':' +
+                String(s % 60).padStart(2, '0');
+              el.classList.toggle('urgent', restant <= 10000);
+              if (!restant) arreterChrono();
+            };
+            maj();
+            chronoInt = setInterval(maj, 250);
+          }
         } else if (p.phase === 'vote') {
-          const jeVote = p.aVote.includes(monId);
-          ctx.montrer(tete + '<h2>🗳️ Qui est l’imposteur ?</h2>' +
-            '<p class="partie-note">Vote secret. Démasqué seulement si les votes contre lui dépassent la moitié des joueurs.</p>' +
-            (jeVote ? '<p class="partie-note">Vote envoyé ✓ En attente des autres… (' +
-                p.aVote.length + '/' + salon.joueurs.length + ')</p>'
-              : '<div class="choix-partie">' + salon.joueurs.filter((j) => j.id !== monId)
-                  .map((j) => '<button type="button" data-vote="' + esc(j.id) + '">' +
-                    esc(j.pseudo) + '</button>').join('') + '</div>') + pied);
-          document.querySelectorAll('[data-vote]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-              document.querySelectorAll('[data-vote]').forEach((x) => { x.disabled = true; });
-              ctx.envoyer({ type: 'vote', cibleId: btn.dataset.vote });
-            });
-          });
-        } else { // revelation
-          const r = p.revelation;
           ctx.montrer(tete +
-            '<h2>' + (r.demasque ? '🎯 Imposteur démasqué !' : '🎭 L’imposteur s’en sort !') + '</h2>' +
-            '<p class="partie-note">C’était <b>' + esc(r.imposteurPseudo) + '</b>. Joueur secret : <b>' +
-            esc(r.sujet) + '</b> (' + esc(r.club) + '). ' + r.votesContre +
-            ' vote(s) contre lui, il en fallait ' + r.seuil + ' sur ' + r.joueurs + '.</p>' +
-            '<ol class="classement-partie">' + r.scores.map((sc) =>
-              '<li><span>' + esc(sc.pseudo) + '</span><b>' + sc.points + ' pts</b></li>').join('') + '</ol>' +
-            '<ol class="classement-partie">' + r.votes.map((v) =>
-              '<li><span>' + esc(v.votant) + '</span><small>a voté ' + esc(v.cible) +
-              '</small></li>').join('') + '</ol>' +
-            '<p class="partie-note" id="cf5-message" role="alert"></p>' +
+            voteHtml(vivants.length ? vivants : salon.joueurs,
+              '🗳️ Qui est imposteur ?',
+              'Vote secret contre un joueur en vie.') +
+            indicesHtml + etatJoueurs + pied);
+          brancherVote();
+        } else if (p.phase === 'egalite') {
+          ctx.montrer(tete +
+            voteHtml(candidats.length ? candidats : vivants,
+              '⚖️ Égalité ! Re-vote',
+              'Choisis seulement parmi les joueurs à égalité : ' +
+                esc(candidats.map((c) => c.pseudo).join(', ')) + '.') +
+            indicesHtml + etatJoueurs + pied);
+          brancherVote();
+        } else if (p.phase === 'elimination') {
+          const d = p.dernierElimine || {};
+          ctx.montrer(tete +
+            '<h2>💀 ' + esc(d.pseudo || 'Un joueur') + ' est éliminé</h2>' +
+            '<p class="partie-note" role="status">' + (d.imposteur
+              ? '✓ C’était bien un imposteur !'
+              : '✕ Ce n’était pas un imposteur.') + '</p>' +
+            etatJoueurs + scoresHtml(p.scores) +
             (jeSuisHote
-              ? '<button class="btn-partie" type="button" id="cf5-rejouer">↻ Revanche</button>'
-              : '<p class="partie-note">L’hôte peut lancer la revanche.</p>') +
+              ? '<button class="btn-partie" type="button" id="imp-continuer">' +
+                '▶ Continuer</button>'
+              : '<p class="partie-note">L’hôte continue la partie…</p>') + pied);
+          const b = document.getElementById('imp-continuer');
+          if (b) b.addEventListener('click', () => { b.disabled = true; ctx.envoyer({ type: 'continuer' }); });
+        } else if (p.phase === 'derniere-chance') {
+          const d = p.dernierElimine || {};
+          const concerne = !!secret.imposteur &&
+            (d.pseudo === moi.pseudo || elimines.some((v) => v.id === monId));
+          ctx.montrer(tete +
+            '<h2>🎯 Dernière chance</h2>' + etatJoueurs +
+            (concerne
+              ? '<p class="partie-note">Tu es démasqué, mais tout n’est pas fini : ' +
+                'devine le secret pour marquer.</p>' +
+                '<label class="sr" for="imp-devinette">Ta devinette</label>' +
+                '<input id="imp-devinette" maxlength="80" autocomplete="off" ' +
+                'placeholder="Le secret était…" value="' +
+                esc(brouillonDevinette) + '">' +
+                '<button class="btn-partie" type="button" id="imp-deviner">' +
+                '🎯 Deviner</button>'
+              : '<p class="partie-note"><b>' + esc(d.pseudo || 'L’imposteur') +
+                '</b> tente sa dernière chance : il doit deviner le secret…</p>') +
+            pied);
+          const champ = document.getElementById('imp-devinette');
+          if (champ) champ.addEventListener('input', () => { brouillonDevinette = champ.value; });
+          const b = document.getElementById('imp-deviner');
+          if (b) b.addEventListener('click', () => {
+            const texte = champ.value.trim();
+            if (!texte) { ctx.message('Écris ta devinette d’abord.'); return; }
+            b.disabled = true; brouillonDevinette = '';
+            ctx.envoyer({ type: 'deviner', texte });
+          });
+        } else if (p.phase === 'revelation' || p.phase === 'fin') {
+          const r = p.revelation || {};
+          const imposteurs = noms(r.imposteurs ||
+            (r.imposteurPseudo ? [r.imposteurPseudo] : []));
+          const gagnants = noms(r.gagnants || []);
+          const scores = (p.scores && p.scores.length) ? p.scores : (r.scores || []);
+          const fin = p.phase === 'fin' || r.fin;
+          ctx.montrer(tete +
+            '<h2>' + (fin
+              ? '🏆 Classement final'
+              : (r.demasque === false
+                  ? '🎭 Les imposteurs s’en sortent !'
+                  : '🎯 Imposteurs démasqués !')) + '</h2>' +
+            (imposteurs.length
+              ? '<p class="partie-note">Imposteur(s) : <b>' +
+                esc(imposteurs.join(', ')) + '</b></p>' : '') +
+            (r.sujet
+              ? '<p class="partie-note">Le secret était : <b>' + esc(r.sujet) +
+                '</b>' + (r.club ? ' (' + esc(r.club) + ')' : '') + '</p>' : '') +
+            (gagnants.length
+              ? '<p class="partie-note">🏆 Gagnant(s) : <b>' +
+                esc(gagnants.join(', ')) + '</b></p>' : '') +
+            (Array.isArray(r.votes) && r.votes.length
+              ? '<ol class="classement-partie">' + r.votes.map((v) =>
+                  '<li><span>' + esc(v.votant) + '</span><small>a voté ' +
+                  esc(v.cible) + '</small></li>').join('') + '</ol>' : '') +
+            scoresHtml(scores) + etatJoueurs +
+            '<p class="partie-note" id="cf5-message" role="alert"></p>' +
+            (fin
+              ? (jeSuisHote
+                  ? '<button class="btn-partie" type="button" id="cf5-rejouer">' +
+                    '↻ Revanche</button>'
+                  : '<p class="partie-note">En attente d’une revanche de l’hôte…</p>')
+              : (jeSuisHote
+                  ? '<button class="btn-partie" type="button" id="imp-continuer">' +
+                    '▶ Manche suivante</button>'
+                  : '<p class="partie-note">L’hôte lance la suite…</p>')) +
             '<button class="btn-partie secondaire" type="button" id="cf5-quitter">Quitter</button>');
           brancherQuitterRevanche(ctx, jeSuisHote);
+          const b = document.getElementById('imp-continuer');
+          if (b) b.addEventListener('click', () => { b.disabled = true; ctx.envoyer({ type: 'continuer' }); });
+          const q = document.getElementById('cf5-quitter');
+          if (q) q.addEventListener('click', () => arreterChrono());
           return;
+        } else {
+          ctx.montrer(tete + '<p class="partie-note">En attente du serveur…</p>' +
+            etatJoueurs + pied);
         }
-        brancherForcer(ctx);
-        const q = document.getElementById('cf5-quitter');
-        if (q) q.addEventListener('click', ctx.quitter);
+        finirRendu();
       },
     });
   }
@@ -968,6 +1321,9 @@ const EMOVIE_SALONS_CF = (() => {
       };
       brancher('btn-pilote-cf', ouvrirPilote);
       brancher('btn-imposteur-cf', ouvrirImposteurCF);
+      brancher('btn-imposteur-local', () => {
+        if (window.EMOVIE_IMPOSTEUR_LOCAL) window.EMOVIE_IMPOSTEUR_LOCAL.ouvrir();
+      });
       brancher('btn-bracket-cf', ouvrirBracketCF);
     };
     if (document.readyState === 'loading')
@@ -1146,15 +1502,28 @@ const EMOVIE_SALONS_CF = (() => {
       joueurs: [], indices: [], revelation: null };
     const rev = p.revelation ? {
       imposteur_pseudo: p.revelation.imposteurPseudo,
+      imposteurs: p.revelation.imposteurs || [],
+      gagnants: p.revelation.gagnants || [],
+      fin: !!p.revelation.fin,
       sujet: p.revelation.sujet, club: p.revelation.club,
       demasque: p.revelation.demasque,
       votes_contre: p.revelation.votesContre, seuil: p.revelation.seuil,
       joueurs: p.revelation.joueurs, votes: p.revelation.votes,
-      scores: p.revelation.scores.map((x) => ({ pseudo: x.pseudo, score: x.points })),
+      scores: (p.revelation.scores || [])
+        .map((x) => ({ pseudo: x.pseudo, score: x.points })),
     } : null;
     const scoreDe = {};
-    if (p.revelation) for (const x of p.revelation.scores) scoreDe[x.id] = x.points;
-    return { phase: p.phase, manche: p.manche,
+    for (const x of p.scores || []) scoreDe[x.id] = x.points;
+    if (p.revelation) for (const x of p.revelation.scores || [])
+      if (scoreDe[x.id] === undefined) scoreDe[x.id] = x.points;
+    return { phase: p.phase, manche: p.manche, manches: p.manches,
+      tour: p.tour, tours: p.tours, config: p.config || null,
+      regle_chaos: p.regleChaos || null,
+      vivants: p.vivants || [], elimines: p.elimines || [],
+      candidats_egalite: p.candidatsEgalite || [],
+      dernier_elimine: p.dernierElimine || null,
+      deadline_discussion: p.deadlineDiscussion || null,
+      scores: p.scores || [],
       mon_secret: p.monSecret || { imposteur: false },
       joueurs: s.joueurs.map((j) => ({ id: j.id, pseudo: j.pseudo,
         moi: j.id === entree.uid, a_vu: (p.aVu || []).includes(j.id),

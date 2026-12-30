@@ -340,7 +340,7 @@ document.addEventListener('keydown', (e) => {
 })();
 
 
-/* Confort néon v1.0.24 : vibration désactivable + règles ouvertes
+/* Confort néon v1.0.25 : vibration désactivable + règles ouvertes
    seulement à la première rencontre, ensuite repliées. */
 document.addEventListener('change', (e) => {
   if (e.target && e.target.id === 'reg-vibration')

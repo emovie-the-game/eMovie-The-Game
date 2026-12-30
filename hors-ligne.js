@@ -8,7 +8,7 @@
     'icon-192.png','icon-512.png','icon-maskable-512.png','logo-emovie.webp','logo-emovie-560.webp',
     'texte-joueur.js','compteurs-catalogue.js','logo-assets.js','config.js','catalogue.js',
     'notifications.js','lobbies.js','engine.js','prototypes.js','app.js','play.js','salons.js',
-    'imposteur-online.js','progression.js','social.js','compte-online.js','competitif.js',
+    'imposteur-online.js','imposteur-local.js','progression.js','social.js','compte-online.js','competitif.js',
     'partage-resultat.js','guide.js','hors-ligne.js','avis-jeux.js','favoris.js','catalogue300.js','soiree.js','mini-jeux20.js','esprit.js','esprit-logic.js','recherche.js','compose.js',
     'objectif.js','sans-depasser.js','joueur-parfait.js','mission3.js','mission3-data.js','xi-aveugle-data.js',
     'loto-foot.js','loto-foot-data.js','football.js','jeux-foot.js','visuels.js','visuels-data.js',

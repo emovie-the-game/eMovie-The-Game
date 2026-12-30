@@ -1634,7 +1634,7 @@ body.anim-reduites .chrono-barre.urgent{animation:none}
 body:has(.ecran-partie.ouvert) #fond.ouvert{z-index:61}
 body:has(.ecran-partie.ouvert) .feuille.ouvert{z-index:62}
 
-/* Univers L'Esprit (v1.0.24) : noir/rouge/néon, listes verticales. */
+/* Univers L'Esprit (v1.0.25) : noir/rouge/néon, listes verticales. */
 .univ-esprit-img{display:grid;place-items:center;align-content:center;gap:6px;background:radial-gradient(circle at 30% 20%,rgba(255,46,77,.45),transparent 50%),linear-gradient(160deg,#171717,#0B0B0B)}
 .univ-esprit-img span{font-size:46px;line-height:1}
 .univ-esprit-img i{font-style:normal;font-weight:900;letter-spacing:.08em}
@@ -1701,7 +1701,7 @@ button.esprit-case-btn:active{border-color:var(--neon,#FF2E4D)}
 @media(prefers-reduced-motion:reduce){.btn-avis{transition:none}}
 
 
-/* ===== v1.0.24 — confort visuel néon commun (tous jeux) ===== */
+/* ===== v1.0.25 — confort visuel néon commun (tous jeux) ===== */
 :root{--fond:#0B0B0B;--surface:#171717;--surface2:#1F1F1F;--rouge:#D90429;--neon:#FF2E4D;--pression:cubic-bezier(.22,1,.36,1)}
 html,body{max-width:100%;overflow-x:hidden}
 body{min-height:100dvh}
