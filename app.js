@@ -325,3 +325,15 @@ document.addEventListener('keydown', (e) => {
   if (!carte) return;
   e.preventDefault(); carte.click();
 });
+
+/* Un seul écran : l'ouverture d'une partie referme les feuilles restées dessous. */
+(() => {
+  const partie = document.getElementById('ecran-partie');
+  if (!partie) return;
+  let etait = partie.classList.contains('ouvert');
+  new MutationObserver(() => {
+    const est = partie.classList.contains('ouvert');
+    if (est && !etait && document.querySelector('.feuille.ouvert')) fermerFeuille();
+    etait = est;
+  }).observe(partie, { attributes: true, attributeFilter: ['class'] });
+})();

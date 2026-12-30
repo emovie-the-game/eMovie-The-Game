@@ -1629,3 +1629,7 @@ body.anim-reduites .code-salon-geant,body.anim-reduites .equipes-vs{text-shadow:
   #pilote-chrono.urgent,#jf-chrono.urgent,.chrono-urgent{text-shadow:none}
 }
 body.anim-reduites .chrono-barre.urgent{animation:none}
+
+/* Une feuille ouverte pendant une partie passe devant, jamais cachée derrière. */
+body:has(.ecran-partie.ouvert) #fond.ouvert{z-index:61}
+body:has(.ecran-partie.ouvert) .feuille.ouvert{z-index:62}
