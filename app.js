@@ -371,7 +371,7 @@ new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => {
   if (n.nodeType === 1) preparerRegles(n);
 }))).observe(document.body, { childList: true, subtree: true });
 
-/* v1.0.33 : page complète + bouton retour (vidéo Dawells 2026-12-30).
+/* v1.0.34 : page complète + bouton retour (vidéo Dawells 2026-12-30).
    Chaque feuille, la partie et les mini-jeux reçoivent un « ← Retour »
    en haut ; il rouvre l'écran précédent quand il y en a un, sinon il
    ferme l'écran. Le fond est verrouillé : rien ne dépasse derrière. */

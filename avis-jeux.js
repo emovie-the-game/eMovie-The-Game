@@ -170,7 +170,7 @@
     if (typeof document === 'undefined') return;
     var zone = document.getElementById('mieux-notes-liste');
     if (!zone) return;
-    var top = classement().slice(0, 10);
+    var top = classement().slice(0, 5);
     if (!top.length) {
       zone.innerHTML = '<p class="mieux-notes-vide">Note tes jeux préférés ' +
         'avec le bouton ⭐ : les mieux notés par les joueurs ' +

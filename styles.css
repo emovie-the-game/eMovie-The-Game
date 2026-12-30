@@ -1788,7 +1788,7 @@ body.anim-reduites :is(.btn,.btn-partie,.btn-favori,.btn-avis,.icon-btn,.fermer,
 .reglage-volume output{font-weight:900;color:var(--neon,#FF2E4D);font-variant-numeric:tabular-nums}
 .reglage input[type=range]{width:100%;height:48px;min-height:48px;accent-color:var(--rouge,#D90429);cursor:pointer;touch-action:pan-y}
 
-/* v1.0.33 : écrans en page complète (demande Dawells, vidéo 2026-12-30).
+/* v1.0.34 : écrans en page complète (demande Dawells, vidéo 2026-12-30).
    Plus d'écran superposé : feuilles et partie couvrent tout, fond opaque,
    bordure curve néon, défilement contenu (la page derrière ne dépasse
    plus en haut quand on tire), bouton retour en haut de chaque écran. */
