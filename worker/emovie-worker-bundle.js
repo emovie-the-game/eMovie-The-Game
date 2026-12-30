@@ -708,7 +708,7 @@ function verifierFinManche(salon, maintenant = Date.now()) {
   return false;
 }
 __name(verifierFinManche, "verifierFinManche");
-function repondre(salon, id, { choix: choix2, actionId } = {}, maintenant = Date.now()) {
+function repondre(salon, id, { choix: choix3, actionId } = {}, maintenant = Date.now()) {
   const p = salon.partie;
   if (!p) return { erreur: "partie_absente" };
   if (!salon.joueurs.some((j) => j.id === id)) return { erreur: "pas_membre" };
@@ -717,12 +717,12 @@ function repondre(salon, id, { choix: choix2, actionId } = {}, maintenant = Date
   if (p.actionsVues.includes(aid)) return { ok: true, doublon: true };
   if (p.phase !== "question") return { erreur: "manche_fermee" };
   if (maintenant > p.finManche) return { erreur: "trop_tard" };
-  if (!Number.isInteger(choix2) || choix2 < 0 || choix2 > 3)
+  if (!Number.isInteger(choix3) || choix3 < 0 || choix3 > 3)
     return { erreur: "choix_invalide" };
   if (p.reponses[id]) return { erreur: "deja_repondu" };
   p.actionsVues.push(aid);
   if (p.actionsVues.length > 500) p.actionsVues = p.actionsVues.slice(-500);
-  p.reponses[id] = { choix: choix2, recuA: maintenant };
+  p.reponses[id] = { choix: choix3, recuA: maintenant };
   salon.seq++;
   verifierFinManche(salon, maintenant);
   return { ok: true };
@@ -809,8 +809,36 @@ __name(vuePartie, "vuePartie");
 
 // src/imposteur-logic.js
 var JEU_IMPOSTEUR = "foot-imposteur";
-var IMPOSTEUR_MIN = 4;
+var IMPOSTEUR_MIN = 3;
 var IMPOSTEUR_MAX = 12;
+var MODES = [
+  "classique",
+  "double-agent",
+  "aveugle",
+  "indice-secret",
+  "rapide",
+  "survie",
+  "chaos"
+];
+var CATEGORIES = [
+  "football",
+  "films",
+  "anime",
+  "musique",
+  "animaux",
+  "nourriture",
+  "lieux",
+  "objets",
+  "melange"
+];
+var DIFFICULTES = ["facile", "normal", "difficile"];
+var TEMPS_DISCUSSION = [0, 30, 60, 90, 120];
+var REGLES_CHAOS = [
+  "double-tour",
+  "indice-categorie",
+  "vote-flash",
+  "double-imposteur"
+];
 var SUJETS = [
   ["Bukayo Saka", "Arsenal"],
   ["William Saliba", "Arsenal"],
@@ -843,52 +871,431 @@ var SUJETS = [
   ["J\xE9r\xE9my Doku", "Manchester City"],
   ["Gabriel", "Arsenal"]
 ];
+var BANQUES = {
+  films: [
+    ["Titanic", "un grand film connu"],
+    ["Avatar", "un film de science-fiction c\xE9l\xE8bre"],
+    ["Harry Potter", "une saga de films tr\xE8s connue"],
+    ["Batman", "un film de super-h\xE9ros"],
+    ["Shrek", "un film d\u2019animation connu"],
+    ["Matrix", "un film de science-fiction culte"],
+    ["Gladiator", "un film historique connu"],
+    ["Joker", "un film de personnage sombre"],
+    ["Le Roi Lion", "un dessin anim\xE9 c\xE9l\xE8bre"],
+    ["Spider-Man", "un film de super-h\xE9ros"],
+    ["Coco", "un film d\u2019animation touchant"],
+    ["Jurassic Park", "un film d\u2019aventure c\xE9l\xE8bre"],
+    ["La Reine des Neiges", "un dessin anim\xE9 tr\xE8s populaire"],
+    ["Pirates des Cara\xEFbes", "un film d\u2019aventure en mer"]
+  ],
+  anime: [
+    ["Naruto", "un anime de ninja tr\xE8s connu"],
+    ["One Piece", "un anime de pirates c\xE9l\xE8bre"],
+    ["Dragon Ball", "un anime de combat culte"],
+    ["Pok\xE9mon", "un anime de cr\xE9atures"],
+    ["Pikachu", "un personnage d\u2019anime jaune"],
+    ["Goku", "un h\xE9ros d\u2019anime puissant"],
+    ["Luffy", "un h\xE9ros d\u2019anime aventurier"],
+    ["Death Note", "un anime sombre et connu"],
+    ["Demon Slayer", "un anime d\u2019action populaire"],
+    ["Bleach", "un anime de combat connu"],
+    ["Sailor Moon", "un anime culte des ann\xE9es 90"],
+    ["L\u2019Attaque des Titans", "un anime sombre et c\xE9l\xE8bre"],
+    ["Jujutsu Kaisen", "un anime d\u2019action r\xE9cent"],
+    ["Spy x Family", "un anime dr\xF4le et populaire"]
+  ],
+  musique: [
+    ["Piano", "un instrument \xE0 touches"],
+    ["Guitare", "un instrument \xE0 cordes"],
+    ["Batterie", "un instrument de rythme"],
+    ["Violon", "un instrument classique"],
+    ["Rap", "un style de musique parl\xE9"],
+    ["Jazz", "un style de musique improvis\xE9"],
+    ["Chanson", "quelque chose qu\u2019on \xE9coute"],
+    ["Micro", "un objet pour la voix"],
+    ["Casque", "un objet pour \xE9couter"],
+    ["Trompette", "un instrument qui souffle fort"],
+    ["Fl\xFBte", "un petit instrument \xE0 vent"],
+    ["Concert", "un \xE9v\xE9nement musical"],
+    ["DJ", "une personne qui mixe"],
+    ["Chorale", "un groupe qui chante"]
+  ],
+  animaux: [
+    ["Lion", "un animal sauvage"],
+    ["Chat", "un animal domestique"],
+    ["Chien", "un animal domestique fid\xE8le"],
+    ["\xC9l\xE9phant", "un tr\xE8s gros animal"],
+    ["Girafe", "un animal au long cou"],
+    ["Poisson", "un animal qui nage"],
+    ["Oiseau", "un animal qui vole"],
+    ["Cheval", "un animal qu\u2019on monte"],
+    ["Singe", "un animal agile"],
+    ["Tortue", "un animal lent avec une carapace"],
+    ["Papillon", "un insecte color\xE9"],
+    ["Serpent", "un animal sans pattes"],
+    ["Pingouin", "un oiseau qui ne vole pas"],
+    ["Loup", "un animal sauvage en meute"]
+  ],
+  nourriture: [
+    ["Pizza", "un plat rond tr\xE8s populaire"],
+    ["Sushi", "un plat japonais"],
+    ["Chocolat", "une douceur tr\xE8s aim\xE9e"],
+    ["Banane", "un fruit jaune"],
+    ["Fromage", "un aliment laitier"],
+    ["Pain", "un aliment de base"],
+    ["Caf\xE9", "une boisson chaude"],
+    ["Glace", "un dessert froid"],
+    ["P\xE2tes", "un plat italien courant"],
+    ["Burger", "un sandwich populaire"],
+    ["Riz", "un aliment de base en grains"],
+    ["Pomme", "un fruit croquant"],
+    ["G\xE2teau", "un dessert de f\xEAte"],
+    ["Soupe", "un plat chaud liquide"]
+  ],
+  lieux: [
+    ["Paris", "une grande capitale"],
+    ["Plage", "un endroit pr\xE8s de la mer"],
+    ["Montagne", "un endroit en hauteur"],
+    ["\xC9cole", "un lieu d\u2019apprentissage"],
+    ["H\xF4pital", "un lieu de soins"],
+    ["March\xE9", "un lieu de commerce"],
+    ["Stade", "un lieu de sport"],
+    ["A\xE9roport", "un lieu de voyage"],
+    ["Biblioth\xE8que", "un lieu de livres"],
+    ["Restaurant", "un lieu pour manger"],
+    ["D\xE9sert", "un lieu tr\xE8s sec"],
+    ["\xCEle", "une terre entour\xE9e d\u2019eau"],
+    ["Cin\xE9ma", "un lieu de films"],
+    ["Parc", "un espace vert en ville"]
+  ],
+  objets: [
+    ["T\xE9l\xE9phone", "un objet qu\u2019on a toujours sur soi"],
+    ["Voiture", "un moyen de transport"],
+    ["Chaise", "un meuble pour s\u2019asseoir"],
+    ["Livre", "un objet qu\u2019on lit"],
+    ["Cl\xE9", "un petit objet en m\xE9tal"],
+    ["Montre", "un objet qui donne l\u2019heure"],
+    ["Lunettes", "un objet pour mieux voir"],
+    ["Sac", "un objet pour transporter"],
+    ["V\xE9lo", "un moyen de transport \xE0 p\xE9dales"],
+    ["Ordinateur", "une machine de travail"],
+    ["Lampe", "un objet qui \xE9claire"],
+    ["Porte", "quelque chose qu\u2019on ouvre"],
+    ["Miroir", "un objet qui refl\xE8te"],
+    ["Parapluie", "un objet pour la pluie"]
+  ]
+};
+var CATEGORIE_VAGUE = {
+  football: "le sport",
+  films: "le cin\xE9ma",
+  anime: "l\u2019animation japonaise",
+  musique: "la musique",
+  animaux: "un \xEAtre vivant",
+  nourriture: "quelque chose qui se mange",
+  lieux: "un endroit",
+  objets: "un objet du quotidien"
+};
 function normTexte(p) {
-  return String(p || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ø/g, "o").replace(/æ/g, "ae").replace(/œ/g, "oe").replace(/[^a-z0-9 ]/g, " ");
+  return String(p || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ø/g, "o").replace(/æ/g, "ae").replace(/œ/g, "oe").replace(/[^a-z0-9 ]/g, " ").replace(/ +/g, " ").trim();
 }
 __name(normTexte, "normTexte");
 var connectes = /* @__PURE__ */ __name((salon) => salon.joueurs.filter((j) => j.connecte), "connectes");
 var membre = /* @__PURE__ */ __name((salon, id) => salon.joueurs.some((j) => j.id === id), "membre");
-function demarrerImposteur(salon, rng = Math.random) {
+var pseudoDe = /* @__PURE__ */ __name((salon, id) => (salon.joueurs.find((j) => j.id === id) || {}).pseudo || "?", "pseudoDe");
+var borner = /* @__PURE__ */ __name((v, min, max, defaut) => {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : defaut;
+}, "borner");
+var choix = /* @__PURE__ */ __name((v, liste, defaut) => liste.includes(v) ? v : defaut, "choix");
+function lireConfig(salon) {
+  const brut = (salon.config && typeof salon.config === "object" ? salon.config.imposteur && typeof salon.config.imposteur === "object" ? salon.config.imposteur : salon.config : {}) || {};
+  const cfg = {
+    mode: choix(brut.mode, MODES, "classique"),
+    categorie: choix(brut.categorie, CATEGORIES, "football"),
+    nbImposteurs: borner(brut.nbImposteurs, 1, 3, 1),
+    manches: borner(brut.manches, 1, 10, 3),
+    tours: borner(brut.tours, 1, 5, 3),
+    tempsDiscussion: TEMPS_DISCUSSION.includes(Number(brut.tempsDiscussion)) ? Number(brut.tempsDiscussion) : TEMPS_DISCUSSION.reduce((a, b) => Math.abs(b - Number(brut.tempsDiscussion || 60)) < Math.abs(a - Number(brut.tempsDiscussion || 60)) ? b : a, 60),
+    difficulte: choix(brut.difficulte, DIFFICULTES, "normal"),
+    secondeChance: typeof brut.secondeChance === "boolean" ? brut.secondeChance : true,
+    eliminesParlent: typeof brut.eliminesParlent === "boolean" ? brut.eliminesParlent : false
+  };
+  if (cfg.mode === "double-agent") cfg.nbImposteurs = 2;
+  if (cfg.mode === "rapide") cfg.tours = 1;
+  if (cfg.mode === "survie") cfg.tours = 10;
+  return cfg;
+}
+__name(lireConfig, "lireConfig");
+var maxImposteurs = /* @__PURE__ */ __name((n) => Math.max(1, Math.min(3, Math.floor((n - 1) / 2))), "maxImposteurs");
+var estImposteur = /* @__PURE__ */ __name((p, id) => p.imposteurIds.includes(id), "estImposteur");
+var imposteursVivants = /* @__PURE__ */ __name((p) => p.vivants.filter((id) => estImposteur(p, id)), "imposteursVivants");
+var civilsVivants = /* @__PURE__ */ __name((p) => p.vivants.filter((id) => !estImposteur(p, id)), "civilsVivants");
+var marquer = /* @__PURE__ */ __name((p, id, points) => {
+  p.pointsManche[id] = (p.pointsManche[id] || 0) + points;
+}, "marquer");
+function scoresTries(salon, p) {
+  return salon.joueurs.map((j) => ({
+    id: j.id,
+    pseudo: j.pseudo,
+    points: p.scores[j.id] || 0
+  })).sort((a, b) => b.points - a.points);
+}
+__name(scoresTries, "scoresTries");
+function demarrerManche(salon, rng, { manche, scores }) {
   const presents = connectes(salon);
   if (presents.length < IMPOSTEUR_MIN) return { erreur: "pas_assez_de_joueurs" };
   if (presents.length > IMPOSTEUR_MAX) return { erreur: "salon_plein" };
   salon.joueurs = presents;
-  const manche = salon.partie && salon.partie.jeuId === JEU_IMPOSTEUR ? salon.partie.manche + 1 : 1;
-  const imposteur = presents[Math.floor(rng() * presents.length)];
-  const [sujet, club] = SUJETS[Math.floor(rng() * SUJETS.length)];
+  const n = presents.length;
+  const cfg = lireConfig(salon);
+  let regleChaos = null;
+  if (cfg.mode === "chaos") {
+    const pool = REGLES_CHAOS.filter((r) => r !== "double-imposteur" || cfg.nbImposteurs < 3 && cfg.nbImposteurs + 1 <= maxImposteurs(n));
+    regleChaos = pool[Math.floor(rng() * pool.length)];
+    if (regleChaos === "double-tour") cfg.tours = Math.min(10, cfg.tours * 2);
+    if (regleChaos === "vote-flash") cfg.tours = 1;
+    if (regleChaos === "double-imposteur")
+      cfg.nbImposteurs = Math.min(3, cfg.nbImposteurs + 1);
+  }
+  cfg.nbImposteurs = Math.min(cfg.nbImposteurs, maxImposteurs(n));
+  const restants = presents.map((j) => j.id);
+  const imposteurIds = [];
+  for (let i = 0; i < cfg.nbImposteurs; i++)
+    imposteurIds.push(restants.splice(
+      Math.floor(rng() * restants.length),
+      1
+    )[0]);
+  const categorie = cfg.categorie === "melange" ? CATEGORIES.filter((c) => c !== "melange")[Math.floor(rng() * (CATEGORIES.length - 1))] : cfg.categorie;
+  let sujet;
+  let club = "";
+  let sousIndice;
+  if (categorie === "football") {
+    [sujet, club] = SUJETS[Math.floor(rng() * SUJETS.length)];
+    sousIndice = "un footballeur connu";
+  } else {
+    const banque = BANQUES[categorie];
+    [sujet, sousIndice] = banque[Math.floor(rng() * banque.length)];
+  }
   salon.partie = {
     jeuId: JEU_IMPOSTEUR,
     manche,
+    manches: cfg.manches,
     phase: "secret",
+    tour: 1,
+    tours: cfg.tours,
+    config: cfg,
+    mode: cfg.mode,
+    regleChaos,
+    categorie,
     sujet,
     club,
-    imposteurId: imposteur.id,
+    sousIndice,
+    imposteurIds,
+    imposteurId: imposteurIds[0],
+    vivants: presents.map((j) => j.id),
+    elimines: [],
     vus: {},
     indices: {},
-    votes: {}
+    historiqueIndices: [],
+    votes: {},
+    historiqueVotes: [],
+    candidatsEgalite: [],
+    dernierElimine: null,
+    derniereChance: null,
+    ontRateChance: [],
+    deadlineDiscussion: null,
+    gagnants: null,
+    scores: { ...scores },
+    pointsManche: {},
+    revelationData: null
   };
   salon.seq++;
   return { ok: true };
 }
-__name(demarrerImposteur, "demarrerImposteur");
-function avancerSiComplet(salon) {
+__name(demarrerManche, "demarrerManche");
+function demarrerImposteur(salon, rng = Math.random) {
   const p = salon.partie;
-  if (!p) return false;
-  const presents = connectes(salon);
-  if (!presents.length) return false;
-  const faits = p.phase === "secret" ? p.vus : p.phase === "indices" ? p.indices : p.phase === "vote" ? p.votes : null;
-  if (!faits) return false;
-  if (!presents.every((j) => faits[j.id] !== void 0)) return false;
-  p.phase = p.phase === "secret" ? "indices" : p.phase === "indices" ? "discussion" : "revelation";
+  if (p && p.jeuId === JEU_IMPOSTEUR && (p.phase === "revelation" || p.phase === "fin"))
+    return imposteurRejouer(salon, salon.hoteId, rng);
+  return demarrerManche(salon, rng, { manche: 1, scores: {} });
+}
+__name(demarrerImposteur, "demarrerImposteur");
+function imposteurConfigurer(salon, id, config) {
+  if (salon.hoteId !== id) return { erreur: "hote_seul" };
+  if (salon.statut !== "lobby") return { erreur: "partie_commencee" };
+  const avant = salon.config && typeof salon.config === "object" ? salon.config : {};
+  const avantImp = avant.imposteur && typeof avant.imposteur === "object" ? avant.imposteur : avant;
+  salon.config = {
+    ...avant,
+    imposteur: { ...avantImp, ...config && typeof config === "object" ? config : {} }
+  };
+  const cfg = lireConfig(salon);
+  salon.config.imposteur = cfg;
+  salon.seq++;
+  return { ok: true, config: cfg };
+}
+__name(imposteurConfigurer, "imposteurConfigurer");
+function entrerDiscussion(salon) {
+  const p = salon.partie;
+  p.phase = "discussion";
+  p.deadlineDiscussion = p.config.tempsDiscussion > 0 ? Date.now() + p.config.tempsDiscussion * 1e3 : null;
+}
+__name(entrerDiscussion, "entrerDiscussion");
+function tourSuivant(salon) {
+  const p = salon.partie;
+  p.tour++;
+  p.phase = "indices";
+  p.indices = {};
+  p.votes = {};
+  p.candidatsEgalite = [];
+  p.deadlineDiscussion = null;
+}
+__name(tourSuivant, "tourSuivant");
+function terminerManche(salon, gagnants) {
+  const p = salon.partie;
+  p.gagnants = gagnants;
+  if (gagnants === "civils") {
+    for (const j of salon.joueurs)
+      if (!estImposteur(p, j.id)) marquer(p, j.id, 3);
+  } else {
+    for (const id of imposteursVivants(p)) marquer(p, id, 4);
+  }
+  for (const [id, pts] of Object.entries(p.pointsManche))
+    p.scores[id] = (p.scores[id] || 0) + pts;
+  const fin = p.manche >= p.manches;
+  p.phase = fin ? "fin" : "revelation";
+  p.deadlineDiscussion = null;
+  const n = salon.joueurs.length;
+  p.revelationData = {
+    imposteurId: p.imposteurId,
+    imposteurPseudo: pseudoDe(salon, p.imposteurId),
+    sujet: p.sujet,
+    club: p.club,
+    demasque: imposteursVivants(p).length === 0,
+    votesContre: p.historiqueVotes.filter((v) => estImposteur(p, v.cibleId)).length,
+    seuil: Math.floor(n / 2) + 1,
+    joueurs: n,
+    votes: p.historiqueVotes.map((v) => ({
+      votant: pseudoDe(salon, v.votantId),
+      cible: pseudoDe(salon, v.cibleId),
+      tour: v.tour
+    })),
+    scores: scoresTries(salon, p).map((s) => ({
+      ...s,
+      pointsManche: p.pointsManche[s.id] || 0
+    })),
+    imposteurs: p.imposteurIds.map((id) => ({
+      id,
+      pseudo: pseudoDe(salon, id),
+      elimine: !p.vivants.includes(id)
+    })),
+    gagnants,
+    manche: p.manche,
+    manches: p.manches,
+    fin,
+    categorie: p.categorie,
+    mode: p.mode,
+    regleChaos: p.regleChaos,
+    elimines: p.elimines.map((e) => ({ ...e })),
+    derniereChance: p.derniereChance ? {
+      joueurId: p.derniereChance.joueurId,
+      pseudo: pseudoDe(salon, p.derniereChance.joueurId),
+      devine: p.derniereChance.devine,
+      reussi: p.derniereChance.reussi
+    } : null
+  };
+}
+__name(terminerManche, "terminerManche");
+function suiteApresResolution(salon) {
+  const p = salon.partie;
+  if (imposteursVivants(p).length === 0) return terminerManche(salon, "civils");
+  if (imposteursVivants(p).length >= civilsVivants(p).length)
+    return terminerManche(salon, "imposteurs");
+  if (p.tour >= p.tours) return terminerManche(salon, "imposteurs");
+  tourSuivant(salon);
+}
+__name(suiteApresResolution, "suiteApresResolution");
+function resoudreVote(salon) {
+  const p = salon.partie;
+  const enEgalite = p.phase === "egalite";
+  const votes = Object.entries(p.votes).filter(([votant, cible]) => p.vivants.includes(votant) && p.vivants.includes(cible));
+  for (const [votantId, cibleId] of votes)
+    p.historiqueVotes.push({
+      tour: p.tour,
+      votantId,
+      cibleId,
+      egalite: enEgalite
+    });
+  p.votes = {};
+  const comptes = {};
+  for (const [, cible] of votes) comptes[cible] = (comptes[cible] || 0) + 1;
+  const max = Math.max(0, ...Object.values(comptes));
+  const enTete = Object.keys(comptes).filter((id) => comptes[id] === max);
+  if (!votes.length || enEgalite && enTete.length > 1) {
+    p.candidatsEgalite = [];
+    p.dernierElimine = null;
+    return suiteApresResolution(salon);
+  }
+  if (!enEgalite && enTete.length > 1) {
+    p.candidatsEgalite = enTete;
+    p.phase = "egalite";
+    return;
+  }
+  const elimineId = enTete[0];
+  const elimineImposteur = estImposteur(p, elimineId);
+  if (elimineImposteur) {
+    for (const [votant, cible] of votes)
+      if (cible === elimineId && !estImposteur(p, votant))
+        marquer(p, votant, 1);
+  } else if (max > votes.length / 2) {
+    for (const id of imposteursVivants(p)) marquer(p, id, 1);
+  }
+  p.vivants = p.vivants.filter((id) => id !== elimineId);
+  p.elimines.push({
+    id: elimineId,
+    pseudo: pseudoDe(salon, elimineId),
+    imposteur: elimineImposteur,
+    tour: p.tour
+  });
+  p.dernierElimine = {
+    id: elimineId,
+    pseudo: pseudoDe(salon, elimineId),
+    imposteur: elimineImposteur
+  };
+  p.candidatsEgalite = [];
+  p.phase = "elimination";
+}
+__name(resoudreVote, "resoudreVote");
+function avancerSiComplet(salon, maintenant = Date.now()) {
+  const p = salon.partie;
+  if (!p || p.jeuId !== JEU_IMPOSTEUR) return false;
+  if (p.phase === "discussion" && p.deadlineDiscussion && maintenant >= p.deadlineDiscussion) {
+    p.phase = "vote";
+    p.deadlineDiscussion = null;
+    salon.seq++;
+    return true;
+  }
+  const presents = connectes(salon).map((j) => j.id);
+  const concernes = p.phase === "secret" ? presents : presents.filter((id) => p.vivants.includes(id));
+  const faits = p.phase === "secret" ? p.vus : p.phase === "indices" ? p.indices : p.phase === "vote" || p.phase === "egalite" ? p.votes : null;
+  if (!faits || !concernes.length) return false;
+  if (!concernes.every((id) => faits[id] !== void 0)) return false;
+  if (p.phase === "secret") p.phase = "indices";
+  else if (p.phase === "indices") entrerDiscussion(salon);
+  else resoudreVote(salon);
   salon.seq++;
   return true;
 }
 __name(avancerSiComplet, "avancerSiComplet");
-function verifierAvanceImposteur(salon) {
-  return avancerSiComplet(salon);
+function verifierAvanceImposteur(salon, maintenant) {
+  return avancerSiComplet(salon, maintenant);
 }
 __name(verifierAvanceImposteur, "verifierAvanceImposteur");
+function echeanceImposteur(salon) {
+  const p = salon.partie;
+  return p && p.jeuId === JEU_IMPOSTEUR && p.phase === "discussion" ? p.deadlineDiscussion : null;
+}
+__name(echeanceImposteur, "echeanceImposteur");
 function imposteurVu(salon, id) {
   const p = salon.partie;
   if (!p || p.phase !== "secret") return { erreur: "phase_incorrecte" };
@@ -904,14 +1311,24 @@ function imposteurIndice(salon, id, texte2) {
   const p = salon.partie;
   if (!p || p.phase !== "indices") return { erreur: "phase_incorrecte" };
   if (!membre(salon, id)) return { erreur: "pas_membre" };
+  if (!p.vivants.includes(id)) return { erreur: "elimine" };
+  if (p.indices[id] !== void 0) return { erreur: "deja_indice" };
   const propre3 = String(texte2 || "").trim().slice(0, 80);
   if (!propre3) return { erreur: "indice_vide" };
   const entoure = " " + normTexte(propre3) + " ";
-  for (const mot of normTexte(p.sujet).split(" ")) {
-    if (mot.length > 2 && entoure.includes(" " + mot + " "))
-      return { erreur: "indice_nom_interdit" };
+  for (const source of [p.sujet, p.club]) {
+    for (const mot of normTexte(source).split(" ")) {
+      if (mot.length > 2 && entoure.includes(" " + mot + " "))
+        return { erreur: "indice_nom_interdit" };
+    }
   }
   p.indices[id] = propre3;
+  p.historiqueIndices.push({
+    tour: p.tour,
+    id,
+    pseudo: pseudoDe(salon, id),
+    texte: propre3
+  });
   salon.seq++;
   avancerSiComplet(salon);
   return { ok: true };
@@ -922,87 +1339,199 @@ function imposteurOuvrirVote(salon, id) {
   if (salon.hoteId !== id) return { erreur: "hote_seul" };
   if (!p || p.phase !== "discussion") return { erreur: "phase_incorrecte" };
   p.phase = "vote";
+  p.deadlineDiscussion = null;
   salon.seq++;
   return { ok: true };
 }
 __name(imposteurOuvrirVote, "imposteurOuvrirVote");
 function imposteurVote(salon, id, cibleId) {
   const p = salon.partie;
-  if (!p || p.phase !== "vote") return { erreur: "phase_incorrecte" };
+  if (!p || p.phase !== "vote" && p.phase !== "egalite")
+    return { erreur: "phase_incorrecte" };
   if (!membre(salon, id)) return { erreur: "pas_membre" };
+  if (!p.vivants.includes(id)) return { erreur: "elimine" };
+  if (p.votes[id] !== void 0) return { erreur: "deja_vote" };
   if (cibleId === id) return { erreur: "vote_soi_meme" };
   if (!membre(salon, cibleId)) return { erreur: "cible_introuvable" };
+  if (!p.vivants.includes(cibleId)) return { erreur: "cible_eliminee" };
+  if (p.phase === "egalite" && !p.candidatsEgalite.includes(cibleId))
+    return { erreur: "cible_hors_egalite" };
   p.votes[id] = cibleId;
   salon.seq++;
   avancerSiComplet(salon);
   return { ok: true };
 }
 __name(imposteurVote, "imposteurVote");
+function suiteElimination(salon) {
+  const p = salon.partie;
+  if (p.dernierElimine && p.dernierElimine.imposteur && p.config.secondeChance && (!p.derniereChance || p.derniereChance.joueurId !== p.dernierElimine.id)) {
+    p.derniereChance = {
+      joueurId: p.dernierElimine.id,
+      devine: null,
+      reussi: null
+    };
+    p.phase = "derniere-chance";
+    return;
+  }
+  suiteApresResolution(salon);
+}
+__name(suiteElimination, "suiteElimination");
+function imposteurContinuer(salon, id, rng = Math.random) {
+  const p = salon.partie;
+  if (salon.hoteId !== id) return { erreur: "hote_seul" };
+  if (!p) return { erreur: "partie_absente" };
+  if (p.phase === "elimination") {
+    suiteElimination(salon);
+    salon.seq++;
+    return { ok: true };
+  }
+  if (p.phase === "revelation") return imposteurRejouer(salon, id, rng);
+  return { erreur: "phase_incorrecte" };
+}
+__name(imposteurContinuer, "imposteurContinuer");
+function imposteurDeviner(salon, id, texte2) {
+  const p = salon.partie;
+  if (!p || p.phase !== "derniere-chance")
+    return { erreur: "phase_incorrecte" };
+  if (!p.derniereChance || p.derniereChance.joueurId !== id)
+    return { erreur: "pas_ton_tour" };
+  const propre3 = String(texte2 || "").trim().slice(0, 80);
+  if (!propre3) return { erreur: "devinette_vide" };
+  const reussi = normTexte(propre3) === normTexte(p.sujet);
+  p.derniereChance.devine = propre3;
+  p.derniereChance.reussi = reussi;
+  if (reussi) {
+    marquer(p, id, 3);
+    terminerManche(salon, "imposteurs");
+  } else {
+    p.ontRateChance.push(id);
+    suiteApresResolution(salon);
+  }
+  salon.seq++;
+  return { ok: true, reussi };
+}
+__name(imposteurDeviner, "imposteurDeviner");
 function imposteurForcer(salon, id) {
   const p = salon.partie;
   if (salon.hoteId !== id) return { erreur: "hote_seul" };
   if (!p) return { erreur: "partie_absente" };
-  const suivante = {
-    secret: "indices",
-    indices: "discussion",
-    discussion: "vote",
-    vote: "revelation"
-  }[p.phase];
-  if (!suivante) return { erreur: "deja_revele" };
-  p.phase = suivante;
+  switch (p.phase) {
+    case "secret":
+      p.phase = "indices";
+      break;
+    case "indices":
+      entrerDiscussion(salon);
+      break;
+    case "discussion":
+      p.phase = "vote";
+      p.deadlineDiscussion = null;
+      break;
+    case "vote":
+    case "egalite":
+      resoudreVote(salon);
+      break;
+    case "elimination":
+      suiteElimination(salon);
+      break;
+    case "derniere-chance":
+      p.derniereChance.devine = null;
+      p.derniereChance.reussi = false;
+      p.ontRateChance.push(p.derniereChance.joueurId);
+      suiteApresResolution(salon);
+      break;
+    default:
+      return { erreur: "deja_revele" };
+  }
   salon.seq++;
   return { ok: true };
 }
 __name(imposteurForcer, "imposteurForcer");
 function imposteurRejouer(salon, id, rng = Math.random) {
   if (salon.hoteId !== id) return { erreur: "hote_seul" };
-  if (!salon.partie || salon.partie.phase !== "revelation")
+  const p = salon.partie;
+  if (!p || p.phase !== "revelation" && p.phase !== "fin")
     return { erreur: "partie_en_cours" };
-  return demarrerImposteur(salon, rng);
+  if (p.phase === "revelation" && p.manche < p.manches)
+    return demarrerManche(
+      salon,
+      rng,
+      { manche: p.manche + 1, scores: p.scores }
+    );
+  return demarrerManche(salon, rng, { manche: 1, scores: {} });
 }
 __name(imposteurRejouer, "imposteurRejouer");
-function revelation(salon) {
+function monSecret(salon, pourId) {
   const p = salon.partie;
-  const n = salon.joueurs.length;
-  const contre = Object.values(p.votes).filter((c) => c === p.imposteurId).length;
-  const demasque = contre > n / 2;
-  const pseudo = /* @__PURE__ */ __name((id) => (salon.joueurs.find((j) => j.id === id) || {}).pseudo || "?", "pseudo");
-  return {
-    imposteurId: p.imposteurId,
-    imposteurPseudo: pseudo(p.imposteurId),
-    sujet: p.sujet,
-    club: p.club,
-    demasque,
-    votesContre: contre,
-    seuil: Math.floor(n / 2) + 1,
-    joueurs: n,
-    votes: Object.entries(p.votes).map(([votant, cible]) => ({
-      votant: pseudo(votant),
-      cible: pseudo(cible)
-    })),
-    scores: salon.joueurs.map((j) => ({
-      id: j.id,
-      pseudo: j.pseudo,
-      points: (p.indices[j.id] ? 10 : 0) + (p.votes[j.id] === p.imposteurId ? 100 : 0) + (j.id === p.imposteurId && !demasque ? 150 : 0)
-    })).sort((a, b) => b.points - a.points)
-  };
+  const moiImposteur = estImposteur(p, pourId);
+  if (!membre(salon, pourId)) return { imposteur: false };
+  const revele = p.phase === "revelation" || p.phase === "fin" || moiImposteur && p.ontRateChance.includes(pourId);
+  if (!moiImposteur || revele)
+    return {
+      imposteur: moiImposteur,
+      sujet: p.sujet,
+      club: p.club,
+      categorie: p.categorie
+    };
+  const secret = { imposteur: true };
+  if (p.mode === "double-agent")
+    secret.coImposteurs = p.imposteurIds.filter((id) => id !== pourId).map((id) => pseudoDe(salon, id));
+  if (p.mode !== "aveugle") {
+    if (p.mode === "indice-secret") {
+      secret.indiceSecret = p.sousIndice;
+      if (p.config.difficulte !== "difficile")
+        secret.categorie = CATEGORIE_VAGUE[p.categorie];
+    } else if (p.config.difficulte === "facile" || p.regleChaos === "indice-categorie") {
+      secret.categorie = CATEGORIE_VAGUE[p.categorie];
+    }
+  }
+  return secret;
 }
-__name(revelation, "revelation");
+__name(monSecret, "monSecret");
 function vueImposteur(salon, pourId) {
   const p = salon.partie;
   if (!p || p.jeuId !== JEU_IMPOSTEUR) return null;
-  const moiImposteur = p.imposteurId === pourId;
+  const indicesVisibles = [
+    "discussion",
+    "vote",
+    "egalite",
+    "elimination",
+    "derniere-chance",
+    "revelation",
+    "fin"
+  ].includes(p.phase);
+  const vivant = p.vivants.includes(pourId);
   const vue = {
     jeuId: p.jeuId,
     manche: p.manche,
+    manches: p.manches,
     phase: p.phase,
-    monSecret: p.phase === "revelation" || !moiImposteur ? { imposteur: moiImposteur, sujet: p.sujet, club: p.club } : { imposteur: true },
+    tour: p.tour,
+    tours: p.tours,
+    mode: p.mode,
+    regleChaos: p.regleChaos,
+    config: { ...p.config },
+    monSecret: monSecret(salon, pourId),
     aVu: Object.keys(p.vus),
     aIndice: Object.keys(p.indices),
     aVote: Object.keys(p.votes),
-    indices: ["discussion", "vote", "revelation"].includes(p.phase) ? salon.joueurs.filter((j) => p.indices[j.id]).map((j) => ({ pseudo: j.pseudo, texte: p.indices[j.id] })) : []
+    monVote: p.votes[pourId] ?? null,
+    indices: p.historiqueIndices.filter((i) => i.tour < p.tour || indicesVisibles).map((i) => ({ pseudo: i.pseudo, texte: i.texte, tour: i.tour })),
+    vivants: p.vivants.map((id) => ({ id, pseudo: pseudoDe(salon, id) })),
+    elimines: p.elimines.map((e) => ({ ...e })),
+    candidatsEgalite: p.candidatsEgalite.map((id) => ({ id, pseudo: pseudoDe(salon, id) })),
+    dernierElimine: p.dernierElimine ? { ...p.dernierElimine } : null,
+    derniereChance: p.phase === "derniere-chance" && p.derniereChance ? {
+      joueurId: p.derniereChance.joueurId,
+      pseudo: pseudoDe(salon, p.derniereChance.joueurId)
+    } : null,
+    deadlineDiscussion: p.phase === "discussion" ? p.deadlineDiscussion : null,
+    jeSuisVivant: vivant,
+    peutParler: vivant || p.config.eliminesParlent && p.mode !== "survie",
+    gagnants: p.phase === "revelation" || p.phase === "fin" ? p.gagnants : null,
+    scores: scoresTries(salon, p)
   };
-  if (p.phase === "revelation") vue.revelation = revelation(salon);
+  if (p.phase === "revelation" || p.phase === "fin")
+    vue.revelation = p.revelationData;
   return vue;
 }
 __name(vueImposteur, "vueImposteur");
@@ -1145,13 +1674,13 @@ function verifierAvanceBracket(salon) {
   return trancherSiComplet(salon);
 }
 __name(verifierAvanceBracket, "verifierAvanceBracket");
-function bracketVoter(salon, id, choix2) {
+function bracketVoter(salon, id, choix3) {
   const p = salon.partie;
   if (!p || p.phase !== "duel") return { erreur: "phase_incorrecte" };
   if (!membre2(salon, id)) return { erreur: "pas_membre" };
-  if (choix2 !== 0 && choix2 !== 1) return { erreur: "choix_invalide" };
+  if (choix3 !== 0 && choix3 !== 1) return { erreur: "choix_invalide" };
   if (p.votes[id] !== void 0) return { erreur: "deja_vote" };
-  p.votes[id] = choix2;
+  p.votes[id] = choix3;
   salon.seq++;
   trancherSiComplet(salon);
   return { ok: true };
@@ -1218,7 +1747,7 @@ var FORMATS = {
   // Imposteur / Bracket (4-12, 2-12)
 };
 var DUREE_SALON_MS = 2 * 60 * 60 * 1e3;
-var borner = /* @__PURE__ */ __name((v, min, max, defaut) => {
+var borner2 = /* @__PURE__ */ __name((v, min, max, defaut) => {
   if (v == null || v === "") return defaut;
   const n = Math.round(Number(v));
   return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : defaut;
@@ -1239,7 +1768,7 @@ function nouveauSalon({
   difficulte = null
 }) {
   const f = FORMATS[format] || FORMATS["1v1"];
-  const max = borner(joueursMax, 2, 12, f.joueursMax);
+  const max = borner2(joueursMax, 2, 12, f.joueursMax);
   return {
     code,
     format: FORMATS[format] ? format : "1v1",
@@ -1247,13 +1776,13 @@ function nouveauSalon({
     statut: "lobby",
     joueursMax: max,
     equipes: f.equipes,
-    joueursMin: borner(joueursMin, 1, max, 2),
+    joueursMin: borner2(joueursMin, 1, max, 2),
     gameId: String(gameId || jeuId || "").slice(0, 64),
     variante: String(variante || "").slice(0, 128),
     visibilite: ["public", "invitation"].includes(visibilite) ? visibilite : "prive",
     equipesMode: String(equipesMode || "individuel").slice(0, 32),
-    dureeMancheSec: dureeMancheSec == null ? null : borner(dureeMancheSec, 0, 600, 60),
-    difficulte: difficulte == null ? null : borner(difficulte, 1, 3, 2),
+    dureeMancheSec: dureeMancheSec == null ? null : borner2(dureeMancheSec, 0, 600, 60),
+    difficulte: difficulte == null ? null : borner2(difficulte, 1, 3, 2),
     config: config && typeof config === "object" ? config : null,
     chat: [],
     jeu: null,
@@ -7571,7 +8100,7 @@ function vueCompose(salon, pourId = "") {
     premier: cfg.devoilement === "indices" ? entiteIndices(cfg.univers, jeu.paire.premier) : entitePublique(cfg.univers, jeu.paire.premier),
     mystere: { mystere: true }
   } : null;
-  const revelation2 = jeu.revelation ? {
+  const revelation = jeu.revelation ? {
     premier: entitePublique(cfg.univers, jeu.revelation.premier),
     mystere: entitePublique(cfg.univers, jeu.revelation.mystere),
     designe: jeu.revelation.designe,
@@ -7585,7 +8114,7 @@ function vueCompose(salon, pourId = "") {
     enchere,
     vente,
     paire,
-    revelation: revelation2,
+    revelation,
     notes: jeu.phase === "fini" ? jeu.notes : null,
     verdict: ["fini", "abandon"].includes(jeu.phase) ? jeu.verdict : null,
     abandon: jeu.phase === "abandon" ? jeu.abandon : null
@@ -7809,18 +8338,18 @@ function appliquerDuel(jeu, acteur, action, rng) {
     if (jeu.config.jeu !== "xi" || jeu.phase !== "choix")
       return erreur2("Aucun choix XI en cours");
     if (acteur in jeu.xi.choix) return erreur2("Tu as d\xE9j\xE0 choisi pour ce tour");
-    const choix2 = entier2(action.choix);
-    if (choix2 === null || choix2 < 0 || choix2 > 3)
+    const choix3 = entier2(action.choix);
+    if (choix3 === null || choix3 < 0 || choix3 > 3)
       return erreur2("Choix invalide : carte 0 \xE0 3");
-    if (jeu.xi.choix[autre] === choix2)
+    if (jeu.xi.choix[autre] === choix3)
       return erreur2("Cette carte est d\xE9j\xE0 prise par ton adversaire : premier choix verrouille, choisis-en une autre");
     if (budgetMode) {
       const restant = jeu.xi.budgets[acteur] ?? jeu.config.budget;
       const ok = abordables(jeu.xi.cartes, restant, jeu.tour);
-      if (ok.length && !ok.includes(choix2))
+      if (ok.length && !ok.includes(choix3))
         return erreur2("Budget insuffisant : il te reste " + Math.round(restant) + " M\u20AC, garde au moins 1 M\u20AC par poste restant. Choisis une carte moins ch\xE8re.");
     }
-    jeu.xi.choix[acteur] = choix2;
+    jeu.xi.choix[acteur] = choix3;
     if (!(autre in jeu.xi.choix)) return { ok: true };
     const choixObj = {};
     const budgets = { ...jeu.xi.budgets };
@@ -8846,7 +9375,7 @@ var present = /* @__PURE__ */ __name((salon, uid) => {
   const j = dansSalon(salon, uid);
   return !!j && j.connecte !== false;
 }, "present");
-var pseudoDe = /* @__PURE__ */ __name((jeu, uid) => (participants(jeu).find((p) => p.user_id === uid) || {}).pseudo || "?", "pseudoDe");
+var pseudoDe2 = /* @__PURE__ */ __name((jeu, uid) => (participants(jeu).find((p) => p.user_id === uid) || {}).pseudo || "?", "pseudoDe");
 function cultureReveler(jeu, now) {
   const { config } = jeu;
   const q = questionParId(
@@ -8903,7 +9432,7 @@ function cultureReveler(jeu, now) {
     };
   }
   const choixAffiche = q.type === "qcm" || q.type === "vrai-faux" ? ordre.map((i) => q.choix[i]) : [];
-  const revelation2 = {
+  const revelation = {
     tour: jeu.tour,
     theme: config.theme,
     categorie: q.categorie,
@@ -8923,9 +9452,9 @@ function cultureReveler(jeu, now) {
     bonnes: { ...jeu.culture.bonnes }
   };
   jeu.phase = "revelation";
-  jeu.culture.revelation = revelation2;
+  jeu.culture.revelation = revelation;
   jeu.culture.prets = prets;
-  jeu.culture.historique.push(revelation2);
+  jeu.culture.historique.push(revelation);
   jeu.majA = now;
 }
 __name(cultureReveler, "cultureReveler");
@@ -8941,7 +9470,7 @@ function verdictCulture(jeu, raison) {
     raison,
     scores: { ...scores },
     bonnes: { ...bonnes },
-    texte: gagnants.length === 1 ? pseudoDe(jeu, gagnants[0]) + " gagne la Culture Mission3 (" + maxScore + " points)." : "\xC9galit\xE9 en Culture Mission3 (" + maxScore + " points)."
+    texte: gagnants.length === 1 ? pseudoDe2(jeu, gagnants[0]) + " gagne la Culture Mission3 (" + maxScore + " points)." : "\xC9galit\xE9 en Culture Mission3 (" + maxScore + " points)."
   };
 }
 __name(verdictCulture, "verdictCulture");
@@ -9018,7 +9547,7 @@ function verdictXI(jeu, raison) {
     gagnants,
     raison,
     scores,
-    texte: gagnants.length === 1 ? pseudoDe(jeu, gagnants[0]) + " gagne le XI Mission3 (score " + scores[gagnants[0]].score + ")." : "\xC9galit\xE9 au XI Mission3."
+    texte: gagnants.length === 1 ? pseudoDe2(jeu, gagnants[0]) + " gagne le XI Mission3 (score " + scores[gagnants[0]].score + ")." : "\xC9galit\xE9 au XI Mission3."
   };
 }
 __name(verdictXI, "verdictXI");
@@ -9151,23 +9680,23 @@ function appliquer(salon, jeu, acteur, action, now) {
       const saisie = { ...rep, repondu: true, a: now };
       if (q.type === "qcm" || q.type === "vrai-faux") {
         const ordre = jeu.culture.choix_ordres[jeu.tour - 1] || [];
-        let choix2 = null;
+        let choix3 = null;
         if ("choix" in action && /^[0-9]+$/.test(String(action.choix)))
-          choix2 = Number(action.choix);
+          choix3 = Number(action.choix);
         else if ("texte" in action) {
           const i = ordre.findIndex((orig) => normaliserMission3(q.choix[orig]) === normaliserMission3(action.texte));
-          if (i >= 0) choix2 = i;
+          if (i >= 0) choix3 = i;
         } else if (typeof action.valeur === "boolean") {
           const correctVrai = /^vrai/i.test(q.choix[q.reponseIndex] || "");
           const i = ordre.findIndex((orig) => orig === q.reponseIndex === (action.valeur === correctVrai));
-          if (i >= 0) choix2 = i;
+          if (i >= 0) choix3 = i;
         }
-        if (choix2 === null || choix2 < 0 || choix2 >= ordre.length)
+        if (choix3 === null || choix3 < 0 || choix3 >= ordre.length)
           return erreur4(
             "reponse_invalide",
             "R\xE9ponse Mission3 invalide : choix hors des propositions"
           );
-        saisie.choix = choix2;
+        saisie.choix = choix3;
       } else if (q.type === "nombre") {
         if (typeof action.valeur !== "number" || !Number.isFinite(action.valeur))
           return erreur4(
@@ -9367,15 +9896,15 @@ function forcer(salon, jeu, uid, action, now) {
       appliquer(salon, jeu, cible, { type: "continuer" }, now);
     } else if (config.jeu === "xi" && jeu.phase === "tour" && jeu.xi.actif === cible) {
       const props = jeu.xi.propositions || [];
-      let choix2 = 0;
+      let choix3 = 0;
       if (props.length && config.mode === "budget") {
         const plafond = (jeu.xi.budgets[cible] || 0) - (10 - (jeu.xi.slot || 0)) * (jeu.xi.plancher || 1);
         const abordables2 = props.map((id, i) => [id, i]).filter(([id]) => joueurParId(config.theme, id).valeurJeu <= plafond);
-        choix2 = abordables2.length ? abordables2[Math.floor(Math.random() * abordables2.length)][1] : 0;
+        choix3 = abordables2.length ? abordables2[Math.floor(Math.random() * abordables2.length)][1] : 0;
       } else if (props.length) {
-        choix2 = Math.floor(Math.random() * props.length);
+        choix3 = Math.floor(Math.random() * props.length);
       }
-      const r = appliquer(salon, jeu, cible, { type: "choix", choix: choix2 }, now);
+      const r = appliquer(salon, jeu, cible, { type: "choix", choix: choix3 }, now);
       if (r.erreur) return r;
     }
   }
@@ -9816,7 +10345,7 @@ var norm = /* @__PURE__ */ __name((s) => propre2(s, 200).toLowerCase().normalize
 var ids = /* @__PURE__ */ __name((salon) => salon.joueurs.map((j) => j.id), "ids");
 var connectes3 = /* @__PURE__ */ __name((salon) => salon.joueurs.filter((j) => j.connecte !== false), "connectes");
 var membre3 = /* @__PURE__ */ __name((salon, id) => salon.joueurs.some((j) => j.id === id), "membre");
-var pseudoDe2 = /* @__PURE__ */ __name((salon, id) => (salon.joueurs.find((j) => j.id === id) || {}).pseudo || "Joueur", "pseudoDe");
+var pseudoDe3 = /* @__PURE__ */ __name((salon, id) => (salon.joueurs.find((j) => j.id === id) || {}).pseudo || "Joueur", "pseudoDe");
 var de = /* @__PURE__ */ __name((rng) => 1 + Math.floor(rng() * 6), "de");
 var melanger7 = /* @__PURE__ */ __name((a, rng) => {
   const x = [...a];
@@ -9826,7 +10355,7 @@ var melanger7 = /* @__PURE__ */ __name((a, rng) => {
   }
   return x;
 }, "melanger");
-var choix = /* @__PURE__ */ __name((a, rng) => a[Math.floor(rng() * a.length)], "choix");
+var choix2 = /* @__PURE__ */ __name((a, rng) => a[Math.floor(rng() * a.length)], "choix");
 function scoresInit(salon) {
   const s = {};
   for (const j of salon.joueurs) s[j.id] = 0;
@@ -9847,7 +10376,7 @@ function mancheSuivante(salon, rng, maintenant) {
   const p = salon.jeu;
   if (p.manche >= p.manchesTotal) return terminer2(salon);
   p.manche++;
-  demarrerManche(salon, rng, maintenant);
+  demarrerManche2(salon, rng, maintenant);
   return { ok: true };
 }
 __name(mancheSuivante, "mancheSuivante");
@@ -9885,7 +10414,7 @@ function demarrerEsprit(salon, config, rng = Math.random, maintenant = Date.now(
     demarreA: maintenant
   };
   salon.statut = "en_cours";
-  demarrerManche(salon, rng, maintenant);
+  demarrerManche2(salon, rng, maintenant);
   return { ok: true };
 }
 __name(demarrerEsprit, "demarrerEsprit");
@@ -10043,7 +10572,7 @@ var CIRCUITS = [
     "############"
   ]
 ];
-function demarrerManche(salon, rng, maintenant) {
+function demarrerManche2(salon, rng, maintenant) {
   const p = salon.jeu, joueurs = ids(salon), n = joueurs.length;
   const m = p.manche;
   p.tour = (m - 1) % n;
@@ -10097,7 +10626,7 @@ function demarrerManche(salon, rng, maintenant) {
       e.essais = [];
       e.sousPhase = "code";
       p.tour = joueurs.indexOf(e.codeur);
-      p.message = pseudoDe2(salon, e.codeur) + " cache un code de 4 symboles.";
+      p.message = pseudoDe3(salon, e.codeur) + " cache un code de 4 symboles.";
       break;
     }
     case "cible-folle":
@@ -10147,7 +10676,7 @@ function demarrerManche(salon, rng, maintenant) {
       e.corrections = 0;
       e.sousPhase = "definition";
       p.tour = joueurs.indexOf(e.defenseur);
-      p.message = pseudoDe2(salon, e.defenseur) + " d\xE9finit \xAB " + e.mot + " \xBB.";
+      p.message = pseudoDe3(salon, e.defenseur) + " d\xE9finit \xAB " + e.mot + " \xBB.";
       break;
     case "bateau-thesee": {
       e.gardien = joueurs[(m - 1) % n];
@@ -10160,7 +10689,7 @@ function demarrerManche(salon, rng, maintenant) {
       e.gainManche = 0;
       e.sousPhase = "transformation";
       p.tour = joueurs.indexOf(e.transformateur);
-      p.message = pseudoDe2(salon, e.transformateur) + " transforme : " + e.objet + ".";
+      p.message = pseudoDe3(salon, e.transformateur) + " transforme : " + e.objet + ".";
       break;
     }
     case "voile-ignorance":
@@ -10188,7 +10717,7 @@ function demarrerManche(salon, rng, maintenant) {
       e.objections = [];
       e.sousPhase = "objections";
       e.attendus = joueurs.filter((id) => id !== e.avocat);
-      p.message = pseudoDe2(salon, e.avocat) + " d\xE9fend : \xAB " + e.these + " \xBB";
+      p.message = pseudoDe3(salon, e.avocat) + " d\xE9fend : \xAB " + e.these + " \xBB";
       break;
     case "grand-prix-inertie": {
       e.circuit = CIRCUITS[(m - 1) % CIRCUITS.length];
@@ -10261,7 +10790,7 @@ function demarrerManche(salon, rng, maintenant) {
       e.debut = null;
       e.sousPhase = "pret";
       p.tour = joueurs.indexOf(e.passageDe);
-      p.message = pseudoDe2(salon, e.passageDe) + " : pr\xEAt ? 10 cartes chrono.";
+      p.message = pseudoDe3(salon, e.passageDe) + " : pr\xEAt ? 10 cartes chrono.";
       break;
     }
     case "valise-fantome":
@@ -10276,7 +10805,7 @@ function demarrerManche(salon, rng, maintenant) {
       e.votes = {};
       e.sousPhase = "jeu";
       p.tour = joueurs.indexOf(e.acteur);
-      p.message = pseudoDe2(salon, e.acteur) + " dit \xAB Le bus arrive \xE0 midi \xBB avec son ton secret.";
+      p.message = pseudoDe3(salon, e.acteur) + " dit \xAB Le bus arrive \xE0 midi \xBB avec son ton secret.";
       break;
     case "ancre": {
       e.presentateur = joueurs[(m - 1) % n];
@@ -10288,7 +10817,7 @@ function demarrerManche(salon, rng, maintenant) {
       e.estimations = {};
       e.sousPhase = "ancre";
       p.tour = joueurs.indexOf(e.presentateur);
-      p.message = pseudoDe2(salon, e.presentateur) + " montre les points 3 secondes, puis annonce un nombre.";
+      p.message = pseudoDe3(salon, e.presentateur) + " montre les points 3 secondes, puis annonce un nombre.";
       break;
     }
     case "dans-ta-tete":
@@ -10300,13 +10829,13 @@ function demarrerManche(salon, rng, maintenant) {
       e.paris = {};
       e.attendus = joueurs.filter((id) => id !== e.cible);
       e.sousPhase = "options";
-      p.message = "Proposez des options pour " + pseudoDe2(salon, e.cible) + ".";
+      p.message = "Proposez des options pour " + pseudoDe3(salon, e.cible) + ".";
       break;
     default:
       e.sousPhase = "jeu";
   }
 }
-__name(demarrerManche, "demarrerManche");
+__name(demarrerManche2, "demarrerManche");
 function nouvelleCharge(salon, rng) {
   const p = salon.jeu, e = p.etat;
   e.secret = { des: {} };
@@ -10414,7 +10943,7 @@ function actionChimieMaths(salon, uid, a, rng, maintenant) {
         e.fait[uid] = r;
         p.scores[uid] += r.points;
         if (tousFaits(salon)) {
-          const resume = joueurs.map((id) => pseudoDe2(salon, id) + " : " + (e.fait[id].formules.join(" + ") || "rien") + " (+" + e.fait[id].points + ")").join(" \xB7 ");
+          const resume = joueurs.map((id) => pseudoDe3(salon, id) + " : " + (e.fait[id].formules.join(" + ") || "rien") + " (+" + e.fait[id].points + ")").join(" \xB7 ");
           return finManche(salon, resume);
         }
         return { ok: true };
@@ -10433,14 +10962,14 @@ function actionChimieMaths(salon, uid, a, rng, maintenant) {
             salon,
             rng,
             maintenant,
-            pseudoDe2(salon, uid) + " d\xE9passe : tour perdu (0)."
+            pseudoDe3(salon, uid) + " d\xE9passe : tour perdu (0)."
           );
         if (e.ions.length >= 6 && e.charge !== 0)
           return finTourCharge(
             salon,
             rng,
             maintenant,
-            pseudoDe2(salon, uid) + " : 6 lancers sans z\xE9ro (0)."
+            pseudoDe3(salon, uid) + " : 6 lancers sans z\xE9ro (0)."
           );
         p.message = "Charge : " + (e.charge > 0 ? "+" : "") + e.charge;
         return { ok: true };
@@ -10454,7 +10983,7 @@ function actionChimieMaths(salon, uid, a, rng, maintenant) {
           salon,
           rng,
           maintenant,
-          pseudoDe2(salon, uid) + " neutre : +" + pts + " (" + e.ions.join(" ") + ")."
+          pseudoDe3(salon, uid) + " neutre : +" + pts + " (" + e.ions.join(" ") + ")."
         );
       }
       return { erreur: "action_inconnue" };
@@ -10520,7 +11049,7 @@ function actionChimieMaths(salon, uid, a, rng, maintenant) {
         });
         p.scores[uid] += gain;
       }
-      p.message = gain ? "Mol\xE9cule compl\xE8te : +" + gain + " !" : pseudoDe2(salon, uid) + " pose " + a.atome + ".";
+      p.message = gain ? "Mol\xE9cule compl\xE8te : +" + gain + " !" : pseudoDe3(salon, uid) + " pose " + a.atome + ".";
       if (e.grille.every(Boolean))
         return finManche(salon, "Grille pleine. " + p.message);
       avancerTour(salon);
@@ -10536,7 +11065,7 @@ function actionChimieMaths(salon, uid, a, rng, maintenant) {
         e.secret = { code };
         e.sousPhase = "devine";
         p.tour = joueurs.indexOf(e.decodeur);
-        p.message = pseudoDe2(salon, e.decodeur) + " : 8 essais pour casser le code.";
+        p.message = pseudoDe3(salon, e.decodeur) + " : 8 essais pour casser le code.";
         return { ok: true };
       }
       if (e.sousPhase === "devine") {
@@ -10595,7 +11124,7 @@ function actionChimieMaths(salon, uid, a, rng, maintenant) {
           joueurs.forEach((id, i) => {
             p.scores[id] = e.grille.filter((c) => c === i).length;
           });
-          return terminer2(salon, "Empires fig\xE9s : " + joueurs.map((id) => pseudoDe2(salon, id) + " " + p.scores[id] + " cases").join(" \xB7 "));
+          return terminer2(salon, "Empires fig\xE9s : " + joueurs.map((id) => pseudoDe3(salon, id) + " " + p.scores[id] + " cases").join(" \xB7 "));
         }
         e.des = [de(rng), de(rng)];
         avancerTour(salon);
@@ -10621,7 +11150,7 @@ function actionChimieMaths(salon, uid, a, rng, maintenant) {
       e.passesConsecutives = 0;
       e.des = [de(rng), de(rng)];
       avancerTour(salon);
-      p.message = pseudoDe2(salon, uid) + " prend " + w * h + " cases.";
+      p.message = pseudoDe3(salon, uid) + " prend " + w * h + " cases.";
       return { ok: true };
     }
     case "dernier-jeton": {
@@ -10633,7 +11162,7 @@ function actionChimieMaths(salon, uid, a, rng, maintenant) {
         joueurs.forEach((id) => {
           if (id !== uid) p.scores[id] += 1;
         });
-        return finManche(salon, pseudoDe2(salon, uid) + " prend le dernier jeton : les autres +1.");
+        return finManche(salon, pseudoDe3(salon, uid) + " prend le dernier jeton : les autres +1.");
       }
       p.message = "Il reste " + e.jetons + " jetons.";
       avancerTour(salon);
@@ -10653,7 +11182,7 @@ function actionChimieMaths(salon, uid, a, rng, maintenant) {
         const vainqueurs = joueurs.filter((id) => e.allocations[id][z] === max);
         if (vainqueurs.length === 1 && max > 0) {
           p.scores[vainqueurs[0]] += z + 1;
-          resume.push("Zone " + (z + 1) + " : " + pseudoDe2(salon, vainqueurs[0]) + " +" + (z + 1));
+          resume.push("Zone " + (z + 1) + " : " + pseudoDe3(salon, vainqueurs[0]) + " +" + (z + 1));
         } else resume.push("Zone " + (z + 1) + " : \xE9galit\xE9");
       }
       return finManche(salon, resume.join(" \xB7 "));
@@ -10685,7 +11214,7 @@ function actionChimieMaths(salon, uid, a, rng, maintenant) {
         e.essais.push({ par: uid, cible, cell, dist });
         if (dist === 0) {
           p.scores[uid] += 3;
-          return finManche(salon, pseudoDe2(salon, uid) + " trouve le tr\xE9sor de " + pseudoDe2(salon, cible) + " : +3 !");
+          return finManche(salon, pseudoDe3(salon, uid) + " trouve le tr\xE9sor de " + pseudoDe3(salon, cible) + " : +3 !");
         }
         p.message = "Distance : " + dist + " cases.";
         avancerTour(salon);
@@ -10706,7 +11235,7 @@ function finTourCharge(salon, rng, maintenant, resume) {
   p.tour++;
   p.etat.ions = [];
   p.etat.charge = 0;
-  p.message = resume + " Au tour de " + pseudoDe2(salon, tourId(salon)) + ".";
+  p.message = resume + " Au tour de " + pseudoDe3(salon, tourId(salon)) + ".";
   return { ok: true };
 }
 __name(finTourCharge, "finTourCharge");
@@ -10795,10 +11324,10 @@ function resoudreCible(salon) {
   const ecarts = joueurs.map((id) => e.reponses[id] ? Math.abs(e.reponses[id].valeur - e.cible) : Infinity);
   const min = Math.min(...ecarts);
   const resume = joueurs.map((id, i) => {
-    if (!e.reponses[id]) return pseudoDe2(salon, id) + " : rien";
+    if (!e.reponses[id]) return pseudoDe3(salon, id) + " : rien";
     const pts = ecarts[i] === 0 ? 3 : ecarts[i] === min ? 1 : 0;
     p.scores[id] += pts;
-    return pseudoDe2(salon, id) + " " + e.reponses[id].expression + " = " + e.reponses[id].valeur + " (+" + pts + ")";
+    return pseudoDe3(salon, id) + " " + e.reponses[id].expression + " = " + e.reponses[id].valeur + " (+" + pts + ")";
   }).join(" \xB7 ");
   return finManche(salon, "Cible " + e.cible + " \u2014 " + resume);
 }
@@ -10827,7 +11356,7 @@ function actionPhiloPhysiquePsycho(salon, uid, a, rng, maintenant) {
         if (tousFaits(salon)) {
           e.sousPhase = "defense";
           e.attendus = [];
-          p.message = e.propositions.length ? pseudoDe2(salon, e.defenseur) + " peut corriger (encore " + (2 - e.corrections) + ") ou d\xE9fendre." : "Aucun contre-exemple !";
+          p.message = e.propositions.length ? pseudoDe3(salon, e.defenseur) + " peut corriger (encore " + (2 - e.corrections) + ") ou d\xE9fendre." : "Aucun contre-exemple !";
           if (!e.propositions.length) {
             p.scores[e.defenseur] += 3;
             return finManche(salon, "D\xE9finition intacte : d\xE9fenseur +3.");
@@ -10887,13 +11416,13 @@ function actionPhiloPhysiquePsycho(salon, uid, a, rng, maintenant) {
       if (uid !== e.transformateur) return { erreur: "pas_ton_tour" };
       if (a.kind === "stop") {
         p.scores[uid] += e.gainManche;
-        return finManche(salon, pseudoDe2(salon, uid) + " s\u2019arr\xEAte : +" + e.gainManche + ". L\u2019essentiel \xE9tait \xAB " + e.traits[e.secret.essentiel].nom + " \xBB.");
+        return finManche(salon, pseudoDe3(salon, uid) + " s\u2019arr\xEAte : +" + e.gainManche + ". L\u2019essentiel \xE9tait \xAB " + e.traits[e.secret.essentiel].nom + " \xBB.");
       }
       const i = Math.round(Number(a.trait));
       if (!(i >= 0 && i < 5) || e.traits[i].change)
         return { erreur: "trait_invalide" };
       if (i === e.secret.essentiel) {
-        return finManche(salon, "\u{1F4A5} Trait essentiel touch\xE9 (\xAB " + e.traits[i].nom + " \xBB) : tout est perdu pour " + pseudoDe2(salon, uid) + ".");
+        return finManche(salon, "\u{1F4A5} Trait essentiel touch\xE9 (\xAB " + e.traits[i].nom + " \xBB) : tout est perdu pour " + pseudoDe3(salon, uid) + ".");
       }
       e.traits[i].change = true;
       e.traits[i].valeur = e.traits[i].alternative;
@@ -10918,7 +11447,7 @@ function actionPhiloPhysiquePsycho(salon, uid, a, rng, maintenant) {
           e.fait = {};
           e.attendus = [];
           p.tour = joueurs.indexOf(e.partageur);
-          p.message = pseudoDe2(salon, e.partageur) + " compose " + joueurs.length + " lots avec les 6 biens.";
+          p.message = pseudoDe3(salon, e.partageur) + " compose " + joueurs.length + " lots avec les 6 biens.";
         }
         return { ok: true };
       }
@@ -10950,7 +11479,7 @@ function actionPhiloPhysiquePsycho(salon, uid, a, rng, maintenant) {
         const resume = joueurs.map((id) => {
           const gain = e.lots[e.pris[id]].reduce((s, b) => s + e.valeurs[id][b], 0);
           p.scores[id] += gain;
-          return pseudoDe2(salon, id) + " +" + gain;
+          return pseudoDe3(salon, id) + " +" + gain;
         }).join(" \xB7 ");
         return finManche(salon, "Lots r\xE9v\xE9l\xE9s \u2014 " + resume);
       }
@@ -10977,7 +11506,7 @@ function actionPhiloPhysiquePsycho(salon, uid, a, rng, maintenant) {
         else py = 5;
         p.scores[x] += px;
         p.scores[y] += py;
-        return pseudoDe2(salon, x) + " " + (cx === "pacte" ? "\u{1F91D}" : "\u{1F5E1}\uFE0F") + " +" + px + " \xB7 " + pseudoDe2(salon, y) + " " + (cy === "pacte" ? "\u{1F91D}" : "\u{1F5E1}\uFE0F") + " +" + py;
+        return pseudoDe3(salon, x) + " " + (cx === "pacte" ? "\u{1F91D}" : "\u{1F5E1}\uFE0F") + " +" + px + " \xB7 " + pseudoDe3(salon, y) + " " + (cy === "pacte" ? "\u{1F91D}" : "\u{1F5E1}\uFE0F") + " +" + py;
       }).join(" \u2014 ");
       if (p.manche >= 5 && (de(rng) === 1 || p.manche >= 10)) {
         return terminer2(salon, resume + " \u2014 le d\xE9 a parl\xE9, partie termin\xE9e !");
@@ -10997,7 +11526,7 @@ function actionPhiloPhysiquePsycho(salon, uid, a, rng, maintenant) {
           }
           e.sousPhase = "reponses";
           e.attendus = [];
-          p.message = pseudoDe2(salon, e.avocat) + " r\xE9pond \xE0 chaque objection.";
+          p.message = pseudoDe3(salon, e.avocat) + " r\xE9pond \xE0 chaque objection.";
         }
         return { ok: true };
       }
@@ -11062,14 +11591,14 @@ function actionPhiloPhysiquePsycho(salon, uid, a, rng, maintenant) {
             const deja = joueurs.filter((j) => e.voitures[j].fini).length;
             v.fini = deja + 1;
             p.scores[id] += v.fini === 1 ? 3 : v.fini === 2 ? 1 : 0;
-            resume.push("\u{1F3C1} " + pseudoDe2(salon, id) + " " + (v.fini === 1 ? "1er +3" : v.fini === 2 ? "2e +1" : "arriv\xE9"));
+            resume.push("\u{1F3C1} " + pseudoDe3(salon, id) + " " + (v.fini === 1 ? "1er +3" : v.fini === 2 ? "2e +1" : "arriv\xE9"));
             break;
           }
         }
         if (crash) {
           v.vx = 0;
           v.vy = 0;
-          resume.push("\u{1F4A5} " + pseudoDe2(salon, id));
+          resume.push("\u{1F4A5} " + pseudoDe3(salon, id));
         }
       }
       e.mouvements = {};
@@ -11093,7 +11622,7 @@ function actionPhiloPhysiquePsycho(salon, uid, a, rng, maintenant) {
         joueurs.forEach((id) => {
           if (id !== uid) p.scores[id] += 1;
         });
-        return finManche(salon, "\u{1F4A5} Bascule \xE0 " + e.somme + " ! " + pseudoDe2(salon, uid) + " fait tomber : les autres +1.");
+        return finManche(salon, "\u{1F4A5} Bascule \xE0 " + e.somme + " ! " + pseudoDe3(salon, uid) + " fait tomber : les autres +1.");
       }
       if (joueurs.every((id) => !e.poids[id].length))
         return finManche(salon, "Tous les poids pos\xE9s, somme " + e.somme + " : manche nulle, bravo l\u2019\xE9quilibre !");
@@ -11177,14 +11706,14 @@ function actionPhiloPhysiquePsycho(salon, uid, a, rng, maintenant) {
         const capacite = Object.values(e.secret.des).reduce((s, d) => s + d, 0) + 6;
         const perdant = e.charge > capacite ? e.dernierChargeur : uid;
         e.vies[perdant]--;
-        const resume = "Capacit\xE9 " + capacite + ", charge " + e.charge + " : " + pseudoDe2(salon, perdant) + " perd une vie (" + e.vies[perdant] + " restantes).";
+        const resume = "Capacit\xE9 " + capacite + ", charge " + e.charge + " : " + pseudoDe3(salon, perdant) + " perd une vie (" + e.vies[perdant] + " restantes).";
         const vivants = joueurs.filter((id) => e.vies[id] > 0);
         if (vivants.length <= 1) {
           if (vivants[0]) p.scores[vivants[0]] += 3;
           joueurs.forEach((id) => {
             p.scores[id] += Math.max(0, e.vies[id]);
           });
-          return terminer2(salon, resume + " \u{1F3C6} " + (vivants[0] ? pseudoDe2(salon, vivants[0]) : "Personne") + " reste \xE0 flot !");
+          return terminer2(salon, resume + " \u{1F3C6} " + (vivants[0] ? pseudoDe3(salon, vivants[0]) : "Personne") + " reste \xE0 flot !");
         }
         p.tour = joueurs.indexOf(uid);
         nouvelleCharge(salon, rng);
@@ -11208,7 +11737,7 @@ function actionPhiloPhysiquePsycho(salon, uid, a, rng, maintenant) {
           const temps = (maintenant - e.debut) / 1e3 + e.erreurs * 2;
           e.dernierTemps = Math.round(temps * 10) / 10;
           p.scores[uid] = Math.round((p.scores[uid] - temps) * 10) / 10;
-          return finManche(salon, pseudoDe2(salon, uid) + " : " + e.dernierTemps + " s (" + e.erreurs + " erreurs).");
+          return finManche(salon, pseudoDe3(salon, uid) + " : " + e.dernierTemps + " s (" + e.erreurs + " erreurs).");
         }
         return { ok: true };
       }
@@ -11223,7 +11752,7 @@ function actionPhiloPhysiquePsycho(salon, uid, a, rng, maintenant) {
         joueurs.forEach((id) => {
           if (id !== uid) p.scores[id] += 1;
         });
-        return finManche(salon, "\u{1F9F3} " + pseudoDe2(salon, uid) + " se trompe : les autres +1. La valise contenait : " + (attendu.join(", ") || "rien") + ".");
+        return finManche(salon, "\u{1F9F3} " + pseudoDe3(salon, uid) + " se trompe : les autres +1. La valise contenait : " + (attendu.join(", ") || "rien") + ".");
       }
       e.sequence = recit;
       if (recit.length >= 12) {
@@ -11288,7 +11817,7 @@ function actionPhiloPhysiquePsycho(salon, uid, a, rng, maintenant) {
           const ok = Math.abs(e.estimations[id] - reel) <= reel * 0.2;
           if (ok) p.scores[id] += 2;
           else p.scores[e.presentateur] += 1;
-          return pseudoDe2(salon, id) + " " + e.estimations[id] + (ok ? " \u2713 +2" : " \u2715");
+          return pseudoDe3(salon, id) + " " + e.estimations[id] + (ok ? " \u2713 +2" : " \u2715");
         }).join(" \xB7 ");
         return finManche(salon, "Il y en avait " + reel + " \u2014 " + resume);
       }
@@ -11301,7 +11830,7 @@ function actionPhiloPhysiquePsycho(salon, uid, a, rng, maintenant) {
         if (t) e.propositionsOptions.push(t);
         e.fait[uid] = true;
         if (tousFaits(salon)) {
-          const banque = choix(OPTIONS_TETE, rng);
+          const banque = choix2(OPTIONS_TETE, rng);
           e.options = [...new Set(e.propositionsOptions)].slice(0, 4);
           for (const o of banque) {
             if (e.options.length >= 4) break;
@@ -11309,7 +11838,7 @@ function actionPhiloPhysiquePsycho(salon, uid, a, rng, maintenant) {
           }
           e.sousPhase = "choix";
           e.attendus = [];
-          p.message = pseudoDe2(salon, e.cible) + " choisit en secret et donne un indice.";
+          p.message = pseudoDe3(salon, e.cible) + " choisit en secret et donne un indice.";
         }
         return { ok: true };
       }
@@ -11323,7 +11852,7 @@ function actionPhiloPhysiquePsycho(salon, uid, a, rng, maintenant) {
         e.sousPhase = "paris";
         e.fait = {};
         e.attendus = joueurs.filter((id) => id !== e.cible);
-        p.message = "Indice de " + pseudoDe2(salon, e.cible) + " : \xAB " + (e.indice || "\u2026") + " \xBB \u2014 pariez !";
+        p.message = "Indice de " + pseudoDe3(salon, e.cible) + " : \xAB " + (e.indice || "\u2026") + " \xBB \u2014 pariez !";
         return { ok: true };
       }
       if (e.sousPhase === "paris") {
@@ -11341,7 +11870,7 @@ function actionPhiloPhysiquePsycho(salon, uid, a, rng, maintenant) {
           else trompes++;
         });
         p.scores[e.cible] += trompes;
-        return finManche(salon, pseudoDe2(salon, e.cible) + " avait choisi \xAB " + e.options[e.secret.choix] + " \xBB : " + trompes + " tromp\xE9(s), cible +" + trompes + ".");
+        return finManche(salon, pseudoDe3(salon, e.cible) + " avait choisi \xAB " + e.options[e.secret.choix] + " \xBB : " + trompes + " tromp\xE9(s), cible +" + trompes + ".");
       }
       return { erreur: "phase_incorrecte" };
     }
@@ -11480,7 +12009,7 @@ function resoudreSimultaneForce(salon, rng, maintenant) {
         e.fait[id] = r;
         p.scores[id] += r.points;
       }
-      return finManche(salon, joueurs.map((id) => pseudoDe2(salon, id) + " : " + (e.fait[id].formules.join(" + ") || "rien")).join(" \xB7 "));
+      return finManche(salon, joueurs.map((id) => pseudoDe3(salon, id) + " : " + (e.fait[id].formules.join(" + ") || "rien")).join(" \xB7 "));
     }
     default:
       break;
@@ -11903,6 +12432,7 @@ var Salon = class {
     const m = moteurDe(this.salon);
     const echeances = [
       echeancePartie(this.salon),
+      echeanceImposteur(this.salon),
       m && m.echeance ? m.echeance(this.salon) : null
     ].filter((x) => x && x > Date.now());
     const cible = echeances.length ? Math.min(...echeances, this.salon.expireA) : this.salon.expireA;
@@ -11914,6 +12444,7 @@ var Salon = class {
       const m = moteurDe(this.salon);
       const seqAvant = this.salon.seq;
       let bouge = tickPartie(this.salon);
+      if (verifierAvanceImposteur(this.salon)) bouge = true;
       if (m && m.tick && m.tick(this.salon)) bouge = true;
       if (bouge) {
         if (this.salon.seq === seqAvant) this.salon.seq++;
@@ -12168,7 +12699,21 @@ var Salon = class {
         else if (this.salon.jeuId === JEU_BRACKET && msg.action === "demarrer")
           r = this.salon.hoteId !== uid ? { erreur: "hote_seul" } : this.salon.partie && this.salon.partie.phase === "fin" ? bracketRejouer(this.salon, uid) : this.salon.partie && this.salon.partie.phase === "duel" ? { ok: true, doublon: true } : demarrerBracket(this.salon);
         else if (this.salon.jeuId === JEU_IMPOSTEUR && msg.action === "demarrer")
-          r = this.salon.hoteId !== uid ? { erreur: "hote_seul" } : this.salon.partie && this.salon.partie.phase === "revelation" ? imposteurRejouer(this.salon, uid) : this.salon.partie ? { ok: true, doublon: true } : demarrerImposteur(this.salon);
+          r = this.salon.hoteId !== uid ? { erreur: "hote_seul" } : this.salon.partie && ["revelation", "fin"].includes(this.salon.partie.phase) ? imposteurRejouer(this.salon, uid) : this.salon.partie ? { ok: true, doublon: true } : demarrerImposteur(this.salon);
+        else if (this.salon.jeuId === JEU_IMPOSTEUR && msg.action === "deviner")
+          r = imposteurDeviner(
+            this.salon,
+            uid,
+            msg.texte ?? msg.mot ?? msg.devinette
+          );
+        else if (this.salon.jeuId === JEU_IMPOSTEUR && msg.action === "continuer")
+          r = imposteurContinuer(this.salon, uid);
+        else if (this.salon.jeuId === JEU_IMPOSTEUR && msg.action === "config-imposteur")
+          r = imposteurConfigurer(
+            this.salon,
+            uid,
+            msg.config ?? msg.imposteur ?? {}
+          );
         else r = { erreur: "action_inconnue" };
         break;
       }
@@ -12205,6 +12750,23 @@ var Salon = class {
         break;
       case "vote":
         r = imposteurVote(this.salon, uid, msg.cibleId);
+        break;
+      case "deviner":
+        r = imposteurDeviner(
+          this.salon,
+          uid,
+          msg.texte ?? msg.mot ?? msg.devinette
+        );
+        break;
+      case "continuer":
+        r = imposteurContinuer(this.salon, uid);
+        break;
+      case "config-imposteur":
+        r = this.salon.jeuId === JEU_IMPOSTEUR ? imposteurConfigurer(
+          this.salon,
+          uid,
+          msg.config ?? msg.imposteur ?? {}
+        ) : { erreur: "action_inconnue" };
         break;
       // Bracket debat (etape 5).
       case "voter-bracket":
