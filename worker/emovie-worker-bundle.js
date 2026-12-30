@@ -1,3 +1,6 @@
+var __defProp = Object.defineProperty;
+var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
+
 // src/pilote-banque.js
 var QUESTIONS_COLLECTEES = [
   { "texte": "En quelle ann\xE9e le club Real Madrid CF a-t-il \xE9t\xE9 fond\xE9 ?", "choix": ["1950", "1901", "1908", "1902"], "bonne": 3 },
@@ -652,6 +655,7 @@ function melanger(indices, rng) {
   }
   return a;
 }
+__name(melanger, "melanger");
 function demarrerPartie(salon, maintenant = Date.now(), rng = Math.random) {
   const ordre = melanger(QUESTIONS.map((_, i) => i), rng).slice(0, NB_QUESTIONS);
   const scores = {};
@@ -672,7 +676,8 @@ function demarrerPartie(salon, maintenant = Date.now(), rng = Math.random) {
   salon.seq++;
   return { ok: true };
 }
-var questionActuelle = (partie) => QUESTIONS[partie.ordre[partie.manche]];
+__name(demarrerPartie, "demarrerPartie");
+var questionActuelle = /* @__PURE__ */ __name((partie) => QUESTIONS[partie.ordre[partie.manche]], "questionActuelle");
 function reveler(salon, maintenant) {
   const p = salon.partie;
   const q = questionActuelle(p);
@@ -690,6 +695,7 @@ function reveler(salon, maintenant) {
   p.finRevelation = maintenant + DUREE_REVELATION_MS;
   salon.seq++;
 }
+__name(reveler, "reveler");
 function verifierFinManche(salon, maintenant = Date.now()) {
   const p = salon.partie;
   if (!p || p.phase !== "question") return false;
@@ -701,6 +707,7 @@ function verifierFinManche(salon, maintenant = Date.now()) {
   }
   return false;
 }
+__name(verifierFinManche, "verifierFinManche");
 function repondre(salon, id, { choix: choix2, actionId } = {}, maintenant = Date.now()) {
   const p = salon.partie;
   if (!p) return { erreur: "partie_absente" };
@@ -720,6 +727,7 @@ function repondre(salon, id, { choix: choix2, actionId } = {}, maintenant = Date
   verifierFinManche(salon, maintenant);
   return { ok: true };
 }
+__name(repondre, "repondre");
 function tickPartie(salon, maintenant = Date.now()) {
   const p = salon.partie;
   if (!p) return false;
@@ -743,6 +751,7 @@ function tickPartie(salon, maintenant = Date.now()) {
   }
   return false;
 }
+__name(tickPartie, "tickPartie");
 function rejouer(salon, id, maintenant = Date.now(), rng = Math.random) {
   if (salon.hoteId !== id) return { erreur: "hote_seul" };
   if (!salon.partie || salon.partie.phase !== "fin")
@@ -752,6 +761,7 @@ function rejouer(salon, id, maintenant = Date.now(), rng = Math.random) {
   salon.joueurs = connectes4;
   return demarrerPartie(salon, maintenant, rng);
 }
+__name(rejouer, "rejouer");
 function echeancePartie(salon) {
   const p = salon.partie;
   if (!p) return null;
@@ -759,6 +769,7 @@ function echeancePartie(salon) {
   if (p.phase === "revelation") return p.finRevelation;
   return null;
 }
+__name(echeancePartie, "echeancePartie");
 function vuePartie(salon) {
   const p = salon.partie;
   if (!p) return null;
@@ -794,6 +805,7 @@ function vuePartie(salon) {
   }
   return vue;
 }
+__name(vuePartie, "vuePartie");
 
 // src/imposteur-logic.js
 var JEU_IMPOSTEUR = "foot-imposteur";
@@ -834,8 +846,9 @@ var SUJETS = [
 function normTexte(p) {
   return String(p || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ø/g, "o").replace(/æ/g, "ae").replace(/œ/g, "oe").replace(/[^a-z0-9 ]/g, " ");
 }
-var connectes = (salon) => salon.joueurs.filter((j) => j.connecte);
-var membre = (salon, id) => salon.joueurs.some((j) => j.id === id);
+__name(normTexte, "normTexte");
+var connectes = /* @__PURE__ */ __name((salon) => salon.joueurs.filter((j) => j.connecte), "connectes");
+var membre = /* @__PURE__ */ __name((salon, id) => salon.joueurs.some((j) => j.id === id), "membre");
 function demarrerImposteur(salon, rng = Math.random) {
   const presents = connectes(salon);
   if (presents.length < IMPOSTEUR_MIN) return { erreur: "pas_assez_de_joueurs" };
@@ -858,6 +871,7 @@ function demarrerImposteur(salon, rng = Math.random) {
   salon.seq++;
   return { ok: true };
 }
+__name(demarrerImposteur, "demarrerImposteur");
 function avancerSiComplet(salon) {
   const p = salon.partie;
   if (!p) return false;
@@ -870,9 +884,11 @@ function avancerSiComplet(salon) {
   salon.seq++;
   return true;
 }
+__name(avancerSiComplet, "avancerSiComplet");
 function verifierAvanceImposteur(salon) {
   return avancerSiComplet(salon);
 }
+__name(verifierAvanceImposteur, "verifierAvanceImposteur");
 function imposteurVu(salon, id) {
   const p = salon.partie;
   if (!p || p.phase !== "secret") return { erreur: "phase_incorrecte" };
@@ -883,11 +899,12 @@ function imposteurVu(salon, id) {
   avancerSiComplet(salon);
   return { ok: true };
 }
-function imposteurIndice(salon, id, texte) {
+__name(imposteurVu, "imposteurVu");
+function imposteurIndice(salon, id, texte2) {
   const p = salon.partie;
   if (!p || p.phase !== "indices") return { erreur: "phase_incorrecte" };
   if (!membre(salon, id)) return { erreur: "pas_membre" };
-  const propre3 = String(texte || "").trim().slice(0, 80);
+  const propre3 = String(texte2 || "").trim().slice(0, 80);
   if (!propre3) return { erreur: "indice_vide" };
   const entoure = " " + normTexte(propre3) + " ";
   for (const mot of normTexte(p.sujet).split(" ")) {
@@ -899,6 +916,7 @@ function imposteurIndice(salon, id, texte) {
   avancerSiComplet(salon);
   return { ok: true };
 }
+__name(imposteurIndice, "imposteurIndice");
 function imposteurOuvrirVote(salon, id) {
   const p = salon.partie;
   if (salon.hoteId !== id) return { erreur: "hote_seul" };
@@ -907,6 +925,7 @@ function imposteurOuvrirVote(salon, id) {
   salon.seq++;
   return { ok: true };
 }
+__name(imposteurOuvrirVote, "imposteurOuvrirVote");
 function imposteurVote(salon, id, cibleId) {
   const p = salon.partie;
   if (!p || p.phase !== "vote") return { erreur: "phase_incorrecte" };
@@ -918,6 +937,7 @@ function imposteurVote(salon, id, cibleId) {
   avancerSiComplet(salon);
   return { ok: true };
 }
+__name(imposteurVote, "imposteurVote");
 function imposteurForcer(salon, id) {
   const p = salon.partie;
   if (salon.hoteId !== id) return { erreur: "hote_seul" };
@@ -933,18 +953,20 @@ function imposteurForcer(salon, id) {
   salon.seq++;
   return { ok: true };
 }
+__name(imposteurForcer, "imposteurForcer");
 function imposteurRejouer(salon, id, rng = Math.random) {
   if (salon.hoteId !== id) return { erreur: "hote_seul" };
   if (!salon.partie || salon.partie.phase !== "revelation")
     return { erreur: "partie_en_cours" };
   return demarrerImposteur(salon, rng);
 }
+__name(imposteurRejouer, "imposteurRejouer");
 function revelation(salon) {
   const p = salon.partie;
   const n = salon.joueurs.length;
   const contre = Object.values(p.votes).filter((c) => c === p.imposteurId).length;
   const demasque = contre > n / 2;
-  const pseudo = (id) => (salon.joueurs.find((j) => j.id === id) || {}).pseudo || "?";
+  const pseudo = /* @__PURE__ */ __name((id) => (salon.joueurs.find((j) => j.id === id) || {}).pseudo || "?", "pseudo");
   return {
     imposteurId: p.imposteurId,
     imposteurPseudo: pseudo(p.imposteurId),
@@ -965,6 +987,7 @@ function revelation(salon) {
     })).sort((a, b) => b.points - a.points)
   };
 }
+__name(revelation, "revelation");
 function vueImposteur(salon, pourId) {
   const p = salon.partie;
   if (!p || p.jeuId !== JEU_IMPOSTEUR) return null;
@@ -982,6 +1005,7 @@ function vueImposteur(salon, pourId) {
   if (p.phase === "revelation") vue.revelation = revelation(salon);
   return vue;
 }
+__name(vueImposteur, "vueImposteur");
 
 // src/bracket-banque.js
 var NOMS_COLLECTES = [
@@ -1048,8 +1072,8 @@ var NOMS_ORIGINE = [
   "Trent Alexander-Arnold"
 ];
 var NOMS_BRACKET = [...NOMS_ORIGINE, ...NOMS_COLLECTES];
-var connectes2 = (salon) => salon.joueurs.filter((j) => j.connecte);
-var membre2 = (salon, id) => salon.joueurs.some((j) => j.id === id);
+var connectes2 = /* @__PURE__ */ __name((salon) => salon.joueurs.filter((j) => j.connecte), "connectes");
+var membre2 = /* @__PURE__ */ __name((salon, id) => salon.joueurs.some((j) => j.id === id), "membre");
 var NIVEAUX = ["Quarts de finale", "Demi-finales", "Finale"];
 function melanger2(a, rng) {
   const x = [...a];
@@ -1059,6 +1083,7 @@ function melanger2(a, rng) {
   }
   return x;
 }
+__name(melanger2, "melanger");
 function demarrerBracket(salon, rng = Math.random) {
   const presents = connectes2(salon);
   if (presents.length < BRACKET_MIN) return { erreur: "pas_assez_de_joueurs" };
@@ -1083,10 +1108,11 @@ function demarrerBracket(salon, rng = Math.random) {
   salon.seq++;
   return { ok: true };
 }
-var duelCourant = (p) => {
+__name(demarrerBracket, "demarrerBracket");
+var duelCourant = /* @__PURE__ */ __name((p) => {
   const i = p.vainqueurs.length * 2;
   return [p.noms[i], p.noms[i + 1]];
-};
+}, "duelCourant");
 function trancherSiComplet(salon) {
   const p = salon.partie;
   if (!p || p.phase !== "duel") return false;
@@ -1114,9 +1140,11 @@ function trancherSiComplet(salon) {
   salon.seq++;
   return true;
 }
+__name(trancherSiComplet, "trancherSiComplet");
 function verifierAvanceBracket(salon) {
   return trancherSiComplet(salon);
 }
+__name(verifierAvanceBracket, "verifierAvanceBracket");
 function bracketVoter(salon, id, choix2) {
   const p = salon.partie;
   if (!p || p.phase !== "duel") return { erreur: "phase_incorrecte" };
@@ -1128,6 +1156,7 @@ function bracketVoter(salon, id, choix2) {
   trancherSiComplet(salon);
   return { ok: true };
 }
+__name(bracketVoter, "bracketVoter");
 function bracketForcer(salon, id) {
   const p = salon.partie;
   if (salon.hoteId !== id) return { erreur: "hote_seul" };
@@ -1140,12 +1169,14 @@ function bracketForcer(salon, id) {
   salon.joueurs = sauvegarde;
   return ok ? { ok: true } : { erreur: "aucun_vote" };
 }
+__name(bracketForcer, "bracketForcer");
 function bracketRejouer(salon, id, rng = Math.random) {
   if (salon.hoteId !== id) return { erreur: "hote_seul" };
   if (!salon.partie || salon.partie.phase !== "fin")
     return { erreur: "partie_en_cours" };
   return demarrerBracket(salon, rng);
 }
+__name(bracketRejouer, "bracketRejouer");
 function vueBracket(salon, pourId) {
   const p = salon.partie;
   if (!p || p.jeuId !== JEU_BRACKET) return null;
@@ -1175,6 +1206,7 @@ function vueBracket(salon, pourId) {
   }
   return vue;
 }
+__name(vueBracket, "vueBracket");
 
 // src/room-logic.js
 var FORMATS = {
@@ -1186,11 +1218,11 @@ var FORMATS = {
   // Imposteur / Bracket (4-12, 2-12)
 };
 var DUREE_SALON_MS = 2 * 60 * 60 * 1e3;
-var borner = (v, min, max, defaut) => {
+var borner = /* @__PURE__ */ __name((v, min, max, defaut) => {
   if (v == null || v === "") return defaut;
   const n = Math.round(Number(v));
   return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : defaut;
-};
+}, "borner");
 function nouveauSalon({
   code,
   format = "1v1",
@@ -1233,7 +1265,8 @@ function nouveauSalon({
     expireA: maintenant + DUREE_SALON_MS
   };
 }
-var propre = (s, max) => String(s || "").trim().slice(0, max);
+__name(nouveauSalon, "nouveauSalon");
+var propre = /* @__PURE__ */ __name((s, max) => String(s || "").trim().slice(0, max), "propre");
 function rejoindre(salon, { id, pseudo, avatar = "", connecte = true }, maintenant = Date.now()) {
   if (!salon || maintenant > salon.expireA) return { erreur: "salon_expire" };
   if (!id || !propre(pseudo, 24)) return { erreur: "identite_invalide" };
@@ -1268,6 +1301,7 @@ function rejoindre(salon, { id, pseudo, avatar = "", connecte = true }, maintena
   salon.seq++;
   return { ok: true };
 }
+__name(rejoindre, "rejoindre");
 function definirPret(salon, id, pret) {
   const j = salon.joueurs.find((x) => x.id === id);
   if (!j) return { erreur: "pas_membre" };
@@ -1275,6 +1309,7 @@ function definirPret(salon, id, pret) {
   salon.seq++;
   return { ok: true };
 }
+__name(definirPret, "definirPret");
 function changerEquipe(salon, id, equipe) {
   if (salon.statut !== "lobby" || salon.equipes === 0) return { erreur: "equipe_figee" };
   const j = salon.joueurs.find((x) => x.id === id);
@@ -1288,6 +1323,7 @@ function changerEquipe(salon, id, equipe) {
   salon.seq++;
   return { ok: true };
 }
+__name(changerEquipe, "changerEquipe");
 function lancer(salon, id) {
   if (salon.hoteId !== id) return { erreur: "hote_seul" };
   if (salon.statut !== "lobby") return { erreur: "deja_lance" };
@@ -1300,6 +1336,7 @@ function lancer(salon, id) {
   salon.seq++;
   return { ok: true };
 }
+__name(lancer, "lancer");
 function expulser(salon, hoteId, cibleId) {
   if (salon.hoteId !== hoteId) return { erreur: "hote_seul" };
   if (cibleId === hoteId) return { erreur: "auto_expulsion" };
@@ -1309,7 +1346,8 @@ function expulser(salon, hoteId, cibleId) {
   salon.seq++;
   return { ok: true };
 }
-var nouvelHote = (salon) => (salon.joueurs.find((j) => j.connecte) || salon.joueurs[0] || {}).id || null;
+__name(expulser, "expulser");
+var nouvelHote = /* @__PURE__ */ __name((salon) => (salon.joueurs.find((j) => j.connecte) || salon.joueurs[0] || {}).id || null, "nouvelHote");
 function partir(salon, id) {
   if (!salon.joueurs.some((j) => j.id === id)) return { erreur: "pas_membre" };
   salon.joueurs = salon.joueurs.filter((j) => j.id !== id);
@@ -1317,6 +1355,7 @@ function partir(salon, id) {
   salon.seq++;
   return { ok: true, vide: salon.joueurs.length === 0 };
 }
+__name(partir, "partir");
 function deconnecter(salon, id, maintenant = Date.now()) {
   const j = salon.joueurs.find((x) => x.id === id);
   if (j && j.connecte) {
@@ -1327,9 +1366,11 @@ function deconnecter(salon, id, maintenant = Date.now()) {
   }
   return { ok: true };
 }
+__name(deconnecter, "deconnecter");
 function actionDejaVue(salon, actionId) {
   return !!actionId && Array.isArray(salon.actionsRecentes) && salon.actionsRecentes.includes(actionId);
 }
+__name(actionDejaVue, "actionDejaVue");
 function noterAction(salon, actionId) {
   if (!actionId) return;
   if (!Array.isArray(salon.actionsRecentes)) salon.actionsRecentes = [];
@@ -1337,10 +1378,11 @@ function noterAction(salon, actionId) {
   if (salon.actionsRecentes.length > 200)
     salon.actionsRecentes = salon.actionsRecentes.slice(-200);
 }
-function ajouterChat(salon, id, texte, maintenant = Date.now()) {
+__name(noterAction, "noterAction");
+function ajouterChat(salon, id, texte2, maintenant = Date.now()) {
   const j = salon.joueurs.find((x) => x.id === id);
   if (!j) return { erreur: "pas_membre" };
-  const propreTexte = String(texte || "").trim().slice(0, 280);
+  const propreTexte = String(texte2 || "").trim().slice(0, 280);
   if (!propreTexte) return { erreur: "message_vide" };
   if (!Array.isArray(salon.chat)) salon.chat = [];
   salon.chat.push({
@@ -1355,18 +1397,20 @@ function ajouterChat(salon, id, texte, maintenant = Date.now()) {
   salon.seq++;
   return { ok: true };
 }
-function messageSysteme(salon, texte, maintenant = Date.now()) {
+__name(ajouterChat, "ajouterChat");
+function messageSysteme(salon, texte2, maintenant = Date.now()) {
   if (!Array.isArray(salon.chat)) salon.chat = [];
   salon.chat.push({
     id: "s" + maintenant.toString(36) + "-" + salon.seq,
     kind: "systeme",
     user_id: null,
     pseudo: "",
-    body: String(texte || "").slice(0, 280),
+    body: String(texte2 || "").slice(0, 280),
     a: new Date(maintenant).toISOString()
   });
   salon.chat = salon.chat.slice(-100);
 }
+__name(messageSysteme, "messageSysteme");
 function vuePublique(salon, pourId = "", partie) {
   return {
     code: salon.code,
@@ -1390,6 +1434,7 @@ function vuePublique(salon, pourId = "", partie) {
     partie: partie !== void 0 ? partie : salon.jeuId === "foot-imposteur" ? vueImposteur(salon, pourId) : salon.jeuId === "bracket-debat" ? vueBracket(salon, pourId) : vuePartie(salon)
   };
 }
+__name(vuePublique, "vuePublique");
 
 // src/catalogue-banque.js
 var SOURCES = ["Kitsu API", "Wikidata", "Base iFutiball de Dawells (effectifs 2026/27)", "Base entra\xEEneurs iFutiball, cartes manager eFootball v\xE9rifi\xE9es", "\xC9chantillon cur\xE9 eMovie, faits \xE9tablis", "Biblioth\xE8que football \u2014 snapshot 2026/27"];
@@ -6168,7 +6213,7 @@ var BANQUE = {
     ["F095-020", "selection-angleterre+selection-belgique+selection-cameroun+selection-cote-d-ivoire+selection-etats-unis+selection-haiti+selection-italie+selection-maroc", "Draft : choisis 3 s\xE9lections pour un budget de 85 cr\xE9dits. Valeur cach\xE9e selon le nombre de joueurs de cette nationalit\xE9 dans la biblioth\xE8que : le meilleur total sous budget marque 150 pts.", null, "Meilleur trio : Cameroun \xB7 Maroc \xB7 \xC9tats-Unis (85 cr\xE9dits)", "Optimum sous 85 cr\xE9dits : Cameroun \xB7 Maroc \xB7 \xC9tats-Unis pour 85 cr\xE9dits.", 5, { "pool": [["selection-angleterre", "Angleterre", "UEFA", 40], ["selection-cameroun", "Cameroun", "CAF", 30], ["selection-cote-d-ivoire", "C\xF4te d\u2019Ivoire", "CAF", 30], ["selection-italie", "Italie", "UEFA", 40], ["selection-maroc", "Maroc", "CAF", 30], ["selection-haiti", "Ha\xEFti", "CONCACAF", 25], ["selection-belgique", "Belgique", "UEFA", 40], ["selection-etats-unis", "\xC9tats-Unis", "CONCACAF", 25]], "budget": 85, "taille": 3 }, [{ "selection-angleterre": 19, "selection-cameroun": 1, "selection-cote-d-ivoire": 0, "selection-italie": 15, "selection-maroc": 2, "selection-haiti": 0, "selection-belgique": 13, "selection-etats-unis": 3 }, 6]]
   ]]
 };
-var elementObjet = (t) => t.length === 1 ? { id: t[0], label: t[0] } : t.length === 2 ? { id: t[0], label: t[1] } : { id: t[0], label: t[1], detail: t[2] };
+var elementObjet = /* @__PURE__ */ __name((t) => t.length === 1 ? { id: t[0], label: t[0] } : t.length === 2 ? { id: t[0], label: t[1] } : { id: t[0], label: t[1], detail: t[2] }, "elementObjet");
 function donneesObjet(d) {
   if (!d) return null;
   const o = { ...d };
@@ -6177,6 +6222,7 @@ function donneesObjet(d) {
   if (o.pool) o.pool = o.pool.map((t) => ({ id: t[0], label: t[1], detail: t[2], cout: t[3] }));
   return o;
 }
+__name(donneesObjet, "donneesObjet");
 function reponseObjet(type, pub, r) {
   switch (type) {
     case "choix":
@@ -6215,6 +6261,7 @@ function reponseObjet(type, pub, r) {
       return {};
   }
 }
+__name(reponseObjet, "reponseObjet");
 var cache = /* @__PURE__ */ new Map();
 function questionsDuCode(code) {
   if (cache.has(code)) return cache.get(code);
@@ -6244,10 +6291,12 @@ function questionsDuCode(code) {
   cache.set(code, questions);
   return questions;
 }
+__name(questionsDuCode, "questionsDuCode");
 var CODES_BANQUE = Object.keys(BANQUE);
 function moteurDuCode(code) {
   return BANQUE[code] ? BANQUE[code][0] : null;
 }
+__name(moteurDuCode, "moteurDuCode");
 
 // src/catalogue-logic.js
 var TYPE_CATALOGUE = "catalogue";
@@ -6276,6 +6325,7 @@ var INDICES_MAX = { facile: 5, normal: 4, expert: 3 };
 function normCatalogue(s) {
   return String(s == null ? "" : s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 }
+__name(normCatalogue, "normCatalogue");
 function distance(a, b) {
   if (Math.abs(a.length - b.length) > 3) return 99;
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
@@ -6289,16 +6339,18 @@ function distance(a, b) {
       );
   return d[a.length][b.length];
 }
-var formatNombre = (x) => String(parseFloat(Number(x).toFixed(2)));
-var jeuDe = (salon) => salon && salon.jeu && salon.jeu.type === TYPE_CATALOGUE ? salon.jeu : null;
-var membreDe = (salon, uid) => (salon.joueurs || []).find((j) => j.id === uid) || null;
-var questionDe = (jeu) => (questionsDuCode(jeu.code) || []).find((q) => q.id === jeu.questionId) || null;
+__name(distance, "distance");
+var formatNombre = /* @__PURE__ */ __name((x) => String(parseFloat(Number(x).toFixed(2))), "formatNombre");
+var jeuDe = /* @__PURE__ */ __name((salon) => salon && salon.jeu && salon.jeu.type === TYPE_CATALOGUE ? salon.jeu : null, "jeuDe");
+var membreDe = /* @__PURE__ */ __name((salon, uid) => (salon.joueurs || []).find((j) => j.id === uid) || null, "membreDe");
+var questionDe = /* @__PURE__ */ __name((jeu) => (questionsDuCode(jeu.code) || []).find((q) => q.id === jeu.questionId) || null, "questionDe");
 function hoteOuSecoursCatalogue(salon, uid) {
   if (!salon || !membreDe(salon, uid)) return false;
   if (salon.hoteId === uid) return true;
   const hote = membreDe(salon, salon.hoteId);
   return !hote || !hote.connecte;
 }
+__name(hoteOuSecoursCatalogue, "hoteOuSecoursCatalogue");
 function nouvelleManche(salon, maintenant) {
   const jeu = jeuDe(salon);
   const banque = questionsDuCode(jeu.code) || [];
@@ -6332,6 +6384,7 @@ function nouvelleManche(salon, maintenant) {
     p.detail = null;
   }
 }
+__name(nouvelleManche, "nouvelleManche");
 function reveler2(salon, maintenant) {
   const jeu = jeuDe(salon);
   for (const p of Object.values(jeu.participants)) {
@@ -6346,6 +6399,7 @@ function reveler2(salon, maintenant) {
   jeu.phase = "revelation";
   jeu.revelationMs = maintenant;
 }
+__name(reveler2, "reveler");
 function tousConnectesRepondus(salon) {
   const jeu = jeuDe(salon);
   const connectes4 = Object.values(jeu.participants).filter((p) => {
@@ -6354,6 +6408,7 @@ function tousConnectesRepondus(salon) {
   });
   return connectes4.length > 0 && connectes4.every((p) => p.aRepondu);
 }
+__name(tousConnectesRepondus, "tousConnectesRepondus");
 function suivanteInterne(salon, maintenant) {
   const jeu = jeuDe(salon);
   if (jeu.manche >= jeu.manches) {
@@ -6364,6 +6419,7 @@ function suivanteInterne(salon, maintenant) {
     nouvelleManche(salon, maintenant);
   }
 }
+__name(suivanteInterne, "suivanteInterne");
 function demarrerCatalogue(salon, config, maintenant = Date.now()) {
   if (!salon || !Array.isArray(salon.joueurs)) return { erreur: "salon_invalide" };
   tickCatalogue(salon, maintenant);
@@ -6432,6 +6488,7 @@ function demarrerCatalogue(salon, config, maintenant = Date.now()) {
   nouvelleManche(salon, maintenant);
   return { ok: true };
 }
+__name(demarrerCatalogue, "demarrerCatalogue");
 function noter(salon, participant, valeurBrute, reponseBrute, maintenant) {
   const jeu = jeuDe(salon);
   const q = questionDe(jeu);
@@ -6625,6 +6682,7 @@ function noter(salon, participant, valeurBrute, reponseBrute, maintenant) {
     detail
   };
 }
+__name(noter, "noter");
 function agirCatalogue(salon, uid, action, maintenant = Date.now()) {
   if (!salon || !action || typeof action.type !== "string")
     return { erreur: "action_inconnue" };
@@ -6703,6 +6761,7 @@ function agirCatalogue(salon, uid, action, maintenant = Date.now()) {
   }
   return { erreur: "action_inconnue" };
 }
+__name(agirCatalogue, "agirCatalogue");
 function tickCatalogue(salon, maintenant = Date.now()) {
   const jeu = jeuDe(salon);
   if (!jeu) return false;
@@ -6724,6 +6783,7 @@ function tickCatalogue(salon, maintenant = Date.now()) {
   }
   return false;
 }
+__name(tickCatalogue, "tickCatalogue");
 function instantMasque(salon) {
   const jeu = jeuDe(salon);
   if (!jeu || jeu.phase !== "question" || jeu.masqueEnvoye) return null;
@@ -6731,11 +6791,13 @@ function instantMasque(salon) {
   if (!pub?.a_memoriser || !pub.affichage_sec) return null;
   return jeu.debutMancheMs + pub.affichage_sec * 1e3;
 }
+__name(instantMasque, "instantMasque");
 function masqueDu(salon, maintenant) {
   const jeu = jeuDe(salon);
   const pub = jeu && questionDe(jeu)?.donnees_publiques;
   return !!(pub?.a_memoriser && pub.affichage_sec && maintenant >= jeu.debutMancheMs + pub.affichage_sec * 1e3);
 }
+__name(masqueDu, "masqueDu");
 function echeanceCatalogue(salon) {
   const jeu = jeuDe(salon);
   if (!jeu) return null;
@@ -6747,6 +6809,7 @@ function echeanceCatalogue(salon) {
     return jeu.revelationMs + DUREE_REVELATION_MS2;
   return null;
 }
+__name(echeanceCatalogue, "echeanceCatalogue");
 function avanceDepartCatalogue(salon, maintenant = Date.now()) {
   const jeu = jeuDe(salon);
   if (!jeu || jeu.phase !== "question") return false;
@@ -6755,6 +6818,7 @@ function avanceDepartCatalogue(salon, maintenant = Date.now()) {
   salon.seq++;
   return true;
 }
+__name(avanceDepartCatalogue, "avanceDepartCatalogue");
 function vueCatalogue(salon, uid, maintenant = Date.now()) {
   const jeu = jeuDe(salon);
   const moiBase = {
@@ -6879,6 +6943,7 @@ function vueCatalogue(salon, uid, maintenant = Date.now()) {
     }).sort((a, b) => b.score - a.score || b.bonnes - a.bonnes || a.pseudo.localeCompare(b.pseudo)) : null
   };
 }
+__name(vueCatalogue, "vueCatalogue");
 
 // src/compose-banque.js
 var ENTITES_COMPOSE = { "football": [["joueur-david-raya-0", "David Raya", "Gardien de but", "Arsenal", "Gardiens", 74, ["Espagne", "Angleterre"]], ["joueur-riccardo-calafiori-5", "Riccardo Calafiori", "D\xE9fenseur gauche", "Arsenal", "D\xE9fense", 88, ["Italie", "Angleterre"]], ["joueur-william-saliba-7", "William Saliba", "D\xE9fenseur central", "Arsenal", "D\xE9fense", 85, ["France", "Angleterre"]], ["joueur-gabriel-9", "Gabriel", "D\xE9fenseur central", "Arsenal", "D\xE9fense", 89, ["Br\xE9sil", "Angleterre"]], ["joueur-jurrien-timber-12", "Jurri\xEBn Timber", "D\xE9fenseur droit", "Arsenal", "D\xE9fense", 88, ["Pays-Bas", "Angleterre"]], ["joueur-zubimendi-13", "Zubimendi", "Milieu d\xE9fensif", "Arsenal", "Milieu", 84, ["Espagne", "Angleterre"]], ["joueur-declan-rice-14", "Declan Rice", "Milieu d\xE9fensif", "Arsenal", "Milieu", 89, ["Angleterre"]], ["joueur-martin-degaard-15", "Martin \xD8degaard", "Milieu central", "Arsenal", "Milieu", 84, ["Norv\xE8ge", "Angleterre"]], ["joueur-eberechi-eze-18", "Eberechi Eze", "Milieu offensif", "Arsenal", "Milieu", 86, ["Angleterre"]], ["joueur-gabriel-martinelli-22", "Gabriel Martinelli", "Ailier gauche", "Arsenal", "Attaque", 83, ["Br\xE9sil", "Angleterre"]], ["joueur-bukayo-saka-23", "Bukayo Saka", "Ailier droit", "Arsenal", "Attaque", 83, ["Angleterre"]], ["joueur-viktor-gyokeres-26", "Viktor Gy\xF6keres", "Buteur / avant-centre", "Arsenal", "Attaque", 83, ["Su\xE8de", "Angleterre"]], ["joueur-kai-havertz-27", "Kai Havertz", "Buteur / avant-centre", "Arsenal", "Attaque", 84, ["Allemagne", "Angleterre"]], ["joueur-matthijs-de-ligt-36", "Matthijs de Ligt", "D\xE9fenseur central", "Manchester United", "D\xE9fense", 81, ["Pays-Bas", "Angleterre"]], ["joueur-lisandro-martinez-38", "Lisandro Mart\xEDnez", "D\xE9fenseur central", "Manchester United", "D\xE9fense", 83, ["Argentine", "Angleterre"]], ["joueur-kobbie-mainoo-44", "Kobbie Mainoo", "Milieu d\xE9fensif", "Manchester United", "Milieu", 69, ["Angleterre"]], ["joueur-bruno-fernandes-52", "Bruno Fernandes", "Milieu offensif", "Manchester United", "Milieu", 68, ["Portugal", "Angleterre"]], ["joueur-matheus-cunha-53", "Matheus Cunha", "Milieu gauche", "Manchester United", "Milieu", 80, ["Br\xE9sil", "Angleterre"]], ["joueur-amad-55", "Amad", "Milieu droit", "Manchester United", "Milieu", 79, ["C\xF4te d'Ivoire", "Angleterre"]], ["joueur-bryan-mbeumo-56", "Bryan Mbeumo", "Milieu droit", "Manchester United", "Milieu", 82, ["Cameroun", "Angleterre"]], ["joueur-marcus-rashford-58", "Marcus Rashford", "Ailier gauche", "Manchester United", "Attaque", 79, ["Angleterre"]], ["joueur-benjamin-sesko-60", "Benjamin \u0160e\u0161ko", "Buteur / avant-centre", "Manchester United", "Attaque", 69, ["Slov\xE9nie", "Angleterre"]], ["joueur-gianluigi-donnarumma-63", "Gianluigi Donnarumma", "Gardien de but", "Manchester City", "Gardiens", 84, ["Italie", "Angleterre"]], ["joueur-ruben-dias-69", "R\xFAben Dias", "D\xE9fenseur central", "Manchester City", "D\xE9fense", 86, ["Portugal", "Angleterre"]], ["joueur-josko-gvardiol-72", "Jo\u0161ko Gvardiol", "D\xE9fenseur central", "Manchester City", "D\xE9fense", 86, ["Croatie", "Angleterre"]], ["joueur-matheus-nunes-76", "Matheus Nunes", "D\xE9fenseur droit", "Manchester City", "D\xE9fense", 89, ["Portugal", "Angleterre"]], ["joueur-phil-foden-83", "Phil Foden", "Milieu offensif", "Manchester City", "Milieu", 88, ["Angleterre"]], ["joueur-jeremy-doku-86", "J\xE9r\xE9my Doku", "Ailier gauche", "Manchester City", "Attaque", 87, ["Belgique", "Angleterre"]], ["joueur-omar-marmoush-88", "Omar Marmoush", "Ailier gauche", "Manchester City", "Attaque", 83, ["\xC9gypte", "Angleterre"]], ["joueur-rayan-cherki-89", "Rayan Cherki", "Ailier droit", "Manchester City", "Attaque", 76, ["France", "Angleterre"]], ["joueur-erling-haaland-92", "Erling Haaland", "Buteur / avant-centre", "Manchester City", "Attaque", 85, ["Norv\xE8ge", "Angleterre"]], ["joueur-alisson-93", "Alisson", "Gardien de but", "Liverpool", "Gardiens", 74, ["Br\xE9sil", "Angleterre"]], ["joueur-virgil-van-dijk-102", "Virgil van Dijk", "D\xE9fenseur central", "Liverpool", "D\xE9fense", 77, ["Pays-Bas", "Angleterre"]], ["joueur-jeremie-frimpong-107", "Jeremie Frimpong", "D\xE9fenseur droit", "Liverpool", "D\xE9fense", 85, ["Pays-Bas", "Angleterre"]], ["joueur-ryan-gravenberch-109", "Ryan Gravenberch", "Milieu d\xE9fensif", "Liverpool", "Milieu", 86, ["Pays-Bas", "Angleterre"]], ["joueur-alexis-mac-allister-113", "Alexis Mac Allister", "Milieu central", "Liverpool", "Milieu", 86, ["Argentine", "Angleterre"]], ["joueur-florian-wirtz-115", "Florian Wirtz", "Milieu offensif", "Liverpool", "Milieu", 73, ["Allemagne", "Angleterre"]], ["joueur-dominik-szoboszlai-116", "Dominik Szoboszlai", "Milieu offensif", "Liverpool", "Milieu", 84, ["Hongrie", "Angleterre"]], ["joueur-alexander-isak-123", "Alexander Isak", "Buteur / avant-centre", "Liverpool", "Attaque", 85, ["Su\xE8de", "Angleterre"]], ["joueur-hugo-ekitike-124", "Hugo Ekitik\xE9", "Buteur / avant-centre", "Liverpool", "Attaque", 84, ["France", "Angleterre"]], ["joueur-levi-colwill-133", "Levi Colwill", "D\xE9fenseur central", "Chelsea", "D\xE9fense", 73, ["Angleterre"]], ["joueur-reece-james-140", "Reece James", "D\xE9fenseur droit", "Chelsea", "D\xE9fense", 80, ["Angleterre"]], ["joueur-moises-caicedo-143", "Mois\xE9s Caicedo", "Milieu d\xE9fensif", "Chelsea", "Milieu", 81, ["\xC9quateur", "Angleterre"]], ["joueur-enzo-fernandez-147", "Enzo Fern\xE1ndez", "Milieu central", "Chelsea", "Milieu", 77, ["Argentine", "Angleterre"]], ["joueur-cole-palmer-148", "Cole Palmer", "Milieu offensif", "Chelsea", "Milieu", 80, ["Angleterre"]], ["joueur-pedro-neto-152", "Pedro Neto", "Milieu droit", "Chelsea", "Milieu", 77, ["Portugal", "Angleterre"]], ["joueur-estevao-154", "Est\xEAv\xE3o", "Milieu droit", "Chelsea", "Milieu", 73, ["Br\xE9sil", "Angleterre"]], ["joueur-joao-pedro-155", "Jo\xE3o Pedro", "Buteur / avant-centre", "Chelsea", "Attaque", 79, ["Br\xE9sil", "Angleterre"]], ["joueur-micky-van-de-ven-172", "Micky van de Ven", "D\xE9fenseur central", "Tottenham Hotspur", "D\xE9fense", 72, ["Pays-Bas", "Angleterre"]], ["joueur-pedro-porro-177", "Pedro Porro", "D\xE9fenseur droit", "Tottenham Hotspur", "D\xE9fense", 72, ["Espagne", "Angleterre"]], ["joueur-rodrigo-bentancur-180", "Rodrigo Bentancur", "Milieu d\xE9fensif", "Tottenham Hotspur", "Milieu", 72, ["Uruguay", "Angleterre"]], ["joueur-conor-gallagher-181", "Conor Gallagher", "Milieu central", "Tottenham Hotspur", "Milieu", 71, ["Angleterre"]], ["joueur-james-maddison-182", "James Maddison", "Milieu central", "Tottenham Hotspur", "Milieu", 73, ["Angleterre"]], ["joueur-dejan-kulusevski-185", "Dejan Kulusevski", "Milieu central", "Tottenham Hotspur", "Milieu", 70, ["Su\xE8de", "Angleterre"]], ["joueur-xavi-simons-189", "Xavi Simons", "Milieu offensif", "Tottenham Hotspur", "Milieu", 60, ["Pays-Bas", "Angleterre"]], ["joueur-mohammed-kudus-195", "Mohammed Kudus", "Milieu droit", "Tottenham Hotspur", "Milieu", 76, ["Ghana", "Angleterre"]], ["joueur-richarlison-197", "Richarlison", "Buteur / avant-centre", "Tottenham Hotspur", "Attaque", 72, ["Br\xE9sil", "Angleterre"]], ["joueur-sven-botman-206", "Sven Botman", "D\xE9fenseur central", "Newcastle United", "D\xE9fense", 74, ["Pays-Bas", "Angleterre"]], ["joueur-tino-livramento-210", "Tino Livramento", "D\xE9fenseur droit", "Newcastle United", "D\xE9fense", 72, ["Angleterre"]], ["joueur-joelinton-213", "Joelinton", "Milieu central", "Newcastle United", "Milieu", 70, ["Br\xE9sil", "Angleterre"]], ["joueur-harvey-barnes-219", "Harvey Barnes", "Ailier gauche", "Newcastle United", "Attaque", 74, ["Angleterre"]], ["joueur-anthony-elanga-222", "Anthony Elanga", "Ailier droit", "Newcastle United", "Attaque", 75, ["Su\xE8de", "Angleterre"]], ["joueur-nick-woltemade-226", "Nick Woltemade", "Buteur / avant-centre", "Newcastle United", "Attaque", 70, ["Allemagne", "Angleterre"]], ["joueur-emiliano-martinez-229", "Emiliano Mart\xEDnez", "Gardien de but", "Aston Villa", "Gardiens", 60, ["Argentine", "Angleterre"]], ["joueur-pau-torres-235", "Pau Torres", "D\xE9fenseur central", "Aston Villa", "D\xE9fense", 70, ["Espagne", "Angleterre"]], ["joueur-matty-cash-238", "Matty Cash", "D\xE9fenseur droit", "Aston Villa", "D\xE9fense", 72, ["Pologne", "Angleterre"]], ["joueur-boubacar-kamara-241", "Boubacar Kamara", "Milieu d\xE9fensif", "Aston Villa", "Milieu", 71, ["France", "Angleterre"]], ["joueur-amadou-onana-242", "Amadou Onana", "Milieu d\xE9fensif", "Aston Villa", "Milieu", 73, ["Belgique", "Angleterre"]], ["joueur-john-mcginn-252", "John McGinn", "Milieu droit", "Aston Villa", "Milieu", 60, ["\xC9cosse", "Angleterre"]], ["joueur-leon-bailey-256", "Leon Bailey", "Milieu droit", "Aston Villa", "Milieu", 70, ["Jama\xEFque", "Angleterre"]], ["joueur-ollie-watkins-260", "Ollie Watkins", "Buteur / avant-centre", "Aston Villa", "Attaque", 70, ["Angleterre"]], ["joueur-balde-264", "Balde", "D\xE9fenseur gauche", "FC Barcelone", "D\xE9fense", 76, ["Espagne"]], ["joueur-pau-cubarsi-265", "Pau Cubars\xED", "D\xE9fenseur central", "FC Barcelone", "D\xE9fense", 78, ["Espagne"]], ["joueur-jules-kounde-271", "Jules Kound\xE9", "D\xE9fenseur droit", "FC Barcelone", "D\xE9fense", 85, ["France", "Espagne"]], ["joueur-frenkie-de-jong-277", "Frenkie de Jong", "Milieu central", "FC Barcelone", "Milieu", 83, ["Pays-Bas", "Espagne"]], ["joueur-pedri-279", "Pedri", "Milieu central", "FC Barcelone", "Milieu", 83, ["Espagne"]], ["joueur-dani-olmo-280", "Dani Olmo", "Milieu offensif", "FC Barcelone", "Milieu", 89, ["Espagne"]], ["joueur-fermin-281", "Ferm\xEDn", "Milieu offensif", "FC Barcelone", "Milieu", 73, ["Espagne"]], ["joueur-raphinha-283", "Raphinha", "Ailier gauche", "FC Barcelone", "Attaque", 87, ["Br\xE9sil", "Espagne"]], ["joueur-lamine-yamal-286", "Lamine Yamal", "Ailier droit", "FC Barcelone", "Attaque", 76, ["Espagne"]], ["joueur-thibaut-courtois-290", "Thibaut Courtois", "Gardien de but", "Real Madrid", "Gardiens", 74, ["Belgique", "Espagne"]], ["joueur-cucurella-293", "Cucurella", "D\xE9fenseur gauche", "Real Madrid", "D\xE9fense", 86, ["Espagne"]], ["joueur-eder-militao-297", "\xC9der Milit\xE3o", "D\xE9fenseur central", "Real Madrid", "D\xE9fense", 86, ["Br\xE9sil", "Espagne"]], ["joueur-dean-huijsen-298", "Dean Huijsen", "D\xE9fenseur central", "Real Madrid", "D\xE9fense", 77, ["Espagne"]], ["joueur-antonio-rudiger-300", "Antonio R\xFCdiger", "D\xE9fenseur central", "Real Madrid", "D\xE9fense", 74, ["Allemagne", "Espagne"]], ["joueur-trent-alexander-arnold-301", "Trent Alexander-Arnold", "D\xE9fenseur droit", "Real Madrid", "D\xE9fense", 88, ["Angleterre", "Espagne"]], ["joueur-aurelien-tchouameni-304", "Aur\xE9lien Tchouam\xE9ni", "Milieu d\xE9fensif", "Real Madrid", "Milieu", 83, ["France", "Espagne"]], ["joueur-eduardo-camavinga-305", "Eduardo Camavinga", "Milieu central", "Real Madrid", "Milieu", 89, ["France", "Espagne"]], ["joueur-federico-valverde-306", "Federico Valverde", "Milieu central", "Real Madrid", "Milieu", 84, ["Uruguay", "Espagne"]], ["joueur-jude-bellingham-311", "Jude Bellingham", "Milieu offensif", "Real Madrid", "Milieu", 78, ["Angleterre", "Espagne"]], ["joueur-arda-guler-312", "Arda G\xFCler", "Milieu droit", "Real Madrid", "Milieu", 74, ["Turquie", "Espagne"]], ["joueur-vini-jr-314", "Vini Jr.", "Ailier gauche", "Real Madrid", "Attaque", 83, ["Br\xE9sil", "Espagne"]], ["joueur-rodrygo-315", "Rodrygo", "Ailier gauche", "Real Madrid", "Attaque", 87, ["Br\xE9sil", "Espagne"]], ["joueur-kylian-mbappe-320", "Kylian Mbapp\xE9", "Buteur / avant-centre", "Real Madrid", "Attaque", 86, ["France", "Espagne"]], ["joueur-jan-oblak-323", "Jan Oblak", "Gardien de but", "Atl\xE9tico Madrid", "Gardiens", 73, ["Slov\xE9nie", "Espagne"]], ["joueur-cristian-romero-327", "Cristian Romero", "D\xE9fenseur central", "Atl\xE9tico Madrid", "D\xE9fense", 77, ["Argentine", "Espagne"]], ["joueur-jose-maria-gimenez-331", "Jos\xE9 Mar\xEDa Gim\xE9nez", "D\xE9fenseur central", "Atl\xE9tico Madrid", "D\xE9fense", 67, ["Uruguay", "Espagne"]], ["joueur-marcos-llorente-332", "Marcos Llorente", "D\xE9fenseur droit", "Atl\xE9tico Madrid", "D\xE9fense", 67, ["Espagne"]], ["joueur-pablo-barrios-339", "Pablo Barrios", "Milieu central", "Atl\xE9tico Madrid", "Milieu", 68, ["Espagne"]], ["joueur-alex-baena-342", "\xC1lex Baena", "Milieu gauche", "Atl\xE9tico Madrid", "Milieu", 80, ["Espagne"]], ["joueur-giuliano-345", "Giuliano", "Milieu droit", "Atl\xE9tico Madrid", "Milieu", 83, ["Argentine", "Espagne"]], ["joueur-alexander-s-rloth-349", "Alexander S\xF8rloth", "Buteur / avant-centre", "Atl\xE9tico Madrid", "Attaque", 69, ["Norv\xE8ge", "Espagne"]], ["joueur-julian-alvarez-351", "Juli\xE1n Alvarez", "Buteur / avant-centre", "Atl\xE9tico Madrid", "Attaque", 82, ["Argentine", "Espagne"]], ["joueur-takefusa-kubo-371", "Takefusa Kubo", "Milieu droit", "Real Sociedad", "Milieu", 70, ["Japon", "Espagne"]], ["joueur-oyarzabal-375", "Oyarzabal", "Buteur / avant-centre", "Real Sociedad", "Attaque", 73, ["Espagne"]], ["joueur-unai-simon-377", "Unai Sim\xF3n", "Gardien de but", "Athletic Club", "Gardiens", 71, ["Espagne"]], ["joueur-nico-williams-402", "Nico Williams", "Ailier gauche", "Athletic Club", "Attaque", 70, ["Espagne"]], ["joueur-inaki-williams-404", "I\xF1aki Williams", "Ailier droit", "Athletic Club", "Attaque", 62, ["Ghana", "Espagne"]], ["joueur-nicolas-pepe-428", "Nicolas P\xE9p\xE9", "Ailier droit", "Villarreal CF", "Attaque", 65, ["C\xF4te d'Ivoire", "Espagne"]], ["joueur-gerard-moreno-429", "Gerard Moreno", "Buteur / avant-centre", "Villarreal CF", "Attaque", 60, ["Espagne"]], ["joueur-georges-mikautadze-430", "Georges Mikautadze", "Buteur / avant-centre", "Villarreal CF", "Attaque", 72, ["G\xE9orgie", "Espagne"]], ["joueur-federico-dimarco-437", "Federico Dimarco", "D\xE9fenseur gauche", "Inter Milan", "D\xE9fense", 87, ["Italie"]], ["joueur-alessandro-bastoni-443", "Alessandro Bastoni", "D\xE9fenseur central", "Inter Milan", "D\xE9fense", 87, ["Italie"]], ["joueur-hakan-calhanoglu-446", "Hakan \xC7alhano\u011Flu", "Milieu d\xE9fensif", "Inter Milan", "Milieu", 79, ["Turquie", "Italie"]], ["joueur-henrikh-mkhitaryan-452", "Henrikh Mkhitaryan", "Milieu central", "Inter Milan", "Milieu", 74, ["Arm\xE9nie", "Italie"]], ["joueur-nicolo-barella-453", "Nicol\xF2 Barella", "Milieu central", "Inter Milan", "Milieu", 85, ["Italie"]], ["joueur-marcus-thuram-456", "Marcus Thuram", "Buteur / avant-centre", "Inter Milan", "Attaque", 85, ["France", "Italie"]], ["joueur-lautaro-martinez-457", "Lautaro Mart\xEDnez", "Buteur / avant-centre", "Inter Milan", "Attaque", 86, ["Argentine", "Italie"]], ["joueur-mike-maignan-461", "Mike Maignan", "Gardien de but", "AC Milan", "Gardiens", 69, ["France", "Italie"]], ["joueur-adrien-rabiot-475", "Adrien Rabiot", "Milieu central", "AC Milan", "Milieu", 72, ["France", "Italie"]], ["joueur-christian-pulisic-483", "Christian Pulisic", "Milieu offensif", "AC Milan", "Milieu", 81, ["\xC9tats-Unis", "Italie"]], ["joueur-rafael-leao-487", "Rafael Le\xE3o", "Ailier gauche", "AC Milan", "Attaque", 77, ["Portugal", "Italie"]], ["joueur-christopher-nkunku-490", "Christopher Nkunku", "Buteur / avant-centre", "AC Milan", "Attaque", 77, ["France", "Italie"]], ["joueur-santiago-gimenez-491", "Santiago Gim\xE9nez", "Buteur / avant-centre", "AC Milan", "Attaque", 77, ["Mexique", "Italie"]], ["joueur-bremer-498", "Bremer", "D\xE9fenseur central", "Juventus", "D\xE9fense", 80, ["Br\xE9sil", "Italie"]], ["joueur-manuel-locatelli-505", "Manuel Locatelli", "Milieu d\xE9fensif", "Juventus", "Milieu", 82, ["Italie"]], ["joueur-khephren-thuram-507", "Kh\xE9phren Thuram", "Milieu central", "Juventus", "Milieu", 82, ["France", "Italie"]], ["joueur-teun-koopmeiners-511", "Teun Koopmeiners", "Milieu offensif", "Juventus", "Milieu", 78, ["Pays-Bas", "Italie"]], ["joueur-kenan-y-ld-z-512", "Kenan Y\u0131ld\u0131z", "Milieu offensif", "Juventus", "Milieu", 70, ["Turquie", "Italie"]], ["joueur-jonathan-david-520", "Jonathan David", "Buteur / avant-centre", "Juventus", "Attaque", 77, ["Canada", "Italie"]], ["joueur-alessandro-buongiorno-526", "Alessandro Buongiorno", "D\xE9fenseur central", "SSC Napoli", "D\xE9fense", 81, ["Italie"]], ["joueur-giovanni-di-lorenzo-533", "Giovanni Di Lorenzo", "D\xE9fenseur droit", "SSC Napoli", "D\xE9fense", 68, ["Italie"]], ["joueur-scott-mctominay-537", "Scott McTominay", "Milieu central", "SSC Napoli", "Milieu", 78, ["\xC9cosse", "Italie"]], ["joueur-stanislav-lobotka-538", "Stanislav Lobotka", "Milieu central", "SSC Napoli", "Milieu", 72, ["Slovaquie", "Italie"]], ["joueur-kevin-de-bruyne-541", "Kevin De Bruyne", "Milieu offensif", "SSC Napoli", "Milieu", 71, ["Belgique", "Italie"]], ["joueur-david-neres-548", "David Neres", "Ailier gauche", "SSC Napoli", "Attaque", 77, ["Br\xE9sil", "Italie"]], ["joueur-rasmus-h-jlund-550", "Rasmus H\xF8jlund", "Buteur / avant-centre", "SSC Napoli", "Attaque", 72, ["Danemark", "Italie"]], ["joueur-marco-carnesecchi-555", "Marco Carnesecchi", "Gardien de but", "Atalanta Bergame", "Gardiens", 71, ["Italie"]], ["joueur-giorgio-scalvini-563", "Giorgio Scalvini", "D\xE9fenseur central", "Atalanta Bergame", "D\xE9fense", 60, ["Italie"]], ["joueur-raoul-bellanova-565", "Raoul Bellanova", "D\xE9fenseur droit", "Atalanta Bergame", "D\xE9fense", 72, ["Italie"]], ["joueur-mario-pasalic-567", "Mario Pa\u0161ali\u0107", "Milieu central", "Atalanta Bergame", "Milieu", 61, ["Croatie", "Italie"]], ["joueur-ederson-568", "\xC9derson", "Milieu central", "Atalanta Bergame", "Milieu", 76, ["Br\xE9sil", "Italie"]], ["joueur-charles-de-ketelaere-572", "Charles De Ketelaere", "Milieu offensif", "Atalanta Bergame", "Milieu", 73, ["Belgique", "Italie"]], ["joueur-gianluca-scamacca-579", "Gianluca Scamacca", "Buteur / avant-centre", "Atalanta Bergame", "Attaque", 72, ["Italie"]], ["joueur-nikola-krstovic-581", "Nikola Krstovi\u0107", "Buteur / avant-centre", "Atalanta Bergame", "Attaque", 76, ["Mont\xE9n\xE9gro", "Italie"]], ["joueur-boulaye-dia-610", "Boulaye Dia", "Buteur / avant-centre", "Lazio Rome", "Attaque", 70, ["S\xE9n\xE9gal", "Italie"]], ["joueur-mile-svilar-615", "Mile Svilar", "Gardien de but", "AS Roma", "Gardiens", 71, ["Serbie", "Italie"]], ["joueur-gianluca-mancini-621", "Gianluca Mancini", "D\xE9fenseur central", "AS Roma", "D\xE9fense", 72, ["Italie"]], ["joueur-bryan-cristante-626", "Bryan Cristante", "Milieu central", "AS Roma", "Milieu", 64, ["Italie"]], ["joueur-kouadio-manu-kone-627", "Kouadio Manu Kon\xE9", "Milieu central", "AS Roma", "Milieu", 73, ["France", "Italie"]], ["joueur-lorenzo-pellegrini-630", "Lorenzo Pellegrini", "Milieu offensif", "AS Roma", "Milieu", 70, ["Italie"]], ["joueur-matias-soule-631", "Mat\xEDas Soul\xE9", "Milieu offensif", "AS Roma", "Milieu", 64, ["Argentine", "Italie"]], ["joueur-paulo-dybala-632", "Paulo Dybala", "Milieu offensif", "AS Roma", "Milieu", 60, ["Argentine", "Italie"]], ["joueur-donyell-malen-636", "Donyell Malen", "Buteur / avant-centre", "AS Roma", "Attaque", 70, ["Pays-Bas", "Italie"]], ["joueur-manuel-neuer-639", "Manuel Neuer", "Gardien de but", "FC Bayern M\xFCnchen", "Gardiens", 74, ["Allemagne"]], ["joueur-alphonso-davies-643", "Alphonso Davies", "D\xE9fenseur gauche", "FC Bayern M\xFCnchen", "D\xE9fense", 88, ["Canada", "Allemagne"]], ["joueur-dayot-upamecano-644", "Dayot Upamecano", "D\xE9fenseur central", "FC Bayern M\xFCnchen", "D\xE9fense", 85, ["France", "Allemagne"]], ["joueur-jonathan-tah-646", "Jonathan Tah", "D\xE9fenseur central", "FC Bayern M\xFCnchen", "D\xE9fense", 87, ["Allemagne"]], ["joueur-joshua-kimmich-651", "Joshua Kimmich", "Milieu d\xE9fensif", "FC Bayern M\xFCnchen", "Milieu", 79, ["Allemagne"]], ["joueur-aleksandar-pavlovic-652", "Aleksandar Pavlovi\u0107", "Milieu d\xE9fensif", "FC Bayern M\xFCnchen", "Milieu", 76, ["Allemagne"]], ["joueur-jamal-musiala-659", "Jamal Musiala", "Milieu offensif", "FC Bayern M\xFCnchen", "Milieu", 76, ["Allemagne"]], ["joueur-luis-diaz-661", "Luis D\xEDaz", "Milieu gauche", "FC Bayern M\xFCnchen", "Milieu", 83, ["Colombie", "Allemagne"]], ["joueur-michael-olise-664", "Michael Olise", "Milieu droit", "FC Bayern M\xFCnchen", "Milieu", 86, ["France", "Allemagne"]], ["joueur-harry-kane-667", "Harry Kane", "Buteur / avant-centre", "FC Bayern M\xFCnchen", "Attaque", 75, ["Angleterre", "Allemagne"]], ["joueur-gregor-kobel-668", "Gregor Kobel", "Gardien de but", "Borussia Dortmund", "Gardiens", 78, ["Suisse", "Allemagne"]], ["joueur-nico-schlotterbeck-675", "Nico Schlotterbeck", "D\xE9fenseur central", "Borussia Dortmund", "D\xE9fense", 81, ["Allemagne"]], ["joueur-julian-ryerson-681", "Julian Ryerson", "D\xE9fenseur droit", "Borussia Dortmund", "D\xE9fense", 82, ["Norv\xE8ge", "Allemagne"]], ["joueur-jobe-bellingham-683", "Jobe Bellingham", "Milieu central", "Borussia Dortmund", "Milieu", 67, ["Angleterre", "Allemagne"]], ["joueur-marcel-sabitzer-685", "Marcel Sabitzer", "Milieu central", "Borussia Dortmund", "Milieu", 73, ["Autriche", "Allemagne"]], ["joueur-maximilian-beier-688", "Maximilian Beier", "Milieu offensif", "Borussia Dortmund", "Milieu", 77, ["Allemagne"]], ["joueur-serhou-guirassy-695", "Serhou Guirassy", "Buteur / avant-centre", "Borussia Dortmund", "Attaque", 79, ["Guin\xE9e", "Allemagne"]], ["joueur-fabio-silva-696", "F\xE1bio Silva", "Buteur / avant-centre", "Borussia Dortmund", "Attaque", 77, ["Portugal", "Allemagne"]], ["joueur-jarell-quansah-702", "Jarell Quansah", "D\xE9fenseur central", "Bayer Leverkusen", "D\xE9fense", 71, ["Angleterre", "Allemagne"]], ["joueur-edmond-tapsoba-705", "Edmond Tapsoba", "D\xE9fenseur central", "Bayer Leverkusen", "D\xE9fense", 82, ["Burkina Faso", "Allemagne"]], ["joueur-aleix-garcia-712", "Aleix Garc\xEDa", "Milieu central", "Bayer Leverkusen", "Milieu", 80, ["Espagne", "Allemagne"]], ["joueur-exequiel-palacios-713", "Exequiel Palacios", "Milieu central", "Bayer Leverkusen", "Milieu", 77, ["Argentine", "Allemagne"]], ["joueur-malik-tillman-715", "Malik Tillman", "Milieu offensif", "Bayer Leverkusen", "Milieu", 80, ["\xC9tats-Unis", "Allemagne"]], ["joueur-ibrahim-maza-718", "Ibrahim Maza", "Milieu offensif", "Bayer Leverkusen", "Milieu", 69, ["Alg\xE9rie", "Allemagne"]], ["joueur-patrik-schick-724", "Patrik Schick", "Buteur / avant-centre", "Bayer Leverkusen", "Attaque", 77, ["Tch\xE9quie", "Allemagne"]], ["joueur-victor-boniface-725", "Victor Boniface", "Buteur / avant-centre", "Bayer Leverkusen", "Attaque", 78, ["Nig\xE9ria", "Allemagne"]], ["joueur-antonio-nusa-751", "Antonio Nusa", "Ailier gauche", "RB Leipzig", "Attaque", 60, ["Norv\xE8ge", "Allemagne"]], ["joueur-johan-bakayoko-754", "Johan Bakayoko", "Ailier droit", "RB Leipzig", "Attaque", 64, ["Belgique", "Allemagne"]], ["joueur-nuno-mendes-828", "Nuno Mendes", "D\xE9fenseur gauche", "Paris Saint-Germain", "D\xE9fense", 87, ["Portugal", "France (Ligue 1)"]], ["joueur-marquinhos-829", "Marquinhos", "D\xE9fenseur central", "Paris Saint-Germain", "D\xE9fense", 78, ["Br\xE9sil", "France (Ligue 1)"]], ["joueur-willian-pacho-832", "Willian Pacho", "D\xE9fenseur central", "Paris Saint-Germain", "D\xE9fense", 85, ["\xC9quateur", "France (Ligue 1)"]], ["joueur-achraf-hakimi-834", "Achraf Hakimi", "D\xE9fenseur droit", "Paris Saint-Germain", "D\xE9fense", 85, ["Maroc", "France (Ligue 1)"]], ["joueur-fabian-ruiz-837", "Fabi\xE1n Ruiz", "Milieu central", "Paris Saint-Germain", "Milieu", 84, ["Espagne", "France (Ligue 1)"]], ["joueur-vitinha-838", "Vitinha", "Milieu central", "Paris Saint-Germain", "Milieu", 86, ["Portugal", "France (Ligue 1)"]], ["joueur-warren-zaire-emery-841", "Warren Za\xEFre-Emery", "Milieu central", "Paris Saint-Germain", "Milieu", 78, ["France", "France (Ligue 1)"]], ["joueur-joao-neves-842", "Jo\xE3o Neves", "Milieu central", "Paris Saint-Germain", "Milieu", 76, ["Portugal", "France (Ligue 1)"]], ["joueur-khvicha-kvaratskhelia-845", "Khvicha Kvaratskhelia", "Ailier gauche", "Paris Saint-Germain", "Attaque", 83, ["G\xE9orgie", "France (Ligue 1)"]], ["joueur-bradley-barcola-848", "Bradley Barcola", "Ailier gauche", "Paris Saint-Germain", "Attaque", 83, ["France", "France (Ligue 1)"]], ["joueur-desire-doue-849", "D\xE9sir\xE9 Dou\xE9", "Ailier droit", "Paris Saint-Germain", "Attaque", 73, ["France", "France (Ligue 1)"]], ["joueur-ousmane-dembele-852", "Ousmane Demb\xE9l\xE9", "Buteur / avant-centre", "Paris Saint-Germain", "Attaque", 86, ["France", "France (Ligue 1)"]], ["joueur-leonardo-balerdi-862", "Leonardo Balerdi", "D\xE9fenseur central", "Olympique de Marseille", "D\xE9fense", 70, ["Argentine", "France (Ligue 1)"]], ["joueur-pierre-emile-h-jbjerg-865", "Pierre-Emile H\xF8jbjerg", "Milieu d\xE9fensif", "Olympique de Marseille", "Milieu", 62, ["Danemark", "France (Ligue 1)"]], ["joueur-igor-paixao-870", "Igor Paix\xE3o", "Milieu gauche", "Olympique de Marseille", "Milieu", 70, ["Br\xE9sil", "France (Ligue 1)"]], ["joueur-amine-gouiri-875", "Amine Gouiri", "Buteur / avant-centre", "Olympique de Marseille", "Attaque", 72, ["Alg\xE9rie", "France (Ligue 1)"]], ["joueur-vanderson-888", "Vanderson", "D\xE9fenseur droit", "AS Monaco", "D\xE9fense", 72, ["Br\xE9sil", "France (Ligue 1)"]], ["joueur-denis-zakaria-891", "Denis Zakaria", "Milieu d\xE9fensif", "AS Monaco", "Milieu", 76, ["Suisse", "France (Ligue 1)"]], ["joueur-alexandr-golovin-896", "Alexandr Golovin", "Milieu offensif", "AS Monaco", "Milieu", 73, ["Russie", "France (Ligue 1)"]], ["joueur-folarin-balogun-902", "Folarin Balogun", "Buteur / avant-centre", "AS Monaco", "Attaque", 72, ["\xC9tats-Unis", "France (Ligue 1)"]], ["joueur-olivier-giroud-929", "Olivier Giroud", "Buteur / avant-centre", "LOSC Lille", "Attaque", 62, ["France", "France (Ligue 1)"]], ["joueur-malick-fofana-960", "Malick Fofana", "Milieu gauche", "Olympique Lyonnais", "Milieu", 60, ["Belgique", "France (Ligue 1)"]], ["joueur-lois-openda-964", "Lo\xEFs Openda", "Buteur / avant-centre", "Olympique Lyonnais", "Attaque", 73, ["Belgique", "France (Ligue 1)"]], ["joueur-anatoliy-trubin-967", "Anatoliy Trubin", "Gardien de but", "SL Benfica", "Gardiens", 78, ["Ukraine", "Portugal"]], ["joueur-alexander-bah-977", "Alexander Bah", "D\xE9fenseur droit", "SL Benfica", "D\xE9fense", 83, ["Danemark", "Portugal"]], ["joueur-fredrik-aursnes-981", "Fredrik Aursnes", "Milieu central", "SL Benfica", "Milieu", 68, ["Norv\xE8ge", "Portugal"]], ["joueur-richard-rios-984", "Richard R\xEDos", "Milieu central", "SL Benfica", "Milieu", 77, ["Colombie", "Portugal"]], ["joueur-georgiy-sudakov-985", "Georgiy Sudakov", "Milieu offensif", "SL Benfica", "Milieu", 80, ["Ukraine", "Portugal"]], ["joueur-andreas-schjelderup-989", "Andreas Schjelderup", "Ailier gauche", "SL Benfica", "Attaque", 67, ["Norv\xE8ge", "Portugal"]], ["joueur-dodi-lukebakio-992", "Dodi Luk\xE9bakio", "Ailier droit", "SL Benfica", "Attaque", 81, ["Belgique", "Portugal"]], ["joueur-vangelis-pavlidis-994", "Vangelis Pavlidis", "Buteur / avant-centre", "SL Benfica", "Attaque", 77, ["Gr\xE8ce", "Portugal"]], ["joueur-diogo-costa-999", "Diogo Costa", "Gardien de but", "FC Porto", "Gardiens", 77, ["Portugal"]], ["joueur-jakub-kiwior-1003", "Jakub Kiwior", "D\xE9fenseur central", "FC Porto", "D\xE9fense", 81, ["Pologne", "Portugal"]], ["joueur-alan-varela-1010", "Alan Varela", "Milieu d\xE9fensif", "FC Porto", "Milieu", 78, ["Argentine", "Portugal"]], ["joueur-gabri-veiga-1013", "Gabri Veiga", "Milieu central", "FC Porto", "Milieu", 80, ["Espagne", "Portugal"]], ["joueur-william-gomes-1020", "William Gomes", "Ailier droit", "FC Porto", "Attaque", 67, ["Br\xE9sil", "Portugal"]], ["joueur-pepe-1021", "Pep\xEA", "Ailier droit", "FC Porto", "Attaque", 81, ["Br\xE9sil", "Portugal"]], ["joueur-samu-1023", "Samu", "Buteur / avant-centre", "FC Porto", "Attaque", 69, ["Espagne", "Portugal"]], ["joueur-rui-silva-1028", "Rui Silva", "Gardien de but", "Sporting CP", "Gardiens", 67, ["Portugal"]], ["joueur-goncalo-inacio-1030", "Gon\xE7alo In\xE1cio", "D\xE9fenseur central", "Sporting CP", "D\xE9fense", 81, ["Portugal"]], ["joueur-daniel-braganca-1041", "Daniel Bragan\xE7a", "Milieu central", "Sporting CP", "Milieu", 77, ["Portugal"]], ["joueur-pedro-goncalves-1048", "Pedro Gon\xE7alves", "Milieu gauche", "Sporting CP", "Milieu", 79, ["Portugal"]], ["joueur-geny-catamo-1049", "Geny Catamo", "Milieu droit", "Sporting CP", "Milieu", 80, ["Mozambique", "Portugal"]], ["joueur-fotis-ioannidis-1052", "Fotis Ioannidis", "Buteur / avant-centre", "Sporting CP", "Attaque", 77, ["Gr\xE8ce", "Portugal"]], ["joueur-luis-javier-suarez-1054", "Luis Javier Su\xE1rez", "Buteur / avant-centre", "Sporting CP", "Attaque", 83, ["Colombie", "Portugal"]], ["joueur-marc-andre-ter-stegen-1084", "Marc-Andr\xE9 ter Stegen", "Gardien de but", "Ajax Amsterdam", "Gardiens", 61, ["Allemagne", "Pays-Bas"]], ["joueur-ivan-perisic-1138", "Ivan Peri\u0161i\u0107", "Ailier gauche", "PSV Eindhoven", "Attaque", 65, ["Croatie", "Pays-Bas"]], ["joueur-kieran-tierney-1182", "Kieran Tierney", "D\xE9fenseur gauche", "Celtic FC", "D\xE9fense", 70, ["\xC9cosse"]], ["joueur-joel-ordonez-1243", "Joel Ordo\xF1ez", "D\xE9fenseur central", "Club Brugge", "D\xE9fense", 64, ["\xC9quateur", "Belgique"]], ["joueur-brandon-mechele-1244", "Brandon Mechele", "D\xE9fenseur central", "Club Brugge", "D\xE9fense", 62, ["Belgique"]], ["joueur-hans-vanaken-1254", "Hans Vanaken", "Milieu offensif", "Club Brugge", "Milieu", 66, ["Belgique"]], ["joueur-carlos-forbs-1258", "Carlos Forbs", "Milieu droit", "Club Brugge", "Milieu", 62, ["Portugal", "Belgique"]], ["joueur-nicolo-tresoldi-1261", "Nicol\xF2 Tresoldi", "Buteur / avant-centre", "Club Brugge", "Attaque", 60, ["Allemagne", "Belgique"]], ["joueur-romeo-vermant-1262", "Romeo Vermant", "Buteur / avant-centre", "Club Brugge", "Attaque", 63, ["Belgique"]], ["joueur-lucas-torreira-1280", "Lucas Torreira", "Milieu d\xE9fensif", "Galatasaray", "Milieu", 76, ["Uruguay", "Turquie"]], ["joueur-ilkay-gundogan-1283", "\u0130lkay G\xFCndo\u011Fan", "Milieu central", "Galatasaray", "Milieu", 66, ["Allemagne", "Turquie"]], ["joueur-leroy-sane-1287", "Leroy San\xE9", "Milieu droit", "Galatasaray", "Milieu", 73, ["Allemagne", "Turquie"]], ["joueur-victor-osimhen-1290", "Victor Osimhen", "Buteur / avant-centre", "Galatasaray", "Attaque", 73, ["Nig\xE9ria", "Turquie"]], ["joueur-ederson-1292", "Ederson", "Gardien de but", "Fenerbah\xE7e", "Gardiens", 63, ["Br\xE9sil", "Turquie"]], ["joueur-n-golo-kante-1310", "N'Golo Kant\xE9", "Milieu d\xE9fensif", "Fenerbah\xE7e", "Milieu", 60, ["France", "Turquie"]], ["joueur-kerem-akturkoglu-1315", "Kerem Akt\xFCrko\u011Flu", "Milieu gauche", "Fenerbah\xE7e", "Milieu", 70, ["Turquie"]], ["joueur-romelu-lukaku-1322", "Romelu Lukaku", "Buteur / avant-centre", "Fenerbah\xE7e", "Attaque", 62, ["Belgique", "Turquie"]], ["joueur-isco-10395", "Isco", "Milieu offensif", "Real Betis", "Milieu", 55, ["Espagne"]], ["joueur-riquelme-10396", "Riquelme", "Milieu gauche", "Real Betis", "Milieu", 67, ["Espagne"]], ["joueur-abde-10398", "Abde", "Ailier gauche", "Real Betis", "Attaque", 67, ["Maroc", "Espagne"]], ["joueur-antony-10399", "Antony", "Ailier droit", "Real Betis", "Attaque", 64, ["Br\xE9sil", "Espagne"]], ["joueur-cucho-hernandez-10401", "Cucho Hern\xE1ndez", "Buteur / avant-centre", "Real Betis", "Attaque", 66, ["Colombie", "Espagne"]], ["joueur-fran-garcia-10380", "Fran Garc\xEDa", "D\xE9fenseur gauche", "Real Betis", "D\xE9fense", 68, ["Espagne"]], ["legende-pele", "Pel\xE9", "Buteur / avant-centre", "Santos (historique)", "Attaque", 90, ["Br\xE9sil", "1956-1977"]], ["legende-diego-maradona", "Diego Maradona", "Milieu offensif", "Boca Juniors (historique)", "Milieu", 90, ["Argentine", "1976-1997"]], ["legende-johan-cruyff", "Johan Cruyff", "Buteur / avant-centre", "Ajax (historique)", "Attaque", 90, ["Pays-Bas", "1964-1984"]], ["legende-zinedine-zidane", "Zin\xE9dine Zidane", "Milieu offensif", "Bordeaux (historique)", "Milieu", 90, ["France", "1989-2006"]], ["legende-ronaldo-nazario", "Ronaldo Naz\xE1rio", "Buteur / avant-centre", "PSV (historique)", "Attaque", 90, ["Br\xE9sil", "1993-2011"]], ["legende-lionel-messi", "Lionel Messi", "Ailier droit", "FC Barcelone (historique)", "Attaque", 90, ["Argentine", "2004-"]], ["legende-cristiano-ronaldo", "Cristiano Ronaldo", "Buteur / avant-centre", "Sporting CP (historique)", "Attaque", 90, ["Portugal", "2002-"]], ["legende-franz-beckenbauer", "Franz Beckenbauer", "D\xE9fenseur central", "Bayern Munich (historique)", "D\xE9fense", 90, ["Allemagne", "1964-1983"]], ["legende-michel-platini", "Michel Platini", "Milieu offensif", "Nancy (historique)", "Milieu", 90, ["France", "1972-1987"]], ["legende-lev-yachine", "Lev Yachine", "Gardien de but", "Dynamo Moscou (historique)", "Gardiens", 90, ["URSS", "1950-1970"]], ["legende-paolo-maldini", "Paolo Maldini", "D\xE9fenseur central", "AC Milan (historique)", "D\xE9fense", 90, ["Italie", "1984-2009"]], ["legende-xavi-hernandez", "Xavi Hern\xE1ndez", "Milieu central", "FC Barcelone (historique)", "Milieu", 90, ["Espagne", "1998-2019"]], ["legende-andres-iniesta", "Andr\xE9s Iniesta", "Milieu central", "FC Barcelone (historique)", "Milieu", 90, ["Espagne", "2002-2024"]], ["legende-george-weah", "George Weah", "Buteur / avant-centre", "Monaco (historique)", "Attaque", 90, ["Liberia", "1985-2003"]], ["legende-samuel-eto-o", "Samuel Eto\u2019o", "Buteur / avant-centre", "Real Madrid (historique)", "Attaque", 90, ["Cameroun", "1997-2019"]], ["legende-didier-drogba", "Didier Drogba", "Buteur / avant-centre", "Marseille (historique)", "Attaque", 90, ["C\xF4te d\u2019Ivoire", "1998-2018"]], ["legende-luka-modric", "Luka Modri\u0107", "Milieu central", "Dinamo Zagreb (historique)", "Milieu", 90, ["Croatie", "2005-"]], ["legende-ronaldinho", "Ronaldinho", "Milieu offensif", "Gr\xEAmio (historique)", "Milieu", 90, ["Br\xE9sil", "1998-2018"]], ["legende-gianluigi-buffon", "Gianluigi Buffon", "Gardien de but", "Parme (historique)", "Gardiens", 90, ["Italie", "1995-2023"]], ["legende-marta", "Marta", "Buteur / avant-centre", "Ume\xE5 (historique)", "Attaque", 90, ["Br\xE9sil", "2000-"]], ["legende-stanley-matthews", "Stanley Matthews", "Ailier droit", "Stoke City (historique)", "Attaque", 90, ["Angleterre", "1932-1965"]], ["legende-alfredo-di-stefano", "Alfredo Di St\xE9fano", "Second attaquant", "River Plate (historique)", "Attaque", 90, ["Argentine / Espagne", "1945-1966"]], ["legende-raymond-kopa", "Raymond Kopa", "Ailier droit", "Reims (historique)", "Attaque", 90, ["France", "1951-1967"]], ["legende-luis-suarez-espagne", "Luis Su\xE1rez", "Milieu offensif", "FC Barcelone (historique)", "Milieu", 90, ["Espagne", "1954-1973"]], ["legende-omar-sivori", "Omar S\xEDvori", "Second attaquant", "River Plate (historique)", "Attaque", 90, ["Argentine / Italie", "1954-1969"]], ["legende-josef-masopust", "Josef Masopust", "Milieu central", "Dukla Prague (historique)", "Milieu", 90, ["Tch\xE9coslovaquie", "1952-1970"]], ["legende-denis-law", "Denis Law", "Buteur / avant-centre", "Manchester United (historique)", "Attaque", 90, ["\xC9cosse", "1956-1974"]], ["legende-eusebio", "Eus\xE9bio", "Buteur / avant-centre", "Benfica (historique)", "Attaque", 90, ["Portugal", "1957-1979"]], ["legende-bobby-charlton", "Bobby Charlton", "Milieu offensif", "Manchester United (historique)", "Milieu", 90, ["Angleterre", "1956-1976"]], ["legende-florian-albert", "Fl\xF3ri\xE1n Albert", "Buteur / avant-centre", "Ferencv\xE1ros (historique)", "Attaque", 90, ["Hongrie", "1958-1974"]], ["legende-george-best", "George Best", "Ailier droit", "Manchester United (historique)", "Attaque", 90, ["Irlande du Nord", "1963-1984"]], ["legende-gianni-rivera", "Gianni Rivera", "Milieu offensif", "AC Milan (historique)", "Milieu", 90, ["Italie", "1959-1979"]], ["legende-gerd-muller", "Gerd M\xFCller", "Buteur / avant-centre", "Bayern Munich (historique)", "Attaque", 90, ["Allemagne", "1963-1982"]], ["legende-oleg-blokhin", "Oleg Blokhin", "Ailier gauche", "Dynamo Kiev (historique)", "Attaque", 90, ["URSS / Ukraine", "1969-1990"]], ["legende-allan-simonsen", "Allan Simonsen", "Ailier droit", "Borussia M\xF6nchengladbach (historique)", "Attaque", 90, ["Danemark", "1971-1989"]], ["legende-kevin-keegan", "Kevin Keegan", "Second attaquant", "Liverpool (historique)", "Attaque", 90, ["Angleterre", "1968-1984"]], ["legende-karl-heinz-rummenigge", "Karl-Heinz Rummenigge", "Buteur / avant-centre", "Bayern Munich (historique)", "Attaque", 90, ["Allemagne", "1974-1989"]], ["legende-paolo-rossi", "Paolo Rossi", "Buteur / avant-centre", "Juventus (historique)", "Attaque", 90, ["Italie", "1973-1987"]], ["legende-igor-belanov", "Igor Belanov", "Buteur / avant-centre", "Dynamo Kiev (historique)", "Attaque", 90, ["URSS / Ukraine", "1978-1996"]], ["legende-ruud-gullit", "Ruud Gullit", "Milieu offensif", "PSV (historique)", "Milieu", 90, ["Pays-Bas", "1979-1998"]], ["legende-marco-van-basten", "Marco van Basten", "Buteur / avant-centre", "Ajax (historique)", "Attaque", 90, ["Pays-Bas", "1981-1995"]], ["legende-lothar-matthaus", "Lothar Matth\xE4us", "Milieu central", "Borussia M\xF6nchengladbach (historique)", "Milieu", 90, ["Allemagne", "1979-2000"]], ["legende-jean-pierre-papin", "Jean-Pierre Papin", "Buteur / avant-centre", "Marseille (historique)", "Attaque", 90, ["France", "1984-1999"]], ["legende-roberto-baggio", "Roberto Baggio", "Second attaquant", "Fiorentina (historique)", "Attaque", 90, ["Italie", "1982-2004"]], ["legende-hristo-stoitchkov", "Hristo Stoitchkov", "Ailier gauche", "CSKA Sofia (historique)", "Attaque", 90, ["Bulgarie", "1982-2003"]], ["legende-matthias-sammer", "Matthias Sammer", "D\xE9fenseur central", "VfB Stuttgart (historique)", "D\xE9fense", 90, ["Allemagne", "1985-1998"]], ["legende-rivaldo", "Rivaldo", "Milieu offensif", "Deportivo La Corogne (historique)", "Milieu", 90, ["Br\xE9sil", "1991-2015"]], ["legende-luis-figo", "Lu\xEDs Figo", "Ailier droit", "Sporting CP (historique)", "Attaque", 90, ["Portugal", "1989-2009"]], ["legende-michael-owen", "Michael Owen", "Buteur / avant-centre", "Liverpool (historique)", "Attaque", 90, ["Angleterre", "1996-2013"]], ["legende-pavel-nedved", "Pavel Nedv\u011Bd", "Milieu gauche", "Sparta Prague (historique)", "Milieu", 90, ["Tch\xE9quie", "1991-2009"]], ["legende-andriy-shevchenko", "Andriy Shevchenko", "Buteur / avant-centre", "Dynamo Kiev (historique)", "Attaque", 90, ["Ukraine", "1994-2012"]], ["legende-fabio-cannavaro", "Fabio Cannavaro", "D\xE9fenseur central", "Parme (historique)", "D\xE9fense", 90, ["Italie", "1992-2011"]], ["legende-kaka", "Kak\xE1", "Milieu offensif", "S\xE3o Paulo (historique)", "Milieu", 90, ["Br\xE9sil", "2001-2017"]], ["legende-karim-benzema", "Karim Benzema", "Buteur / avant-centre", "Olympique lyonnais (historique)", "Attaque", 90, ["France", "2004-"]], ["legende-rodri", "Rodri", "Milieu d\xE9fensif", "Villarreal (historique)", "Milieu", 90, ["Espagne", "2013-"]], ["legende-ousmane-dembele", "Ousmane Demb\xE9l\xE9", "Ailier droit", "Rennes (historique)", "Attaque", 90, ["France", "2015-"]], ["legende-ada-hegerberg", "Ada Hegerberg", "Buteur / avant-centre", "Stab\xE6k (historique)", "Attaque", 90, ["Norv\xE8ge", "2010-"]], ["legende-megan-rapinoe", "Megan Rapinoe", "Ailier gauche", "Seattle Reign (historique)", "Attaque", 90, ["\xC9tats-Unis", "2009-2023"]], ["legende-alexia-putellas", "Alexia Putellas", "Milieu offensif", "Espanyol (historique)", "Milieu", 90, ["Espagne", "2010-"]], ["legende-aitana-bonmati", "Aitana Bonmat\xED", "Milieu central", "FC Barcelone (historique)", "Milieu", 90, ["Espagne", "2016-"]], ["legende-giuseppe-meazza", "Giuseppe Meazza", "Second attaquant", "Inter (historique)", "Attaque", 90, ["Italie", "1927-1947"]], ["legende-matthias-sindelar", "Matthias Sindelar", "Second attaquant", "Austria Vienne (historique)", "Attaque", 90, ["Autriche", "1924-1939"]], ["legende-leonidas", "Le\xF4nidas", "Buteur / avant-centre", "Flamengo (historique)", "Attaque", 90, ["Br\xE9sil", "1930-1950"]], ["legende-ferenc-puskas", "Ferenc Pusk\xE1s", "Second attaquant", "Honv\xE9d (historique)", "Attaque", 90, ["Hongrie", "1943-1966"]], ["legende-just-fontaine", "Just Fontaine", "Buteur / avant-centre", "Reims (historique)", "Attaque", 90, ["France", "1953-1962"]], ["legende-garrincha", "Garrincha", "Ailier droit", "Botafogo (historique)", "Attaque", 90, ["Br\xE9sil", "1953-1972"]], ["legende-didi", "Didi", "Milieu central", "Botafogo (historique)", "Milieu", 90, ["Br\xE9sil", "1946-1966"]], ["legende-jairzinho", "Jairzinho", "Ailier droit", "Botafogo (historique)", "Attaque", 90, ["Br\xE9sil", "1962-1982"]], ["legende-carlos-alberto", "Carlos Alberto", "D\xE9fenseur droit", "Santos (historique)", "D\xE9fense", 90, ["Br\xE9sil", "1963-1982"]], ["legende-bobby-moore", "Bobby Moore", "D\xE9fenseur central", "West Ham (historique)", "D\xE9fense", 90, ["Angleterre", "1958-1978"]], ["legende-gordon-banks", "Gordon Banks", "Gardien de but", "Leicester City (historique)", "Gardiens", 90, ["Angleterre", "1958-1978"]], ["legende-dino-zoff", "Dino Zoff", "Gardien de but", "Naples (historique)", "Gardiens", 90, ["Italie", "1961-1983"]], ["legende-mario-kempes", "Mario Kempes", "Buteur / avant-centre", "Rosario Central (historique)", "Attaque", 90, ["Argentine", "1970-1996"]], ["legende-daniel-passarella", "Daniel Passarella", "D\xE9fenseur central", "River Plate (historique)", "D\xE9fense", 90, ["Argentine", "1974-1989"]], ["legende-zico", "Zico", "Milieu offensif", "Flamengo (historique)", "Milieu", 90, ["Br\xE9sil", "1971-1994"]], ["legende-socrates", "S\xF3crates", "Milieu offensif", "Corinthians (historique)", "Milieu", 90, ["Br\xE9sil", "1974-1989"]], ["legende-romario", "Rom\xE1rio", "Buteur / avant-centre", "Vasco da Gama (historique)", "Attaque", 90, ["Br\xE9sil", "1985-2009"]], ["legende-cafu", "Cafu", "D\xE9fenseur droit", "S\xE3o Paulo (historique)", "D\xE9fense", 90, ["Br\xE9sil", "1989-2008"]], ["legende-roberto-carlos", "Roberto Carlos", "D\xE9fenseur gauche", "Palmeiras (historique)", "D\xE9fense", 90, ["Br\xE9sil", "1991-2015"]], ["legende-kenny-dalglish", "Kenny Dalglish", "Second attaquant", "Celtic (historique)", "Attaque", 90, ["\xC9cosse", "1969-1990"]], ["legende-hugo-sanchez", "Hugo S\xE1nchez", "Buteur / avant-centre", "Atl\xE9tico Madrid (historique)", "Attaque", 90, ["Mexique", "1976-1997"]], ["legende-franco-baresi", "Franco Baresi", "D\xE9fenseur central", "AC Milan (historique)", "D\xE9fense", 90, ["Italie", "1977-1997"]], ["legende-andrea-pirlo", "Andrea Pirlo", "Milieu central", "Inter (historique)", "Milieu", 90, ["Italie", "1995-2017"]], ["legende-francesco-totti", "Francesco Totti", "Second attaquant", "Roma (historique)", "Attaque", 90, ["Italie", "1992-2017"]], ["legende-iker-casillas", "Iker Casillas", "Gardien de but", "Real Madrid (historique)", "Gardiens", 90, ["Espagne", "1998-2020"]], ["legende-carles-puyol", "Carles Puyol", "D\xE9fenseur central", "FC Barcelone (historique)", "D\xE9fense", 90, ["Espagne", "1999-2014"]], ["legende-sergio-ramos", "Sergio Ramos", "D\xE9fenseur central", "S\xE9ville (historique)", "D\xE9fense", 90, ["Espagne", "2004-"]], ["legende-raul", "Ra\xFAl", "Buteur / avant-centre", "Real Madrid (historique)", "Attaque", 90, ["Espagne", "1994-2015"]], ["legende-thierry-henry", "Thierry Henry", "Buteur / avant-centre", "Monaco (historique)", "Attaque", 90, ["France", "1994-2014"]], ["legende-patrick-vieira", "Patrick Vieira", "Milieu d\xE9fensif", "AC Milan (historique)", "Milieu", 90, ["France", "1993-2011"]], ["legende-lilian-thuram", "Lilian Thuram", "D\xE9fenseur droit", "Monaco (historique)", "D\xE9fense", 90, ["France", "1991-2008"]], ["legende-kylian-mbappe", "Kylian Mbapp\xE9", "Buteur / avant-centre", "Monaco (historique)", "Attaque", 90, ["France", "2015-"]], ["legende-miroslav-klose", "Miroslav Klose", "Buteur / avant-centre", "Kaiserslautern (historique)", "Attaque", 90, ["Allemagne", "1999-2016"]], ["legende-philipp-lahm", "Philipp Lahm", "D\xE9fenseur droit", "Bayern Munich (historique)", "D\xE9fense", 90, ["Allemagne", "2002-2017"]], ["legende-toni-kroos", "Toni Kroos", "Milieu central", "Bayern Munich (historique)", "Milieu", 90, ["Allemagne", "2007-2024"]], ["legende-peter-schmeichel", "Peter Schmeichel", "Gardien de but", "Br\xF8ndby (historique)", "Gardiens", 90, ["Danemark", "1981-2003"]], ["legende-arjen-robben", "Arjen Robben", "Ailier droit", "PSV (historique)", "Attaque", 90, ["Pays-Bas", "2000-2021"]], ["legende-zlatan-ibrahimovic", "Zlatan Ibrahimovi\u0107", "Buteur / avant-centre", "Ajax (historique)", "Attaque", 90, ["Su\xE8de", "1999-2023"]], ["legende-robert-lewandowski", "Robert Lewandowski", "Buteur / avant-centre", "Borussia Dortmund (historique)", "Attaque", 90, ["Pologne", "2006-"]], ["legende-kevin-de-bruyne", "Kevin De Bruyne", "Milieu offensif", "Genk (historique)", "Milieu", 90, ["Belgique", "2008-"]], ["legende-neymar", "Neymar", "Ailier gauche", "Santos (historique)", "Attaque", 90, ["Br\xE9sil", "2009-"]], ["legende-luis-suarez-uruguay", "Luis Su\xE1rez", "Buteur / avant-centre", "Ajax (historique)", "Attaque", 90, ["Uruguay", "2005-"]], ["legende-javier-zanetti", "Javier Zanetti", "D\xE9fenseur droit", "Talleres (historique)", "D\xE9fense", 90, ["Argentine", "1992-2014"]], ["legende-david-beckham", "David Beckham", "Milieu droit", "Manchester United (historique)", "Milieu", 90, ["Angleterre", "1992-2013"]], ["legende-ryan-giggs", "Ryan Giggs", "Milieu gauche", "Manchester United (historique)", "Milieu", 90, ["Pays de Galles", "1990-2014"]], ["legende-steven-gerrard", "Steven Gerrard", "Milieu central", "Liverpool (historique)", "Milieu", 90, ["Angleterre", "1998-2016"]], ["legende-wayne-rooney", "Wayne Rooney", "Buteur / avant-centre", "Everton (historique)", "Attaque", 90, ["Angleterre", "2002-2021"]], ["legende-eric-cantona", "Eric Cantona", "Second attaquant", "Auxerre (historique)", "Attaque", 90, ["France", "1983-1997"]], ["legende-gheorghe-hagi", "Gheorghe Hagi", "Milieu offensif", "Steaua Bucarest (historique)", "Milieu", 90, ["Roumanie", "1982-2001"]], ["legende-davor-suker", "Davor \u0160uker", "Buteur / avant-centre", "Dinamo Zagreb (historique)", "Attaque", 90, ["Croatie", "1984-2003"]], ["legende-michael-laudrup", "Michael Laudrup", "Milieu offensif", "Br\xF8ndby (historique)", "Milieu", 90, ["Danemark", "1981-1998"]], ["legende-henrik-larsson", "Henrik Larsson", "Buteur / avant-centre", "Helsingborg (historique)", "Attaque", 90, ["Su\xE8de", "1989-2009"]], ["legende-jari-litmanen", "Jari Litmanen", "Second attaquant", "Reipas Lahti (historique)", "Attaque", 90, ["Finlande", "1987-2011"]], ["legende-gareth-bale", "Gareth Bale", "Ailier droit", "Southampton (historique)", "Attaque", 90, ["Pays de Galles", "2006-2023"]], ["legende-roger-milla", "Roger Milla", "Buteur / avant-centre", "Tonnerre Yaound\xE9 (historique)", "Attaque", 90, ["Cameroun", "1970-1996"]], ["legende-abedi-pele", "Abedi Pel\xE9", "Milieu offensif", "Marseille (historique)", "Milieu", 90, ["Ghana", "1980-2000"]], ["legende-jay-jay-okocha", "Jay-Jay Okocha", "Milieu offensif", "Eintracht Francfort (historique)", "Milieu", 90, ["Nigeria", "1992-2008"]], ["legende-nwankwo-kanu", "Nwankwo Kanu", "Buteur / avant-centre", "Ajax (historique)", "Attaque", 90, ["Nigeria", "1992-2012"]], ["legende-yaya-toure", "Yaya Tour\xE9", "Milieu central", "Monaco (historique)", "Milieu", 90, ["C\xF4te d\u2019Ivoire", "2001-2019"]], ["legende-mohamed-salah", "Mohamed Salah", "Ailier droit", "B\xE2le (historique)", "Attaque", 90, ["\xC9gypte", "2010-"]], ["legende-sadio-mane", "Sadio Man\xE9", "Ailier gauche", "Metz (historique)", "Attaque", 90, ["S\xE9n\xE9gal", "2011-"]], ["legende-rabah-madjer", "Rabah Madjer", "Buteur / avant-centre", "NA Hussein Dey (historique)", "Attaque", 90, ["Alg\xE9rie", "1978-1992"]], ["legende-cha-bum-kun", "Cha Bum-kun", "Buteur / avant-centre", "Darmstadt (historique)", "Attaque", 90, ["Cor\xE9e du Sud", "1972-1989"]], ["legende-hidetoshi-nakata", "Hidetoshi Nakata", "Milieu offensif", "Perugia (historique)", "Milieu", 90, ["Japon", "1995-2006"]], ["legende-park-ji-sung", "Park Ji-sung", "Milieu central", "Kyoto Sanga (historique)", "Milieu", 90, ["Cor\xE9e du Sud", "2000-2014"]], ["legende-ali-daei", "Ali Daei", "Buteur / avant-centre", "Persepolis (historique)", "Attaque", 90, ["Iran", "1988-2007"]], ["legende-son-heung-min", "Son Heung-min", "Ailier gauche", "Hambourg (historique)", "Attaque", 90, ["Cor\xE9e du Sud", "2010-"]], ["legende-wynton-rufer", "Wynton Rufer", "Buteur / avant-centre", "Aarau (historique)", "Attaque", 90, ["Nouvelle-Z\xE9lande", "1980-1998"]], ["legende-rafael-marquez", "Rafael M\xE1rquez", "D\xE9fenseur central", "Atlas (historique)", "D\xE9fense", 90, ["Mexique", "1996-2018"]], ["legende-landon-donovan", "Landon Donovan", "Second attaquant", "Bayer Leverkusen (historique)", "Attaque", 90, ["\xC9tats-Unis", "1999-2018"]], ["legende-keylor-navas", "Keylor Navas", "Gardien de but", "Saprissa (historique)", "Gardiens", 90, ["Costa Rica", "2005-"]], ["legende-dwight-yorke", "Dwight Yorke", "Buteur / avant-centre", "Aston Villa (historique)", "Attaque", 90, ["Trinit\xE9-et-Tobago", "1989-2009"]], ["legende-carlos-valderrama", "Carlos Valderrama", "Milieu offensif", "Deportivo Cali (historique)", "Milieu", 90, ["Colombie", "1981-2002"]], ["legende-rene-higuita", "Ren\xE9 Higuita", "Gardien de but", "Atl\xE9tico Nacional (historique)", "Gardiens", 90, ["Colombie", "1985-2010"]], ["legende-enzo-francescoli", "Enzo Francescoli", "Milieu offensif", "Montevideo Wanderers (historique)", "Milieu", 90, ["Uruguay", "1980-1997"]], ["legende-diego-forlan", "Diego Forl\xE1n", "Buteur / avant-centre", "Independiente (historique)", "Attaque", 90, ["Uruguay", "1998-2019"]], ["legende-alexis-sanchez", "Alexis S\xE1nchez", "Ailier gauche", "Cobreloa (historique)", "Attaque", 90, ["Chili", "2005-"]], ["legende-teofilo-cubillas", "Te\xF3filo Cubillas", "Milieu offensif", "Alianza Lima (historique)", "Milieu", 90, ["P\xE9rou", "1966-1989"]], ["legende-mia-hamm", "Mia Hamm", "Buteur / avant-centre", "Washington Freedom (historique)", "Attaque", 90, ["\xC9tats-Unis", "1987-2004"]], ["legende-michelle-akers", "Michelle Akers", "Milieu central", "Tyres\xF6 FF (historique)", "Milieu", 90, ["\xC9tats-Unis", "1985-2000"]], ["legende-carli-lloyd", "Carli Lloyd", "Milieu offensif", "Houston Dash (historique)", "Milieu", 90, ["\xC9tats-Unis", "2003-2021"]], ["legende-alex-morgan", "Alex Morgan", "Buteur / avant-centre", "Portland Thorns (historique)", "Attaque", 90, ["\xC9tats-Unis", "2010-2024"]], ["legende-birgit-prinz", "Birgit Prinz", "Buteur / avant-centre", "FSV Francfort (historique)", "Attaque", 90, ["Allemagne", "1992-2011"]], ["legende-nadine-angerer", "Nadine Angerer", "Gardien de but", "Bayern Munich (historique)", "Gardiens", 90, ["Allemagne", "1995-2015"]], ["legende-homare-sawa", "Homare Sawa", "Milieu offensif", "INAC Kobe (historique)", "Milieu", 90, ["Japon", "1991-2015"]], ["legende-sun-wen", "Sun Wen", "Buteur / avant-centre", "Shanghai (historique)", "Attaque", 90, ["Chine", "1989-2006"]], ["legende-christine-sinclair", "Christine Sinclair", "Buteur / avant-centre", "Portland Thorns (historique)", "Attaque", 90, ["Canada", "2000-2024"]], ["legende-formiga", "Formiga", "Milieu d\xE9fensif", "S\xE3o Paulo (historique)", "Milieu", 90, ["Br\xE9sil", "1993-2021"]], ["legende-sam-kerr", "Sam Kerr", "Buteur / avant-centre", "Perth Glory (historique)", "Attaque", 90, ["Australie", "2009-"]], ["legende-wendie-renard", "Wendie Renard", "D\xE9fenseur central", "Olympique lyonnais (historique)", "D\xE9fense", 90, ["France", "2006-"]], ["heros-dragan-stojkovic", "Dragan Stojkovi\u0107", "Milieu offensif", "\xC9toile Rouge de Belgrade (historique)", "Milieu", 84, ["Serbie", "1982-2001"]], ["heros-stephane-chapuisat", "St\xE9phane Chapuisat", "Buteur / avant-centre", "Lausanne-Sport (historique)", "Attaque", 84, ["Suisse", "1987-2006"]], ["heros-angelos-charisteas", "Angelos Charisteas", "Buteur / avant-centre", "Aris Salonique (historique)", "Attaque", 84, ["Gr\xE8ce", "1997-2013"]], ["heros-robbie-keane", "Robbie Keane", "Buteur / avant-centre", "Wolverhampton (historique)", "Attaque", 84, ["Irlande", "1997-2018"]], ["heros-andrey-arshavin", "Andrey Arshavin", "Milieu offensif", "Z\xE9nith Saint-P\xE9tersbourg (historique)", "Milieu", 84, ["Russie", "2000-2018"]], ["heros-marek-hamsik", "Marek Ham\u0161\xEDk", "Milieu offensif", "Slovan Bratislava (historique)", "Milieu", 84, ["Slovaquie", "2004-2023"]], ["heros-zlatko-zahovic", "Zlatko Zahovi\u010D", "Milieu offensif", "Partizan Belgrade (historique)", "Milieu", 84, ["Slov\xE9nie", "1989-2005"]], ["heros-rustu-recber", "R\xFC\u015Ft\xFC Re\xE7ber", "Gardien de but", "Antalyaspor (historique)", "Gardiens", 84, ["Turquie", "1991-2012"]], ["heros-eiur-gujohnsen", "Ei\xF0ur Gu\xF0johnsen", "Buteur / avant-centre", "Bolton Wanderers (historique)", "Attaque", 84, ["Islande", "1994-2016"]], ["heros-jose-luis-chilavert", "Jos\xE9 Luis Chilavert", "Gardien de but", "San Lorenzo (historique)", "Gardiens", 84, ["Paraguay", "1982-2004"]], ["heros-antonio-valencia", "Antonio Valencia", "Ailier droit", "Wigan Athletic (historique)", "Attaque", 84, ["\xC9quateur", "2003-2021"]], ["heros-marco-etcheverry", "Marco Etcheverry", "Milieu offensif", "Bol\xEDvar (historique)", "Milieu", 84, ["Bolivie", "1986-2004"]], ["heros-carlos-pavon", "Carlos Pav\xF3n", "Buteur / avant-centre", "Real Espa\xF1a (historique)", "Attaque", 84, ["Honduras", "1992-2012"]], ["heros-jorge-gonzalez", "Jorge Gonz\xE1lez", "Milieu offensif", "CD FAS (historique)", "Milieu", 84, ["Salvador", "1975-2000"]], ["heros-roman-torres", "Rom\xE1n Torres", "D\xE9fenseur central", "Millonarios (historique)", "D\xE9fense", 84, ["Panama", "2005-2025"]], ["heros-theodore-whitmore", "Theodore Whitmore", "Milieu offensif", "Seba United (historique)", "Milieu", 84, ["Jama\xEFque", "1993-2006"]], ["heros-hector-socorro", "H\xE9ctor Socorro", "Buteur / avant-centre", "Iberia La Habana (historique)", "Attaque", 84, ["Cuba", "1933-1939"]], ["heros-emmanuel-sanon", "Emmanuel Sanon", "Buteur / avant-centre", "Don Bosco (historique)", "Attaque", 84, ["Ha\xEFti", "1971-1983"]], ["heros-mustapha-hadji", "Mustapha Hadji", "Milieu offensif", "Nancy (historique)", "Milieu", 84, ["Maroc", "1991-2010"]], ["heros-tarak-dhiab", "Tarak Dhiab", "Milieu offensif", "Esp\xE9rance de Tunis (historique)", "Milieu", 84, ["Tunisie", "1972-1990"]], ["heros-lucas-radebe", "Lucas Radebe", "D\xE9fenseur central", "Kaizer Chiefs (historique)", "D\xE9fense", 84, ["Afrique du Sud", "1989-2005"]], ["heros-fabrice-akwa", "Fabrice Akwa", "Buteur / avant-centre", "Benfica (historique)", "Attaque", 84, ["Angola", "1994-2010"]], ["heros-emmanuel-adebayor", "Emmanuel Adebayor", "Buteur / avant-centre", "Metz (historique)", "Attaque", 84, ["Togo", "2001-2023"]], ["heros-ndaye-mulamba", "Ndaye Mulamba", "Buteur / avant-centre", "AS Vita Club (historique)", "Attaque", 84, ["RD Congo", "1972-1982"]], ["heros-saeed-al-owairan", "Saeed Al-Owairan", "Ailier droit", "Al-Shabab (historique)", "Attaque", 84, ["Arabie saoudite", "1988-2001"]], ["heros-pak-doo-ik", "Pak Doo-ik", "Buteur / avant-centre", "Moranbong (historique)", "Attaque", 84, ["Cor\xE9e du Nord", "1963-1969"]], ["heros-younis-mahmoud", "Younis Mahmoud", "Buteur / avant-centre", "Al-Talaba (historique)", "Attaque", 84, ["Irak", "2001-2016"]], ["heros-faisal-al-dakhil", "Faisal Al-Dakhil", "Buteur / avant-centre", "Qadsia SC (historique)", "Attaque", 84, ["Kowe\xEFt", "1973-1989"]], ["heros-ali-mabkhout", "Ali Mabkhout", "Buteur / avant-centre", "Al-Jazira (historique)", "Attaque", 84, ["\xC9mirats arabes unis", "2009-"]], ["heros-hassan-al-haydos", "Hassan Al-Haydos", "Milieu offensif", "Al-Sadd (historique)", "Milieu", 84, ["Qatar", "2007-"]], ["heros-bambang-pamungkas", "Bambang Pamungkas", "Buteur / avant-centre", "Persija Jakarta (historique)", "Attaque", 84, ["Indon\xE9sie", "1999-2019"]], ["heros-mordechai-spiegler", "Mordechai Spiegler", "Buteur / avant-centre", "Maccabi Netanya (historique)", "Attaque", 84, ["Isra\xEBl", "1963-1978"]], ["heros-edin-dzeko", "Edin D\u017Eeko", "Buteur / avant-centre", "Wolfsburg (historique)", "Attaque", 84, ["Bosnie-Herz\xE9govine", "2003-"]]], "anime": [["anime-sasha-blouse", "Sasha Blouse", "Personnage secondaire", "Attack on Titan", "secondaire", 100, ["Attack on Titan", "Action"]], ["anime-all-back-man", "All Back-Man", "Personnage secondaire", "One Punch Man", "secondaire", 98, ["One Punch Man", "Action"]], ["anime-edward-elric", "Edward Elric", "Personnage principal", "Fullmetal Alchemist: Brotherhood", "principal", 95, ["Fullmetal Alchemist: Brotherhood", "Action"]], ["anime-krista-lenz", "Krista Lenz", "Personnage secondaire", "Attack on Titan", "secondaire", 100, ["Attack on Titan", "Action"]], ["anime-yukari-yukino", "Yukari Yukino", "Personnage secondaire", "Kimi no Na wa.", "secondaire", 95, ["Kimi no Na wa.", "School"]], ["anime-genos", "Genos", "Personnage principal", "One Punch Man", "principal", 98, ["One Punch Man", "Action"]], ["anime-izuku-midoriya", "Izuku Midoriya", "Personnage principal", "Boku no Hero Academia", "principal", 99, ["Boku no Hero Academia", "School"]], ["anime-l-lawliet", "L Lawliet", "Personnage principal", "Death Note", "principal", 97, ["Death Note", "Mystery"]], ["anime-taki-tachibana", "Taki Tachibana", "Personnage principal", "Kimi no Na wa.", "principal", 95, ["Kimi no Na wa.", "School"]], ["anime-alphonse-elric", "Alphonse Elric", "Personnage principal", "Fullmetal Alchemist: Brotherhood", "principal", 95, ["Fullmetal Alchemist: Brotherhood", "Action"]], ["anime-mikasa-ackerman", "Mikasa Ackerman", "Personnage principal", "Attack on Titan", "principal", 100, ["Attack on Titan", "Action"]], ["anime-katsuki-bakugou", "Katsuki Bakugou", "Personnage principal", "Boku no Hero Academia", "principal", 99, ["Boku no Hero Academia", "School"]], ["anime-roy-mustang", "Roy Mustang", "Personnage secondaire", "Fullmetal Alchemist: Brotherhood", "secondaire", 95, ["Fullmetal Alchemist: Brotherhood", "Action"]], ["anime-all-might", "All Might", "Personnage principal", "Boku no Hero Academia", "principal", 99, ["Boku no Hero Academia", "School"]], ["anime-light-yagami", "Light Yagami", "Personnage principal", "Death Note", "principal", 97, ["Death Note", "Mystery"]], ["anime-reiner-braun", "Reiner Braun", "Personnage secondaire", "Attack on Titan", "secondaire", 100, ["Attack on Titan", "Action"]], ["anime-leorio-paladiknight", "Leorio Paladiknight", "Personnage principal", "Hunter x Hunter (2011)", "principal", 94, ["Hunter x Hunter (2011)", "Action"]], ["anime-gon-freecss", "Gon Freecss", "Personnage principal", "Hunter x Hunter (2011)", "principal", 94, ["Hunter x Hunter (2011)", "Action"]], ["anime-saitama", "Saitama", "Personnage principal", "One Punch Man", "principal", 98, ["One Punch Man", "Action"]], ["anime-shouya-ishida", "Shouya Ishida", "Personnage principal", "Koe no Katachi", "principal", 92, ["Koe no Katachi", "Drama"]], ["anime-bertolt-hoover", "Bertolt Hoover", "Personnage secondaire", "Attack on Titan", "secondaire", 100, ["Attack on Titan", "Action"]], ["anime-mihael-keehl", "Mihael Keehl", "Personnage principal", "Death Note", "principal", 97, ["Death Note", "Mystery"]], ["anime-mitsuha-miyamizu", "Mitsuha Miyamizu", "Personnage principal", "Kimi no Na wa.", "principal", 95, ["Kimi no Na wa.", "School"]], ["anime-kurapika", "Kurapika", "Personnage principal", "Hunter x Hunter (2011)", "principal", 94, ["Hunter x Hunter (2011)", "Action"]], ["anime-eren-yeager", "Eren Yeager", "Personnage principal", "Attack on Titan", "principal", 100, ["Attack on Titan", "Action"]], ["anime-levi", "Levi", "Personnage secondaire", "Attack on Titan Season 2", "secondaire", 92, ["Attack on Titan Season 2", "Action"]], ["anime-ban", "Ban", "Personnage principal", "Nanatsu no Taizai", "principal", 92, ["Nanatsu no Taizai", "Action"]], ["anime-gowther", "Gowther", "Personnage principal", "Nanatsu no Taizai", "principal", 92, ["Nanatsu no Taizai", "Action"]], ["anime-armin-arlert", "Armin Arlert", "Personnage principal", "Attack on Titan", "principal", 100, ["Attack on Titan", "Action"]], ["anime-diane", "Diane", "Personnage principal", "Nanatsu no Taizai", "principal", 92, ["Nanatsu no Taizai", "Action"]], ["anime-robin-nico", "Robin Nico", "Personnage principal", "One Piece", "principal", 91, ["One Piece", "Action"]], ["anime-tenya-iida", "Tenya Iida", "Personnage principal", "Boku no Hero Academia", "principal", 99, ["Boku no Hero Academia", "School"]], ["anime-killua-zoldyck", "Killua Zoldyck", "Personnage principal", "Hunter x Hunter (2011)", "principal", 94, ["Hunter x Hunter (2011)", "Action"]], ["anime-miki-kawai", "Miki Kawai", "Personnage secondaire", "Koe no Katachi", "secondaire", 92, ["Koe no Katachi", "Drama"]], ["anime-annie-leonhart", "Annie Leonhart", "Personnage secondaire", "Attack on Titan", "secondaire", 100, ["Attack on Titan", "Action"]], ["anime-shouko-nishimiya", "Shouko Nishimiya", "Personnage principal", "Koe no Katachi", "principal", 92, ["Koe no Katachi", "Drama"]], ["anime-franky", "Franky", "Personnage principal", "One Piece", "principal", 91, ["One Piece", "Action"]], ["anime-zoro-roronoa", "Zoro Roronoa", "Personnage principal", "One Piece", "principal", 91, ["One Piece", "Action"]], ["anime-sanji", "Sanji", "Personnage principal", "One Piece", "principal", 91, ["One Piece", "Action"]], ["anime-vegeta", "Vegeta", "Antagoniste", "Dragon Ball Super", "antagoniste", 88, ["Dragon Ball Super", "Genre non pr\xE9cis\xE9"]], ["anime-freezer", "Freezer", "Antagoniste", "Dragon Ball Super", "antagoniste", 88, ["Dragon Ball Super", "Genre non pr\xE9cis\xE9"]], ["anime-tobi", "Tobi", "Antagoniste", "Naruto", "antagoniste", 88, ["Naruto", "Action"]], ["anime-sephiroth", "S\xE9phiroth", "Antagoniste", "Final Fantasy VII: Advent Children", "antagoniste", 88, ["Final Fantasy VII: Advent Children", "Genre non pr\xE9cis\xE9"]], ["anime-dio-brando", "Dio Brando", "Antagoniste", "JoJo's Bizarre Adventure", "antagoniste", 88, ["JoJo's Bizarre Adventure", "Genre non pr\xE9cis\xE9"]], ["anime-sosuke-aizen", "S\u014Dsuke Aizen", "Antagoniste", "Bleach", "antagoniste", 88, ["Bleach", "Genre non pr\xE9cis\xE9"]], ["anime-makima", "Makima", "Antagoniste", "Chainsaw Man", "antagoniste", 88, ["Chainsaw Man", "Genre non pr\xE9cis\xE9"]], ["anime-char-aznable", "Char Aznable", "Antagoniste", "Mobile Suit Gundam", "antagoniste", 88, ["Mobile Suit Gundam", "Genre non pr\xE9cis\xE9"]], ["anime-beerus", "Beerus", "Antagoniste", "Dragon Ball Super", "antagoniste", 88, ["Dragon Ball Super", "Genre non pr\xE9cis\xE9"]], ["anime-kira-yoshikage", "Kira Yoshikage", "Antagoniste", "JoJo's Bizarre Adventure", "antagoniste", 88, ["JoJo's Bizarre Adventure", "Genre non pr\xE9cis\xE9"]], ["anime-sakazuki", "Sakazuki", "Antagoniste", "One Piece", "antagoniste", 88, ["One Piece", "Action"]], ["anime-cooler", "Cooler", "Antagoniste", "Dragon Ball Z : Cent mille guerriers de m\xE9tal", "antagoniste", 88, ["Dragon Ball Z : Cent mille guerriers de m\xE9tal", "Genre non pr\xE9cis\xE9"]], ["anime-kaidou", "Kaidou", "Antagoniste", "One Piece", "antagoniste", 88, ["One Piece", "Action"]], ["anime-demon-piccolo", "D\xE9mon Piccolo", "Antagoniste", "Dragon Ball Super", "antagoniste", 88, ["Dragon Ball Super", "Genre non pr\xE9cis\xE9"]], ["anime-naraku", "Naraku", "Antagoniste", "Inu-Yasha", "antagoniste", 88, ["Inu-Yasha", "Genre non pr\xE9cis\xE9"]], ["anime-shogo-makishima", "Shogo Makishima", "Antagoniste", "Psycho-Pass", "antagoniste", 88, ["Psycho-Pass", "Genre non pr\xE9cis\xE9"]], ["anime-suguru-geto", "Suguru Geto", "Antagoniste", "Jujutsu Kaisen", "antagoniste", 88, ["Jujutsu Kaisen", "Genre non pr\xE9cis\xE9"]], ["anime-diavolo", "Diavolo", "Antagoniste", "JoJo's Bizarre Adventure", "antagoniste", 88, ["JoJo's Bizarre Adventure", "Genre non pr\xE9cis\xE9"]], ["anime-enrico-pucci", "Enrico Pucci", "Antagoniste", "JoJo's Bizarre Adventure", "antagoniste", 88, ["JoJo's Bizarre Adventure", "Genre non pr\xE9cis\xE9"]], ["anime-yuyuko-saigyouji", "Yuyuko Saigyouji", "Antagoniste", "Gensou Mangekyou: The Memories of Phantasm", "antagoniste", 88, ["Gensou Mangekyou: The Memories of Phantasm", "Genre non pr\xE9cis\xE9"]], ["anime-kuro", "Kuro", "Antagoniste", "One Piece", "antagoniste", 88, ["One Piece", "Action"]], ["anime-remilia-scarlet", "Remilia Scarlet", "Antagoniste", "Gensou Mangekyou: The Memories of Phantasm", "antagoniste", 88, ["Gensou Mangekyou: The Memories of Phantasm", "Genre non pr\xE9cis\xE9"]], ["anime-yujiro-hanma", "Yujiro Hanma", "Antagoniste", "Baki", "antagoniste", 88, ["Baki", "Genre non pr\xE9cis\xE9"]], ["anime-acnologia", "Acnologia", "Antagoniste", "Fairy Tail", "antagoniste", 88, ["Fairy Tail", "Genre non pr\xE9cis\xE9"]], ["anime-luffy-monkey-d", "Luffy Monkey D.", "Personnage", "One Piece", "personnage", 69, ["One Piece", "Action"]], ["anime-nami", "Nami", "Personnage", "One Piece", "personnage", 79, ["One Piece", "Action"]], ["anime-usopp", "Usopp", "Personnage", "One Piece", "personnage", 69, ["One Piece", "Action"]], ["anime-erwin-smith", "Erwin Smith", "Personnage", "Attack on Titan Season 3", "personnage", 74, ["Attack on Titan Season 3", "Genre non pr\xE9cis\xE9"]], ["anime-chihiro-ogino", "Chihiro Ogino", "Personnage", "Spirited Away", "personnage", 82, ["Spirited Away", "Adventure"]], ["anime-haku", "Haku", "Personnage", "Spirited Away", "personnage", 77, ["Spirited Away", "Adventure"]], ["anime-akio-ogino", "Akio Ogino", "Personnage", "Spirited Away", "personnage", 74, ["Spirited Away", "Adventure"]], ["anime-kaede-kayano", "Kaede Kayano", "Personnage", "Ansatsu Kyoushitsu 2nd Season", "personnage", 85, ["Ansatsu Kyoushitsu 2nd Season", "Action"]], ["anime-nagisa-shiota", "Nagisa Shiota", "Personnage", "Ansatsu Kyoushitsu 2nd Season", "personnage", 85, ["Ansatsu Kyoushitsu 2nd Season", "Action"]], ["anime-karma-akabane", "Karma Akabane", "Personnage", "Ansatsu Kyoushitsu 2nd Season", "personnage", 71, ["Ansatsu Kyoushitsu 2nd Season", "Action"]], ["anime-koro-sensei", "Koro-sensei", "Personnage", "Ansatsu Kyoushitsu 2nd Season", "personnage", 79, ["Ansatsu Kyoushitsu 2nd Season", "Action"]], ["anime-yuuma-isogai", "Yuuma Isogai", "Personnage", "Ansatsu Kyoushitsu 2nd Season", "personnage", 79, ["Ansatsu Kyoushitsu 2nd Season", "Action"]], ["anime-tobio-kageyama", "Tobio Kageyama", "Personnage", "Haikyuu!!", "personnage", 75, ["Haikyuu!!", "Sports"]], ["anime-shouyou-hinata", "Shouyou Hinata", "Personnage", "Haikyuu!!", "personnage", 69, ["Haikyuu!!", "Sports"]], ["anime-takanobu-aone", "Takanobu Aone", "Personnage", "Haikyuu!!", "personnage", 80, ["Haikyuu!!", "Sports"]], ["anime-asahi-azumane", "Asahi Azumane", "Personnage", "Haikyuu!!", "personnage", 77, ["Haikyuu!!", "Sports"]], ["anime-chikara-ennoshita", "Chikara Ennoshita", "Personnage", "Haikyuu!!", "personnage", 70, ["Haikyuu!!", "Sports"]], ["anime-sora", "Sora", "Personnage", "No Game No Life", "personnage", 77, ["No Game No Life", "Adventure"]], ["anime-stephanie-dola", "Stephanie Dola", "Personnage", "No Game No Life", "personnage", 77, ["No Game No Life", "Adventure"]], ["anime-shiro", "Shiro", "Personnage", "No Game No Life", "personnage", 69, ["No Game No Life", "Adventure"]], ["anime-kurisu-makise", "Kurisu Makise", "Personnage", "Steins;Gate", "personnage", 75, ["Steins;Gate", "Sci-Fi"]], ["anime-rintarou-okabe", "Rintarou Okabe", "Personnage", "Steins;Gate", "personnage", 70, ["Steins;Gate", "Sci-Fi"]], ["anime-mayuri-shiina", "Mayuri Shiina", "Personnage", "Steins;Gate", "personnage", 83, ["Steins;Gate", "Sci-Fi"]], ["anime-itaru-hashida", "Itaru Hashida", "Personnage", "Steins;Gate", "personnage", 77, ["Steins;Gate", "Sci-Fi"]], ["anime-nobara-kugisaki", "Nobara Kugisaki", "Personnage", "Jujutsu Kaisen", "personnage", 81, ["Jujutsu Kaisen", "Genre non pr\xE9cis\xE9"]], ["anime-yuji-itadori", "Yuji Itadori", "Personnage", "Jujutsu Kaisen", "personnage", 71, ["Jujutsu Kaisen", "Genre non pr\xE9cis\xE9"]], ["anime-megumi-fushiguro", "Megumi Fushiguro", "Personnage", "Jujutsu Kaisen", "personnage", 70, ["Jujutsu Kaisen", "Genre non pr\xE9cis\xE9"]], ["anime-satoru-gojou", "Satoru Gojou", "Personnage", "Jujutsu Kaisen", "personnage", 76, ["Jujutsu Kaisen", "Genre non pr\xE9cis\xE9"]], ["anime-kaori-miyazono", "Kaori Miyazono", "Personnage", "Shigatsu wa Kimi no Uso", "personnage", 70, ["Shigatsu wa Kimi no Uso", "Music"]], ["anime-tsubaki-sawabe", "Tsubaki Sawabe", "Personnage", "Shigatsu wa Kimi no Uso", "personnage", 76, ["Shigatsu wa Kimi no Uso", "Music"]], ["anime-ryouta-watari", "Ryouta Watari", "Personnage", "Shigatsu wa Kimi no Uso", "personnage", 80, ["Shigatsu wa Kimi no Uso", "Music"]], ["anime-zeke", "Zeke", "Personnage", "Attack on Titan: The Final Season", "personnage", 71, ["Attack on Titan: The Final Season", "Genre non pr\xE9cis\xE9"]], ["anime-gabi-braun", "Gabi Braun", "Personnage", "Attack on Titan: The Final Season", "personnage", 69, ["Attack on Titan: The Final Season", "Genre non pr\xE9cis\xE9"]], ["anime-sasuke-uchiha", "Sasuke Uchiha", "Personnage", "Naruto: Shippuuden", "personnage", 72, ["Naruto: Shippuuden", "Action"]], ["anime-naruto-uzumaki", "Naruto Uzumaki", "Personnage", "Naruto: Shippuuden", "personnage", 79, ["Naruto: Shippuuden", "Action"]], ["anime-sakura-haruno", "Sakura Haruno", "Personnage", "Naruto: Shippuuden", "personnage", 74, ["Naruto: Shippuuden", "Action"]], ["anime-norman", "Norman", "Personnage", "Yakusoku no Neverland", "personnage", 75, ["Yakusoku no Neverland", "Sci-Fi"]], ["anime-emma", "Emma", "Personnage", "Yakusoku no Neverland", "personnage", 74, ["Yakusoku no Neverland", "Sci-Fi"]], ["anime-ray", "Ray", "Personnage", "Yakusoku no Neverland", "personnage", 80, ["Yakusoku no Neverland", "Sci-Fi"]], ["anime-ami-kawashima", "Ami Kawashima", "Personnage", "Toradora!", "personnage", 85, ["Toradora!", "Comedy"]], ["anime-minori-kushieda", "Minori Kushieda", "Personnage", "Toradora!", "personnage", 84, ["Toradora!", "Comedy"]], ["anime-ryuuji-takasu", "Ryuuji Takasu", "Personnage", "Toradora!", "personnage", 75, ["Toradora!", "Comedy"]], ["anime-taiga-aisaka", "Taiga Aisaka", "Personnage", "Toradora!", "personnage", 84, ["Toradora!", "Comedy"]], ["anime-keiji-akaashi", "Keiji Akaashi", "Personnage", "Haikyuu!! Second Season", "personnage", 70, ["Haikyuu!! Second Season", "Drama"]], ["anime-asuna-yuuki", "Asuna Yuuki", "Personnage", "Sword Art Online", "personnage", 69, ["Sword Art Online", "Action"]], ["anime-kazuto-kirigaya", "Kazuto Kirigaya", "Personnage", "Sword Art Online", "personnage", 71, ["Sword Art Online", "Action"]], ["anime-suguha-kirigaya", "Suguha Kirigaya", "Personnage", "Sword Art Online", "personnage", 68, ["Sword Art Online", "Action"]], ["anime-suzaku-kururugi", "Suzaku Kururugi", "Personnage", "Code Geass: Lelouch of the Rebellion", "personnage", 71, ["Code Geass: Lelouch of the Rebellion", "Action"]], ["anime-lelouch-lamperouge", "Lelouch Lamperouge", "Personnage", "Code Geass: Lelouch of the Rebellion", "personnage", 85, ["Code Geass: Lelouch of the Rebellion", "Action"]], ["anime-kallen-stadtfeld", "Kallen Stadtfeld", "Personnage", "Code Geass: Lelouch of the Rebellion", "personnage", 68, ["Code Geass: Lelouch of the Rebellion", "Action"]], ["anime-c-c", "C.C.", "Personnage", "Code Geass: Lelouch of the Rebellion", "personnage", 78, ["Code Geass: Lelouch of the Rebellion", "Action"]], ["anime-touka-kirishima", "Touka Kirishima", "Personnage", "Tokyo Ghoul", "personnage", 79, ["Tokyo Ghoul", "Horror"]], ["anime-ken-kaneki", "Ken Kaneki", "Personnage", "Tokyo Ghoul", "personnage", 71, ["Tokyo Ghoul", "Horror"]], ["anime-maiko-abe", "Maiko Abe", "Personnage", "Tokyo Ghoul", "personnage", 71, ["Tokyo Ghoul", "Horror"]], ["anime-koutarou-amon", "Koutarou Amon", "Personnage", "Tokyo Ghoul", "personnage", 83, ["Tokyo Ghoul", "Horror"]], ["anime-yato", "Yato", "Personnage", "Noragami", "personnage", 79, ["Noragami", "Adventure"]], ["anime-yukine", "Yukine", "Personnage", "Noragami", "personnage", 85, ["Noragami", "Adventure"]], ["anime-hiyori-iki", "Hiyori Iki", "Personnage", "Noragami", "personnage", 79, ["Noragami", "Adventure"]], ["anime-howl", "Howl", "Personnage", "Howl's Moving Castle", "personnage", 70, ["Howl's Moving Castle", "Adventure"]], ["anime-sophie-hatter", "Sophie Hatter", "Personnage", "Howl's Moving Castle", "personnage", 72, ["Howl's Moving Castle", "Adventure"]], ["anime-calcifer", "Calcifer", "Personnage", "Howl's Moving Castle", "personnage", 73, ["Howl's Moving Castle", "Adventure"]], ["anime-souma-yukihira", "Souma Yukihira", "Personnage", "Shokugeki no Souma", "personnage", 79, ["Shokugeki no Souma", "Ecchi"]], ["anime-megumi-tadokoro", "Megumi Tadokoro", "Personnage", "Shokugeki no Souma", "personnage", 77, ["Shokugeki no Souma", "Ecchi"]], ["anime-erina-nakiri", "Erina Nakiri", "Personnage", "Shokugeki no Souma", "personnage", 77, ["Shokugeki no Souma", "Ecchi"]], ["anime-kayo-hinazuki", "Kayo Hinazuki", "Personnage", "Boku dake ga Inai Machi", "personnage", 73, ["Boku dake ga Inai Machi", "Supernatural"]], ["anime-satoru-fujinuma", "Satoru Fujinuma", "Personnage", "Boku dake ga Inai Machi", "personnage", 75, ["Boku dake ga Inai Machi", "Supernatural"]], ["anime-airi-katagiri", "Airi Katagiri", "Personnage", "Boku dake ga Inai Machi", "personnage", 81, ["Boku dake ga Inai Machi", "Supernatural"]], ["anime-kazuma", "Kazuma", "Personnage", "Noragami Aragoto", "personnage", 79, ["Noragami Aragoto", "Action"]], ["anime-shinichi-izumi", "Shinichi Izumi", "Personnage", "Kiseijuu: Sei no Kakuritsu", "personnage", 81, ["Kiseijuu: Sei no Kakuritsu", "Genre non pr\xE9cis\xE9"]], ["anime-migi", "Migi", "Personnage", "Kiseijuu: Sei no Kakuritsu", "personnage", 74, ["Kiseijuu: Sei no Kakuritsu", "Genre non pr\xE9cis\xE9"]], ["anime-kazuyuki-izumi", "Kazuyuki Izumi", "Personnage", "Kiseijuu: Sei no Kakuritsu", "personnage", 79, ["Kiseijuu: Sei no Kakuritsu", "Genre non pr\xE9cis\xE9"]]], "cinema": [["cinema-robert-downey-jr", "Robert Downey Jr.", "Poste de braquage : cerveau", "cerveau", "cerveau", 99, ["cerveau", "\xC9tats-Unis"]], ["cinema-samuel-l-jackson", "Samuel L. Jackson", "Poste de braquage : bras droit", "bras droit", "bras droit", 99, ["bras droit", "\xC9tats-Unis"]], ["cinema-chris-pratt", "Chris Pratt", "Poste de braquage : sp\xE9cialiste", "sp\xE9cialiste", "sp\xE9cialiste", 99, ["sp\xE9cialiste", "Cin\xE9ma"]], ["cinema-mark-ruffalo", "Mark Ruffalo", "Poste de braquage : pilote", "pilote", "pilote", 96, ["pilote", "Cin\xE9ma"]], ["cinema-chris-evans", "Chris Evans", "Poste de braquage : n\xE9gociateur", "n\xE9gociateur", "n\xE9gociateur", 95, ["n\xE9gociateur", "Cin\xE9ma"]], ["cinema-jeremy-renner", "Jeremy Renner", "Poste de braquage : cerveau", "cerveau", "cerveau", 93, ["cerveau", "Cin\xE9ma"]], ["cinema-henry-cavill", "Henry Cavill", "Poste de braquage : bras droit", "bras droit", "bras droit", 78, ["bras droit", "Cin\xE9ma"]], ["cinema-margot-robbie", "Margot Robbie", "Poste de braquage : sp\xE9cialiste", "sp\xE9cialiste", "sp\xE9cialiste", 66, ["sp\xE9cialiste", "Australie"]], ["cinema-gal-gadot", "Gal Gadot", "Poste de braquage : pilote", "pilote", "pilote", 83, ["pilote", "Cin\xE9ma"]], ["cinema-keanu-reeves", "Keanu Reeves", "Poste de braquage : n\xE9gociateur", "n\xE9gociateur", "n\xE9gociateur", 68, ["n\xE9gociateur", "Canada"]], ["cinema-anne-hathaway", "Anne Hathaway", "Poste de braquage : cerveau", "cerveau", "cerveau", 76, ["cerveau", "Cin\xE9ma"]], ["cinema-hugh-jackman", "Hugh Jackman", "Poste de braquage : bras droit", "bras droit", "bras droit", 80, ["bras droit", "Australie"]], ["cinema-chris-hemsworth", "Chris Hemsworth", "Poste de braquage : pilote", "pilote", "pilote", 97, ["pilote", "Australie"]], ["cinema-benedict-cumberbatch", "Benedict Cumberbatch", "Poste de braquage : cerveau", "cerveau", "cerveau", 95, ["cerveau", "Cin\xE9ma"]], ["cinema-ralph-fiennes", "Ralph Fiennes", "Poste de braquage : bras droit", "bras droit", "bras droit", 93, ["bras droit", "Cin\xE9ma"]], ["cinema-jodie-foster", "Jodie Foster", "Poste de braquage : sp\xE9cialiste", "sp\xE9cialiste", "sp\xE9cialiste", 56, ["sp\xE9cialiste", "Cin\xE9ma"]], ["cinema-cate-blanchett", "Cate Blanchett", "Poste de braquage : pilote", "pilote", "pilote", 86, ["pilote", "Australie"]], ["cinema-marion-cotillard", "Marion Cotillard", "Poste de braquage : n\xE9gociateur", "n\xE9gociateur", "n\xE9gociateur", 78, ["n\xE9gociateur", "Cin\xE9ma"]], ["cinema-robert-de-niro", "Robert De Niro", "Poste de braquage : cerveau", "cerveau", "cerveau", 71, ["cerveau", "Cin\xE9ma"]], ["cinema-ian-mckellen", "Ian McKellen", "Poste de braquage : sp\xE9cialiste", "sp\xE9cialiste", "sp\xE9cialiste", 91, ["sp\xE9cialiste", "Cin\xE9ma"]], ["cinema-daniel-craig", "Daniel Craig", "Poste de braquage : n\xE9gociateur", "n\xE9gociateur", "n\xE9gociateur", 79, ["n\xE9gociateur", "Cin\xE9ma"]], ["cinema-scarlett-johansson", "Scarlett Johansson", "Poste de braquage : cerveau", "cerveau", "cerveau", 90, ["cerveau", "\xC9tats-Unis"]], ["cinema-al-pacino", "Al Pacino", "Poste de braquage : bras droit", "bras droit", "bras droit", 64, ["bras droit", "Cin\xE9ma"]], ["cinema-gary-oldman", "Gary Oldman", "Poste de braquage : sp\xE9cialiste", "sp\xE9cialiste", "sp\xE9cialiste", 89, ["sp\xE9cialiste", "Cin\xE9ma"]], ["cinema-leonardo-dicaprio", "Leonardo DiCaprio", "Poste de braquage : pilote", "pilote", "pilote", 88, ["pilote", "\xC9tats-Unis"]], ["cinema-kate-winslet", "Kate Winslet", "Poste de braquage : n\xE9gociateur", "n\xE9gociateur", "n\xE9gociateur", 86, ["n\xE9gociateur", "Cin\xE9ma"]], ["cinema-vin-diesel", "Vin Diesel", "Poste de braquage : cerveau", "cerveau", "cerveau", 86, ["cerveau", "Cin\xE9ma"]], ["cinema-morgan-freeman", "Morgan Freeman", "Poste de braquage : sp\xE9cialiste", "sp\xE9cialiste", "sp\xE9cialiste", 82, ["sp\xE9cialiste", "Cin\xE9ma"]], ["cinema-tom-hanks", "Tom Hanks", "Poste de braquage : n\xE9gociateur", "n\xE9gociateur", "n\xE9gociateur", 73, ["n\xE9gociateur", "Cin\xE9ma"]], ["cinema-emma-watson", "Emma Watson", "Poste de braquage : sp\xE9cialiste", "sp\xE9cialiste", "sp\xE9cialiste", 95, ["sp\xE9cialiste", "Royaume-Uni"]], ["cinema-daniel-radcliffe", "Daniel Radcliffe", "Poste de braquage : pilote", "pilote", "pilote", 93, ["pilote", "Royaume-Uni"]], ["cinema-cillian-murphy", "Cillian Murphy", "Poste de braquage : bras droit", "bras droit", "bras droit", 87, ["bras droit", "Cin\xE9ma"]], ["cinema-johnny-depp", "Johnny Depp", "Poste de braquage : sp\xE9cialiste", "sp\xE9cialiste", "sp\xE9cialiste", 76, ["sp\xE9cialiste", "\xC9tats-Unis"]], ["cinema-tom-hardy", "Tom Hardy", "Poste de braquage : bras droit", "bras droit", "bras droit", 82, ["bras droit", "Cin\xE9ma"]], ["cinema-carrie-fisher", "Carrie Fisher", "Poste de braquage : bras droit", "bras droit", "bras droit", 91, ["bras droit", "Cin\xE9ma"]], ["cinema-zendaya", "Zendaya", "Poste de braquage : n\xE9gociateur", "n\xE9gociateur", "n\xE9gociateur", 90, ["n\xE9gociateur", "\xC9tats-Unis"]], ["cinema-tom-holland", "Tom Holland", "Poste de braquage : sp\xE9cialiste", "sp\xE9cialiste", "sp\xE9cialiste", 89, ["sp\xE9cialiste", "Cin\xE9ma"]], ["cinema-omar-sy", "Omar Sy", "Poste de braquage : pilote", "pilote", "pilote", 83, ["pilote", "France"]], ["cinema-florence-pugh", "Florence Pugh", "Poste de braquage : cerveau", "cerveau", "cerveau", 77, ["cerveau", "Cin\xE9ma"]], ["cinema-tom-cruise", "Tom Cruise", "Poste de braquage : bras droit", "bras droit", "bras droit", 81, ["bras droit", "Cin\xE9ma"]], ["cinema-matt-damon", "Matt Damon", "Poste de braquage : bras droit", "bras droit", "bras droit", 86, ["bras droit", "Cin\xE9ma"]], ["cinema-ryan-reynolds", "Ryan Reynolds", "Poste de braquage : sp\xE9cialiste", "sp\xE9cialiste", "sp\xE9cialiste", 78, ["sp\xE9cialiste", "Cin\xE9ma"]], ["cinema-christian-bale", "Christian Bale", "Poste de braquage : pilote", "pilote", "pilote", 82, ["pilote", "Cin\xE9ma"]], ["cinema-elizabeth-olsen", "Elizabeth Olsen", "Poste de braquage : bras droit", "bras droit", "bras droit", 94, ["bras droit", "Cin\xE9ma"]], ["cinema-chadwick-boseman", "Chadwick Boseman", "Poste de braquage : bras droit", "bras droit", "bras droit", 80, ["bras droit", "Cin\xE9ma"]], ["cinema-idris-elba", "Idris Elba", "Poste de braquage : n\xE9gociateur", "n\xE9gociateur", "n\xE9gociateur", 76, ["n\xE9gociateur", "Cin\xE9ma"]], ["cinema-audrey-tautou", "Audrey Tautou", "Poste de braquage : sp\xE9cialiste", "sp\xE9cialiste", "sp\xE9cialiste", 51, ["sp\xE9cialiste", "France"]], ["cinema-matthew-mcconaughey", "Matthew McConaughey", "Poste de braquage : n\xE9gociateur", "n\xE9gociateur", "n\xE9gociateur", 70, ["n\xE9gociateur", "Cin\xE9ma"]], ["cinema-brad-pitt", "Brad Pitt", "Poste de braquage : bras droit", "bras droit", "bras droit", 70, ["bras droit", "Cin\xE9ma"]], ["cinema-jason-momoa", "Jason Momoa", "Poste de braquage : bras droit", "bras droit", "bras droit", 79, ["bras droit", "Cin\xE9ma"]], ["cinema-amy-adams", "Amy Adams", "Poste de braquage : n\xE9gociateur", "n\xE9gociateur", "n\xE9gociateur", 74, ["n\xE9gociateur", "Cin\xE9ma"]], ["cinema-sigourney-weaver", "Sigourney Weaver", "Poste de braquage : sp\xE9cialiste", "sp\xE9cialiste", "sp\xE9cialiste", 80, ["sp\xE9cialiste", "Cin\xE9ma"]], ["cinema-mark-hamill", "Mark Hamill", "Poste de braquage : pilote", "pilote", "pilote", 91, ["pilote", "Cin\xE9ma"]], ["cinema-harrison-ford", "Harrison Ford", "Poste de braquage : bras droit", "bras droit", "bras droit", 87, ["bras droit", "Cin\xE9ma"]], ["cinema-elijah-wood", "Elijah Wood", "Poste de braquage : bras droit", "bras droit", "bras droit", 78, ["bras droit", "Cin\xE9ma"]], ["cinema-dwayne-johnson", "Dwayne Johnson", "Poste de braquage : cerveau", "cerveau", "cerveau", 82, ["cerveau", "Canada"]], ["cinema-ryan-gosling", "Ryan Gosling", "Poste de braquage : bras droit", "bras droit", "bras droit", 78, ["bras droit", "Canada"]]] };
@@ -6895,7 +6960,7 @@ var PAR_ID = {};
 for (const [univers, liste] of Object.entries(POOLS)) {
   PAR_ID[univers] = new Map(liste.map((e) => [e.id, e]));
 }
-var entite = (univers, id) => PAR_ID[univers]?.get(id) || null;
+var entite = /* @__PURE__ */ __name((univers, id) => PAR_ID[univers]?.get(id) || null, "entite");
 function melanger3(a, rng) {
   const x = [...a];
   for (let i = x.length - 1; i > 0; i--) {
@@ -6904,8 +6969,9 @@ function melanger3(a, rng) {
   }
   return x;
 }
-var erreur = (message) => ({ erreur: message });
-var entier = (v) => typeof v === "number" && Number.isInteger(v) ? v : typeof v === "string" && /^-?[0-9]+$/.test(v.trim()) ? Number(v) : null;
+__name(melanger3, "melanger");
+var erreur = /* @__PURE__ */ __name((message) => ({ erreur: message }), "erreur");
+var entier = /* @__PURE__ */ __name((v) => typeof v === "number" && Number.isInteger(v) ? v : typeof v === "string" && /^-?[0-9]+$/.test(v.trim()) ? Number(v) : null, "entier");
 function configComposeValide(config) {
   if (!config || typeof config !== "object" || Array.isArray(config))
     return erreur("Config Compose invalide : objet attendu");
@@ -6940,6 +7006,7 @@ function configComposeValide(config) {
   }
   return { ok: true, config: cfg };
 }
+__name(configComposeValide, "configComposeValide");
 function entitePublique(univers, id) {
   const e = entite(univers, id);
   if (!e) return null;
@@ -6953,6 +7020,7 @@ function entitePublique(univers, id) {
     indices: [...e.indices]
   };
 }
+__name(entitePublique, "entitePublique");
 function entiteIndices(univers, id) {
   const e = entite(univers, id);
   if (!e) return null;
@@ -6964,8 +7032,9 @@ function entiteIndices(univers, id) {
     vue.poste_label = e.poste_label;
   return vue;
 }
-var arrondi1 = (x) => Math.round(x * 10) / 10;
-var borne100 = (x) => Math.min(100, Math.max(0, x));
+__name(entiteIndices, "entiteIndices");
+var arrondi1 = /* @__PURE__ */ __name((x) => Math.round(x * 10) / 10, "arrondi1");
+var borne100 = /* @__PURE__ */ __name((x) => Math.min(100, Math.max(0, x)), "borne100");
 function noterCompose(config, ids2, depense) {
   const { taille, univers, budget, mode } = config;
   const entites = ids2.map((id) => entite(univers, id)).filter(Boolean);
@@ -6973,7 +7042,7 @@ function noterCompose(config, ids2, depense) {
   const lignes = new Set(entites.map((e) => e.ligne)).size;
   const clubs = new Set(entites.map((e) => e.club)).size;
   const force = entites.reduce((s, e) => s + e.force, 0);
-  const compte = (ligne) => entites.filter((e) => e.ligne === ligne).length;
+  const compte = /* @__PURE__ */ __name((ligne) => entites.filter((e) => e.ligne === ligne).length, "compte");
   const def = compte("D\xE9fense") + (taille < 11 ? compte("Gardiens") : 0);
   const mil = compte("Milieu"), att = compte("Attaque"), gb = compte("Gardiens");
   const valide = nb === taille && new Set(ids2).size === taille && (mode !== "encheres" || depense <= budget);
@@ -7025,7 +7094,8 @@ function noterCompose(config, ids2, depense) {
     troisieme: Math.round(theme / 10)
   };
 }
-var fmtNote = (n) => Number(n).toFixed(1);
+__name(noterCompose, "noterCompose");
+var fmtNote = /* @__PURE__ */ __name((n) => Number(n).toFixed(1), "fmtNote");
 function terminerCompose(jeu) {
   const [j1, j2] = jeu.joueurs;
   const u1 = j1.user_id, u2 = j2.user_id;
@@ -7059,7 +7129,7 @@ function terminerCompose(jeu) {
     _i: i
   })).sort((a, b) => a.rang - b.rang || a._i - b._i).map(({ _i, ...reste }) => reste);
   const pseudoGagnant = gagnant === u1 ? j1.pseudo : j2.pseudo;
-  const texte = raison === "invalide" ? "Aucune composition valide : pas de vainqueur officiel." : gagnant === null ? "\xC9galit\xE9 officielle \xE0 " + fmtNote(n1.total) + "/100 apr\xE8s les d\xE9partages. Revanche obligatoire." : pseudoGagnant + " remporte cette manche " + fmtNote(gagnant === u1 ? n1.total : n2.total) + "/100 contre " + fmtNote(gagnant === u1 ? n2.total : n1.total) + "/100 (d\xE9partage : " + raison + ").";
+  const texte2 = raison === "invalide" ? "Aucune composition valide : pas de vainqueur officiel." : gagnant === null ? "\xC9galit\xE9 officielle \xE0 " + fmtNote(n1.total) + "/100 apr\xE8s les d\xE9partages. Revanche obligatoire." : pseudoGagnant + " remporte cette manche " + fmtNote(gagnant === u1 ? n1.total : n2.total) + "/100 contre " + fmtNote(gagnant === u1 ? n2.total : n1.total) + "/100 (d\xE9partage : " + raison + ").";
   jeu.phase = "fini";
   jeu.enchere = null;
   jeu.paire = null;
@@ -7067,12 +7137,13 @@ function terminerCompose(jeu) {
   jeu.verdict = {
     gagnant,
     raison,
-    texte,
-    explication: texte,
+    texte: texte2,
+    explication: texte2,
     egalite: gagnant === null,
     classement
   };
 }
+__name(terminerCompose, "terminerCompose");
 function attribuerCompose(jeu, userId, id, prix) {
   const [u1, u2] = jeu.joueurs.map((j) => j.user_id);
   if ((jeu.compositions[u1] || []).includes(id) || (jeu.compositions[u2] || []).includes(id))
@@ -7082,10 +7153,11 @@ function attribuerCompose(jeu, userId, id, prix) {
   jeu.prix[id] = { user_id: userId, prix };
   return { ok: true };
 }
+__name(attribuerCompose, "attribuerCompose");
 function preparerCompose(jeu, rng) {
   const { taille, mode, univers } = jeu.config;
   const [u1, u2] = jeu.joueurs.map((j) => j.user_id);
-  const pleine = (u) => (jeu.compositions[u] || []).length >= taille;
+  const pleine = /* @__PURE__ */ __name((u) => (jeu.compositions[u] || []).length >= taille, "pleine");
   if (pleine(u1) && pleine(u2)) {
     terminerCompose(jeu);
     return { ok: true };
@@ -7141,6 +7213,7 @@ function preparerCompose(jeu, rng) {
   }
   return { ok: true };
 }
+__name(preparerCompose, "preparerCompose");
 function appliquerCompose(jeu, acteur, action, rng) {
   const { taille, budget } = jeu.config;
   const [u1, u2] = jeu.joueurs.map((j) => j.user_id);
@@ -7251,7 +7324,8 @@ function appliquerCompose(jeu, acteur, action, rng) {
   }
   return erreur("Action Compose inconnue : " + (type || "(vide)"));
 }
-var jeuCompose = (salon) => salon.jeu && salon.jeu.type === JEU_COMPOSE ? salon.jeu : null;
+__name(appliquerCompose, "appliquerCompose");
+var jeuCompose = /* @__PURE__ */ __name((salon) => salon.jeu && salon.jeu.type === JEU_COMPOSE ? salon.jeu : null, "jeuCompose");
 function configurerCompose(salon, joueurId, config, maintenant) {
   if (salon.hoteId !== joueurId) return erreur("Action r\xE9serv\xE9e \xE0 l\u2019h\xF4te");
   const v = configComposeValide(config);
@@ -7271,6 +7345,7 @@ function configurerCompose(salon, joueurId, config, maintenant) {
   };
   return { ok: true };
 }
+__name(configurerCompose, "configurerCompose");
 function demarrerCompose(salon, config = null, maintenant = Date.now(), rng = Math.random) {
   const ancien = jeuCompose(salon);
   if (ancien && PHASES_ACTIVES.includes(ancien.phase))
@@ -7331,6 +7406,7 @@ function demarrerCompose(salon, config = null, maintenant = Date.now(), rng = Ma
   salon.jeu = jeu;
   return { ok: true };
 }
+__name(demarrerCompose, "demarrerCompose");
 function agirCompose(salon, joueurId, action, maintenant = Date.now(), rng = Math.random) {
   if (!action || typeof action !== "object") return erreur("Action Compose invalide");
   if (action.type === "configurer")
@@ -7377,6 +7453,7 @@ function agirCompose(salon, joueurId, action, maintenant = Date.now(), rng = Mat
   jeu.dernierActionA = maintenant;
   return { ok: true };
 }
+__name(agirCompose, "agirCompose");
 function avanceDepartCompose(salon, maintenant = Date.now()) {
   const jeu = jeuCompose(salon);
   if (!jeu || !PHASES_ACTIVES.includes(jeu.phase) || !jeu.joueurs.length) return false;
@@ -7397,12 +7474,15 @@ function avanceDepartCompose(salon, maintenant = Date.now()) {
   salon.seq++;
   return true;
 }
+__name(avanceDepartCompose, "avanceDepartCompose");
 function tickCompose(salon, maintenant = Date.now()) {
   return avanceDepartCompose(salon, maintenant);
 }
+__name(tickCompose, "tickCompose");
 function echeanceCompose() {
   return null;
 }
+__name(echeanceCompose, "echeanceCompose");
 function vueCompose(salon, pourId = "") {
   const jeu = jeuCompose(salon);
   const configBrute = jeu?.config || salon.config || null;
@@ -7511,6 +7591,7 @@ function vueCompose(salon, pourId = "") {
     abandon: jeu.phase === "abandon" ? jeu.abandon : null
   };
 }
+__name(vueCompose, "vueCompose");
 
 // src/duel-banque.js
 var ENTITES_XI = [["xi-001", "Bechir Ben Said", "GB", 1, 2023, "US Monastir", "Tunisia", 22, 0], ["xi-002", "Pedro Gallese", "GB", 2, 2019, "Club Alianza Lima", "Peru", 127, 0], ["xi-003", "\xD8rjan Nyland", "GB", 1, 2016, "FC Ingolstadt 04", "Norway", 75, 0], ["xi-004", "Mert G\xFCnok", "GB", 2, 2013, "Fenerbahce", "T\xFCrkiye", 37, 0], ["xi-005", "Giorgi Mamardashvili", "GB", 30, 2025, "Valencia CF", "Georgia", 38, 0], ["xi-006", "Rui Patr\xEDcio", "GB", 3.2, 2008, "Sporting CP", "Portugal", 108, 0], ["xi-007", "Ibrahim Sehic", "GB", 1.5, 2022, "Konyaspor", "Bosnia-Herzegovina", 55, 0], ["xi-008", "Volkan Babacan", "GB", 7, 2015, "Basaksehir FK", "T\xFCrkiye", 35, 0], ["xi-009", "Herv\xE9 Koffi", "GB", 2.5, 2022, "Royal Charleroi SC", "Burkina Faso", 70, 0], ["xi-010", "Ronwen Williams", "GB", 1.1, 2024, "Mamelodi Sundowns FC", "South Africa", 64, 0], ["xi-011", "Robin Olsen", "GB", 1.5, 2015, "PAOK Thessaloniki", "Sweden", 79, 0], ["xi-012", "Craig Gordon", "GB", 10, 2007, "Sunderland AFC", "Scotland", 84, 0], ["xi-013", "Maduka Okoye", "GB", 7.5, 2024, "Udinese Calcio", "Nigeria", 21, 0], ["xi-014", "Danny Ward", "GB", 6, 2023, "Leicester City", "Wales", 45, 0], ["xi-015", "Lukasz Skorupski", "GB", 7, 2019, "Bologna FC 1909", "Poland", 20, 0], ["xi-016", "Guillermo Ochoa", "GB", 8, 2010, "CF Am\xE9rica", "Mexico", 153, 0], ["xi-017", "Simon Mignolet", "GB", 12, 2015, "Liverpool FC", "Belgium", 35, 1], ["xi-018", "Lukas Hradecky", "GB", 12, 2018, "Bayer 04 Leverkusen", "Finland", 105, 1], ["xi-019", "David Ospina", "GB", 6.5, 2012, "OGC Nice", "Colombia", 131, 0], ["xi-020", "Pepe Reina", "GB", 11.7, 2007, "Liverpool FC", "Spain", 36, 0], ["xi-021", "Manuel Neuer", "GB", 11, 2009, "FC Schalke 04", "Germany", 128, 1], ["xi-022", "Unai Sim\xF3n", "GB", 25, 2022, "Athletic Bilbao", "Spain", 64, 0], ["xi-023", "Fernando Muslera", "GB", 18, 2014, "Galatasaray", "Uruguay", 137, 0], ["xi-024", "Caoimh\xEDn Kelleher", "GB", 28, 2026, "Brentford FC", "Ireland", 32, 0], ["xi-025", "Jan Oblak", "GB", 100, 2019, "Atl\xE9tico de Madrid", "Slovenia", 84, 1], ["xi-026", "Andr\xE9 Onana", "GB", 40, 2023, "Manchester United", "Cameroon", 53, 1], ["xi-027", "Mike Maignan", "GB", 40, 2024, "AC Milan", "France", 46, 1], ["xi-028", "Alisson", "GB", 50, 2022, "Liverpool FC", "Brazil", 83, 1], ["xi-029", "Marc-Andr\xE9 ter Stegen", "GB", 40, 2023, "FC Barcelona", "Germany", 44, 1], ["xi-030", "Jordan Pickford", "GB", 22, 2024, "Everton FC", "England", 89, 0], ["xi-031", "Steve Mandanda", "GB", 15, 2014, "Olympique Marseille", "France", 35, 0], ["xi-032", "Odysseas Vlachodimos", "GB", 16, 2022, "SL Benfica", "Greece", 53, 0], ["xi-033", "Emiliano Mart\xEDnez", "GB", 28, 2022, "Aston Villa", "Argentina", 64, 1], ["xi-034", "Igor Akinfeev", "GB", 17, 2010, "CSKA Moscow", "Russia", 111, 0], ["xi-035", "Thibaut Courtois", "GB", 60, 2022, "Real Madrid", "Belgium", 115, 1], ["xi-036", "Ederson", "GB", 60, 2018, "Manchester City", "Brazil", 32, 1], ["xi-037", "Gianluigi Donnarumma", "GB", 65, 2021, "Paris Saint-Germain", "Italy", 83, 1], ["xi-038", "Wojciech Szczesny", "GB", 40, 2019, "Juventus FC", "Poland", 84, 0], ["xi-039", "David de Gea", "GB", 40, 2017, "Manchester United", "Spain", 45, 1], ["xi-040", "Gregor Kobel", "GB", 40, 2025, "Borussia Dortmund", "Switzerland", 26, 1], ["xi-041", "Diogo Costa", "GB", 40, 2026, "FC Porto", "Portugal", 48, 0], ["xi-042", "Bart Verbruggen", "GB", 40, 2026, "Brighton & Hove Albion", "Netherlands", 33, 0], ["xi-043", "Ridgeciano Haps", "DG", 1.8, 2022, "Venezia FC", "Suriname", 28, 0], ["xi-044", "Ludwig Augustinsson", "DG", 3, 2023, "RCD Mallorca", "Sweden", 56, 0], ["xi-045", "Alexandru Chipciu", "DG", 3.5, 2013, "Steaua Bucharest", "Romania", 51, 0], ["xi-046", "Adam Obert", "DG", 7, 2026, "Cagliari Calcio", "Slovakia", 21, 0], ["xi-047", "Jamal Lewis", "DG", 2.5, 2025, "Newcastle United", "Northern Ireland", 40, 0], ["xi-048", "Kenneth Paal", "DG", 2.8, 2025, "Queens Park Rangers", "Suriname", 23, 0], ["xi-049", "Aziz Behich", "DG", 3.8, 2016, "Bursaspor", "Australia", 87, 0], ["xi-050", "Nicu\u0219or Bancu", "DG", 1.5, 2023, "Universitatea Craiova", "Romania", 52, 0], ["xi-051", "Ali Abdi", "DG", 1.5, 2022, "SM Caen", "Tunisia", 49, 0], ["xi-052", "Kirill Pechenin", "DG", 1.2, 2025, "Krylya Sovetov Samara", "Belarus", 47, 0], ["xi-053", "Phillipp Mwene", "DG", 1.5, 2019, "1.FSV Mainz 05", "Austria", 31, 0], ["xi-054", "Birger Meling", "DG", 6, 2021, "Stade Rennais FC", "Norway", 39, 0], ["xi-055", "Diego Laxalt", "DG", 9.5, 2017, "Genoa CFC", "Uruguay", 24, 0], ["xi-056", "Jes\xFAs Gallardo", "DG", 5, 2019, "CF Monterrey", "Mexico", 127, 0], ["xi-057", "Jaouen Hadjam", "DG", 9, 2025, "BSC Young Boys", "Algeria", 21, 0], ["xi-058", "Ken Sema", "DG", 5, 2020, "Udinese Calcio", "Sweden", 33, 0], ["xi-059", "Dimitrios Giannoulis", "DG", 5, 2022, "Norwich City", "Greece", 34, 0], ["xi-060", "Jos\xE9 Gay\xE0", "DG", 40, 2020, "Valencia CF", "Spain", 22, 0], ["xi-061", "Ismail Jakobs", "DG", 8, 2023, "AS Monaco", "Senegal", 33, 0], ["xi-062", "Yuto Nagatomo", "DG", 8.5, 2011, "Inter Milan", "Japan", 146, 0], ["xi-063", "Milad Mohammadi", "DG", 5, 2019, "Akhmat Grozny", "Iran", 77, 0], ["xi-064", "Kieran Tierney", "DG", 12.5, 2018, "Celtic FC", "Scotland", 58, 1], ["xi-065", "Eren Elmal\u0131", "DG", 6, 2025, "Galatasaray", "T\xFCrkiye", 25, 0], ["xi-066", "Rapha\xEBl Guerreiro", "DG", 20, 2023, "Borussia Dortmund", "Portugal", 65, 1], ["xi-067", "Ferdi Kad\u0131o\u011Flu", "DG", 12, 2022, "Fenerbahce", "T\xFCrkiye", 32, 0], ["xi-068", "Robin Gosens", "DG", 18, 2019, "Atalanta BC", "Germany", 24, 1], ["xi-069", "Andrew Robertson", "DG", 45, 2018, "Liverpool FC", "Scotland", 97, 1], ["xi-070", "Lucas Digne", "DG", 33, 2020, "Everton FC", "France", 62, 1], ["xi-071", "Ryan Sessegnon", "DG", 31.5, 2020, "Tottenham Hotspur", "England", 20, 1], ["xi-072", "Luke Shaw", "DG", 42, 2021, "Manchester United", "England", 34, 1], ["xi-073", "Leonardo Spinazzola", "DG", 20, 2022, "AS Roma", "Italy", 27, 0], ["xi-074", "Federico Dimarco", "DG", 50, 2025, "Inter Milan", "Italy", 38, 1], ["xi-075", "Ben Chilwell", "DG", 35, 2023, "Chelsea FC", "England", 21, 1], ["xi-076", "Jordi Alba", "DG", 40, 2020, "FC Barcelona", "Spain", 93, 1], ["xi-077", "Oleksandr Zinchenko", "DG", 28, 2021, "Manchester City", "Ukraine", 75, 1], ["xi-078", "Ricardo Rodr\xEDguez", "DG", 28, 2015, "VfL Wolfsburg", "Switzerland", 143, 0], ["xi-079", "Alex Sandro", "DG", 40, 2020, "Juventus FC", "Brazil", 46, 1], ["xi-080", "Abdul Rahman Baba", "DG", 15, 2015, "Chelsea FC", "Ghana", 52, 0], ["xi-081", "Lucas Hern\xE1ndez", "DG", 70, 2019, "Atl\xE9tico de Madrid", "France", 42, 1], ["xi-082", "Marc Cucurella", "DG", 50, 2026, "Chelsea FC", "Spain", 30, 0], ["xi-083", "Alphonso Davies", "DG", 80, 2020, "Bayern Munich", "Canada", 59, 1], ["xi-084", "Nuno Mendes", "DG", 65, 2023, "Paris Saint-Germain", "Portugal", 49, 1], ["xi-085", "Theo Hern\xE1ndez", "DG", 60, 2024, "AC Milan", "France", 47, 1], ["xi-086", "William Tesillo", "DC", 3, 2019, "Club Le\xF3n FC", "Colombia", 30, 0], ["xi-087", "Zanka", "DC", 1.8, 2009, "FC Copenhagen", "Denmark", 37, 0], ["xi-088", "Abd\xFClkerim Bardakc\u0131", "DC", 10, 2023, "Galatasaray", "T\xFCrkiye", 30, 0], ["xi-089", "William Troost-Ekong", "DC", 2, 2024, "PAOK Thessaloniki", "Nigeria", 83, 0], ["xi-090", "Fidan Aliti", "DC", 1, 2024, "Alanyaspor", "Kosovo", 64, 0], ["xi-091", "Matt Miazga", "DC", 3, 2021, "RSC Anderlecht", "United States", 28, 0], ["xi-092", "Bastos", "DC", 2.5, 2021, "Al-Ain SFC", "Angola", 54, 0], ["xi-093", "Ramiro Funes Mori", "DC", 8, 2019, "Villarreal CF", "Argentina", 26, 0], ["xi-094", "Ondrej Celustka", "DC", 1.3, 2018, "Antalyaspor", "Czech Republic", 33, 0], ["xi-095", "Milos Degenek", "DC", 1.5, 2023, "Red Star Belgrade", "Australia", 57, 0], ["xi-096", "Masato Morishige", "DC", 1.5, 2014, "FC Tokyo", "Japan", 41, 0], ["xi-097", "Reto Ziegler", "DC", 5, 2010, "UC Sampdoria", "Switzerland", 35, 0], ["xi-098", "Gianluca Mancini", "DC", 10, 2018, "Atalanta BC", "Italy", 20, 0], ["xi-099", "Strahinja Erakovic", "DC", 9, 2025, "Zenit St. Petersburg", "Serbia", 22, 0], ["xi-100", "Diego Reyes", "DC", 6, 2014, "FC Porto", "Mexico", 65, 0], ["xi-101", "Tin Jedvaj", "DC", 9, 2019, "FC Augsburg", "Croatia", 26, 0], ["xi-102", "Uros Spajic", "DC", 8, 2019, "FK Krasnodar", "Serbia", 21, 0], ["xi-103", "Willy Boly", "DC", 6, 2022, "Wolverhampton Wanderers", "Cote d'Ivoire", 23, 0], ["xi-104", "Sead Kolasinac", "DC", 7, 2015, "FC Schalke 04", "Bosnia-Herzegovina", 69, 0], ["xi-105", "Yaroslav Rakitskyi", "DC", 10, 2016, "Shakhtar Donetsk", "Ukraine", 54, 0], ["xi-106", "Attila Szalai", "DC", 6, 2024, "SC Freiburg", "Hungary", 49, 0], ["xi-107", "Danilo", "DC", 11.5, 2013, "FC Porto", "Brazil", 75, 0], ["xi-108", "Chris Smalling", "DC", 12, 2014, "Manchester United", "England", 31, 0], ["xi-109", "Kiki Kouyat\xE9", "DC", 5, 2022, "FC Metz", "Mali", 36, 0], ["xi-110", "Matthias Ginter", "DC", 7, 2025, "SC Freiburg", "Germany", 51, 0], ["xi-111", "Calvin Bassey", "DC", 16, 2024, "Fulham FC", "Nigeria", 45, 0], ["xi-112", "Jonny Evans", "DC", 15, 2018, "West Bromwich Albion", "Northern Ireland", 107, 0], ["xi-113", "Juan Foyth", "DC", 15, 2019, "Tottenham Hotspur", "Argentina", 22, 0], ["xi-114", "Lisandro Mart\xEDnez", "DC", 20, 2019, "Ajax Amsterdam", "Argentina", 32, 0], ["xi-115", "Zeno Debast", "DC", 28, 2026, "Sporting CP", "Belgium", 26, 0], ["xi-116", "Stefan Savic", "DC", 25, 2021, "Atl\xE9tico de Madrid", "Montenegro", 78, 1], ["xi-117", "Sergio Ramos", "DC", 32, 2009, "Real Madrid", "Spain", 180, 1], ["xi-118", "Takehiro Tomiyasu", "DC", 30, 2023, "Arsenal FC", "Japan", 46, 1], ["xi-119", "Willi Orb\xE1n", "DC", 20, 2019, "RB Leipzig", "Hungary", 68, 1], ["xi-120", "Antonio R\xFCdiger", "DC", 25, 2024, "Real Madrid", "Germany", 86, 1], ["xi-121", "Ozan Kabak", "DC", 22, 2019, "FC Schalke 04", "T\xFCrkiye", 31, 0], ["xi-122", "Ben Davies", "DC", 20, 2022, "Tottenham Hotspur", "Wales", 100, 1], ["xi-123", "C\xE9sar Azpilicueta", "DC", 23, 2015, "Chelsea FC", "Spain", 44, 1], ["xi-124", "Duje Caleta-Car", "DC", 25, 2021, "Olympique Marseille", "Croatia", 38, 0], ["xi-125", "R\xFAben Dias", "DC", 75, 2021, "Manchester City", "Portugal", 80, 1], ["xi-126", "David Alaba", "DC", 65, 2020, "Bayern Munich", "Austria", 117, 1], ["xi-127", "Thiago Silva", "DC", 40, 2014, "Paris Saint-Germain", "Brazil", 113, 1], ["xi-128", "Harry Maguire", "DC", 45, 2018, "Leicester City", "England", 66, 1], ["xi-129", "Andreas Christensen", "DC", 40, 2023, "FC Barcelona", "Denmark", 82, 1], ["xi-130", "Virgil van Dijk", "DC", 100, 2019, "Liverpool FC", "Netherlands", 96, 1], ["xi-131", "Dayot Upamecano", "DC", 70, 2025, "Bayern Munich", "France", 44, 1], ["xi-132", "Ibrahima Konat\xE9", "DC", 45, 2026, "Liverpool FC", "France", 29, 1], ["xi-133", "Stefan de Vrij", "DC", 60, 2020, "Inter Milan", "Netherlands", 79, 1], ["xi-134", "Davinson S\xE1nchez", "DC", 60, 2019, "Tottenham Hotspur", "Colombia", 84, 1], ["xi-135", "Pau Torres", "DC", 40, 2020, "Villarreal CF", "Spain", 24, 1], ["xi-136", "Robin Le Normand", "DC", 40, 2023, "Real Sociedad", "Spain", 27, 0], ["xi-137", "\xC9der Milit\xE3o", "DC", 60, 2021, "Real Madrid", "Brazil", 38, 1], ["xi-138", "Alessandro Bastoni", "DC", 75, 2024, "Inter Milan", "Italy", 43, 1], ["xi-139", "Matthijs de Ligt", "DC", 70, 2022, "Juventus FC", "Netherlands", 52, 1], ["xi-140", "Gotoku Sakai", "DD", 1.5, 2019, "Hamburger SV", "Japan", 42, 0], ["xi-141", "Nawaf Boushal", "DD", 1.4, 2025, "Al-Nassr FC", "Saudi Arabia", 28, 0], ["xi-142", "Thomas Meunier", "DD", 3.5, 2014, "Club Brugge KV", "Belgium", 83, 0], ["xi-143", "Viktor Popov", "DD", 1.5, 2023, "Cherno More Varna", "Bulgaria", 24, 0], ["xi-144", "Sandy Walsh", "DD", 1, 2018, "Zulte Waregem", "Indonesia", 23, 0], ["xi-145", "Vladim\xEDr Coufal", "DD", 12, 2021, "West Ham United", "Czech Republic", 65, 0], ["xi-146", "Silvan Widmer", "DD", 4.5, 2019, "FC Basel 1893", "Switzerland", 61, 0], ["xi-147", "Juan Jos\xE9 C\xE1ceres", "DD", 1, 2023, "CA Lan\xFAs", "Paraguay", 22, 0], ["xi-148", "Emil Krafth", "DD", 1.8, 2017, "Bologna FC 1909", "Sweden", 52, 0], ["xi-149", "Deian Sorescu", "DD", 1, 2020, "FC Dinamo 1948", "Romania", 25, 0], ["xi-150", "Otar Kakabadze", "DD", 1, 2018, "Gimn\xE0stic de Tarragona", "Georgia", 77, 0], ["xi-151", "Jorge S\xE1nchez", "DD", 6, 2022, "Ajax Amsterdam", "Mexico", 63, 0], ["xi-152", "Ola Aina", "DD", 7, 2021, "Fulham FC", "Nigeria", 48, 0], ["xi-153", "Joe Scally", "DD", 10, 2024, "Borussia M\xF6nchengladbach", "United States", 28, 0], ["xi-154", "Timothy Castagne", "DD", 13, 2025, "Fulham FC", "Belgium", 69, 0], ["xi-155", "Roberto Rosales", "DD", 5, 2016, "M\xE1laga CF", "Venezuela", 97, 0], ["xi-156", "Nahuel Molina", "DD", 10, 2021, "Udinese Calcio", "Argentina", 62, 0], ["xi-157", "Trai Hume", "DD", 8.5, 2024, "Sunderland AFC", "Northern Ireland", 31, 0], ["xi-158", "Stefan Lainer", "DD", 14.5, 2021, "Borussia M\xF6nchengladbach", "Austria", 39, 0], ["xi-159", "Roland Sallai", "DD", 11, 2025, "Galatasaray", "Hungary", 67, 0], ["xi-160", "Hamari Traor\xE9", "DD", 8, 2020, "Stade Rennais FC", "Mali", 59, 0], ["xi-161", "Vyacheslav Karavaev", "DD", 6, 2020, "Zenit St. Petersburg", "Russia", 26, 0], ["xi-162", "N\xE9lson Semedo", "DD", 40, 2020, "FC Barcelona", "Portugal", 54, 0], ["xi-163", "Trent Alexander-Arnold", "DD", 75, 2025, "Liverpool FC", "England", 34, 1], ["xi-164", "Hiroki Sakai", "DD", 7, 2020, "Olympique Marseille", "Japan", 74, 0], ["xi-165", "Pedro Porro", "DD", 45, 2023, "Tottenham Hotspur", "Spain", 22, 1], ["xi-166", "Alessandro Florenzi", "DD", 25, 2019, "AS Roma", "Italy", 49, 1], ["xi-167", "Wilfried Singo", "DD", 18, 2023, "AS Monaco", "Cote d'Ivoire", 35, 1], ["xi-168", "Marcos Llorente", "DD", 45, 2022, "Atl\xE9tico de Madrid", "Spain", 26, 1], ["xi-169", "Matty Cash", "DD", 25, 2022, "Aston Villa", "Poland", 25, 1], ["xi-170", "Sergi\xF1o Dest", "DD", 30, 2021, "FC Barcelona", "United States", 44, 1], ["xi-171", "Konrad Laimer", "DD", 32, 2026, "Bayern Munich", "Austria", 61, 1], ["xi-172", "Lutsharel Geertruida", "DD", 35, 2023, "Feyenoord Rotterdam", "Netherlands", 21, 1], ["xi-173", "Jon Aramburu", "DD", 15, 2025, "Real Sociedad", "Venezuela", 22, 0], ["xi-174", "Ashley Young", "DD", 27, 2012, "Manchester United", "England", 39, 0], ["xi-175", "Kyle Walker", "DD", 50, 2019, "Manchester City", "England", 96, 1], ["xi-176", "Matteo Darmian", "DD", 15, 2015, "Manchester United", "Italy", 46, 1], ["xi-177", "Jurri\xEBn Timber", "DD", 70, 2025, "Arsenal FC", "Netherlands", 23, 1], ["xi-178", "Santiago Arias", "DD", 20, 2018, "Atl\xE9tico de Madrid", "Colombia", 69, 0], ["xi-179", "Achraf Hakimi", "DD", 70, 2021, "Paris Saint-Germain", "Morocco", 102, 1], ["xi-180", "Jules Kound\xE9", "DD", 60, 2022, "Sevilla FC", "France", 54, 1], ["xi-181", "Reece James", "DD", 70, 2022, "Chelsea FC", "England", 26, 1], ["xi-182", "Daniel Carvajal", "DD", 60, 2018, "Real Madrid", "Spain", 52, 1], ["xi-183", "Jo\xE3o Cancelo", "DD", 60, 2023, "Bayern Munich", "Portugal", 73, 1], ["xi-184", "Matheus Nunes", "DD", 50, 2026, "Manchester City", "Portugal", 21, 0], ["xi-185", "Joe Bell", "MDF", 1, 2023, "Br\xF6ndby IF", "New Zealand", 35, 0], ["xi-186", "Leander Dendoncker", "MDF", 32, 2020, "Wolverhampton Wanderers", "Belgium", 32, 0], ["xi-187", "Yahya Nader", "MDF", 2.5, 2024, "Al-Ain FC", "United Arab Emirates", 31, 0], ["xi-188", "Hamdy Fathy", "MDF", 2, 2023, "Al Ahly FC", "Egypt", 65, 0], ["xi-189", "Rayan Raveloson", "MDF", 1.5, 2026, "BSC Young Boys", "Madagascar", 48, 0], ["xi-190", "Mohamed Elneny", "MDF", 2.5, 2013, "FC Basel 1893", "Egypt", 103, 0], ["xi-191", "Nampalys Mendy", "MDF", 4, 2013, "AS Monaco", "Senegal", 35, 0], ["xi-192", "Marcelo Brozovi\u0107", "MDF", 8, 2026, "Al-Nassr FC", "Croatia", 99, 1], ["xi-193", "Mateusz Klich", "MDF", 3.5, 2020, "Leeds United", "Poland", 41, 0], ["xi-194", "Mathias Olesen", "MDF", 1.2, 2023, "1.FC K\xF6ln", "Luxembourg", 39, 0], ["xi-195", "In-beom Hwang", "MDF", 7, 2026, "Feyenoord Rotterdam", "Korea, South", 76, 0], ["xi-196", "Neta Lavi", "MDF", 1.6, 2021, "Maccabi Haifa", "Israel", 25, 0], ["xi-197", "Vlad Chiriche\u0219", "MDF", 6, 2019, "US Sassuolo", "Romania", 78, 0], ["xi-198", "Bartosz Slisz", "MDF", 5, 2024, "Atlanta United FC", "Poland", 24, 0], ["xi-199", "Taras Stepanenko", "MDF", 5.5, 2014, "Shakhtar Donetsk", "Ukraine", 87, 0], ["xi-200", "Axel Witsel", "MDF", 8.5, 2009, "Standard Li\xE8ge", "Belgium", 140, 0], ["xi-201", "Muhamed Besic", "MDF", 5, 2015, "Everton FC", "Bosnia-Herzegovina", 47, 0], ["xi-202", "Wataru Endo", "MDF", 13, 2024, "Liverpool FC", "Japan", 73, 1], ["xi-203", "Ethan Ampadu", "MDF", 10, 2019, "Chelsea FC", "Wales", 63, 1], ["xi-204", "Nemanja Gudelj", "MDF", 7, 2019, "Sevilla FC", "Serbia", 75, 0], ["xi-205", "Pedro Aquino", "MDF", 6, 2022, "CF Am\xE9rica", "Peru", 49, 0], ["xi-206", "Idrissa Gueye", "MDF", 12, 2022, "Paris Saint-Germain", "Senegal", 135, 1], ["xi-207", "Magomed Ozdoev", "MDF", 5, 2015, "Rubin Kazan", "Russia", 35, 0], ["xi-208", "Jens Cajuste", "MDF", 12, 2024, "Ipswich Town", "Sweden", 25, 0], ["xi-209", "Denis Zakaria", "MDF", 16, 2017, "Borussia M\xF6nchengladbach", "Switzerland", 66, 1], ["xi-210", "Amadou Onana", "MDF", 55, 2024, "Aston Villa", "Belgium", 33, 1], ["xi-211", "R\xFAben Neves", "MDF", 25, 2025, "Al-Hilal SFC", "Portugal", 69, 0], ["xi-212", "Wilmar Barrios", "MDF", 16, 2020, "Zenit St. Petersburg", "Colombia", 57, 0], ["xi-213", "Luiz Gustavo", "MDF", 18, 2013, "Bayern Munich", "Brazil", 41, 0], ["xi-214", "Sergio Busquets", "MDF", 50, 2015, "FC Barcelona", "Spain", 143, 1], ["xi-215", "Manuel Ugarte", "MDF", 25, 2026, "Manchester United", "Uruguay", 38, 0], ["xi-216", "Geoffrey Kondogbia", "MDF", 15, 2021, "Atl\xE9tico de Madrid", "Central African Republic", 21, 1], ["xi-217", "Sander Berge", "MDF", 17, 2018, "KRC Genk", "Norway", 70, 0], ["xi-218", "Fabinho", "MDF", 45, 2018, "AS Monaco", "Brazil", 36, 1], ["xi-219", "Jo\xE3o Palhinha", "MDF", 18, 2026, "Tottenham Hotspur", "Portugal", 37, 0], ["xi-220", "Jordan Henderson", "MDF", 28, 2020, "Liverpool FC", "England", 90, 1], ["xi-221", "William Carvalho", "MDF", 26, 2015, "Sporting CP", "Portugal", 80, 0], ["xi-222", "Wilfred Ndidi", "MDF", 60, 2022, "Leicester City", "Nigeria", 79, 0], ["xi-223", "Pierre-Emile H\xF8jbjerg", "MDF", 45, 2023, "Tottenham Hotspur", "Denmark", 97, 1], ["xi-224", "Mart\xEDn Zubimendi", "MDF", 75, 2025, "Arsenal FC", "Spain", 26, 0], ["xi-225", "Lucas Torreira", "MDF", 55, 2019, "Arsenal FC", "Uruguay", 40, 0], ["xi-226", "N'Golo Kant\xE9", "MDF", 80, 2020, "Chelsea FC", "France", 69, 1], ["xi-227", "Joshua Kimmich", "MDF", 75, 2023, "Bayern Munich", "Germany", 114, 1], ["xi-228", "Sandro Tonali", "MDF", 75, 2025, "Newcastle United", "Italy", 32, 1], ["xi-229", "Leandro Paredes", "MDF", 40, 2019, "Paris Saint-Germain", "Argentina", 81, 1], ["xi-230", "Vitinha", "MDF", 140, 2026, "Paris Saint-Germain", "Portugal", 43, 1], ["xi-231", "Granit Xhaka", "MDF", 45, 2019, "Arsenal FC", "Switzerland", 151, 1], ["xi-232", "Mois\xE9s Caicedo", "MDF", 80, 2024, "Chelsea FC", "Ecuador", 65, 0], ["xi-233", "Rodri", "MDF", 65, 2026, "Manchester City", "Spain", 68, 1], ["xi-234", "Federico Valverde", "MC", 130, 2024, "Real Madrid", "Uruguay", 76, 1], ["xi-235", "Djibril Sow", "MC", 1, 2017, "Borussia M\xF6nchengladbach", "Switzerland", 55, 0], ["xi-236", "Massimo Luongo", "MC", 4.5, 2018, "Queens Park Rangers", "Australia", 43, 0], ["xi-237", "Valon Berisha", "MC", 1.8, 2023, "Melbourne City FC", "Kosovo", 52, 0], ["xi-238", "Luca de la Torre", "MC", 2, 2022, "Celta de Vigo", "United States", 32, 0], ["xi-239", "Zeca", "MC", 1.2, 2011, "Panathinaikos FC", "Greece", 34, 0], ["xi-240", "Matus Bero", "MC", 2, 2019, "Vitesse Arnhem", "Slovakia", 50, 0], ["xi-241", "Ao Tanaka", "MC", 13, 2026, "Leeds United", "Japan", 41, 0], ["xi-242", "Emin Mahmudov", "MC", 1, 2019, "Neftchi PFK", "Azerbaijan", 63, 0], ["xi-243", "Diego G\xF3mez", "MC", 2, 2022, "Club Libertad Asunci\xF3n", "Paraguay", 28, 0], ["xi-244", "Arn\xF3r Ingvi Traustason", "MC", 1.3, 2019, "Malm\xF6 FF", "Iceland", 67, 0], ["xi-245", "Santi Cazorla", "MC", 18, 2009, "Villarreal CF", "Spain", 81, 0], ["xi-246", "Fred", "MC", 12, 2014, "Shakhtar Donetsk", "Brazil", 32, 1], ["xi-247", "Glen Kamara", "MC", 5, 2025, "Al-Shabab FC", "Finland", 70, 0], ["xi-248", "Luka Modri\u0107", "MC", 10, 2022, "Real Madrid", "Croatia", 202, 1], ["xi-249", "Orbel\xEDn Pineda", "MC", 7, 2020, "CD Cruz Azul", "Mexico", 94, 0], ["xi-250", "Jos\xE9 Cifuentes", "MC", 7, 2024, "Cruzeiro Esporte Clube", "Ecuador", 21, 0], ["xi-251", "Stephen Eustaquio", "MC", 5, 2021, "FC Pa\xE7os de Ferreira", "Canada", 61, 0], ["xi-252", "Alex Kr\xE1l", "MC", 10, 2021, "Spartak Moscow", "Czech Republic", 48, 0], ["xi-253", "Andr\xE9 Carrillo", "MC", 7, 2017, "SL Benfica", "Peru", 108, 0], ["xi-254", "Felipe Loyola", "MC", 9, 2025, "CA Independiente", "Chile", 20, 0], ["xi-255", "\xD3liver Torres", "MC", 8, 2014, "Atl\xE9tico de Madrid", "Spain", 24, 0], ["xi-256", "Georginio Wijnaldum", "MC", 40, 2018, "Liverpool FC", "Netherlands", 96, 1], ["xi-257", "Mat\xEDas Vecino", "MC", 25, 2018, "Inter Milan", "Uruguay", 69, 0], ["xi-258", "Mykola Shaparenko", "MC", 8, 2023, "Dynamo Kyiv", "Ukraine", 51, 0], ["xi-259", "Mathias Jensen", "MC", 14, 2022, "Brentford FC", "Denmark", 32, 0], ["xi-260", "Maxence Caqueret", "MC", 20, 2024, "Olympique Lyon", "France", 24, 0], ["xi-261", "Fabi\xE1n Ruiz", "MC", 55, 2021, "SSC Napoli", "Spain", 48, 1], ["xi-262", "Scott McTominay", "MC", 50, 2025, "SSC Napoli", "Scotland", 73, 1], ["xi-263", "Rodrigo De Paul", "MC", 25, 2025, "Atl\xE9tico de Madrid", "Argentina", 91, 1], ["xi-264", "Adrien Rabiot", "MC", 25, 2017, "Paris Saint-Germain", "France", 64, 1], ["xi-265", "John McGinn", "MC", 30, 2021, "Aston Villa", "Scotland", 89, 1], ["xi-266", "Petar Su\u010Di\u0107", "MC", 30, 2025, "Inter Milan", "Croatia", 21, 0], ["xi-267", "Renato Sanches", "MC", 22, 2018, "Swansea City", "Portugal", 32, 1], ["xi-268", "Henrikh Mkhitaryan", "MC", 26, 2013, "Borussia Dortmund", "Armenia", 95, 1], ["xi-269", "Ross Barkley", "MC", 15, 2014, "Everton FC", "England", 33, 1], ["xi-270", "Andr\xE9 Gomes", "MC", 24, 2020, "Everton FC", "Portugal", 29, 0], ["xi-271", "Exequiel Palacios", "MC", 25, 2026, "Bayer 04 Leverkusen", "Argentina", 41, 1], ["xi-272", "Ondrej Duda", "MC", 17, 2019, "Hertha BSC", "Slovakia", 94, 0], ["xi-273", "Mikel Merino", "MC", 50, 2023, "Real Sociedad", "Spain", 49, 1], ["xi-274", "Paul Pogba", "MC", 80, 2016, "Manchester United", "France", 91, 1], ["xi-275", "Marcel Sabitzer", "MC", 40, 2019, "RB Leipzig", "Austria", 102, 1], ["xi-276", "\u0130lkay G\xFCndo\u011Fan", "MC", 40, 2021, "Manchester City", "Germany", 82, 1], ["xi-277", "Pape Matar Sarr", "MC", 45, 2024, "Tottenham Hotspur", "Senegal", 42, 1], ["xi-278", "Sergej Milinkovi\u0107-Savi\u0107", "MC", 90, 2018, "SS Lazio", "Serbia", 56, 0], ["xi-279", "Mateo Kovacic", "MC", 45, 2021, "Chelsea FC", "Croatia", 117, 1], ["xi-280", "Eduardo Camavinga", "MC", 50, 2026, "Real Madrid", "France", 29, 1], ["xi-281", "Miralem Pjani\u0107", "MC", 40, 2021, "FC Barcelona", "Bosnia-Herzegovina", 115, 0], ["xi-282", "Arthur Melo", "MC", 70, 2019, "FC Barcelona", "Brazil", 22, 1], ["xi-283", "Frenkie de Jong", "MC", 90, 2019, "FC Barcelona", "Netherlands", 70, 1], ["xi-284", "Matthias Pha\xEBton", "AG", 1.5, 2026, "FC Z\xFCrich", "Guadeloupe", 34, 0], ["xi-285", "Andrey Mostovoy", "AG", 4, 2024, "Zenit St. Petersburg", "Russia", 20, 0], ["xi-286", "Fashion Sakala", "AG", 5.5, 2023, "Rangers FC", "Zambia", 39, 0], ["xi-287", "Nemanja Radonjic", "AG", 10, 2018, "Olympique Marseille", "Serbia", 46, 0], ["xi-288", "Kamil J\xF3\u017Awiak", "AG", 2, 2024, "Granada CF", "Poland", 22, 0], ["xi-289", "Mehdi Ghayedi", "AG", 4, 2024, "Kalba FC", "Iran", 29, 0], ["xi-290", "Gheorghe Grozav", "AG", 2, 2016, "Terek Grozny", "Romania", 30, 0], ["xi-291", "Josimar Alc\xF3cer", "AG", 3.5, 2025, "KVC Westerlo", "Costa Rica", 34, 0], ["xi-292", "Jakub Kami\u0144ski", "AG", 12, 2025, "1.FC K\xF6ln", "Poland", 31, 0], ["xi-293", "Trezeguet", "AG", 1.8, 2015, "Al Ahly FC", "Egypt", 97, 0], ["xi-294", "Yeferson Soteldo", "AG", 1, 2016, "Zamora FC", "Venezuela", 54, 0], ["xi-295", "Amine Harit", "AG", 5, 2026, "Basaksehir FK", "Morocco", 24, 0], ["xi-296", "Nico Gonz\xE1lez", "AG", 8, 2019, "VfB Stuttgart", "Argentina", 55, 0], ["xi-297", "Kamil Grosicki", "AG", 7, 2018, "Hull City", "Poland", 101, 0], ["xi-298", "Wahbi Khazri", "AG", 16, 2019, "AS Saint-\xC9tienne", "Tunisia", 74, 0], ["xi-299", "Isma\xEBl Gharbi", "AG", 5, 2026, "FC Augsburg", "Tunisia", 20, 1], ["xi-300", "Rub\xE9n Vargas", "AG", 12, 2025, "Sevilla FC", "Switzerland", 66, 0], ["xi-301", "Yannick Carrasco", "AG", 40, 2018, "Atl\xE9tico de Madrid", "Belgium", 78, 1], ["xi-302", "Na\xEFm Sliti", "AG", 7.5, 2021, "Al-Ettifaq FC", "Tunisia", 84, 0], ["xi-303", "Alex Iwobi", "AG", 8, 2016, "Arsenal FC", "Nigeria", 100, 0], ["xi-304", "Steven Zuber", "AG", 7, 2019, "VfB Stuttgart", "Switzerland", 56, 0], ["xi-305", "Alexandru Mitri\u021B\u0103", "AG", 7, 2021, "Al-Ahli SFC", "Romania", 26, 0], ["xi-306", "Antonio Nusa", "AG", 32, 2025, "RB Leipzig", "Norway", 29, 0], ["xi-307", "Kerem Akt\xFCrko\u011Flu", "AG", 22, 2026, "Fenerbahce", "T\xFCrkiye", 54, 0], ["xi-308", "Vinicius Junior", "AG", 200, 2024, "Real Madrid", "Brazil", 54, 1], ["xi-309", "Yacine Brahimi", "AG", 22, 2015, "FC Porto", "Algeria", 72, 0], ["xi-310", "Emil Forsberg", "AG", 22.5, 2020, "RB Leipzig", "Sweden", 92, 1], ["xi-311", "Ante Rebi\u0107", "AG", 22, 2022, "AC Milan", "Croatia", 42, 1], ["xi-312", "Raphinha", "AG", 17, 2019, "Stade Rennais FC", "Brazil", 41, 1], ["xi-313", "Noah Okafor", "AG", 18, 2025, "Leeds United", "Switzerland", 26, 0], ["xi-314", "J\xE9r\xE9my Doku", "AG", 20, 2020, "Stade Rennais FC", "Belgium", 48, 1], ["xi-315", "Kingsley Coman", "AG", 35, 2017, "Bayern Munich", "France", 61, 1], ["xi-316", "Gabriel Martinelli", "AG", 85, 2023, "Arsenal FC", "Brazil", 27, 1], ["xi-317", "Leandro Trossard", "AG", 16, 2019, "KRC Genk", "Belgium", 57, 1], ["xi-318", "Jadon Sancho", "AG", 28, 2025, "Chelsea FC", "England", 23, 1], ["xi-319", "Keita Bald\xE9", "AG", 25, 2019, "Inter Milan", "Senegal", 40, 0], ["xi-320", "Rafael Le\xE3o", "AG", 28, 2020, "AC Milan", "Portugal", 49, 1], ["xi-321", "Luis D\xEDaz", "AG", 70, 2026, "Bayern Munich", "Colombia", 79, 1], ["xi-322", "Diogo Jota", "AG", 40, 2020, "Liverpool FC", "Portugal", 49, 1], ["xi-323", "Jack Grealish", "AG", 100, 2021, "Manchester City", "England", 39, 1], ["xi-324", "Sadio Man\xE9", "AG", 120, 2020, "Liverpool FC", "Senegal", 130, 1], ["xi-325", "Khvicha Kvaratskhelia", "AG", 85, 2023, "SSC Napoli", "Georgia", 50, 1], ["xi-326", "Heung-min Son", "AG", 60, 2023, "Tottenham Hotspur", "Korea, South", 148, 1], ["xi-327", "\xC1lex Baena", "AG", 55, 2025, "Villarreal CF", "Spain", 22, 0], ["xi-328", "Anthony Gordon", "AG", 40, 2022, "Everton FC", "England", 23, 1], ["xi-329", "Bradley Barcola", "AG", 70, 2026, "Paris Saint-Germain", "France", 26, 1], ["xi-330", "Ivan Peri\u0161i\u0107", "AG", 45, 2017, "Inter Milan", "Croatia", 158, 1], ["xi-331", "Hirving Lozano", "AG", 40, 2018, "PSV Eindhoven", "Mexico", 75, 1], ["xi-332", "Abderrazak Hamdallah", "BU", 1.2, 2013, "Aalesunds FK", "Morocco", 29, 0], ["xi-333", "Eduardo Guerrero", "BU", 3, 2025, "Dynamo Kyiv", "Panama", 22, 0], ["xi-334", "Wout Weghorst", "BU", 17, 2022, "Burnley FC", "Netherlands", 53, 0], ["xi-335", "Georgios Giakoumakis", "BU", 6, 2026, "PAOK Thessaloniki", "Greece", 22, 0], ["xi-336", "Victor Osimhen", "BU", 3, 2018, "Royal Charleroi SC", "Nigeria", 52, 1], ["xi-337", "Igor Sergeev", "BU", 2, 2016, "Beijing Guoan", "Uzbekistan", 85, 0], ["xi-338", "Habib Diallo", "BU", 1.5, 2018, "Stade Brestois 29", "Senegal", 40, 0], ["xi-339", "Iago Aspas", "BU", 2, 2025, "Celta de Vigo", "Spain", 20, 0], ["xi-340", "Odion Ighalo", "BU", 4, 2015, "Watford FC", "Nigeria", 37, 0], ["xi-341", "Duckens Nazon", "BU", 1.2, 2021, "Quevilly Rouen M\xE9tropole", "Haiti", 79, 0], ["xi-342", "Evidence Makgopa", "BU", 1.2, 2025, "Orlando Pirates", "South Africa", 28, 0], ["xi-343", "Alan Pulido", "BU", 3.5, 2017, "Deportivo Guadalajara", "Mexico", 20, 0], ["xi-344", "Andr\xE9 Silva", "BU", 6, 2024, "Real Sociedad", "Portugal", 53, 0], ["xi-345", "Antonio Sanabria", "BU", 7.5, 2016, "Sporting Gij\xF3n", "Paraguay", 50, 0], ["xi-346", "John Guidetti", "BU", 7, 2012, "Feyenoord Rotterdam", "Sweden", 29, 0], ["xi-347", "Serhou Guirassy", "BU", 13, 2021, "Stade Rennais FC", "Guinea", 28, 0], ["xi-348", "Moussa Demb\xE9l\xE9", "BU", 8, 2025, "Al-Ettifaq FC", "France", 25, 0], ["xi-349", "Bamba Dieng", "BU", 5, 2024, "FC Lorient", "Senegal", 24, 0], ["xi-350", "Matej Vydra", "BU", 5, 2014, "West Bromwich Albion", "Czech Republic", 48, 0], ["xi-351", "Mario Balotelli", "BU", 10, 2016, "AC Milan", "Italy", 36, 0], ["xi-352", "Hulk", "BU", 14, 2019, "Shanghai SIPG", "Brazil", 49, 0], ["xi-353", "Roger Mart\xEDnez", "BU", 5, 2019, "CF Am\xE9rica", "Colombia", 28, 0], ["xi-354", "Anastasios Douvikas", "BU", 6, 2024, "Celta de Vigo", "Greece", 22, 0], ["xi-355", "Robin Quaison", "BU", 7.5, 2021, "1.FSV Mainz 05", "Sweden", 52, 0], ["xi-356", "Youssef El Arabi", "BU", 6.5, 2014, "Granada CF", "Morocco", 47, 0], ["xi-357", "Jes\xFAs Ferreira", "BU", 5, 2021, "FC Dallas", "United States", 23, 0], ["xi-358", "Cristiano Ronaldo", "BU", 90, 2019, "Juventus FC", "Portugal", 233, 1], ["xi-359", "Karim Benzema", "BU", 40, 2012, "Real Madrid", "France", 97, 1], ["xi-360", "Vincent Aboubakar", "BU", 18, 2019, "FC Porto", "Cameroon", 116, 0], ["xi-361", "Aleksandar Mitrovi\u0107", "BU", 18, 2021, "Fulham FC", "Serbia", 106, 0], ["xi-362", "Michy Batshuayi", "BU", 40, 2018, "Borussia Dortmund", "Belgium", 55, 0], ["xi-363", "Karl Toko Ekambi", "BU", 15, 2022, "Olympique Lyon", "Cameroon", 61, 0], ["xi-364", "Andr\xE9 Ayew", "BU", 15, 2012, "Olympique Marseille", "Ghana", 120, 0], ["xi-365", "Christian Benteke", "BU", 30, 2016, "Liverpool FC", "Belgium", 45, 0], ["xi-366", "Ch\xE9 Adams", "BU", 20, 2021, "Southampton FC", "Scotland", 50, 0], ["xi-367", "Mateo Retegui", "BU", 45, 2025, "Atalanta BC", "Italy", 28, 1], ["xi-368", "Boulaye Dia", "BU", 15, 2025, "SS Lazio", "Senegal", 38, 0], ["xi-369", "Roberto Firmino", "BU", 25, 2014, "TSG 1899 Hoffenheim", "Brazil", 55, 1], ["xi-370", "Anthony Martial", "BU", 28, 2022, "Sevilla FC", "France", 30, 1], ["xi-371", "Mohamed Amoura", "BU", 32, 2025, "VfL Wolfsburg", "Algeria", 47, 0], ["xi-372", "Vedat Muriqi", "BU", 15, 2023, "RCD Mallorca", "Kosovo", 68, 0], ["xi-373", "\xC1lvaro Morata", "BU", 65, 2018, "Chelsea FC", "Spain", 87, 1], ["xi-374", "Harry Kane", "BU", 110, 2023, "Bayern Munich", "England", 119, 1], ["xi-375", "Kylian Mbapp\xE9", "BU", 90, 2017, "Paris Saint-Germain", "France", 104, 1], ["xi-376", "Robert Lewandowski", "BU", 70, 2015, "Bayern Munich", "Poland", 167, 1], ["xi-377", "Timo Werner", "BU", 65, 2021, "Chelsea FC", "Germany", 57, 1], ["xi-378", "Pierre-Emerick Aubameyang", "BU", 45, 2016, "Borussia Dortmund", "Gabon", 83, 0], ["xi-379", "Ferran Torres", "BU", 50, 2020, "Valencia CF", "Spain", 63, 1], ["xi-380", "Luis Su\xE1rez", "BU", 90, 2015, "FC Barcelona", "Uruguay", 143, 1], ["xi-381", "Ousmane Demb\xE9l\xE9", "BU", 100, 2026, "Paris Saint-Germain", "France", 65, 1], ["xi-382", "Marco Rojas", "AD", 1, 2014, "VfB Stuttgart", "New Zealand", 45, 0], ["xi-383", "Louicius Deedson", "AD", 1.7, 2024, "Odense Boldklub", "Haiti", 35, 0], ["xi-384", "Alireza Jahanbakhsh", "AD", 3, 2024, "Feyenoord Rotterdam", "Iran", 99, 0], ["xi-385", "Andriy Yarmolenko", "AD", 2, 2024, "Dynamo Kyiv", "Ukraine", 126, 0], ["xi-386", "Ali Gholizadeh", "AD", 3.7, 2021, "Royal Charleroi SC", "Iran", 43, 0], ["xi-387", "Paul Arriola", "AD", 3.5, 2025, "Seattle Sounders FC", "United States", 50, 0], ["xi-388", "Fahad Al-Muwallad", "AD", 1.4, 2021, "Al-Ittihad Club", "Saudi Arabia", 75, 0], ["xi-389", "Christian Bassogog", "AD", 3.7, 2017, "Henan Jianye", "Cameroon", 57, 0], ["xi-390", "Roberto Alvarado", "AD", 7, 2025, "Deportivo Guadalajara", "Mexico", 73, 0], ["xi-391", "Oleksandr Zubkov", "AD", 1.2, 2019, "Ferencv\xE1rosi TC", "Ukraine", 45, 0], ["xi-392", "Zito Luvumbo", "AD", 3, 2026, "RCD Mallorca", "Angola", 31, 0], ["xi-393", "Abdoulay Diaby", "AD", 1.2, 2014, "Mouscron-P\xE9ruwelz", "Mali", 26, 0], ["xi-394", "Rachid Ghezzal", "AD", 8, 2019, "Leicester City", "Algeria", 22, 0], ["xi-395", "Domenico Berardi", "AD", 8, 2025, "US Sassuolo", "Italy", 28, 0], ["xi-396", "Francisco Concei\xE7\xE3o", "AD", 8, 2021, "FC Porto", "Portugal", 21, 0], ["xi-397", "Ritsu Doan", "AD", 10, 2019, "FC Groningen", "Japan", 69, 0], ["xi-398", "Edin Visca", "AD", 10, 2018, "Basaksehir FK", "Bosnia-Herzegovina", 55, 0], ["xi-399", "Cengiz \xDCnder", "AD", 6, 2026, "Besiktas JK", "T\xFCrkiye", 51, 0], ["xi-400", "Facundo Torres", "AD", 14, 2024, "Orlando City SC", "Uruguay", 22, 0], ["xi-401", "Du\u0161an Tadi\u0107", "AD", 17, 2016, "Southampton FC", "Serbia", 111, 1], ["xi-402", "Andrija Zivkovic", "AD", 7, 2017, "SL Benfica", "Serbia", 62, 0], ["xi-403", "Brahim D\xEDaz", "AD", 22, 2022, "AC Milan", "Morocco", 32, 1], ["xi-404", "Mousa Tamari", "AD", 8, 2024, "Montpellier HSC", "Jordan", 80, 0], ["xi-405", "Abbosbek Fayzullaev", "AD", 8, 2025, "CSKA Moscow", "Uzbekistan", 35, 0], ["xi-406", "Vaclav Cerny", "AD", 8, 2023, "FC Twente Enschede", "Czech Republic", 30, 1], ["xi-407", "Jan Thielmann", "AD", 7.5, 2023, "1.FC K\xF6ln", "Germany", 20, 0], ["xi-408", "Nordin Amrabat", "AD", 5, 2016, "Watford FC", "Morocco", 64, 0], ["xi-409", "Patrick Wimmer", "AD", 15, 2024, "VfL Wolfsburg", "Austria", 32, 0], ["xi-410", "Y\xE9remy Pino", "AD", 35, 2025, "Crystal Palace", "Spain", 25, 0], ["xi-411", "Erik Lamela", "AD", 20, 2020, "Tottenham Hotspur", "Argentina", 25, 0], ["xi-412", "Amad Diallo", "AD", 25, 2024, "Manchester United", "Cote d'Ivoire", 23, 0], ["xi-413", "Oscar Bobb", "AD", 30, 2026, "Fulham FC", "Norway", 25, 1], ["xi-414", "Andreas Skov Olsen", "AD", 18, 2024, "Club Brugge KV", "Denmark", 40, 1], ["xi-415", "Takefusa Kubo", "AD", 50, 2024, "Real Sociedad", "Japan", 50, 0], ["xi-416", "Dorgeles Nene", "AD", 20, 2026, "Fenerbahce", "Mali", 32, 0], ["xi-417", "Geny Catamo", "AD", 25, 2026, "Sporting CP", "Mozambique", 42, 0], ["xi-418", "Nicolas P\xE9p\xE9", "AD", 18, 2023, "OGC Nice", "Cote d'Ivoire", 57, 0], ["xi-419", "David Brooks", "AD", 18, 2021, "AFC Bournemouth", "Wales", 45, 0], ["xi-420", "Dango Ouattara", "AD", 35, 2026, "Brentford FC", "Burkina Faso", 40, 0], ["xi-421", "Yankuba Minteh", "AD", 45, 2026, "Brighton & Hove Albion", "The Gambia", 20, 1], ["xi-422", "Pedro Neto", "AD", 55, 2024, "Wolverhampton Wanderers", "Portugal", 30, 0], ["xi-423", "Bryan Mbeumo", "AD", 80, 2026, "Manchester United", "Cameroon", 32, 0], ["xi-424", "Raheem Sterling", "AD", 120, 2018, "Manchester City", "England", 82, 1], ["xi-425", "Mohammed Kudus", "AD", 55, 2025, "Tottenham Hotspur", "Ghana", 46, 0], ["xi-426", "Isma\xEFla Sarr", "AD", 40, 2026, "Crystal Palace", "Senegal", 87, 0], ["xi-427", "Federico Bernardeschi", "AD", 45, 2019, "Juventus FC", "Italy", 39, 1], ["xi-428", "Federico Chiesa", "AD", 48, 2020, "ACF Fiorentina", "Italy", 51, 1], ["xi-429", "Jarrod Bowen", "AD", 42, 2022, "West Ham United", "England", 22, 0], ["xi-430", "Leroy San\xE9", "AD", 100, 2018, "Manchester City", "Germany", 80, 1], ["xi-431", "Anthony Elanga", "AD", 55, 2025, "Newcastle United", "Sweden", 34, 1], ["xi-432", "Brennan Johnson", "AD", 50, 2024, "Tottenham Hotspur", "Wales", 45, 0]];
@@ -7534,8 +7615,8 @@ var POSTE_LABELS = [
   "Avant-centre",
   "Ailier droit"
 ];
-var posteTour = (tour) => POSTES[Math.min(11, Math.max(1, tour)) - 1];
-var labelTour = (tour) => POSTE_LABELS[Math.min(11, Math.max(1, tour)) - 1];
+var posteTour = /* @__PURE__ */ __name((tour) => POSTES[Math.min(11, Math.max(1, tour)) - 1], "posteTour");
+var labelTour = /* @__PURE__ */ __name((tour) => POSTE_LABELS[Math.min(11, Math.max(1, tour)) - 1], "labelTour");
 var XI = ENTITES_XI.map(([id, nom, poste, valeur, annee, club, pays, caps, ldc]) => ({ id, nom, poste, valeur, annee, club, pays, caps, ldc: !!ldc }));
 var XI_PAR_ID = new Map(XI.map((e) => [e.id, e]));
 var ZERO = {};
@@ -7545,9 +7626,9 @@ for (const [univers, liste] of Object.entries(QUESTIONS_ZERO)) {
 var ZERO_PAR_ID = {};
 for (const [univers, liste] of Object.entries(ZERO))
   ZERO_PAR_ID[univers] = new Map(liste.map((q) => [q.id, q]));
-var erreur2 = (message) => ({ erreur: message });
-var entier2 = (v) => typeof v === "number" && Number.isInteger(v) ? v : typeof v === "string" && /^-?[0-9]+$/.test(v.trim()) ? Number(v) : null;
-var choixAleatoire = (liste, rng) => liste[Math.floor(rng() * liste.length)];
+var erreur2 = /* @__PURE__ */ __name((message) => ({ erreur: message }), "erreur");
+var entier2 = /* @__PURE__ */ __name((v) => typeof v === "number" && Number.isInteger(v) ? v : typeof v === "string" && /^-?[0-9]+$/.test(v.trim()) ? Number(v) : null, "entier");
+var choixAleatoire = /* @__PURE__ */ __name((liste, rng) => liste[Math.floor(rng() * liste.length)], "choixAleatoire");
 function melanger4(a, rng) {
   const x = [...a];
   for (let i = x.length - 1; i > 0; i--) {
@@ -7556,6 +7637,7 @@ function melanger4(a, rng) {
   }
   return x;
 }
+__name(melanger4, "melanger");
 function configDuelValide(config) {
   if (!config || typeof config !== "object" || Array.isArray(config))
     return erreur2("Config Duel invalide : objet attendu");
@@ -7594,7 +7676,8 @@ function configDuelValide(config) {
   }
   return { ok: true, config: { jeu, univers, tours, mode, budget } };
 }
-var scoreXi = (total) => Math.min(100, Math.round(18 + Math.log10(Math.max(10, total)) * 26));
+__name(configDuelValide, "configDuelValide");
+var scoreXi = /* @__PURE__ */ __name((total) => Math.min(100, Math.round(18 + Math.log10(Math.max(10, total)) * 26)), "scoreXi");
 function tirerCartes(tour, vus, ldc, rng) {
   const poste = posteTour(tour);
   const bas = ldc ? [0, 20, 45, 80] : [0, 6, 16, 42];
@@ -7613,6 +7696,7 @@ function tirerCartes(tour, vus, ldc, rng) {
   }
   return { ok: true, cartes: melanger4(choisis, rng) };
 }
+__name(tirerCartes, "tirerCartes");
 function entreeXi(id, tour, carte) {
   const e = XI_PAR_ID.get(id);
   if (!e) return null;
@@ -7627,14 +7711,16 @@ function entreeXi(id, tour, carte) {
     carte
   };
 }
+__name(entreeXi, "entreeXi");
 function alchimieXi(composition) {
-  const doubles = (cle) => {
+  const doubles = /* @__PURE__ */ __name((cle) => {
     const comptes = {};
     for (const e of composition) if (e[cle] != null) comptes[e[cle]] = (comptes[e[cle]] || 0) + 1;
     return Object.values(comptes).filter((c) => c > 1).length;
-  };
+  }, "doubles");
   return Math.min(10, 2 * doubles("club") + doubles("pays"));
 }
+__name(alchimieXi, "alchimieXi");
 function scoresXi(jeu) {
   const budgetMode = jeu.config.mode === "budget";
   const scores = {};
@@ -7657,6 +7743,7 @@ function scoresXi(jeu) {
   }
   return scores;
 }
+__name(scoresXi, "scoresXi");
 function verdictXi(jeu) {
   const scores = scoresXi(jeu);
   const [j1, j2] = jeu.joueurs;
@@ -7673,9 +7760,10 @@ function verdictXi(jeu) {
     gagnant = s1.budget_restant > s2.budget_restant ? j1 : j2;
     raison = "budget";
   } else raison = "egalite";
-  const texte = gagnant === null ? budgetMode ? "\xC9galit\xE9 parfaite : m\xEAme score, m\xEAme valeur totale, m\xEAme budget restant. Revanche obligatoire." : "\xC9galit\xE9 parfaite : m\xEAme score Ligue des champions, m\xEAme valeur totale. Revanche obligatoire." : raison === "score" ? gagnant.pseudo + " gagne au score Ligue des champions" + (budgetMode ? ", alchimie incluse" : "") + " (" + Math.max(s1.score, s2.score) + " contre " + Math.min(s1.score, s2.score) + ")." : raison === "total" ? gagnant.pseudo + " gagne \xE0 la valeur totale apr\xE8s \xE9galit\xE9 de score." : gagnant.pseudo + " gagne au budget restant apr\xE8s \xE9galit\xE9 de score et de valeur.";
-  return { gagnant: gagnant?.user_id ?? null, raison, texte };
+  const texte2 = gagnant === null ? budgetMode ? "\xC9galit\xE9 parfaite : m\xEAme score, m\xEAme valeur totale, m\xEAme budget restant. Revanche obligatoire." : "\xC9galit\xE9 parfaite : m\xEAme score Ligue des champions, m\xEAme valeur totale. Revanche obligatoire." : raison === "score" ? gagnant.pseudo + " gagne au score Ligue des champions" + (budgetMode ? ", alchimie incluse" : "") + " (" + Math.max(s1.score, s2.score) + " contre " + Math.min(s1.score, s2.score) + ")." : raison === "total" ? gagnant.pseudo + " gagne \xE0 la valeur totale apr\xE8s \xE9galit\xE9 de score." : gagnant.pseudo + " gagne au budget restant apr\xE8s \xE9galit\xE9 de score et de valeur.";
+  return { gagnant: gagnant?.user_id ?? null, raison, texte: texte2 };
 }
+__name(verdictXi, "verdictXi");
 function verdictZero(jeu) {
   const [j1, j2] = jeu.joueurs;
   const p1 = jeu.zero.points[j1.user_id] || 0, p2 = jeu.zero.points[j2.user_id] || 0;
@@ -7689,13 +7777,15 @@ function verdictZero(jeu) {
     gagnant = e1 < e2 ? j1 : j2;
     raison = "ecart";
   } else raison = "egalite";
-  const texte = gagnant === null ? "\xC9galit\xE9 parfaite : m\xEAmes points, m\xEAme \xE9cart total. Revanche obligatoire." : raison === "points" ? gagnant.pseudo + " gagne aux points de manche (" + Math.max(p1, p2) + " contre " + Math.min(p1, p2) + ")." : gagnant.pseudo + " gagne au plus petit \xE9cart total apr\xE8s \xE9galit\xE9 de points.";
-  return { gagnant: gagnant?.user_id ?? null, raison, texte };
+  const texte2 = gagnant === null ? "\xC9galit\xE9 parfaite : m\xEAmes points, m\xEAme \xE9cart total. Revanche obligatoire." : raison === "points" ? gagnant.pseudo + " gagne aux points de manche (" + Math.max(p1, p2) + " contre " + Math.min(p1, p2) + ")." : gagnant.pseudo + " gagne au plus petit \xE9cart total apr\xE8s \xE9galit\xE9 de points.";
+  return { gagnant: gagnant?.user_id ?? null, raison, texte: texte2 };
 }
+__name(verdictZero, "verdictZero");
 function abordables(cartes, restant, tour) {
   const reserve = 11 - tour;
   return cartes.map((id, i) => ({ id, i })).filter(({ id }) => XI_PAR_ID.get(id).valeur <= restant - reserve).map(({ i }) => i);
 }
+__name(abordables, "abordables");
 function preparerXi(jeu, rng) {
   const [u1, u2] = jeu.joueurs.map((j) => j.user_id);
   const r = tirerCartes(jeu.tour, jeu.xi.vus, jeu.config.mode === "budget", rng);
@@ -7707,6 +7797,7 @@ function preparerXi(jeu, rng) {
   jeu.phase = "choix";
   return { ok: true };
 }
+__name(preparerXi, "preparerXi");
 function appliquerDuel(jeu, acteur, action, rng) {
   const [u1, u2] = jeu.joueurs.map((j) => j.user_id);
   if (acteur !== u1 && acteur !== u2)
@@ -7836,7 +7927,8 @@ function appliquerDuel(jeu, acteur, action, rng) {
   }
   return erreur2("Action Duel inconnue : " + (type || "(vide)"));
 }
-var jeuDuel = (salon) => salon.jeu && salon.jeu.type === JEU_DUEL ? salon.jeu : null;
+__name(appliquerDuel, "appliquerDuel");
+var jeuDuel = /* @__PURE__ */ __name((salon) => salon.jeu && salon.jeu.type === JEU_DUEL ? salon.jeu : null, "jeuDuel");
 function configurerDuel(salon, joueurId, config, maintenant) {
   if (salon.hoteId !== joueurId) return erreur2("Action r\xE9serv\xE9e \xE0 l\u2019h\xF4te");
   const v = configDuelValide(config);
@@ -7862,6 +7954,7 @@ function configurerDuel(salon, joueurId, config, maintenant) {
   };
   return { ok: true };
 }
+__name(configurerDuel, "configurerDuel");
 function demarrerDuel(salon, config = null, maintenant = Date.now(), rng = Math.random) {
   const ancien = jeuDuel(salon);
   if (ancien && PHASES_ACTIVES2.includes(ancien.phase))
@@ -7945,6 +8038,7 @@ function demarrerDuel(salon, config = null, maintenant = Date.now(), rng = Math.
   salon.jeu = jeu;
   return { ok: true };
 }
+__name(demarrerDuel, "demarrerDuel");
 function sousActionDefaut(jeu, hoteId, autre, rng) {
   if (jeu.phase === "choix" && !(autre in jeu.xi.choix)) {
     let candidats = [0, 1, 2, 3].filter((k) => k !== jeu.xi.choix[hoteId]);
@@ -7964,6 +8058,7 @@ function sousActionDefaut(jeu, hoteId, autre, rng) {
   }
   return null;
 }
+__name(sousActionDefaut, "sousActionDefaut");
 function agirDuel(salon, joueurId, action, maintenant = Date.now(), rng = Math.random) {
   if (!action || typeof action !== "object") return erreur2("Action Duel invalide");
   if (action.type === "configurer")
@@ -8013,6 +8108,7 @@ function agirDuel(salon, joueurId, action, maintenant = Date.now(), rng = Math.r
   jeu.dernierActionA = maintenant;
   return { ok: true };
 }
+__name(agirDuel, "agirDuel");
 function avanceDepartDuel(salon, maintenant = Date.now()) {
   const jeu = jeuDuel(salon);
   if (!jeu || !PHASES_ACTIVES2.includes(jeu.phase) || !jeu.joueurs.length) return false;
@@ -8031,12 +8127,15 @@ function avanceDepartDuel(salon, maintenant = Date.now()) {
   salon.seq++;
   return true;
 }
+__name(avanceDepartDuel, "avanceDepartDuel");
 function tickDuel(salon, maintenant = Date.now()) {
   return avanceDepartDuel(salon, maintenant);
 }
+__name(tickDuel, "tickDuel");
 function echeanceDuel() {
   return null;
 }
+__name(echeanceDuel, "echeanceDuel");
 function vueDuel(salon, pourId = "") {
   const jeu = jeuDuel(salon);
   const configBrute = jeu?.config || salon.config || null;
@@ -8145,6 +8244,7 @@ function vueDuel(salon, pourId = "") {
     abandon: jeu.phase === "abandon" ? jeu.abandon : null
   };
 }
+__name(vueDuel, "vueDuel");
 
 // src/parfait-banque.js
 var POOL_FOOT = [["Mohamed Salah", "Liverpool", 91, 89, 88, 86, 90, 76], ["Alexia Putellas", "FC Barcelone", 91, 82, 89, 90, 91, 80], ["Kylian Mbapp\xE9", "Real Madrid", 91, 97, 90, 81, 92, 76], ["Aitana Bonmat\xED", "FC Barcelone", 91, 85, 87, 86, 91, 75], ["Ousmane Demb\xE9l\xE9", "Paris SG", 90, 91, 88, 83, 93, 69], ["Rodri", "Manchester City", 90, 65, 80, 86, 84, 85], ["Caroline Graham Hansen", "FC Barcelone", 90, 89, 87, 88, 90, 76], ["Virgil van Dijk", "Liverpool", 90, 73, 60, 72, 72, 87], ["Jude Bellingham", "Real Madrid", 90, 80, 86, 83, 90, 85], ["Erling Haaland", "Manchester City", 90, 86, 91, 70, 80, 88], ["Raphinha", "FC Barcelone", 89, 91, 84, 85, 87, 75], ["Achraf Hakimi", "Paris SG", 89, 92, 79, 82, 83, 79], ["Lamine Yamal", "FC Barcelone", 89, 85, 81, 86, 90, 53], ["Vitinha", "Paris SG", 89, 72, 80, 86, 90, 70], ["Pedri", "FC Barcelone", 89, 77, 73, 85, 91, 77], ["Joshua Kimmich", "Bayern Munich", 89, 72, 74, 89, 83, 79], ["Harry Kane", "Bayern Munich", 89, 64, 92, 83, 82, 82], ["Federico Valverde", "Real Madrid", 89, 88, 84, 84, 84, 85], ["Vini Jr.", "Real Madrid", 89, 95, 84, 81, 91, 69], ["Florian Wirtz", "Liverpool", 89, 80, 82, 88, 90, 67], ["Robert Lewandowski", "FC Barcelone", 88, 74, 89, 79, 85, 84], ["Lautaro Mart\xEDnez", "Inter Milan", 88, 81, 88, 75, 84, 83], ["Alexander Isak", "Liverpool", 88, 83, 89, 73, 85, 76], ["Jamal Musiala", "Bayern Munich", 88, 80, 82, 80, 90, 65], ["Bukayo Saka", "Arsenal", 88, 84, 82, 85, 88, 73], ["Cole Palmer", "Chelsea", 87, 75, 83, 87, 87, 65], ["Khvicha Kvaratskhelia", "Paris SG", 87, 86, 80, 83, 88, 78], ["Kevin De Bruyne", "Naples", 87, 66, 83, 92, 84, 72], ["Declan Rice", "Arsenal", 87, 72, 73, 84, 80, 83], ["Bruno Fernandes", "Manchester United", 87, 67, 83, 89, 83, 75], ["Juli\xE1n Alvarez", "Atl\xE9tico Madrid", 87, 85, 87, 81, 87, 79], ["Viktor Gy\xF6keres", "Arsenal", 87, 90, 86, 73, 81, 91], ["Victor Osimhen", "Galatasaray", 87, 92, 84, 65, 81, 84], ["Nuno Mendes", "Paris SG", 86, 95, 65, 76, 82, 77], ["Trent Alexander-Arnold", "Real Madrid", 86, 76, 72, 89, 80, 74], ["Paulo Dybala", "AS Roma", 86, 80, 85, 84, 87, 64], ["Lionel Messi", "Inter Miami", 86, 78, 85, 85, 90, 64], ["Nico Williams", "Athletic Club", 86, 93, 76, 80, 87, 66], ["Melchie Dumornay", "OL Lyonnes", 86, 93, 85, 78, 87, 71], ["Tijjani Reijnders", "Manchester City", 86, 79, 79, 82, 85, 77]];
@@ -8172,7 +8272,7 @@ var POOLS2 = {
   cinema: CINEMA,
   culture: ANIME.concat(CINEMA)
 };
-var erreur3 = (message) => ({ erreur: message });
+var erreur3 = /* @__PURE__ */ __name((message) => ({ erreur: message }), "erreur");
 function rngSeed(seed) {
   let h = 2166136261;
   const s = String(seed == null ? Date.now() : seed);
@@ -8189,6 +8289,7 @@ function rngSeed(seed) {
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
 }
+__name(rngSeed, "rngSeed");
 function melanger5(a, rng) {
   const x = a.slice();
   for (let i = x.length - 1; i > 0; i--) {
@@ -8197,6 +8298,7 @@ function melanger5(a, rng) {
   }
   return x;
 }
+__name(melanger5, "melanger");
 function creerEtat(joueurs, variante, univers, seed) {
   const rng = rngSeed(seed);
   const s = {
@@ -8223,12 +8325,14 @@ function creerEtat(joueurs, variante, univers, seed) {
   avancer(s);
   return s;
 }
-var plein = (s, j) => s.cases[j].every((c) => c);
-var libres = (s, j) => s.cases[j].filter((c) => !c).length;
+__name(creerEtat, "creerEtat");
+var plein = /* @__PURE__ */ __name((s, j) => s.cases[j].every((c) => c), "plein");
+var libres = /* @__PURE__ */ __name((s, j) => s.cases[j].filter((c) => !c).length, "libres");
 function peutPayer(s, j, entite2) {
   if (s.variante !== "stats") return true;
   return entite2.cout <= s.budgets[j] - (libres(s, j) - 1);
 }
+__name(peutPayer, "peutPayer");
 function avancer(s) {
   if (plein(s, 0) && plein(s, 1)) return terminer(s);
   if (plein(s, s.tour)) s.tour = 1 - s.tour;
@@ -8247,6 +8351,7 @@ function avancer(s) {
   }
   return s;
 }
+__name(avancer, "avancer");
 function terminer(s) {
   s.proposition = null;
   s.choix3 = null;
@@ -8279,6 +8384,7 @@ function terminer(s) {
   }
   return s;
 }
+__name(terminer, "terminer");
 function assigner(s, joueur, caseIdx, entiteId) {
   if (s.phase !== "choix") return erreur3("Partie termin\xE9e.");
   if (joueur !== s.tour) return erreur3("Ce n\u2019est pas ton tour.");
@@ -8298,6 +8404,7 @@ function assigner(s, joueur, caseIdx, entiteId) {
   avancer(s);
   return { ok: true };
 }
+__name(assigner, "assigner");
 function joker(s, joueur) {
   if (s.phase !== "choix") return erreur3("Partie termin\xE9e.");
   if (joueur !== s.tour) return erreur3("Ce n\u2019est pas ton tour.");
@@ -8310,6 +8417,7 @@ function joker(s, joueur) {
   avancer(s);
   return { ok: true };
 }
+__name(joker, "joker");
 function voter(s, caseIdx, gagnant) {
   if (s.phase !== "vote") return erreur3("Pas de vote maintenant.");
   if (![-1, 0, 1].includes(gagnant)) return erreur3("Vote invalide.");
@@ -8336,6 +8444,7 @@ function voter(s, caseIdx, gagnant) {
   }
   return { ok: true };
 }
+__name(voter, "voter");
 function voterJoueur(s, joueur, caseIdx, gagnant) {
   if (s.phase !== "vote") return erreur3("Pas de vote maintenant.");
   if (![0, 1].includes(joueur) || !Number.isInteger(caseIdx) || caseIdx < 0 || caseIdx > 4 || ![-1, 0, 1].includes(gagnant))
@@ -8350,6 +8459,7 @@ function voterJoueur(s, joueur, caseIdx, gagnant) {
   }
   return { ok: true };
 }
+__name(voterJoueur, "voterJoueur");
 function configParfaitValide(config) {
   if (!config || typeof config !== "object" || Array.isArray(config))
     return erreur3("Config Joueur Parfait invalide : objet attendu");
@@ -8362,7 +8472,8 @@ function configParfaitValide(config) {
   const univers = variante === "stats" ? "football" : universBrut === "football" && variante === "aveugle" ? "football" : "culture";
   return { ok: true, config: { variante, univers } };
 }
-var jeuParfait = (salon) => salon.jeu && salon.jeu.type === JEU_PARFAIT ? salon.jeu : null;
+__name(configParfaitValide, "configParfaitValide");
+var jeuParfait = /* @__PURE__ */ __name((salon) => salon.jeu && salon.jeu.type === JEU_PARFAIT ? salon.jeu : null, "jeuParfait");
 function configurerParfait(salon, joueurId, config, maintenant) {
   if (salon.hoteId !== joueurId) return erreur3("Action r\xE9serv\xE9e \xE0 l\u2019h\xF4te");
   const v = configParfaitValide(config);
@@ -8385,6 +8496,7 @@ function configurerParfait(salon, joueurId, config, maintenant) {
   };
   return { ok: true };
 }
+__name(configurerParfait, "configurerParfait");
 function demarrerParfait(salon, config = null, maintenant = Date.now(), rng = Math.random) {
   const ancien = jeuParfait(salon);
   if (ancien && PHASES_ACTIVES3.includes(ancien.phase))
@@ -8429,6 +8541,7 @@ function demarrerParfait(salon, config = null, maintenant = Date.now(), rng = Ma
   };
   return { ok: true };
 }
+__name(demarrerParfait, "demarrerParfait");
 function agirParfait(salon, joueurId, action, maintenant = Date.now(), rng = Math.random) {
   if (!action || typeof action !== "object")
     return erreur3("Action Joueur Parfait invalide");
@@ -8475,6 +8588,7 @@ function agirParfait(salon, joueurId, action, maintenant = Date.now(), rng = Mat
   jeu.dernierActionA = maintenant;
   return { ok: true };
 }
+__name(agirParfait, "agirParfait");
 function avanceDepartParfait(salon, maintenant = Date.now()) {
   const jeu = jeuParfait(salon);
   if (!jeu || !PHASES_ACTIVES3.includes(jeu.phase) || !jeu.joueurs.length) return false;
@@ -8492,12 +8606,15 @@ function avanceDepartParfait(salon, maintenant = Date.now()) {
   salon.seq++;
   return true;
 }
+__name(avanceDepartParfait, "avanceDepartParfait");
 function tickParfait(salon, maintenant = Date.now()) {
   return avanceDepartParfait(salon, maintenant);
 }
+__name(tickParfait, "tickParfait");
 function echeanceParfait() {
   return null;
 }
+__name(echeanceParfait, "echeanceParfait");
 function vueParfait(salon, pourId = "") {
   const jeu = jeuParfait(salon);
   if (!jeu || !jeu.joueurs.length) {
@@ -8524,6 +8641,7 @@ function vueParfait(salon, pourId = "") {
     abandon: jeu.abandon
   };
 }
+__name(vueParfait, "vueParfait");
 
 // src/mission3-banque.js
 var BANQUE_MISSION3 = { "questions": { "ldc": [{ "id": "ldc-001", "categorie": "Finales", "difficulte": 3, "type": "qcm", "question": "Quel club a remport\xE9 la finale europ\xE9enne de 1993 ?", "choix": ["FC Porto", "Bayern Munich", "Paris Saint-Germain", "Olympique de Marseille"], "reponseIndex": 3, "reponseTexte": null, "alias": ["Marseille", "OM", "l\u2019OM"], "valeur": null, "unite": "", "indices": [], "explication": "En 1993, Olympique de Marseille a battu AC Milan en finale." }, { "id": "ldc-002", "categorie": "Finales", "difficulte": 3, "type": "qcm", "question": "Quel club a remport\xE9 la finale europ\xE9enne de 1995 ?", "choix": ["Juventus", "Liverpool", "Ajax Amsterdam", "FC Porto"], "reponseIndex": 2, "reponseTexte": null, "alias": ["Ajax", "l\u2019Ajax"], "valeur": null, "unite": "", "indices": [], "explication": "En 1995, Ajax Amsterdam a battu AC Milan en finale." }, { "id": "ldc-003", "categorie": "Finales", "difficulte": 3, "type": "qcm", "question": "Quel club a remport\xE9 la finale europ\xE9enne de 1997 ?", "choix": ["Borussia Dortmund", "Manchester City", "Paris Saint-Germain", "Liverpool"], "reponseIndex": 0, "reponseTexte": null, "alias": ["Dortmund", "le Borussia"], "valeur": null, "unite": "", "indices": [], "explication": "En 1997, Borussia Dortmund a battu Juventus en finale." }, { "id": "ldc-004", "categorie": "Finales", "difficulte": 3, "type": "qcm", "question": "Quel club a remport\xE9 la finale europ\xE9enne de 1999 ?", "choix": ["Manchester United", "Olympique de Marseille", "Paris Saint-Germain", "Liverpool"], "reponseIndex": 0, "reponseTexte": null, "alias": ["Man United", "Man Utd", "Manchester Utd"], "valeur": null, "unite": "", "indices": [], "explication": "En 1999, Manchester United a battu Bayern Munich en finale." }, { "id": "ldc-005", "categorie": "Finales", "difficulte": 3, "type": "qcm", "question": "Quel club a remport\xE9 la finale europ\xE9enne de 2001 ?", "choix": ["Inter Milan", "Juventus", "Bayern Munich", "Manchester United"], "reponseIndex": 2, "reponseTexte": null, "alias": ["Bayern", "le Bayern"], "valeur": null, "unite": "", "indices": [], "explication": "En 2001, Bayern Munich a battu Valence CF en finale." }, { "id": "ldc-006", "categorie": "Finales", "difficulte": 3, "type": "qcm", "question": "Quel club a remport\xE9 la finale europ\xE9enne de 2003 ?", "choix": ["Bayern Munich", "Manchester United", "AC Milan", "Real Madrid"], "reponseIndex": 2, "reponseTexte": null, "alias": ["Milan", "le Milan AC"], "valeur": null, "unite": "", "indices": [], "explication": "En 2003, AC Milan a battu Juventus en finale." }, { "id": "ldc-007", "categorie": "Finales", "difficulte": 2, "type": "qcm", "question": "Quel club a remport\xE9 la finale europ\xE9enne de 2005 ?", "choix": ["Inter Milan", "Olympique de Marseille", "Liverpool", "Juventus"], "reponseIndex": 2, "reponseTexte": null, "alias": ["Liverpool FC"], "valeur": null, "unite": "", "indices": [], "explication": "En 2005, Liverpool a battu AC Milan en finale." }, { "id": "ldc-008", "categorie": "Finales", "difficulte": 2, "type": "qcm", "question": "Quel club a remport\xE9 la finale europ\xE9enne de 2007 ?", "choix": ["FC Porto", "Olympique de Marseille", "Ajax Amsterdam", "AC Milan"], "reponseIndex": 3, "reponseTexte": null, "alias": ["Milan", "le Milan AC"], "valeur": null, "unite": "", "indices": [], "explication": "En 2007, AC Milan a battu Liverpool en finale." }, { "id": "ldc-009", "categorie": "Finales", "difficulte": 2, "type": "qcm", "question": "Quel club a remport\xE9 la finale europ\xE9enne de 2009 ?", "choix": ["FC Barcelone", "FC Porto", "Liverpool", "Borussia Dortmund"], "reponseIndex": 0, "reponseTexte": null, "alias": ["Bar\xE7a", "Barca", "Barcelone"], "valeur": null, "unite": "", "indices": [], "explication": "En 2009, FC Barcelone a battu Manchester United en finale." }, { "id": "ldc-010", "categorie": "Finales", "difficulte": 2, "type": "qcm", "question": "Quel club a remport\xE9 la finale europ\xE9enne de 2011 ?", "choix": ["Valence CF", "Bayer Leverkusen", "FC Barcelone", "Olympique de Marseille"], "reponseIndex": 2, "reponseTexte": null, "alias": ["Bar\xE7a", "Barca", "Barcelone"], "valeur": null, "unite": "", "indices": [], "explication": "En 2011, FC Barcelone a battu Manchester United en finale." }, { "id": "ldc-011", "categorie": "Finales", "difficulte": 2, "type": "qcm", "question": "Quel club a remport\xE9 la finale europ\xE9enne de 2013 ?", "choix": ["Juventus", "Chelsea", "AS Monaco", "Bayern Munich"], "reponseIndex": 3, "reponseTexte": null, "alias": ["Bayern", "le Bayern"], "valeur": null, "unite": "", "indices": [], "explication": "En 2013, Bayern Munich a battu Borussia Dortmund en finale." }, { "id": "ldc-012", "categorie": "Finales", "difficulte": 1, "type": "qcm", "question": "Quel club a remport\xE9 la finale europ\xE9enne de 2015 ?", "choix": ["Valence CF", "AC Milan", "FC Barcelone", "Manchester City"], "reponseIndex": 2, "reponseTexte": null, "alias": ["Bar\xE7a", "Barca", "Barcelone"], "valeur": null, "unite": "", "indices": [], "explication": "En 2015, FC Barcelone a battu Juventus en finale." }, { "id": "ldc-013", "categorie": "Finales", "difficulte": 1, "type": "qcm", "question": "Quel club a remport\xE9 la finale europ\xE9enne de 2017 ?", "choix": ["Valence CF", "Manchester City", "Real Madrid", "Chelsea"], "reponseIndex": 2, "reponseTexte": null, "alias": ["Real", "le Real Madrid"], "valeur": null, "unite": "", "indices": [], "explication": "En 2017, Real Madrid a battu Juventus en finale." }, { "id": "ldc-014", "categorie": "Finales", "difficulte": 1, "type": "qcm", "question": "Quel club a remport\xE9 la finale europ\xE9enne de 2019 ?", "choix": ["Liverpool", "AS Monaco", "Bayer Leverkusen", "Valence CF"], "reponseIndex": 0, "reponseTexte": null, "alias": ["Liverpool FC"], "valeur": null, "unite": "", "indices": [], "explication": "En 2019, Liverpool a battu Tottenham Hotspur en finale." }, { "id": "ldc-015", "categorie": "Finales", "difficulte": 1, "type": "qcm", "question": "Quel club a remport\xE9 la finale europ\xE9enne de 2020 ?", "choix": ["Ajax Amsterdam", "Real Madrid", "Bayern Munich", "FC Porto"], "reponseIndex": 2, "reponseTexte": null, "alias": ["Bayern", "le Bayern"], "valeur": null, "unite": "", "indices": [], "explication": "En 2020, Bayern Munich a battu Paris Saint-Germain en finale." }, { "id": "ldc-016", "categorie": "Finales", "difficulte": 1, "type": "qcm", "question": "Quel club a remport\xE9 la finale europ\xE9enne de 2021 ?", "choix": ["Atl\xE9tico de Madrid", "FC Barcelone", "Chelsea", "Tottenham Hotspur"], "reponseIndex": 2, "reponseTexte": null, "alias": ["Chelsea FC"], "valeur": null, "unite": "", "indices": [], "explication": "En 2021, Chelsea a battu Manchester City en finale." }, { "id": "ldc-017", "categorie": "Finales", "difficulte": 1, "type": "qcm", "question": "Quel club a remport\xE9 la finale europ\xE9enne de 2022 ?", "choix": ["Atl\xE9tico de Madrid", "Inter Milan", "Real Madrid", "Paris Saint-Germain"], "reponseIndex": 2, "reponseTexte": null, "alias": ["Real", "le Real Madrid"], "valeur": null, "unite": "", "indices": [], "explication": "En 2022, Real Madrid a battu Liverpool en finale." }, { "id": "ldc-018", "categorie": "Finales", "difficulte": 1, "type": "qcm", "question": "Quel club a remport\xE9 la finale europ\xE9enne de 2023 ?", "choix": ["Bayern Munich", "Manchester United", "Borussia Dortmund", "Manchester City"], "reponseIndex": 3, "reponseTexte": null, "alias": ["Man City", "City"], "valeur": null, "unite": "", "indices": [], "explication": "En 2023, Manchester City a battu Inter Milan en finale." }, { "id": "ldc-019", "categorie": "Finales", "difficulte": 1, "type": "qcm", "question": "Quel club a remport\xE9 la finale europ\xE9enne de 2024 ?", "choix": ["Tottenham Hotspur", "Borussia Dortmund", "Manchester United", "Real Madrid"], "reponseIndex": 3, "reponseTexte": null, "alias": ["Real", "le Real Madrid"], "valeur": null, "unite": "", "indices": [], "explication": "En 2024, Real Madrid a battu Borussia Dortmund en finale." }, { "id": "ldc-020", "categorie": "Finales", "difficulte": 1, "type": "qcm", "question": "Quel club a remport\xE9 la finale europ\xE9enne de 2025 ?", "choix": ["Real Madrid", "Paris Saint-Germain", "FC Porto", "Tottenham Hotspur"], "reponseIndex": 1, "reponseTexte": null, "alias": ["PSG", "Paris SG", "Paris"], "valeur": null, "unite": "", "indices": [], "explication": "En 2025, Paris Saint-Germain a battu Inter Milan en finale." }, { "id": "ldc-021", "categorie": "Finales", "difficulte": 1, "type": "qcm", "question": "Quel club a remport\xE9 la finale europ\xE9enne de 2026 ?", "choix": ["Valence CF", "Borussia Dortmund", "Paris Saint-Germain", "Bayer Leverkusen"], "reponseIndex": 2, "reponseTexte": null, "alias": ["PSG", "Paris SG", "Paris"], "valeur": null, "unite": "", "indices": [], "explication": "En 2026, Paris Saint-Germain a battu Arsenal en finale." }, { "id": "ldc-022", "categorie": "Finales", "difficulte": 3, "type": "libre", "question": "Quel club a perdu la finale europ\xE9enne de 1995 contre Ajax Amsterdam ?", "choix": [], "reponseIndex": null, "reponseTexte": "AC Milan", "alias": ["Milan", "le Milan AC"], "valeur": null, "unite": "", "indices": [], "explication": "Finale 1995 : Ajax Amsterdam devant AC Milan." }, { "id": "ldc-023", "categorie": "Finales", "difficulte": 3, "type": "libre", "question": "Quel club a perdu la finale europ\xE9enne de 1998 contre Real Madrid ?", "choix": [], "reponseIndex": null, "reponseTexte": "Juventus", "alias": ["la Juve", "Juve"], "valeur": null, "unite": "", "indices": [], "explication": "Finale 1998 : Real Madrid devant Juventus." }, { "id": "ldc-024", "categorie": "Finales", "difficulte": 3, "type": "libre", "question": "Quel club a perdu la finale europ\xE9enne de 2001 contre Bayern Munich ?", "choix": [], "reponseIndex": null, "reponseTexte": "Valence CF", "alias": ["Valence", "Valencia"], "valeur": null, "unite": "", "indices": [], "explication": "Finale 2001 : Bayern Munich devant Valence CF." }, { "id": "ldc-025", "categorie": "Finales", "difficulte": 3, "type": "libre", "question": "Quel club a perdu la finale europ\xE9enne de 2004 contre FC Porto ?", "choix": [], "reponseIndex": null, "reponseTexte": "AS Monaco", "alias": ["Monaco"], "valeur": null, "unite": "", "indices": [], "explication": "Finale 2004 : FC Porto devant AS Monaco." }, { "id": "ldc-026", "categorie": "Finales", "difficulte": 3, "type": "libre", "question": "Quel club a perdu la finale europ\xE9enne de 2007 contre AC Milan ?", "choix": [], "reponseIndex": null, "reponseTexte": "Liverpool", "alias": ["Liverpool FC"], "valeur": null, "unite": "", "indices": [], "explication": "Finale 2007 : AC Milan devant Liverpool." }, { "id": "ldc-027", "categorie": "Finales", "difficulte": 2, "type": "libre", "question": "Quel club a perdu la finale europ\xE9enne de 2010 contre Inter Milan ?", "choix": [], "reponseIndex": null, "reponseTexte": "Bayern Munich", "alias": ["Bayern", "le Bayern"], "valeur": null, "unite": "", "indices": [], "explication": "Finale 2010 : Inter Milan devant Bayern Munich." }, { "id": "ldc-028", "categorie": "Finales", "difficulte": 2, "type": "libre", "question": "Quel club a perdu la finale europ\xE9enne de 2013 contre Bayern Munich ?", "choix": [], "reponseIndex": null, "reponseTexte": "Borussia Dortmund", "alias": ["Dortmund", "le Borussia"], "valeur": null, "unite": "", "indices": [], "explication": "Finale 2013 : Bayern Munich devant Borussia Dortmund." }, { "id": "ldc-029", "categorie": "Finales", "difficulte": 2, "type": "libre", "question": "Quel club a perdu la finale europ\xE9enne de 2016 contre Real Madrid ?", "choix": [], "reponseIndex": null, "reponseTexte": "Atl\xE9tico de Madrid", "alias": ["Atl\xE9tico", "Atletico Madrid", "Atletico"], "valeur": null, "unite": "", "indices": [], "explication": "Finale 2016 : Real Madrid devant Atl\xE9tico de Madrid." }, { "id": "ldc-030", "categorie": "Finales", "difficulte": 1, "type": "libre", "question": "Quel club a perdu la finale europ\xE9enne de 2019 contre Liverpool ?", "choix": [], "reponseIndex": null, "reponseTexte": "Tottenham Hotspur", "alias": ["Tottenham", "Spurs"], "valeur": null, "unite": "", "indices": [], "explication": "Finale 2019 : Liverpool devant Tottenham Hotspur." }, { "id": "ldc-031", "categorie": "Finales", "difficulte": 1, "type": "libre", "question": "Quel club a perdu la finale europ\xE9enne de 2022 contre Real Madrid ?", "choix": [], "reponseIndex": null, "reponseTexte": "Liverpool", "alias": ["Liverpool FC"], "valeur": null, "unite": "", "indices": [], "explication": "Finale 2022 : Real Madrid devant Liverpool." }, { "id": "ldc-032", "categorie": "Finales", "difficulte": 1, "type": "libre", "question": "Quel club a perdu la finale europ\xE9enne de 2025 contre Paris Saint-Germain ?", "choix": [], "reponseIndex": null, "reponseTexte": "Inter Milan", "alias": ["Inter", "l\u2019Inter"], "valeur": null, "unite": "", "indices": [], "explication": "Finale 2025 : Paris Saint-Germain devant Inter Milan." }, { "id": "ldc-033", "categorie": "Palmar\xE8s", "difficulte": 1, "type": "nombre", "question": "Combien de Coupes d'Europe des clubs champions / Ligues des champions compte Real Madrid ?", "choix": [], "reponseIndex": null, "reponseTexte": "15", "alias": [], "valeur": 15, "unite": "titres", "indices": [], "explication": "Real Madrid compte 15 titre(s) europ\xE9en(s) majeur(s) des clubs champions." }, { "id": "ldc-034", "categorie": "Palmar\xE8s", "difficulte": 1, "type": "nombre", "question": "Combien de Coupes d'Europe des clubs champions / Ligues des champions compte AC Milan ?", "choix": [], "reponseIndex": null, "reponseTexte": "7", "alias": [], "valeur": 7, "unite": "titres", "indices": [], "explication": "AC Milan compte 7 titre(s) europ\xE9en(s) majeur(s) des clubs champions." }, { "id": "ldc-035", "categorie": "Palmar\xE8s", "difficulte": 1, "type": "nombre", "question": "Combien de Coupes d'Europe des clubs champions / Ligues des champions compte Bayern Munich ?", "choix": [], "reponseIndex": null, "reponseTexte": "6", "alias": [], "valeur": 6, "unite": "titres", "indices": [], "explication": "Bayern Munich compte 6 titre(s) europ\xE9en(s) majeur(s) des clubs champions." }, { "id": "ldc-036", "categorie": "Palmar\xE8s", "difficulte": 1, "type": "nombre", "question": "Combien de Coupes d'Europe des clubs champions / Ligues des champions compte FC Barcelone ?", "choix": [], "reponseIndex": null, "reponseTexte": "5", "alias": [], "valeur": 5, "unite": "titres", "indices": [], "explication": "FC Barcelone compte 5 titre(s) europ\xE9en(s) majeur(s) des clubs champions." }, { "id": "ldc-037", "categorie": "Palmar\xE8s", "difficulte": 2, "type": "nombre", "question": "Combien de Coupes d'Europe des clubs champions / Ligues des champions compte Paris Saint-Germain ?", "choix": [], "reponseIndex": null, "reponseTexte": "2", "alias": [], "valeur": 2, "unite": "titres", "indices": [], "explication": "Paris Saint-Germain compte 2 titre(s) europ\xE9en(s) majeur(s) des clubs champions." }, { "id": "ldc-038", "categorie": "Palmar\xE8s", "difficulte": 2, "type": "nombre", "question": "Combien de Coupes d'Europe des clubs champions / Ligues des champions compte Chelsea ?", "choix": [], "reponseIndex": null, "reponseTexte": "2", "alias": [], "valeur": 2, "unite": "titres", "indices": [], "explication": "Chelsea compte 2 titre(s) europ\xE9en(s) majeur(s) des clubs champions." }, { "id": "ldc-039", "categorie": "Palmar\xE8s", "difficulte": 2, "type": "nombre", "question": "Combien de Coupes d'Europe des clubs champions / Ligues des champions compte Ajax Amsterdam ?", "choix": [], "reponseIndex": null, "reponseTexte": "4", "alias": [], "valeur": 4, "unite": "titres", "indices": [], "explication": "Ajax Amsterdam compte 4 titre(s) europ\xE9en(s) majeur(s) des clubs champions." }, { "id": "ldc-040", "categorie": "Palmar\xE8s", "difficulte": 2, "type": "nombre", "question": "Combien de Coupes d'Europe des clubs champions / Ligues des champions compte Manchester City ?", "choix": [], "reponseIndex": null, "reponseTexte": "1", "alias": [], "valeur": 1, "unite": "titres", "indices": [], "explication": "Manchester City compte 1 titre(s) europ\xE9en(s) majeur(s) des clubs champions." }, { "id": "ldc-041", "categorie": "Records", "difficulte": 1, "type": "nombre", "question": "Combien de buts Cristiano Ronaldo a-t-il marqu\xE9s en Ligue des champions, hors qualifications ?", "choix": [], "reponseIndex": null, "reponseTexte": "140", "alias": [], "valeur": 140, "unite": "buts", "indices": [], "explication": "Cristiano Ronaldo totalise 140 buts dans la comp\xE9tition, hors qualifications." }, { "id": "ldc-042", "categorie": "Records", "difficulte": 1, "type": "nombre", "question": "Combien de buts Lionel Messi a-t-il marqu\xE9s en Ligue des champions, hors qualifications ?", "choix": [], "reponseIndex": null, "reponseTexte": "129", "alias": [], "valeur": 129, "unite": "buts", "indices": [], "explication": "Lionel Messi totalise 129 buts dans la comp\xE9tition, hors qualifications." }, { "id": "ldc-043", "categorie": "Records", "difficulte": 1, "type": "nombre", "question": "Combien de buts Robert Lewandowski a-t-il marqu\xE9s en Ligue des champions, hors qualifications ?", "choix": [], "reponseIndex": null, "reponseTexte": "109", "alias": [], "valeur": 109, "unite": "buts", "indices": [], "explication": "Robert Lewandowski totalise 109 buts dans la comp\xE9tition, hors qualifications." }, { "id": "ldc-044", "categorie": "Records", "difficulte": 2, "type": "nombre", "question": "Combien de buts Karim Benzema a-t-il marqu\xE9s en Ligue des champions, hors qualifications ?", "choix": [], "reponseIndex": null, "reponseTexte": "90", "alias": [], "valeur": 90, "unite": "buts", "indices": [], "explication": "Karim Benzema totalise 90 buts dans la comp\xE9tition, hors qualifications." }, { "id": "ldc-045", "categorie": "Records", "difficulte": 2, "type": "nombre", "question": "Combien de buts Kylian Mbapp\xE9 a-t-il marqu\xE9s en Ligue des champions, hors qualifications ?", "choix": [], "reponseIndex": null, "reponseTexte": "78", "alias": [], "valeur": 78, "unite": "buts", "indices": [], "explication": "Kylian Mbapp\xE9 totalise 78 buts dans la comp\xE9tition, hors qualifications." }, { "id": "ldc-046", "categorie": "Records", "difficulte": 2, "type": "nombre", "question": "Combien de buts Ra\xFAl a-t-il marqu\xE9s en Ligue des champions, hors qualifications ?", "choix": [], "reponseIndex": null, "reponseTexte": "71", "alias": [], "valeur": 71, "unite": "buts", "indices": [], "explication": "Ra\xFAl totalise 71 buts dans la comp\xE9tition, hors qualifications." }, { "id": "ldc-047", "categorie": "Records", "difficulte": 2, "type": "nombre", "question": "Combien de matchs Cristiano Ronaldo a-t-il disput\xE9s en Ligue des champions ?", "choix": [], "reponseIndex": null, "reponseTexte": "183", "alias": [], "valeur": 183, "unite": "matchs", "indices": [], "explication": "Cristiano Ronaldo est le joueur le plus cap\xE9 de la comp\xE9tition avec 183 matchs." }, { "id": "ldc-048", "categorie": "Format", "difficulte": 2, "type": "nombre", "question": "Depuis la saison 2024-2025, combien d'\xE9quipes disputent la phase de ligue ?", "choix": [], "reponseIndex": null, "reponseTexte": "36", "alias": [], "valeur": 36, "unite": "\xE9quipes", "indices": [], "explication": "La phase de ligue r\xE9unit 36 \xE9quipes." }, { "id": "ldc-049", "categorie": "Vrai ou faux", "difficulte": 2, "type": "vrai-faux", "question": "Le Real Madrid a remport\xE9 la toute premi\xE8re \xE9dition, en 1956.", "choix": ["Vrai", "Faux"], "reponseIndex": 0, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Le Real Madrid a battu Reims 4-3 lors de la premi\xE8re finale, en 1956." }, { "id": "ldc-050", "categorie": "Vrai ou faux", "difficulte": 2, "type": "vrai-faux", "question": "Le Paris Saint-Germain a gagn\xE9 deux finales europ\xE9ennes de suite, en 2025 et 2026.", "choix": ["Vrai", "Faux"], "reponseIndex": 0, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Paris a encha\xEEn\xE9 les titres 2025 puis 2026." }, { "id": "ldc-051", "categorie": "Vrai ou faux", "difficulte": 2, "type": "vrai-faux", "question": "Arsenal a remport\xE9 la finale europ\xE9enne de 2026.", "choix": ["Vrai", "Faux"], "reponseIndex": 1, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Arsenal a perdu la finale 2026 contre le Paris Saint-Germain." }, { "id": "ldc-052", "categorie": "Vrai ou faux", "difficulte": 2, "type": "vrai-faux", "question": "Liverpool a renvers\xE9 l'AC Milan apr\xE8s avoir \xE9t\xE9 men\xE9 3-0 en finale 2005.", "choix": ["Vrai", "Faux"], "reponseIndex": 0, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Men\xE9 3-0, Liverpool est revenu \xE0 3-3 puis a gagn\xE9 aux tirs au but." }, { "id": "ldc-053", "categorie": "Vrai ou faux", "difficulte": 2, "type": "vrai-faux", "question": "Lionel Messi est le meilleur buteur de l'histoire de la comp\xE9tition.", "choix": ["Vrai", "Faux"], "reponseIndex": 1, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Cristiano Ronaldo m\xE8ne avec 140 buts, devant Lionel Messi et ses 129 buts." }, { "id": "ldc-054", "categorie": "Vrai ou faux", "difficulte": 2, "type": "vrai-faux", "question": "L'Olympique de Marseille est le premier club fran\xE7ais champion d'Europe.", "choix": ["Vrai", "Faux"], "reponseIndex": 0, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Marseille a gagn\xE9 la finale 1993 contre l'AC Milan." }, { "id": "ldc-055", "categorie": "Vrai ou faux", "difficulte": 2, "type": "vrai-faux", "question": "Chelsea a gagn\xE9 sa premi\xE8re finale europ\xE9enne aux tirs au but, en 2012.", "choix": ["Vrai", "Faux"], "reponseIndex": 0, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Chelsea a battu le Bayern Munich aux tirs au but en 2012." }, { "id": "ldc-056", "categorie": "Vrai ou faux", "difficulte": 2, "type": "vrai-faux", "question": "Le FC Barcelone compte plus de titres europ\xE9ens que le Bayern Munich.", "choix": ["Vrai", "Faux"], "reponseIndex": 1, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Le Bayern en compte 6, le FC Barcelone 5." }, { "id": "ldc-057", "categorie": "Vrai ou faux", "difficulte": 2, "type": "vrai-faux", "question": "Zin\xE9dine Zidane a marqu\xE9 d'une vol\xE9e c\xE9l\xE8bre en finale 2002.", "choix": ["Vrai", "Faux"], "reponseIndex": 0, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Sa vol\xE9e du gauche a offert le titre au Real Madrid contre Leverkusen." }, { "id": "ldc-058", "categorie": "Vrai ou faux", "difficulte": 2, "type": "vrai-faux", "question": "Manchester City a gagn\xE9 sa premi\xE8re finale europ\xE9enne en 2021.", "choix": ["Vrai", "Faux"], "reponseIndex": 1, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "City a perdu la finale 2021 contre Chelsea, puis gagn\xE9 celle de 2023." }, { "id": "ldc-059", "categorie": "Vrai ou faux", "difficulte": 2, "type": "vrai-faux", "question": "Kylian Mbapp\xE9 d\xE9passe d\xE9j\xE0 Karim Benzema au classement des buteurs de la comp\xE9tition.", "choix": ["Vrai", "Faux"], "reponseIndex": 1, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Benzema compte 90 buts, Mbapp\xE9 78." }, { "id": "ldc-060", "categorie": "Vrai ou faux", "difficulte": 2, "type": "vrai-faux", "question": "L'Atl\xE9tico de Madrid a perdu deux finales contre le Real Madrid, en 2014 et 2016.", "choix": ["Vrai", "Faux"], "reponseIndex": 0, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "L'Atl\xE9tico s'est inclin\xE9 en 2014 puis en 2016, \xE0 chaque fois contre le Real." }, { "id": "ldc-061", "categorie": "Joueur myst\xE8re", "difficulte": 2, "type": "indices", "question": "Qui suis-je ?", "choix": [], "reponseIndex": null, "reponseTexte": "Cristiano Ronaldo", "alias": ["CR7", "Ronaldo"], "valeur": null, "unite": "", "indices": ["Je suis portugais.", "J'ai gagn\xE9 la comp\xE9tition avec Manchester United puis le Real Madrid.", "Je suis le meilleur buteur de son histoire avec 140 buts."], "explication": "Cristiano Ronaldo, 140 buts hors qualifications." }, { "id": "ldc-062", "categorie": "Joueur myst\xE8re", "difficulte": 2, "type": "indices", "question": "Qui suis-je ?", "choix": [], "reponseIndex": null, "reponseTexte": "Lionel Messi", "alias": ["Messi", "Leo Messi"], "valeur": null, "unite": "", "indices": ["Je suis argentin.", "J'ai gagn\xE9 mes quatre titres avec le FC Barcelone.", "Je compte 129 buts dans la comp\xE9tition."], "explication": "Lionel Messi, quatre titres avec le FC Barcelone." }, { "id": "ldc-063", "categorie": "Joueur myst\xE8re", "difficulte": 2, "type": "indices", "question": "Qui suis-je ?", "choix": [], "reponseIndex": null, "reponseTexte": "Real Madrid", "alias": ["Real", "le Real Madrid"], "valeur": null, "unite": "", "indices": ["Je suis un club espagnol.", "J'ai gagn\xE9 la premi\xE8re \xE9dition en 1956.", "Je compte 15 titres, un record."], "explication": "Le Real Madrid, 15 titres." }, { "id": "ldc-064", "categorie": "Joueur myst\xE8re", "difficulte": 2, "type": "indices", "question": "Qui suis-je ?", "choix": [], "reponseIndex": null, "reponseTexte": "Paris Saint-Germain", "alias": ["PSG", "Paris SG", "Paris"], "valeur": null, "unite": "", "indices": ["Je suis un club fran\xE7ais.", "J'ai perdu la finale 2020.", "J'ai ensuite gagn\xE9 celles de 2025 et 2026."], "explication": "Le Paris Saint-Germain, champion en 2025 et 2026." }, { "id": "ldc-065", "categorie": "Joueur myst\xE8re", "difficulte": 2, "type": "indices", "question": "Qui suis-je ?", "choix": [], "reponseIndex": null, "reponseTexte": "Liverpool", "alias": ["Liverpool FC"], "valeur": null, "unite": "", "indices": ["Je suis un club anglais.", "J'ai renvers\xE9 une finale men\xE9e 3-0 en 2005.", "Je compte 6 titres."], "explication": "Liverpool, h\xE9ros d'Istanbul en 2005." }, { "id": "ldc-066", "categorie": "Joueur myst\xE8re", "difficulte": 2, "type": "indices", "question": "Qui suis-je ?", "choix": [], "reponseIndex": null, "reponseTexte": "Karim Benzema", "alias": ["Benzema"], "valeur": null, "unite": "", "indices": ["Je suis un attaquant fran\xE7ais.", "J'ai gagn\xE9 cinq titres avec le Real Madrid.", "Je compte 90 buts dans la comp\xE9tition."], "explication": "Karim Benzema, 90 buts et cinq titres." }, { "id": "ldc-067", "categorie": "Joueur myst\xE8re", "difficulte": 2, "type": "indices", "question": "Qui suis-je ?", "choix": [], "reponseIndex": null, "reponseTexte": "AC Milan", "alias": ["Milan", "le Milan AC"], "valeur": null, "unite": "", "indices": ["Je suis un club italien.", "Je compte 7 titres, le deuxi\xE8me total de l'histoire.", "J'ai perdu la finale 2005 aux tirs au but."], "explication": "L'AC Milan, 7 titres." }, { "id": "ldc-068", "categorie": "Joueur myst\xE8re", "difficulte": 2, "type": "indices", "question": "Qui suis-je ?", "choix": [], "reponseIndex": null, "reponseTexte": "Robert Lewandowski", "alias": ["Lewandowski", "Lewy"], "valeur": null, "unite": "", "indices": ["Je suis un attaquant polonais.", "J'ai gagn\xE9 la comp\xE9tition avec le Bayern Munich en 2020.", "Je compte 109 buts dans la comp\xE9tition."], "explication": "Robert Lewandowski, 109 buts." }, { "id": "ldc-069", "categorie": "Joueur myst\xE8re", "difficulte": 2, "type": "indices", "question": "Qui suis-je ?", "choix": [], "reponseIndex": null, "reponseTexte": "Kylian Mbapp\xE9", "alias": ["Mbapp\xE9", "Mbappe"], "valeur": null, "unite": "", "indices": ["Je suis un attaquant fran\xE7ais.", "J'ai perdu la finale 2020 avec Paris.", "Je compte 78 buts dans la comp\xE9tition."], "explication": "Kylian Mbapp\xE9, 78 buts." }, { "id": "ldc-070", "categorie": "Joueur myst\xE8re", "difficulte": 2, "type": "indices", "question": "Qui suis-je ?", "choix": [], "reponseIndex": null, "reponseTexte": "Iker Casillas", "alias": ["Casillas"], "valeur": null, "unite": "", "indices": ["Je suis un gardien espagnol.", "J'ai gagn\xE9 trois titres avec le Real Madrid.", "J'ai longtemps d\xE9tenu le record de matchs jou\xE9s."], "explication": "Iker Casillas, gardien du Real Madrid." }, { "id": "ldc-071", "categorie": "Finales", "difficulte": 3, "type": "libre", "question": "Quel club le Real Madrid a-t-il battu lors de la premi\xE8re finale, en 1956 ?", "choix": [], "reponseIndex": null, "reponseTexte": "Stade de Reims", "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Le Real Madrid a battu le Stade de Reims 4-3 en 1956." }, { "id": "ldc-072", "categorie": "Finales", "difficulte": 2, "type": "libre", "question": "Quel joueur a marqu\xE9 le but \xE9galisateur du Real Madrid dans le temps additionnel de la finale 2014 ?", "choix": [], "reponseIndex": null, "reponseTexte": "Sergio Ramos", "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Sergio Ramos a \xE9galis\xE9 de la t\xEAte \xE0 la 93e minute en 2014." }, { "id": "ldc-073", "categorie": "Finales", "difficulte": 2, "type": "libre", "question": "Quel joueur a marqu\xE9 l'unique but de la finale 2021 ?", "choix": [], "reponseIndex": null, "reponseTexte": "Gareth Bale", "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Gareth Bale a marqu\xE9 d'un retourn\xE9 contre Liverpool en 2018." }, { "id": "ldc-074", "categorie": "Finales", "difficulte": 2, "type": "libre", "question": "Quel gardien a arr\xEAt\xE9 le tir au but d\xE9cisif de Chelsea en finale 2021... ou plut\xF4t, quel joueur a marqu\xE9 l'unique but de cette finale ?", "choix": [], "reponseIndex": null, "reponseTexte": "Kai Havertz", "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Kai Havertz a marqu\xE9 l'unique but de Chelsea contre Manchester City en 2021." }, { "id": "ldc-075", "categorie": "Finales", "difficulte": 2, "type": "libre", "question": "Quel joueur fran\xE7ais a marqu\xE9 l'unique but de la finale 2020 ?", "choix": [], "reponseIndex": null, "reponseTexte": "Kingsley Coman", "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Kingsley Coman a offert le titre au Bayern Munich contre Paris en 2020." }, { "id": "ldc-076", "categorie": "Finales", "difficulte": 3, "type": "libre", "question": "Quel club italien a perdu les finales 2015 et 2017 contre des clubs espagnols ?", "choix": [], "reponseIndex": null, "reponseTexte": "Juventus", "alias": ["la Juve", "Juve"], "valeur": null, "unite": "", "indices": [], "explication": "La Juventus a perdu la finale 2015 contre le FC Barcelone et celle de 2017 contre le Real Madrid." }, { "id": "ldc-077", "categorie": "Finales", "difficulte": 1, "type": "libre", "question": "Quel joueur a marqu\xE9 le but vainqueur de Manchester City en finale 2023 ?", "choix": [], "reponseIndex": null, "reponseTexte": "Rodri", "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Rodri a marqu\xE9 l'unique but contre l'Inter Milan en 2023." }, { "id": "ldc-078", "categorie": "Finales", "difficulte": 1, "type": "libre", "question": "Quel joueur a marqu\xE9 le but vainqueur du Real Madrid en finale 2022 ?", "choix": [], "reponseIndex": null, "reponseTexte": "Vin\xEDcius J\xFAnior", "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Vin\xEDcius J\xFAnior a marqu\xE9 l'unique but contre Liverpool en 2022." }, { "id": "ldc-079", "categorie": "Finales", "difficulte": 2, "type": "libre", "question": "Comment surnomme-t-on le troph\xE9e, \xE0 cause de ses anses ?", "choix": [], "reponseIndex": null, "reponseTexte": "La Coupe aux grandes oreilles", "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Ses grandes anses lui valent le surnom de Coupe aux grandes oreilles." }, { "id": "ldc-080", "categorie": "Finales", "difficulte": 3, "type": "libre", "question": "Quel gardien s'est illustr\xE9 lors de la s\xE9ance de tirs au but de la finale 2005 ?", "choix": [], "reponseIndex": null, "reponseTexte": "Jerzy Dudek", "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Jerzy Dudek a arr\xEAt\xE9 deux tirs au but de l'AC Milan en 2005." }, { "id": "ldc-081", "categorie": "Culture", "difficulte": 3, "type": "qcm", "question": "Qui a compos\xE9 l'hymne jou\xE9 avant les matchs ?", "choix": ["Tony Britten", "John Williams", "Hans Zimmer", "Ennio Morricone"], "reponseIndex": 0, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Tony Britten a adapt\xE9 un air de Haendel pour cr\xE9er l'hymne." }, { "id": "ldc-082", "categorie": "Culture", "difficulte": 2, "type": "qcm", "question": "En quelle ann\xE9e le format \xE0 phase de ligue unique a-t-il remplac\xE9 les groupes ?", "choix": ["2021", "2022", "2024", "2026"], "reponseIndex": 2, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Le nouveau format a d\xE9but\xE9 lors de la saison 2024-2025." }, { "id": "ldc-083", "categorie": "Culture", "difficulte": 2, "type": "qcm", "question": "Quel club a gagn\xE9 la finale 1999 gr\xE2ce \xE0 deux buts dans le temps additionnel ?", "choix": ["Manchester United", "Bayern Munich", "FC Barcelone", "Juventus"], "reponseIndex": 0, "reponseTexte": null, "alias": ["Man United", "Man Utd", "Manchester Utd"], "valeur": null, "unite": "", "indices": [], "explication": "Sheringham puis Solskj\xE6r ont renvers\xE9 le Bayern en 1999." }, { "id": "ldc-084", "categorie": "Culture", "difficulte": 1, "type": "qcm", "question": "Quel club a gagn\xE9 trois finales de suite entre 2016 et 2018 ?", "choix": ["Real Madrid", "FC Barcelone", "Bayern Munich", "Liverpool"], "reponseIndex": 0, "reponseTexte": null, "alias": ["Real", "le Real Madrid"], "valeur": null, "unite": "", "indices": [], "explication": "Le Real Madrid a encha\xEEn\xE9 2016, 2017 et 2018." }, { "id": "ldc-085", "categorie": "Culture", "difficulte": 1, "type": "qcm", "question": "Sur quel score le Paris Saint-Germain a-t-il battu l'Inter Milan en finale 2025 ?", "choix": ["2-0", "3-1", "4-2", "5-0"], "reponseIndex": 3, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Paris a \xE9cras\xE9 l'Inter Milan 5-0 en finale 2025." }, { "id": "ldc-086", "categorie": "Culture", "difficulte": 3, "type": "qcm", "question": "Quel club d\xE9tient le record de finales perdues dans la comp\xE9tition ?", "choix": ["Juventus", "Atl\xE9tico de Madrid", "Benfica", "Bayern Munich"], "reponseIndex": 0, "reponseTexte": null, "alias": ["la Juve", "Juve"], "valeur": null, "unite": "", "indices": [], "explication": "La Juventus a perdu sept finales." }, { "id": "ldc-087", "categorie": "Culture", "difficulte": 3, "type": "qcm", "question": "Quel gardien a gagn\xE9 la comp\xE9tition avec deux clubs diff\xE9rents, l'Ajax puis Manchester United ?", "choix": ["Edwin van der Sar", "Petr \u010Cech", "Oliver Kahn", "Dida"], "reponseIndex": 0, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Van der Sar a gagn\xE9 avec l'Ajax en 1995 puis Manchester United en 2008." }, { "id": "ldc-088", "categorie": "Culture", "difficulte": 2, "type": "qcm", "question": "Quel joueur a marqu\xE9 en finale 2013 le but vainqueur du Bayern Munich contre Dortmund ?", "choix": ["Arjen Robben", "Mario Mand\u017Euki\u0107", "Thomas M\xFCller", "Franck Rib\xE9ry"], "reponseIndex": 0, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Arjen Robben a marqu\xE9 le but du 2-1 en 2013." }], "worldcup": [{ "id": "worldcup-001", "categorie": "Finales", "difficulte": 3, "type": "qcm", "question": "Quelle s\xE9lection a remport\xE9 la Coupe du monde 1930 ?", "choix": ["Su\xE8de", "Uruguay", "Pays-Bas", "Croatie"], "reponseIndex": 1, "reponseTexte": null, "alias": ["l\u2019Uruguay"], "valeur": null, "unite": "", "indices": [], "explication": "En 1930, Uruguay a termin\xE9 devant Argentine." }, { "id": "worldcup-002", "categorie": "Finales", "difficulte": 3, "type": "qcm", "question": "Quelle s\xE9lection a remport\xE9 la Coupe du monde 1950 ?", "choix": ["Pays-Bas", "Espagne", "Uruguay", "Croatie"], "reponseIndex": 2, "reponseTexte": null, "alias": ["l\u2019Uruguay"], "valeur": null, "unite": "", "indices": [], "explication": "En 1950, Uruguay a termin\xE9 devant Br\xE9sil." }, { "id": "worldcup-003", "categorie": "Finales", "difficulte": 3, "type": "qcm", "question": "Quelle s\xE9lection a remport\xE9 la Coupe du monde 1958 ?", "choix": ["Angleterre", "Pays-Bas", "Croatie", "Br\xE9sil"], "reponseIndex": 3, "reponseTexte": null, "alias": ["le Br\xE9sil", "Sele\xE7\xE3o"], "valeur": null, "unite": "", "indices": [], "explication": "En 1958, Br\xE9sil a termin\xE9 devant Su\xE8de." }, { "id": "worldcup-004", "categorie": "Finales", "difficulte": 3, "type": "qcm", "question": "Quelle s\xE9lection a remport\xE9 la Coupe du monde 1970 ?", "choix": ["Angleterre", "Argentine", "Italie", "Br\xE9sil"], "reponseIndex": 3, "reponseTexte": null, "alias": ["le Br\xE9sil", "Sele\xE7\xE3o"], "valeur": null, "unite": "", "indices": [], "explication": "En 1970, Br\xE9sil a termin\xE9 devant Italie." }, { "id": "worldcup-005", "categorie": "Finales", "difficulte": 3, "type": "qcm", "question": "Quelle s\xE9lection a remport\xE9 la Coupe du monde 1974 ?", "choix": ["Espagne", "Tch\xE9coslovaquie", "Allemagne", "France"], "reponseIndex": 2, "reponseTexte": null, "alias": ["Allemagne de l\u2019Ouest", "RFA"], "valeur": null, "unite": "", "indices": [], "explication": "En 1974, Allemagne a termin\xE9 devant Pays-Bas." }, { "id": "worldcup-006", "categorie": "Finales", "difficulte": 3, "type": "qcm", "question": "Quelle s\xE9lection a remport\xE9 la Coupe du monde 1978 ?", "choix": ["Br\xE9sil", "Uruguay", "Italie", "Argentine"], "reponseIndex": 3, "reponseTexte": null, "alias": ["l\u2019Argentine"], "valeur": null, "unite": "", "indices": [], "explication": "En 1978, Argentine a termin\xE9 devant Pays-Bas." }, { "id": "worldcup-007", "categorie": "Finales", "difficulte": 3, "type": "qcm", "question": "Quelle s\xE9lection a remport\xE9 la Coupe du monde 1982 ?", "choix": ["Pays-Bas", "Argentine", "Italie", "France"], "reponseIndex": 2, "reponseTexte": null, "alias": ["l\u2019Italie", "la Squadra Azzurra"], "valeur": null, "unite": "", "indices": [], "explication": "En 1982, Italie a termin\xE9 devant Allemagne." }, { "id": "worldcup-008", "categorie": "Finales", "difficulte": 3, "type": "qcm", "question": "Quelle s\xE9lection a remport\xE9 la Coupe du monde 1986 ?", "choix": ["Tch\xE9coslovaquie", "Angleterre", "Br\xE9sil", "Argentine"], "reponseIndex": 3, "reponseTexte": null, "alias": ["l\u2019Argentine"], "valeur": null, "unite": "", "indices": [], "explication": "En 1986, Argentine a termin\xE9 devant Allemagne." }, { "id": "worldcup-009", "categorie": "Finales", "difficulte": 2, "type": "qcm", "question": "Quelle s\xE9lection a remport\xE9 la Coupe du monde 1990 ?", "choix": ["Allemagne", "Uruguay", "Italie", "Tch\xE9coslovaquie"], "reponseIndex": 0, "reponseTexte": null, "alias": ["Allemagne de l\u2019Ouest", "RFA"], "valeur": null, "unite": "", "indices": [], "explication": "En 1990, Allemagne a termin\xE9 devant Argentine." }, { "id": "worldcup-010", "categorie": "Finales", "difficulte": 2, "type": "qcm", "question": "Quelle s\xE9lection a remport\xE9 la Coupe du monde 1994 ?", "choix": ["Pays-Bas", "Hongrie", "Br\xE9sil", "Angleterre"], "reponseIndex": 2, "reponseTexte": null, "alias": ["le Br\xE9sil", "Sele\xE7\xE3o"], "valeur": null, "unite": "", "indices": [], "explication": "En 1994, Br\xE9sil a termin\xE9 devant Italie." }, { "id": "worldcup-011", "categorie": "Finales", "difficulte": 2, "type": "qcm", "question": "Quelle s\xE9lection a remport\xE9 la Coupe du monde 1998 ?", "choix": ["Allemagne", "Br\xE9sil", "France", "Italie"], "reponseIndex": 2, "reponseTexte": null, "alias": ["les Bleus", "\xE9quipe de France"], "valeur": null, "unite": "", "indices": [], "explication": "En 1998, France a termin\xE9 devant Br\xE9sil." }, { "id": "worldcup-012", "categorie": "Finales", "difficulte": 2, "type": "qcm", "question": "Quelle s\xE9lection a remport\xE9 la Coupe du monde 2002 ?", "choix": ["Allemagne", "Hongrie", "Br\xE9sil", "Pays-Bas"], "reponseIndex": 2, "reponseTexte": null, "alias": ["le Br\xE9sil", "Sele\xE7\xE3o"], "valeur": null, "unite": "", "indices": [], "explication": "En 2002, Br\xE9sil a termin\xE9 devant Allemagne." }, { "id": "worldcup-013", "categorie": "Finales", "difficulte": 2, "type": "qcm", "question": "Quelle s\xE9lection a remport\xE9 la Coupe du monde 2006 ?", "choix": ["Croatie", "Argentine", "Hongrie", "Italie"], "reponseIndex": 3, "reponseTexte": null, "alias": ["l\u2019Italie", "la Squadra Azzurra"], "valeur": null, "unite": "", "indices": [], "explication": "En 2006, Italie a termin\xE9 devant France." }, { "id": "worldcup-014", "categorie": "Finales", "difficulte": 2, "type": "qcm", "question": "Quelle s\xE9lection a remport\xE9 la Coupe du monde 2010 ?", "choix": ["Espagne", "Hongrie", "France", "Pays-Bas"], "reponseIndex": 0, "reponseTexte": null, "alias": ["l\u2019Espagne", "la Roja"], "valeur": null, "unite": "", "indices": [], "explication": "En 2010, Espagne a termin\xE9 devant Pays-Bas." }, { "id": "worldcup-015", "categorie": "Finales", "difficulte": 1, "type": "qcm", "question": "Quelle s\xE9lection a remport\xE9 la Coupe du monde 2014 ?", "choix": ["Allemagne", "Uruguay", "France", "Hongrie"], "reponseIndex": 0, "reponseTexte": null, "alias": ["Allemagne de l\u2019Ouest", "RFA"], "valeur": null, "unite": "", "indices": [], "explication": "En 2014, Allemagne a termin\xE9 devant Argentine." }, { "id": "worldcup-016", "categorie": "Finales", "difficulte": 1, "type": "qcm", "question": "Quelle s\xE9lection a remport\xE9 la Coupe du monde 2018 ?", "choix": ["France", "Angleterre", "Br\xE9sil", "Hongrie"], "reponseIndex": 0, "reponseTexte": null, "alias": ["les Bleus", "\xE9quipe de France"], "valeur": null, "unite": "", "indices": [], "explication": "En 2018, France a termin\xE9 devant Croatie." }, { "id": "worldcup-017", "categorie": "Finales", "difficulte": 1, "type": "qcm", "question": "Quelle s\xE9lection a remport\xE9 la Coupe du monde 2022 ?", "choix": ["Argentine", "Angleterre", "Su\xE8de", "Pays-Bas"], "reponseIndex": 0, "reponseTexte": null, "alias": ["l\u2019Argentine"], "valeur": null, "unite": "", "indices": [], "explication": "En 2022, Argentine a termin\xE9 devant France." }, { "id": "worldcup-018", "categorie": "Finales", "difficulte": 1, "type": "qcm", "question": "Quelle s\xE9lection a remport\xE9 la Coupe du monde 2026 ?", "choix": ["Espagne", "Hongrie", "Allemagne", "Br\xE9sil"], "reponseIndex": 0, "reponseTexte": null, "alias": ["l\u2019Espagne", "la Roja"], "valeur": null, "unite": "", "indices": [], "explication": "En 2026, Espagne a termin\xE9 devant Argentine." }, { "id": "worldcup-019", "categorie": "Finales", "difficulte": 3, "type": "libre", "question": "Quelle s\xE9lection a perdu la finale de la Coupe du monde 1930 contre Uruguay ?", "choix": [], "reponseIndex": null, "reponseTexte": "Argentine", "alias": ["l\u2019Argentine"], "valeur": null, "unite": "", "indices": [], "explication": "Finale 1930 : Uruguay devant Argentine." }, { "id": "worldcup-020", "categorie": "Finales", "difficulte": 3, "type": "libre", "question": "Quelle s\xE9lection a perdu la finale de la Coupe du monde 1938 contre Italie ?", "choix": [], "reponseIndex": null, "reponseTexte": "Hongrie", "alias": ["la Hongrie"], "valeur": null, "unite": "", "indices": [], "explication": "Finale 1938 : Italie devant Hongrie." }, { "id": "worldcup-021", "categorie": "Finales", "difficulte": 3, "type": "libre", "question": "Quelle s\xE9lection a perdu la finale de la Coupe du monde 1950 contre Uruguay ?", "choix": [], "reponseIndex": null, "reponseTexte": "Br\xE9sil", "alias": ["le Br\xE9sil", "Sele\xE7\xE3o"], "valeur": null, "unite": "", "indices": [], "explication": "Finale 1950 : Uruguay devant Br\xE9sil." }, { "id": "worldcup-022", "categorie": "Finales", "difficulte": 3, "type": "libre", "question": "Quelle s\xE9lection a perdu la finale de la Coupe du monde 1954 contre Allemagne ?", "choix": [], "reponseIndex": null, "reponseTexte": "Hongrie", "alias": ["la Hongrie"], "valeur": null, "unite": "", "indices": [], "explication": "Finale 1954 : Allemagne devant Hongrie." }, { "id": "worldcup-023", "categorie": "Finales", "difficulte": 3, "type": "libre", "question": "Quelle s\xE9lection a perdu la finale de la Coupe du monde 1962 contre Br\xE9sil ?", "choix": [], "reponseIndex": null, "reponseTexte": "Tch\xE9coslovaquie", "alias": ["la Tch\xE9coslovaquie"], "valeur": null, "unite": "", "indices": [], "explication": "Finale 1962 : Br\xE9sil devant Tch\xE9coslovaquie." }, { "id": "worldcup-024", "categorie": "Finales", "difficulte": 3, "type": "libre", "question": "Quelle s\xE9lection a perdu la finale de la Coupe du monde 1970 contre Br\xE9sil ?", "choix": [], "reponseIndex": null, "reponseTexte": "Italie", "alias": ["l\u2019Italie", "la Squadra Azzurra"], "valeur": null, "unite": "", "indices": [], "explication": "Finale 1970 : Br\xE9sil devant Italie." }, { "id": "worldcup-025", "categorie": "Finales", "difficulte": 3, "type": "libre", "question": "Quelle s\xE9lection a perdu la finale de la Coupe du monde 1978 contre Argentine ?", "choix": [], "reponseIndex": null, "reponseTexte": "Pays-Bas", "alias": ["Hollande", "les Pays-Bas"], "valeur": null, "unite": "", "indices": [], "explication": "Finale 1978 : Argentine devant Pays-Bas." }, { "id": "worldcup-026", "categorie": "Finales", "difficulte": 3, "type": "libre", "question": "Quelle s\xE9lection a perdu la finale de la Coupe du monde 1986 contre Argentine ?", "choix": [], "reponseIndex": null, "reponseTexte": "Allemagne", "alias": ["Allemagne de l\u2019Ouest", "RFA"], "valeur": null, "unite": "", "indices": [], "explication": "Finale 1986 : Argentine devant Allemagne." }, { "id": "worldcup-027", "categorie": "Finales", "difficulte": 2, "type": "libre", "question": "Quelle s\xE9lection a perdu la finale de la Coupe du monde 1994 contre Br\xE9sil ?", "choix": [], "reponseIndex": null, "reponseTexte": "Italie", "alias": ["l\u2019Italie", "la Squadra Azzurra"], "valeur": null, "unite": "", "indices": [], "explication": "Finale 1994 : Br\xE9sil devant Italie." }, { "id": "worldcup-028", "categorie": "Finales", "difficulte": 2, "type": "libre", "question": "Quelle s\xE9lection a perdu la finale de la Coupe du monde 2002 contre Br\xE9sil ?", "choix": [], "reponseIndex": null, "reponseTexte": "Allemagne", "alias": ["Allemagne de l\u2019Ouest", "RFA"], "valeur": null, "unite": "", "indices": [], "explication": "Finale 2002 : Br\xE9sil devant Allemagne." }, { "id": "worldcup-029", "categorie": "Finales", "difficulte": 2, "type": "libre", "question": "Quelle s\xE9lection a perdu la finale de la Coupe du monde 2010 contre Espagne ?", "choix": [], "reponseIndex": null, "reponseTexte": "Pays-Bas", "alias": ["Hollande", "les Pays-Bas"], "valeur": null, "unite": "", "indices": [], "explication": "Finale 2010 : Espagne devant Pays-Bas." }, { "id": "worldcup-030", "categorie": "Finales", "difficulte": 1, "type": "libre", "question": "Quelle s\xE9lection a perdu la finale de la Coupe du monde 2018 contre France ?", "choix": [], "reponseIndex": null, "reponseTexte": "Croatie", "alias": ["la Croatie"], "valeur": null, "unite": "", "indices": [], "explication": "Finale 2018 : France devant Croatie." }, { "id": "worldcup-031", "categorie": "Finales", "difficulte": 1, "type": "libre", "question": "Quelle s\xE9lection a perdu la finale de la Coupe du monde 2026 contre Espagne ?", "choix": [], "reponseIndex": null, "reponseTexte": "Argentine", "alias": ["l\u2019Argentine"], "valeur": null, "unite": "", "indices": [], "explication": "Finale 2026 : Espagne devant Argentine." }, { "id": "worldcup-032", "categorie": "Palmar\xE8s", "difficulte": 1, "type": "nombre", "question": "Combien de Coupes du monde compte Br\xE9sil ?", "choix": [], "reponseIndex": null, "reponseTexte": "5", "alias": [], "valeur": 5, "unite": "titres", "indices": [], "explication": "Br\xE9sil compte 5 titre(s) mondial(aux)." }, { "id": "worldcup-033", "categorie": "Palmar\xE8s", "difficulte": 1, "type": "nombre", "question": "Combien de Coupes du monde compte Allemagne ?", "choix": [], "reponseIndex": null, "reponseTexte": "4", "alias": [], "valeur": 4, "unite": "titres", "indices": [], "explication": "Allemagne compte 4 titre(s) mondial(aux)." }, { "id": "worldcup-034", "categorie": "Palmar\xE8s", "difficulte": 1, "type": "nombre", "question": "Combien de Coupes du monde compte Italie ?", "choix": [], "reponseIndex": null, "reponseTexte": "4", "alias": [], "valeur": 4, "unite": "titres", "indices": [], "explication": "Italie compte 4 titre(s) mondial(aux)." }, { "id": "worldcup-035", "categorie": "Palmar\xE8s", "difficulte": 1, "type": "nombre", "question": "Combien de Coupes du monde compte Argentine ?", "choix": [], "reponseIndex": null, "reponseTexte": "3", "alias": [], "valeur": 3, "unite": "titres", "indices": [], "explication": "Argentine compte 3 titre(s) mondial(aux)." }, { "id": "worldcup-036", "categorie": "Palmar\xE8s", "difficulte": 2, "type": "nombre", "question": "Combien de Coupes du monde compte France ?", "choix": [], "reponseIndex": null, "reponseTexte": "2", "alias": [], "valeur": 2, "unite": "titres", "indices": [], "explication": "France compte 2 titre(s) mondial(aux)." }, { "id": "worldcup-037", "categorie": "Palmar\xE8s", "difficulte": 2, "type": "nombre", "question": "Combien de Coupes du monde compte Uruguay ?", "choix": [], "reponseIndex": null, "reponseTexte": "2", "alias": [], "valeur": 2, "unite": "titres", "indices": [], "explication": "Uruguay compte 2 titre(s) mondial(aux)." }, { "id": "worldcup-038", "categorie": "Palmar\xE8s", "difficulte": 2, "type": "nombre", "question": "Combien de Coupes du monde compte Espagne ?", "choix": [], "reponseIndex": null, "reponseTexte": "2", "alias": [], "valeur": 2, "unite": "titres", "indices": [], "explication": "Espagne compte 2 titre(s) mondial(aux)." }, { "id": "worldcup-039", "categorie": "Palmar\xE8s", "difficulte": 2, "type": "nombre", "question": "Combien de Coupes du monde compte Angleterre ?", "choix": [], "reponseIndex": null, "reponseTexte": "1", "alias": [], "valeur": 1, "unite": "titres", "indices": [], "explication": "Angleterre compte 1 titre(s) mondial(aux)." }, { "id": "worldcup-040", "categorie": "Records", "difficulte": 1, "type": "nombre", "question": "Combien de buts Kylian Mbapp\xE9 a-t-il marqu\xE9s en Coupe du monde ?", "choix": [], "reponseIndex": null, "reponseTexte": "22", "alias": [], "valeur": 22, "unite": "buts", "indices": [], "explication": "Kylian Mbapp\xE9 totalise 22 buts en Coupe du monde." }, { "id": "worldcup-041", "categorie": "Records", "difficulte": 1, "type": "nombre", "question": "Combien de buts Lionel Messi a-t-il marqu\xE9s en Coupe du monde ?", "choix": [], "reponseIndex": null, "reponseTexte": "21", "alias": [], "valeur": 21, "unite": "buts", "indices": [], "explication": "Lionel Messi totalise 21 buts en Coupe du monde." }, { "id": "worldcup-042", "categorie": "Records", "difficulte": 1, "type": "nombre", "question": "Combien de buts Miroslav Klose a-t-il marqu\xE9s en Coupe du monde ?", "choix": [], "reponseIndex": null, "reponseTexte": "16", "alias": [], "valeur": 16, "unite": "buts", "indices": [], "explication": "Miroslav Klose totalise 16 buts en Coupe du monde." }, { "id": "worldcup-043", "categorie": "Records", "difficulte": 1, "type": "nombre", "question": "Combien de buts Ronaldo Naz\xE1rio a-t-il marqu\xE9s en Coupe du monde ?", "choix": [], "reponseIndex": null, "reponseTexte": "15", "alias": [], "valeur": 15, "unite": "buts", "indices": [], "explication": "Ronaldo Naz\xE1rio totalise 15 buts en Coupe du monde." }, { "id": "worldcup-044", "categorie": "Records", "difficulte": 2, "type": "nombre", "question": "Combien de buts Gerd M\xFCller a-t-il marqu\xE9s en Coupe du monde ?", "choix": [], "reponseIndex": null, "reponseTexte": "14", "alias": [], "valeur": 14, "unite": "buts", "indices": [], "explication": "Gerd M\xFCller totalise 14 buts en Coupe du monde." }, { "id": "worldcup-045", "categorie": "Records", "difficulte": 2, "type": "nombre", "question": "Combien de buts Just Fontaine a-t-il marqu\xE9s en Coupe du monde ?", "choix": [], "reponseIndex": null, "reponseTexte": "13", "alias": [], "valeur": 13, "unite": "buts", "indices": [], "explication": "Just Fontaine totalise 13 buts en Coupe du monde." }, { "id": "worldcup-046", "categorie": "Records", "difficulte": 2, "type": "nombre", "question": "Combien de buts Pel\xE9 a-t-il marqu\xE9s en Coupe du monde ?", "choix": [], "reponseIndex": null, "reponseTexte": "12", "alias": [], "valeur": 12, "unite": "buts", "indices": [], "explication": "Pel\xE9 totalise 12 buts en Coupe du monde." }, { "id": "worldcup-047", "categorie": "Format", "difficulte": 1, "type": "nombre", "question": "Combien d'\xE9quipes ont disput\xE9 la Coupe du monde 2026 ?", "choix": [], "reponseIndex": null, "reponseTexte": "48", "alias": [], "valeur": 48, "unite": "\xE9quipes", "indices": [], "explication": "Le format 2026 r\xE9unissait 48 \xE9quipes." }, { "id": "worldcup-048", "categorie": "Records", "difficulte": 2, "type": "nombre", "question": "Combien de Coupes du monde Pel\xE9 a-t-il gagn\xE9es ?", "choix": [], "reponseIndex": null, "reponseTexte": "3", "alias": [], "valeur": 3, "unite": "titres", "indices": [], "explication": "Pel\xE9 a gagn\xE9 les Coupes du monde 1958, 1962 et 1970." }, { "id": "worldcup-049", "categorie": "Records", "difficulte": 3, "type": "nombre", "question": "Combien de buts Just Fontaine a-t-il marqu\xE9s lors de la seule Coupe du monde 1958 ?", "choix": [], "reponseIndex": null, "reponseTexte": "13", "alias": [], "valeur": 13, "unite": "buts", "indices": [], "explication": "Just Fontaine a marqu\xE9 13 buts en 1958, un record sur une \xE9dition." }, { "id": "worldcup-050", "categorie": "Vrai ou faux", "difficulte": 2, "type": "vrai-faux", "question": "L'Espagne a battu l'Argentine en finale de la Coupe du monde 2026.", "choix": ["Vrai", "Faux"], "reponseIndex": 0, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "L'Espagne a remport\xE9 la finale 2026 contre l'Argentine." }, { "id": "worldcup-051", "categorie": "Vrai ou faux", "difficulte": 2, "type": "vrai-faux", "question": "Le Br\xE9sil compte cinq Coupes du monde, le record.", "choix": ["Vrai", "Faux"], "reponseIndex": 0, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Le Br\xE9sil a gagn\xE9 en 1958, 1962, 1970, 1994 et 2002." }, { "id": "worldcup-052", "categorie": "Vrai ou faux", "difficulte": 2, "type": "vrai-faux", "question": "Kylian Mbapp\xE9 est le meilleur buteur de l'histoire de la Coupe du monde.", "choix": ["Vrai", "Faux"], "reponseIndex": 0, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Mbapp\xE9 compte 22 buts, devant Lionel Messi et ses 21 buts." }, { "id": "worldcup-053", "categorie": "Vrai ou faux", "difficulte": 2, "type": "vrai-faux", "question": "Lionel Messi a gagn\xE9 la Coupe du monde 2014.", "choix": ["Vrai", "Faux"], "reponseIndex": 1, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "L'Argentine a perdu la finale 2014 contre l'Allemagne ; Messi a gagn\xE9 en 2022." }, { "id": "worldcup-054", "categorie": "Vrai ou faux", "difficulte": 2, "type": "vrai-faux", "question": "La France a gagn\xE9 sa premi\xE8re Coupe du monde \xE0 domicile, en 1998.", "choix": ["Vrai", "Faux"], "reponseIndex": 0, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "La France a battu le Br\xE9sil 3-0 en finale 1998." }, { "id": "worldcup-055", "categorie": "Vrai ou faux", "difficulte": 2, "type": "vrai-faux", "question": "Les Pays-Bas ont d\xE9j\xE0 gagn\xE9 une Coupe du monde.", "choix": ["Vrai", "Faux"], "reponseIndex": 1, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Les Pays-Bas ont perdu trois finales : 1974, 1978 et 2010." }, { "id": "worldcup-056", "categorie": "Vrai ou faux", "difficulte": 2, "type": "vrai-faux", "question": "Pel\xE9 a gagn\xE9 trois Coupes du monde.", "choix": ["Vrai", "Faux"], "reponseIndex": 0, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Pel\xE9 a gagn\xE9 en 1958, 1962 et 1970." }, { "id": "worldcup-057", "categorie": "Vrai ou faux", "difficulte": 2, "type": "vrai-faux", "question": "L'Italie compte plus de titres mondiaux que l'Allemagne.", "choix": ["Vrai", "Faux"], "reponseIndex": 1, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "L'Italie et l'Allemagne comptent chacune quatre titres." }, { "id": "worldcup-058", "categorie": "Vrai ou faux", "difficulte": 2, "type": "vrai-faux", "question": "La premi\xE8re Coupe du monde a eu lieu en Uruguay, en 1930.", "choix": ["Vrai", "Faux"], "reponseIndex": 0, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "L'Uruguay a accueilli et gagn\xE9 la premi\xE8re \xE9dition en 1930." }, { "id": "worldcup-059", "categorie": "Vrai ou faux", "difficulte": 2, "type": "vrai-faux", "question": "Miroslav Klose a marqu\xE9 plus de buts en Coupe du monde que Ronaldo Naz\xE1rio.", "choix": ["Vrai", "Faux"], "reponseIndex": 0, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Klose compte 16 buts, Ronaldo Naz\xE1rio 15." }, { "id": "worldcup-060", "categorie": "Vrai ou faux", "difficulte": 2, "type": "vrai-faux", "question": "L'Angleterre a gagn\xE9 la Coupe du monde 1966 \xE0 domicile.", "choix": ["Vrai", "Faux"], "reponseIndex": 0, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "L'Angleterre a battu l'Allemagne 4-2 apr\xE8s prolongation en 1966." }, { "id": "worldcup-061", "categorie": "Vrai ou faux", "difficulte": 2, "type": "vrai-faux", "question": "L'Espagne avait d\xE9j\xE0 gagn\xE9 une Coupe du monde avant 2026.", "choix": ["Vrai", "Faux"], "reponseIndex": 0, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "L'Espagne avait gagn\xE9 en 2010 contre les Pays-Bas." }, { "id": "worldcup-062", "categorie": "Joueur myst\xE8re", "difficulte": 2, "type": "indices", "question": "Qui suis-je ?", "choix": [], "reponseIndex": null, "reponseTexte": "Kylian Mbapp\xE9", "alias": ["Mbapp\xE9", "Mbappe"], "valeur": null, "unite": "", "indices": ["Je suis un attaquant fran\xE7ais.", "J'ai marqu\xE9 un tripl\xE9 en finale 2022.", "Je suis le meilleur buteur de l'histoire du tournoi avec 22 buts."], "explication": "Kylian Mbapp\xE9, 22 buts en Coupe du monde." }, { "id": "worldcup-063", "categorie": "Joueur myst\xE8re", "difficulte": 2, "type": "indices", "question": "Qui suis-je ?", "choix": [], "reponseIndex": null, "reponseTexte": "Lionel Messi", "alias": ["Messi", "Leo Messi"], "valeur": null, "unite": "", "indices": ["Je suis argentin.", "J'ai perdu la finale 2014 puis gagn\xE9 celle de 2022.", "Je compte 21 buts dans le tournoi."], "explication": "Lionel Messi, champion du monde 2022." }, { "id": "worldcup-064", "categorie": "Joueur myst\xE8re", "difficulte": 2, "type": "indices", "question": "Qui suis-je ?", "choix": [], "reponseIndex": null, "reponseTexte": "Pel\xE9", "alias": ["Pele", "le Roi Pel\xE9"], "valeur": null, "unite": "", "indices": ["Je suis br\xE9silien.", "J'ai gagn\xE9 ma premi\xE8re Coupe du monde \xE0 17 ans.", "Je suis le seul joueur \xE0 en avoir gagn\xE9 trois."], "explication": "Pel\xE9, trois titres mondiaux." }, { "id": "worldcup-065", "categorie": "Joueur myst\xE8re", "difficulte": 2, "type": "indices", "question": "Qui suis-je ?", "choix": [], "reponseIndex": null, "reponseTexte": "Br\xE9sil", "alias": ["le Br\xE9sil", "Sele\xE7\xE3o"], "valeur": null, "unite": "", "indices": ["Je suis une s\xE9lection sud-am\xE9ricaine.", "Je compte cinq titres, un record.", "J'ai perdu la finale 1998 contre la France."], "explication": "Le Br\xE9sil, cinq Coupes du monde." }, { "id": "worldcup-066", "categorie": "Joueur myst\xE8re", "difficulte": 2, "type": "indices", "question": "Qui suis-je ?", "choix": [], "reponseIndex": null, "reponseTexte": "Espagne", "alias": ["l\u2019Espagne", "la Roja"], "valeur": null, "unite": "", "indices": ["Je suis une s\xE9lection europ\xE9enne.", "J'ai gagn\xE9 en 2010 gr\xE2ce \xE0 un but en prolongation.", "J'ai gagn\xE9 de nouveau en 2026 contre l'Argentine."], "explication": "L'Espagne, championne en 2010 et 2026." }, { "id": "worldcup-067", "categorie": "Joueur myst\xE8re", "difficulte": 2, "type": "indices", "question": "Qui suis-je ?", "choix": [], "reponseIndex": null, "reponseTexte": "Zin\xE9dine Zidane", "alias": ["Zidane", "Zizou"], "valeur": null, "unite": "", "indices": ["Je suis un milieu fran\xE7ais.", "J'ai marqu\xE9 deux buts de la t\xEAte en finale 1998.", "J'ai \xE9t\xE9 expuls\xE9 en finale 2006."], "explication": "Zin\xE9dine Zidane, h\xE9ros de 1998." }, { "id": "worldcup-068", "categorie": "Joueur myst\xE8re", "difficulte": 2, "type": "indices", "question": "Qui suis-je ?", "choix": [], "reponseIndex": null, "reponseTexte": "Diego Maradona", "alias": ["Maradona"], "valeur": null, "unite": "", "indices": ["Je suis argentin.", "J'ai marqu\xE9 la \xAB main de Dieu \xBB en 1986.", "J'ai gagn\xE9 la Coupe du monde 1986."], "explication": "Diego Maradona, champion du monde 1986." }, { "id": "worldcup-069", "categorie": "Joueur myst\xE8re", "difficulte": 2, "type": "indices", "question": "Qui suis-je ?", "choix": [], "reponseIndex": null, "reponseTexte": "Miroslav Klose", "alias": ["Klose"], "valeur": null, "unite": "", "indices": ["Je suis un attaquant allemand.", "J'ai gagn\xE9 la Coupe du monde 2014.", "J'ai longtemps d\xE9tenu le record de buts du tournoi."], "explication": "Miroslav Klose, 16 buts en Coupe du monde." }, { "id": "worldcup-070", "categorie": "Joueur myst\xE8re", "difficulte": 2, "type": "indices", "question": "Qui suis-je ?", "choix": [], "reponseIndex": null, "reponseTexte": "Ronaldo Naz\xE1rio", "alias": ["Ronaldo", "R9", "Ronaldo Nazario"], "valeur": null, "unite": "", "indices": ["Je suis un attaquant br\xE9silien.", "J'ai marqu\xE9 les deux buts de la finale 2002.", "Je compte 15 buts dans le tournoi."], "explication": "Ronaldo Naz\xE1rio, double buteur en finale 2002." }, { "id": "worldcup-071", "categorie": "Joueur myst\xE8re", "difficulte": 2, "type": "indices", "question": "Qui suis-je ?", "choix": [], "reponseIndex": null, "reponseTexte": "Just Fontaine", "alias": ["Fontaine"], "valeur": null, "unite": "", "indices": ["Je suis un attaquant fran\xE7ais.", "J'ai jou\xE9 une seule Coupe du monde, en 1958.", "J'y ai marqu\xE9 13 buts, un record sur une \xE9dition."], "explication": "Just Fontaine, 13 buts en 1958." }, { "id": "worldcup-072", "categorie": "Finales", "difficulte": 2, "type": "libre", "question": "Quel joueur espagnol a marqu\xE9 l'unique but de la finale 2010 ?", "choix": [], "reponseIndex": null, "reponseTexte": "Andr\xE9s Iniesta", "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Andr\xE9s Iniesta a marqu\xE9 en prolongation contre les Pays-Bas en 2010." }, { "id": "worldcup-073", "categorie": "Finales", "difficulte": 2, "type": "libre", "question": "Quel joueur allemand a marqu\xE9 le but vainqueur de la finale 2014 ?", "choix": [], "reponseIndex": null, "reponseTexte": "Mario G\xF6tze", "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Mario G\xF6tze a marqu\xE9 en prolongation contre l'Argentine en 2014." }, { "id": "worldcup-074", "categorie": "Finales", "difficulte": 1, "type": "libre", "question": "Quel joueur a marqu\xE9 un tripl\xE9 en finale 2022 ?", "choix": [], "reponseIndex": null, "reponseTexte": "Kylian Mbapp\xE9", "alias": ["Mbapp\xE9", "Mbappe"], "valeur": null, "unite": "", "indices": [], "explication": "Kylian Mbapp\xE9 a marqu\xE9 trois buts contre l'Argentine en finale 2022." }, { "id": "worldcup-075", "categorie": "Finales", "difficulte": 3, "type": "libre", "question": "Quel joueur italien a manqu\xE9 le tir au but d\xE9cisif de la finale 1994 ?", "choix": [], "reponseIndex": null, "reponseTexte": "Roberto Baggio", "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Roberto Baggio a tir\xE9 au-dessus lors de la s\xE9ance de 1994 contre le Br\xE9sil." }, { "id": "worldcup-076", "categorie": "Finales", "difficulte": 3, "type": "libre", "question": "Quel joueur anglais a marqu\xE9 un tripl\xE9 en finale 1966 ?", "choix": [], "reponseIndex": null, "reponseTexte": "Geoff Hurst", "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Geoff Hurst a marqu\xE9 trois buts contre l'Allemagne en 1966." }, { "id": "worldcup-077", "categorie": "Finales", "difficulte": 1, "type": "libre", "question": "Quel gardien argentin s'est illustr\xE9 lors des tirs au but de la finale 2022 ?", "choix": [], "reponseIndex": null, "reponseTexte": "Emiliano Mart\xEDnez", "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Emiliano Mart\xEDnez a arr\xEAt\xE9 un tir au but fran\xE7ais en finale 2022." }, { "id": "worldcup-078", "categorie": "Finales", "difficulte": 1, "type": "libre", "question": "Quel joueur fran\xE7ais a marqu\xE9 deux buts de la t\xEAte en finale 1998 ?", "choix": [], "reponseIndex": null, "reponseTexte": "Zin\xE9dine Zidane", "alias": ["Zidane", "Zizou"], "valeur": null, "unite": "", "indices": [], "explication": "Zin\xE9dine Zidane a marqu\xE9 deux fois de la t\xEAte contre le Br\xE9sil en 1998." }, { "id": "worldcup-079", "categorie": "Finales", "difficulte": 2, "type": "libre", "question": "Quel joueur br\xE9silien a marqu\xE9 les deux buts de la finale 2002 ?", "choix": [], "reponseIndex": null, "reponseTexte": "Ronaldo Naz\xE1rio", "alias": ["Ronaldo", "R9", "Ronaldo Nazario"], "valeur": null, "unite": "", "indices": [], "explication": "Ronaldo Naz\xE1rio a marqu\xE9 deux fois contre l'Allemagne en 2002." }, { "id": "worldcup-080", "categorie": "Finales", "difficulte": 3, "type": "libre", "question": "Comment surnomme-t-on la d\xE9faite du Br\xE9sil \xE0 domicile lors du match d\xE9cisif de 1950 ?", "choix": [], "reponseIndex": null, "reponseTexte": "Le Maracanazo", "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "La victoire de l'Uruguay au Maracan\xE3 en 1950 est surnomm\xE9e le Maracanazo." }, { "id": "worldcup-081", "categorie": "Finales", "difficulte": 3, "type": "libre", "question": "Quel joueur italien a marqu\xE9 un tripl\xE9 contre le Br\xE9sil en 1982 ?", "choix": [], "reponseIndex": null, "reponseTexte": "Paolo Rossi", "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Paolo Rossi a \xE9limin\xE9 le Br\xE9sil avec un tripl\xE9 en 1982." }, { "id": "worldcup-082", "categorie": "Culture", "difficulte": 1, "type": "qcm", "question": "Quels pays ont accueilli la Coupe du monde 2026 ?", "choix": ["\xC9tats-Unis, Canada et Mexique", "Qatar", "Br\xE9sil et Argentine", "Espagne et Portugal"], "reponseIndex": 0, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "L'\xE9dition 2026 s'est jou\xE9e aux \xC9tats-Unis, au Canada et au Mexique." }, { "id": "worldcup-083", "categorie": "Culture", "difficulte": 1, "type": "qcm", "question": "Quel pays a accueilli la Coupe du monde 2022 ?", "choix": ["Qatar", "Russie", "Japon", "Maroc"], "reponseIndex": 0, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Le Qatar a accueilli l'\xE9dition 2022." }, { "id": "worldcup-084", "categorie": "Culture", "difficulte": 2, "type": "qcm", "question": "Sur quel score la France a-t-elle battu la Croatie en finale 2018 ?", "choix": ["2-1", "3-1", "4-2", "4-3"], "reponseIndex": 2, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "La France a gagn\xE9 la finale 2018 sur le score de 4-2." }, { "id": "worldcup-085", "categorie": "Culture", "difficulte": 1, "type": "qcm", "question": "Quel joueur a \xE9t\xE9 expuls\xE9 lors de la finale 2006 ?", "choix": ["Zin\xE9dine Zidane", "Marco Materazzi", "Thierry Henry", "Fabio Cannavaro"], "reponseIndex": 0, "reponseTexte": null, "alias": ["Zidane", "Zizou"], "valeur": null, "unite": "", "indices": [], "explication": "Zidane a \xE9t\xE9 expuls\xE9 en prolongation de la finale 2006." }, { "id": "worldcup-086", "categorie": "Culture", "difficulte": 2, "type": "qcm", "question": "Quelle s\xE9lection a perdu trois finales de Coupe du monde sans jamais la gagner ?", "choix": ["Pays-Bas", "Croatie", "Hongrie", "Su\xE8de"], "reponseIndex": 0, "reponseTexte": null, "alias": ["Hollande", "les Pays-Bas"], "valeur": null, "unite": "", "indices": [], "explication": "Les Pays-Bas ont perdu les finales 1974, 1978 et 2010." }, { "id": "worldcup-087", "categorie": "Culture", "difficulte": 2, "type": "qcm", "question": "Quel gardien a gagn\xE9 la Coupe du monde 2006 avec l'Italie ?", "choix": ["Gianluigi Buffon", "Iker Casillas", "Oliver Kahn", "Fabien Barthez"], "reponseIndex": 0, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Gianluigi Buffon gardait le but italien en 2006." }, { "id": "worldcup-088", "categorie": "Culture", "difficulte": 3, "type": "qcm", "question": "En quelle ann\xE9e la Coupe du monde a-t-elle compt\xE9 32 \xE9quipes pour la premi\xE8re fois ?", "choix": ["1994", "1998", "2002", "2006"], "reponseIndex": 1, "reponseTexte": null, "alias": [], "valeur": null, "unite": "", "indices": [], "explication": "Le format \xE0 32 \xE9quipes a d\xE9but\xE9 en 1998." }, { "id": "worldcup-089", "categorie": "Culture", "difficulte": 2, "type": "qcm", "question": "Quel joueur a marqu\xE9 le but de la \xAB main de Dieu \xBB en 1986 ?", "choix": ["Diego Maradona", "Gary Lineker", "Michel Platini", "Karl-Heinz Rummenigge"], "reponseIndex": 0, "reponseTexte": null, "alias": ["Maradona"], "valeur": null, "unite": "", "indices": [], "explication": "Maradona a marqu\xE9 de la main contre l'Angleterre en 1986." }] }, "joueurs": { "ldc": [{ "id": "ldc-iker-casillas", "nom": "Iker Casillas", "nationalite": "Espagne", "poste": "GB", "postes": ["GB"], "equipe": "Real Madrid", "participations": [2e3, 2002, 2014], "titres": 3, "buts": 0, "matchs": 177, "valeurJeu": 24, "noteJeu": 92 }, { "id": "ldc-manuel-neuer", "nom": "Manuel Neuer", "nationalite": "Allemagne", "poste": "GB", "postes": ["GB"], "equipe": "Bayern Munich", "participations": [2013, 2020], "titres": 2, "buts": 0, "matchs": 0, "valeurJeu": 29, "noteJeu": 94 }, { "id": "ldc-thibaut-courtois", "nom": "Thibaut Courtois", "nationalite": "Belgique", "poste": "GB", "postes": ["GB"], "equipe": "Real Madrid", "participations": [2014, 2022, 2024], "titres": 2, "buts": 0, "matchs": 0, "valeurJeu": 26, "noteJeu": 97 }, { "id": "ldc-alisson-becker", "nom": "Alisson Becker", "nationalite": "Br\xE9sil", "poste": "GB", "postes": ["GB"], "equipe": "Liverpool", "participations": [2019, 2022], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 23, "noteJeu": 90 }, { "id": "ldc-ederson", "nom": "Ederson", "nationalite": "Br\xE9sil", "poste": "GB", "postes": ["GB"], "equipe": "Manchester City", "participations": [2021, 2023], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 20, "noteJeu": 89 }, { "id": "ldc-gianluigi-donnarumma", "nom": "Gianluigi Donnarumma", "nationalite": "Italie", "poste": "GB", "postes": ["GB"], "equipe": "Paris Saint-Germain", "participations": [2025], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 18, "noteJeu": 91 }, { "id": "ldc-marc-andre-ter-stegen", "nom": "Marc-Andr\xE9 ter Stegen", "nationalite": "Allemagne", "poste": "GB", "postes": ["GB"], "equipe": "FC Barcelone", "participations": [2015], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 23, "noteJeu": 90 }, { "id": "ldc-keylor-navas", "nom": "Keylor Navas", "nationalite": "Costa Rica", "poste": "GB", "postes": ["GB"], "equipe": "Real Madrid", "participations": [2016, 2017, 2018], "titres": 3, "buts": 0, "matchs": 0, "valeurJeu": 21, "noteJeu": 91 }, { "id": "ldc-petr-cech", "nom": "Petr \u010Cech", "nationalite": "Tch\xE9quie", "poste": "GB", "postes": ["GB"], "equipe": "Chelsea", "participations": [2008, 2012], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 17, "noteJeu": 91 }, { "id": "ldc-edwin-van-der-sar", "nom": "Edwin van der Sar", "nationalite": "Pays-Bas", "poste": "GB", "postes": ["GB"], "equipe": "Manchester United", "participations": [1995, 2008, 2009], "titres": 2, "buts": 0, "matchs": 0, "valeurJeu": 22, "noteJeu": 89 }, { "id": "ldc-oliver-kahn", "nom": "Oliver Kahn", "nationalite": "Allemagne", "poste": "GB", "postes": ["GB"], "equipe": "Bayern Munich", "participations": [1999, 2001], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 17, "noteJeu": 89 }, { "id": "ldc-dida", "nom": "Dida", "nationalite": "Br\xE9sil", "poste": "GB", "postes": ["GB"], "equipe": "AC Milan", "participations": [2003, 2005, 2007], "titres": 2, "buts": 0, "matchs": 0, "valeurJeu": 12, "noteJeu": 87 }, { "id": "ldc-gianluigi-buffon", "nom": "Gianluigi Buffon", "nationalite": "Italie", "poste": "GB", "postes": ["GB"], "equipe": "Juventus", "participations": [2003, 2015, 2017], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 28, "noteJeu": 96 }, { "id": "ldc-jan-oblak", "nom": "Jan Oblak", "nationalite": "Slov\xE9nie", "poste": "GB", "postes": ["GB"], "equipe": "Atl\xE9tico de Madrid", "participations": [2016], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 18, "noteJeu": 91 }, { "id": "ldc-hugo-lloris", "nom": "Hugo Lloris", "nationalite": "France", "poste": "GB", "postes": ["GB"], "equipe": "Tottenham Hotspur", "participations": [2019], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 13, "noteJeu": 86 }, { "id": "ldc-edouard-mendy", "nom": "\xC9douard Mendy", "nationalite": "S\xE9n\xE9gal", "poste": "GB", "postes": ["GB"], "equipe": "Chelsea", "participations": [2021], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 11, "noteJeu": 85 }, { "id": "ldc-sergio-ramos", "nom": "Sergio Ramos", "nationalite": "Espagne", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Real Madrid", "participations": [2014, 2016, 2017, 2018], "titres": 4, "buts": 0, "matchs": 0, "valeurJeu": 25, "noteJeu": 93 }, { "id": "ldc-paolo-maldini", "nom": "Paolo Maldini", "nationalite": "Italie", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "AC Milan", "participations": [1993, 1994, 1995, 2003, 2005, 2007], "titres": 5, "buts": 0, "matchs": 0, "valeurJeu": 29, "noteJeu": 97 }, { "id": "ldc-gerard-pique", "nom": "Gerard Piqu\xE9", "nationalite": "Espagne", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "FC Barcelone", "participations": [2009, 2011, 2015], "titres": 4, "buts": 0, "matchs": 0, "valeurJeu": 18, "noteJeu": 89 }, { "id": "ldc-carles-puyol", "nom": "Carles Puyol", "nationalite": "Espagne", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "FC Barcelone", "participations": [2006, 2009, 2011], "titres": 3, "buts": 0, "matchs": 0, "valeurJeu": 20, "noteJeu": 90 }, { "id": "ldc-alessandro-nesta", "nom": "Alessandro Nesta", "nationalite": "Italie", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "AC Milan", "participations": [2003, 2007], "titres": 2, "buts": 0, "matchs": 0, "valeurJeu": 22, "noteJeu": 91 }, { "id": "ldc-john-terry", "nom": "John Terry", "nationalite": "Angleterre", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Chelsea", "participations": [2008, 2012], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 20, "noteJeu": 90 }, { "id": "ldc-rio-ferdinand", "nom": "Rio Ferdinand", "nationalite": "Angleterre", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Manchester United", "participations": [2008, 2009, 2011], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 17, "noteJeu": 91 }, { "id": "ldc-nemanja-vidic", "nom": "Nemanja Vidi\u0107", "nationalite": "Serbie", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Manchester United", "participations": [2008, 2009, 2011], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 21, "noteJeu": 88 }, { "id": "ldc-philipp-lahm", "nom": "Philipp Lahm", "nationalite": "Allemagne", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Bayern Munich", "participations": [2010, 2012, 2013], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 20, "noteJeu": 88 }, { "id": "ldc-jerome-boateng", "nom": "J\xE9r\xF4me Boateng", "nationalite": "Allemagne", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Bayern Munich", "participations": [2012, 2013, 2020], "titres": 2, "buts": 0, "matchs": 0, "valeurJeu": 15, "noteJeu": 84 }, { "id": "ldc-virgil-van-dijk", "nom": "Virgil van Dijk", "nationalite": "Pays-Bas", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Liverpool", "participations": [2018, 2019, 2022], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 24, "noteJeu": 97 }, { "id": "ldc-andrew-robertson", "nom": "Andrew Robertson", "nationalite": "\xC9cosse", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Liverpool", "participations": [2018, 2019, 2022], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 15, "noteJeu": 86 }, { "id": "ldc-trent-alexander-arnold", "nom": "Trent Alexander-Arnold", "nationalite": "Angleterre", "poste": "DC", "postes": ["DG", "DC", "DD", "MDF", "MC", "MO"], "equipe": "Liverpool", "participations": [2018, 2019, 2022], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 23, "noteJeu": 91 }, { "id": "ldc-marcelo", "nom": "Marcelo", "nationalite": "Br\xE9sil", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Real Madrid", "participations": [2014, 2016, 2017, 2018], "titres": 5, "buts": 0, "matchs": 0, "valeurJeu": 19, "noteJeu": 90 }, { "id": "ldc-dani-carvajal", "nom": "Dani Carvajal", "nationalite": "Espagne", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Real Madrid", "participations": [2014, 2016, 2018, 2022, 2024], "titres": 6, "buts": 0, "matchs": 0, "valeurJeu": 17, "noteJeu": 89 }, { "id": "ldc-jordi-alba", "nom": "Jordi Alba", "nationalite": "Espagne", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "FC Barcelone", "participations": [2015], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 13, "noteJeu": 84 }, { "id": "ldc-dani-alves", "nom": "Dani Alves", "nationalite": "Br\xE9sil", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "FC Barcelone", "participations": [2009, 2011, 2015, 2017], "titres": 3, "buts": 0, "matchs": 0, "valeurJeu": 17, "noteJeu": 91 }, { "id": "ldc-ruben-dias", "nom": "R\xFAben Dias", "nationalite": "Portugal", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Manchester City", "participations": [2021, 2023], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 23, "noteJeu": 88 }, { "id": "ldc-john-stones", "nom": "John Stones", "nationalite": "Angleterre", "poste": "DC", "postes": ["DG", "DC", "DD", "MDF", "MC", "MO"], "equipe": "Manchester City", "participations": [2021, 2023], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 16, "noteJeu": 86 }, { "id": "ldc-kyle-walker", "nom": "Kyle Walker", "nationalite": "Angleterre", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Manchester City", "participations": [2021, 2023], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 16, "noteJeu": 87 }, { "id": "ldc-marquinhos", "nom": "Marquinhos", "nationalite": "Br\xE9sil", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Paris Saint-Germain", "participations": [2020, 2025], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 21, "noteJeu": 90 }, { "id": "ldc-achraf-hakimi", "nom": "Achraf Hakimi", "nationalite": "Maroc", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Paris Saint-Germain", "participations": [2025], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 18, "noteJeu": 89 }, { "id": "ldc-antonio-rudiger", "nom": "Antonio R\xFCdiger", "nationalite": "Allemagne", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Real Madrid", "participations": [2021, 2024], "titres": 2, "buts": 0, "matchs": 0, "valeurJeu": 13, "noteJeu": 85 }, { "id": "ldc-eder-militao", "nom": "\xC9der Milit\xE3o", "nationalite": "Br\xE9sil", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Real Madrid", "participations": [2022, 2024], "titres": 2, "buts": 0, "matchs": 0, "valeurJeu": 15, "noteJeu": 84 }, { "id": "ldc-david-alaba", "nom": "David Alaba", "nationalite": "Autriche", "poste": "DC", "postes": ["DG", "DC", "DD", "MDF", "MC", "MO"], "equipe": "Bayern Munich", "participations": [2013, 2020, 2022, 2024], "titres": 4, "buts": 0, "matchs": 0, "valeurJeu": 19, "noteJeu": 88 }, { "id": "ldc-diego-godin", "nom": "Diego God\xEDn", "nationalite": "Uruguay", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Atl\xE9tico de Madrid", "participations": [2014, 2016], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 14, "noteJeu": 85 }, { "id": "ldc-giorgio-chiellini", "nom": "Giorgio Chiellini", "nationalite": "Italie", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Juventus", "participations": [2015, 2017], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 18, "noteJeu": 90 }, { "id": "ldc-leonardo-bonucci", "nom": "Leonardo Bonucci", "nationalite": "Italie", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Juventus", "participations": [2015, 2017], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 16, "noteJeu": 84 }, { "id": "ldc-thiago-silva", "nom": "Thiago Silva", "nationalite": "Br\xE9sil", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Chelsea", "participations": [2020, 2021], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 18, "noteJeu": 88 }, { "id": "ldc-pepe", "nom": "Pepe", "nationalite": "Portugal", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Real Madrid", "participations": [2014, 2016, 2017], "titres": 3, "buts": 0, "matchs": 0, "valeurJeu": 12, "noteJeu": 87 }, { "id": "ldc-raphael-varane", "nom": "Rapha\xEBl Varane", "nationalite": "France", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Real Madrid", "participations": [2014, 2016, 2017, 2018], "titres": 4, "buts": 0, "matchs": 0, "valeurJeu": 18, "noteJeu": 91 }, { "id": "ldc-ashley-cole", "nom": "Ashley Cole", "nationalite": "Angleterre", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Chelsea", "participations": [2006, 2008, 2012], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 15, "noteJeu": 86 }, { "id": "ldc-patrice-evra", "nom": "Patrice \xC9vra", "nationalite": "France", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Manchester United", "participations": [2004, 2008, 2009, 2011, 2015], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 14, "noteJeu": 86 }, { "id": "ldc-maicon", "nom": "Maicon", "nationalite": "Br\xE9sil", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Inter Milan", "participations": [2010], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 11, "noteJeu": 86 }, { "id": "ldc-javier-zanetti", "nom": "Javier Zanetti", "nationalite": "Argentine", "poste": "DC", "postes": ["DG", "DC", "DD", "MDF", "MC", "MO"], "equipe": "Inter Milan", "participations": [2010], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 21, "noteJeu": 89 }, { "id": "ldc-william-saliba", "nom": "William Saliba", "nationalite": "France", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Arsenal", "participations": [2025], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 23, "noteJeu": 91 }, { "id": "ldc-gabriel-magalhaes", "nom": "Gabriel Magalh\xE3es", "nationalite": "Br\xE9sil", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Arsenal", "participations": [2025], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 11, "noteJeu": 85 }, { "id": "ldc-luka-modric", "nom": "Luka Modri\u0107", "nationalite": "Croatie", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Real Madrid", "participations": [2014, 2016, 2017, 2018, 2022, 2024], "titres": 6, "buts": 0, "matchs": 0, "valeurJeu": 25, "noteJeu": 96 }, { "id": "ldc-toni-kroos", "nom": "Toni Kroos", "nationalite": "Allemagne", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Real Madrid", "participations": [2013, 2016, 2017, 2018, 2022, 2024], "titres": 6, "buts": 0, "matchs": 0, "valeurJeu": 30, "noteJeu": 93 }, { "id": "ldc-casemiro", "nom": "Casemiro", "nationalite": "Br\xE9sil", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Real Madrid", "participations": [2016, 2017, 2018, 2022], "titres": 5, "buts": 0, "matchs": 0, "valeurJeu": 23, "noteJeu": 91 }, { "id": "ldc-xavi-hernandez", "nom": "Xavi Hern\xE1ndez", "nationalite": "Espagne", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "FC Barcelone", "participations": [2006, 2009, 2011, 2015], "titres": 4, "buts": 0, "matchs": 0, "valeurJeu": 27, "noteJeu": 95 }, { "id": "ldc-andres-iniesta", "nom": "Andr\xE9s Iniesta", "nationalite": "Espagne", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "FC Barcelone", "participations": [2006, 2009, 2011, 2015], "titres": 4, "buts": 0, "matchs": 0, "valeurJeu": 27, "noteJeu": 96 }, { "id": "ldc-sergio-busquets", "nom": "Sergio Busquets", "nationalite": "Espagne", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "FC Barcelone", "participations": [2009, 2011, 2015], "titres": 3, "buts": 0, "matchs": 0, "valeurJeu": 17, "noteJeu": 89 }, { "id": "ldc-bernardo-silva", "nom": "Bernardo Silva", "nationalite": "Portugal", "poste": "MC", "postes": ["MDF", "MC", "MO", "AG", "AD", "BU"], "equipe": "Manchester City", "participations": [2021, 2023], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 19, "noteJeu": 89 }, { "id": "ldc-kevin-de-bruyne", "nom": "Kevin De Bruyne", "nationalite": "Belgique", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Manchester City", "participations": [2021, 2023], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 27, "noteJeu": 94 }, { "id": "ldc-rodri", "nom": "Rodri", "nationalite": "Espagne", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Manchester City", "participations": [2021, 2023], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 24, "noteJeu": 92 }, { "id": "ldc-ilkay-gundogan", "nom": "\u0130lkay G\xFCndo\u011Fan", "nationalite": "Allemagne", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Manchester City", "participations": [2013, 2021, 2023], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 21, "noteJeu": 91 }, { "id": "ldc-fabinho", "nom": "Fabinho", "nationalite": "Br\xE9sil", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Liverpool", "participations": [2019, 2022], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 11, "noteJeu": 85 }, { "id": "ldc-jordan-henderson", "nom": "Jordan Henderson", "nationalite": "Angleterre", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Liverpool", "participations": [2018, 2019, 2022], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 11, "noteJeu": 84 }, { "id": "ldc-georginio-wijnaldum", "nom": "Georginio Wijnaldum", "nationalite": "Pays-Bas", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Liverpool", "participations": [2018, 2019], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 14, "noteJeu": 85 }, { "id": "ldc-thiago-alcantara", "nom": "Thiago Alc\xE2ntara", "nationalite": "Espagne", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Bayern Munich", "participations": [2011, 2020, 2022], "titres": 2, "buts": 0, "matchs": 0, "valeurJeu": 23, "noteJeu": 91 }, { "id": "ldc-joshua-kimmich", "nom": "Joshua Kimmich", "nationalite": "Allemagne", "poste": "MC", "postes": ["MDF", "MC", "MO", "DG", "DC", "DD"], "equipe": "Bayern Munich", "participations": [2020], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 19, "noteJeu": 88 }, { "id": "ldc-bastian-schweinsteiger", "nom": "Bastian Schweinsteiger", "nationalite": "Allemagne", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Bayern Munich", "participations": [2010, 2012, 2013], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 20, "noteJeu": 91 }, { "id": "ldc-xabi-alonso", "nom": "Xabi Alonso", "nationalite": "Espagne", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Real Madrid", "participations": [2005, 2014], "titres": 2, "buts": 0, "matchs": 0, "valeurJeu": 19, "noteJeu": 90 }, { "id": "ldc-steven-gerrard", "nom": "Steven Gerrard", "nationalite": "Angleterre", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Liverpool", "participations": [2005, 2007], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 25, "noteJeu": 97 }, { "id": "ldc-frank-lampard", "nom": "Frank Lampard", "nationalite": "Angleterre", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Chelsea", "participations": [2008, 2012], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 17, "noteJeu": 90 }, { "id": "ldc-paul-scholes", "nom": "Paul Scholes", "nationalite": "Angleterre", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Manchester United", "participations": [1999, 2008, 2009, 2011], "titres": 2, "buts": 0, "matchs": 0, "valeurJeu": 17, "noteJeu": 88 }, { "id": "ldc-ryan-giggs", "nom": "Ryan Giggs", "nationalite": "Pays de Galles", "poste": "MC", "postes": ["MDF", "MC", "MO", "AG", "AD", "BU"], "equipe": "Manchester United", "participations": [1999, 2008, 2009, 2011], "titres": 2, "buts": 0, "matchs": 0, "valeurJeu": 19, "noteJeu": 88 }, { "id": "ldc-andrea-pirlo", "nom": "Andrea Pirlo", "nationalite": "Italie", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "AC Milan", "participations": [2003, 2005, 2007, 2015], "titres": 2, "buts": 0, "matchs": 0, "valeurJeu": 30, "noteJeu": 94 }, { "id": "ldc-clarence-seedorf", "nom": "Clarence Seedorf", "nationalite": "Pays-Bas", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "AC Milan", "participations": [1995, 1998, 2003, 2007], "titres": 4, "buts": 0, "matchs": 0, "valeurJeu": 20, "noteJeu": 91 }, { "id": "ldc-kaka", "nom": "Kak\xE1", "nationalite": "Br\xE9sil", "poste": "MC", "postes": ["MDF", "MC", "MO", "AG", "AD", "BU"], "equipe": "AC Milan", "participations": [2005, 2007], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 30, "noteJeu": 96 }, { "id": "ldc-wesley-sneijder", "nom": "Wesley Sneijder", "nationalite": "Pays-Bas", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Inter Milan", "participations": [2010], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 21, "noteJeu": 91 }, { "id": "ldc-ivan-rakitic", "nom": "Ivan Rakiti\u0107", "nationalite": "Croatie", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "FC Barcelone", "participations": [2015], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 16, "noteJeu": 84 }, { "id": "ldc-marco-verratti", "nom": "Marco Verratti", "nationalite": "Italie", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Paris Saint-Germain", "participations": [2020], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 12, "noteJeu": 84 }, { "id": "ldc-vitinha", "nom": "Vitinha", "nationalite": "Portugal", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Paris Saint-Germain", "participations": [2025], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 22, "noteJeu": 91 }, { "id": "ldc-fabian-ruiz", "nom": "Fabi\xE1n Ruiz", "nationalite": "Espagne", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Paris Saint-Germain", "participations": [2025], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 13, "noteJeu": 87 }, { "id": "ldc-joao-neves", "nom": "Jo\xE3o Neves", "nationalite": "Portugal", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Paris Saint-Germain", "participations": [2025], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 14, "noteJeu": 86 }, { "id": "ldc-martin-degaard", "nom": "Martin \xD8degaard", "nationalite": "Norv\xE8ge", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Arsenal", "participations": [2025], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 21, "noteJeu": 90 }, { "id": "ldc-declan-rice", "nom": "Declan Rice", "nationalite": "Angleterre", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Arsenal", "participations": [2025], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 21, "noteJeu": 91 }, { "id": "ldc-jude-bellingham", "nom": "Jude Bellingham", "nationalite": "Angleterre", "poste": "MC", "postes": ["MDF", "MC", "MO", "AG", "AD", "BU"], "equipe": "Real Madrid", "participations": [2024], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 27, "noteJeu": 95 }, { "id": "ldc-federico-valverde", "nom": "Federico Valverde", "nationalite": "Uruguay", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Real Madrid", "participations": [2022, 2024], "titres": 2, "buts": 0, "matchs": 0, "valeurJeu": 19, "noteJeu": 88 }, { "id": "ldc-aurelien-tchouameni", "nom": "Aur\xE9lien Tchouam\xE9ni", "nationalite": "France", "poste": "MC", "postes": ["MDF", "MC", "MO", "DG", "DC", "DD"], "equipe": "Real Madrid", "participations": [2024], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 15, "noteJeu": 85 }, { "id": "ldc-cristiano-ronaldo", "nom": "Cristiano Ronaldo", "nationalite": "Portugal", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Real Madrid", "participations": [2008, 2009, 2014, 2016, 2017, 2018], "titres": 5, "buts": 140, "matchs": 183, "valeurJeu": 27, "noteJeu": 93 }, { "id": "ldc-lionel-messi", "nom": "Lionel Messi", "nationalite": "Argentine", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "FC Barcelone", "participations": [2006, 2009, 2011, 2015], "titres": 4, "buts": 129, "matchs": 163, "valeurJeu": 26, "noteJeu": 94 }, { "id": "ldc-robert-lewandowski", "nom": "Robert Lewandowski", "nationalite": "Pologne", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Bayern Munich", "participations": [2013, 2020], "titres": 1, "buts": 109, "matchs": 0, "valeurJeu": 28, "noteJeu": 92 }, { "id": "ldc-karim-benzema", "nom": "Karim Benzema", "nationalite": "France", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Real Madrid", "participations": [2014, 2016, 2017, 2018, 2022], "titres": 5, "buts": 90, "matchs": 0, "valeurJeu": 30, "noteJeu": 95 }, { "id": "ldc-kylian-mbappe", "nom": "Kylian Mbapp\xE9", "nationalite": "France", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Paris Saint-Germain", "participations": [2020], "titres": 0, "buts": 78, "matchs": 0, "valeurJeu": 30, "noteJeu": 96 }, { "id": "ldc-erling-haaland", "nom": "Erling Haaland", "nationalite": "Norv\xE8ge", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Manchester City", "participations": [2023], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 30, "noteJeu": 94 }, { "id": "ldc-vinicius-junior", "nom": "Vin\xEDcius J\xFAnior", "nationalite": "Br\xE9sil", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Real Madrid", "participations": [2022, 2024], "titres": 2, "buts": 0, "matchs": 0, "valeurJeu": 28, "noteJeu": 92 }, { "id": "ldc-mohamed-salah", "nom": "Mohamed Salah", "nationalite": "\xC9gypte", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Liverpool", "participations": [2018, 2019, 2022], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 30, "noteJeu": 97 }, { "id": "ldc-sadio-mane", "nom": "Sadio Man\xE9", "nationalite": "S\xE9n\xE9gal", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Liverpool", "participations": [2018, 2019, 2022], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 23, "noteJeu": 88 }, { "id": "ldc-roberto-firmino", "nom": "Roberto Firmino", "nationalite": "Br\xE9sil", "poste": "BU", "postes": ["AG", "AD", "BU", "MDF", "MC", "MO"], "equipe": "Liverpool", "participations": [2018, 2019, 2022], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 11, "noteJeu": 86 }, { "id": "ldc-gareth-bale", "nom": "Gareth Bale", "nationalite": "Pays de Galles", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Real Madrid", "participations": [2014, 2016, 2017, 2018], "titres": 5, "buts": 0, "matchs": 0, "valeurJeu": 23, "noteJeu": 89 }, { "id": "ldc-luis-suarez", "nom": "Luis Su\xE1rez", "nationalite": "Uruguay", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "FC Barcelone", "participations": [2015], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 27, "noteJeu": 93 }, { "id": "ldc-neymar", "nom": "Neymar", "nationalite": "Br\xE9sil", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "FC Barcelone", "participations": [2015, 2020], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 24, "noteJeu": 96 }, { "id": "ldc-ousmane-dembele", "nom": "Ousmane Demb\xE9l\xE9", "nationalite": "France", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Paris Saint-Germain", "participations": [2025], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 18, "noteJeu": 90 }, { "id": "ldc-khvicha-kvaratskhelia", "nom": "Khvicha Kvaratskhelia", "nationalite": "G\xE9orgie", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Paris Saint-Germain", "participations": [2025], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 19, "noteJeu": 88 }, { "id": "ldc-bradley-barcola", "nom": "Bradley Barcola", "nationalite": "France", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Paris Saint-Germain", "participations": [2025], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 12, "noteJeu": 85 }, { "id": "ldc-harry-kane", "nom": "Harry Kane", "nationalite": "Angleterre", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Tottenham Hotspur", "participations": [2019], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 29, "noteJeu": 96 }, { "id": "ldc-son-heung-min", "nom": "Son Heung-min", "nationalite": "Cor\xE9e du Sud", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Tottenham Hotspur", "participations": [2019], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 18, "noteJeu": 88 }, { "id": "ldc-antoine-griezmann", "nom": "Antoine Griezmann", "nationalite": "France", "poste": "BU", "postes": ["AG", "AD", "BU", "MDF", "MC", "MO"], "equipe": "Atl\xE9tico de Madrid", "participations": [2016], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 18, "noteJeu": 90 }, { "id": "ldc-alvaro-morata", "nom": "\xC1lvaro Morata", "nationalite": "Espagne", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Juventus", "participations": [2015, 2016, 2017], "titres": 2, "buts": 0, "matchs": 0, "valeurJeu": 16, "noteJeu": 85 }, { "id": "ldc-paulo-dybala", "nom": "Paulo Dybala", "nationalite": "Argentine", "poste": "BU", "postes": ["AG", "AD", "BU", "MDF", "MC", "MO"], "equipe": "Juventus", "participations": [2017], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 13, "noteJeu": 87 }, { "id": "ldc-gonzalo-higuain", "nom": "Gonzalo Higua\xEDn", "nationalite": "Argentine", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Juventus", "participations": [2016, 2017], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 16, "noteJeu": 85 }, { "id": "ldc-edinson-cavani", "nom": "Edinson Cavani", "nationalite": "Uruguay", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Paris Saint-Germain", "participations": [2020], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 22, "noteJeu": 88 }, { "id": "ldc-zlatan-ibrahimovic", "nom": "Zlatan Ibrahimovi\u0107", "nationalite": "Su\xE8de", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "FC Barcelone", "participations": [2010], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 25, "noteJeu": 96 }, { "id": "ldc-sergio-aguero", "nom": "Sergio Ag\xFCero", "nationalite": "Argentine", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Manchester City", "participations": [2021], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 19, "noteJeu": 90 }, { "id": "ldc-raheem-sterling", "nom": "Raheem Sterling", "nationalite": "Angleterre", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Manchester City", "participations": [2021], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 11, "noteJeu": 86 }, { "id": "ldc-riyad-mahrez", "nom": "Riyad Mahrez", "nationalite": "Alg\xE9rie", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Manchester City", "participations": [2021, 2023], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 15, "noteJeu": 84 }, { "id": "ldc-kingsley-coman", "nom": "Kingsley Coman", "nationalite": "France", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Bayern Munich", "participations": [2015, 2020], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 11, "noteJeu": 84 }, { "id": "ldc-serge-gnabry", "nom": "Serge Gnabry", "nationalite": "Allemagne", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Bayern Munich", "participations": [2020], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 12, "noteJeu": 87 }, { "id": "ldc-leroy-sane", "nom": "Leroy San\xE9", "nationalite": "Allemagne", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Bayern Munich", "participations": [2020], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 16, "noteJeu": 85 }, { "id": "ldc-raul", "nom": "Ra\xFAl", "nationalite": "Espagne", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Real Madrid", "participations": [1998, 2e3, 2002], "titres": 3, "buts": 71, "matchs": 0, "valeurJeu": 27, "noteJeu": 95 }, { "id": "ldc-andriy-shevchenko", "nom": "Andriy Shevchenko", "nationalite": "Ukraine", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "AC Milan", "participations": [2003, 2005], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 25, "noteJeu": 96 }, { "id": "ldc-filippo-inzaghi", "nom": "Filippo Inzaghi", "nationalite": "Italie", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "AC Milan", "participations": [2003, 2005, 2007], "titres": 2, "buts": 0, "matchs": 0, "valeurJeu": 21, "noteJeu": 89 }, { "id": "ldc-didier-drogba", "nom": "Didier Drogba", "nationalite": "C\xF4te d\u2019Ivoire", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Chelsea", "participations": [2008, 2012], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 19, "noteJeu": 88 }, { "id": "ldc-samuel-eto-o", "nom": "Samuel Eto\u2019o", "nationalite": "Cameroun", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "FC Barcelone", "participations": [2006, 2009, 2010], "titres": 3, "buts": 0, "matchs": 0, "valeurJeu": 29, "noteJeu": 92 }, { "id": "ldc-thierry-henry", "nom": "Thierry Henry", "nationalite": "France", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "FC Barcelone", "participations": [2006, 2009], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 28, "noteJeu": 93 }, { "id": "ldc-wayne-rooney", "nom": "Wayne Rooney", "nationalite": "Angleterre", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Manchester United", "participations": [2008, 2009, 2011], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 21, "noteJeu": 90 }, { "id": "ldc-fernando-torres", "nom": "Fernando Torres", "nationalite": "Espagne", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Chelsea", "participations": [2012, 2014, 2016], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 23, "noteJeu": 88 }, { "id": "ldc-david-villa", "nom": "David Villa", "nationalite": "Espagne", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "FC Barcelone", "participations": [2011], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 23, "noteJeu": 91 }, { "id": "ldc-pedro-rodriguez", "nom": "Pedro Rodr\xEDguez", "nationalite": "Espagne", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "FC Barcelone", "participations": [2009, 2011, 2015], "titres": 3, "buts": 0, "matchs": 0, "valeurJeu": 16, "noteJeu": 84 }, { "id": "ldc-arjen-robben", "nom": "Arjen Robben", "nationalite": "Pays-Bas", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Bayern Munich", "participations": [2010, 2012, 2013], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 19, "noteJeu": 91 }, { "id": "ldc-franck-ribery", "nom": "Franck Rib\xE9ry", "nationalite": "France", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Bayern Munich", "participations": [2010, 2013], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 22, "noteJeu": 91 }, { "id": "ldc-angel-di-maria", "nom": "\xC1ngel Di Mar\xEDa", "nationalite": "Argentine", "poste": "BU", "postes": ["AG", "AD", "BU", "MDF", "MC", "MO"], "equipe": "Real Madrid", "participations": [2014, 2020], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 19, "noteJeu": 91 }, { "id": "ldc-bukayo-saka", "nom": "Bukayo Saka", "nationalite": "Angleterre", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Arsenal", "participations": [2025], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 18, "noteJeu": 88 }, { "id": "ldc-rodrygo", "nom": "Rodrygo", "nationalite": "Br\xE9sil", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Real Madrid", "participations": [2022, 2024], "titres": 2, "buts": 0, "matchs": 0, "valeurJeu": 17, "noteJeu": 88 }], "worldcup": [{ "id": "worldcup-gianluigi-buffon", "nom": "Gianluigi Buffon", "nationalite": "Italie", "poste": "GB", "postes": ["GB"], "equipe": "Italie", "participations": [2006, 2010, 2014], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 25, "noteJeu": 96 }, { "id": "worldcup-iker-casillas", "nom": "Iker Casillas", "nationalite": "Espagne", "poste": "GB", "postes": ["GB"], "equipe": "Espagne", "participations": [2006, 2010, 2014], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 24, "noteJeu": 92 }, { "id": "worldcup-manuel-neuer", "nom": "Manuel Neuer", "nationalite": "Allemagne", "poste": "GB", "postes": ["GB"], "equipe": "Allemagne", "participations": [2010, 2014, 2018, 2022], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 30, "noteJeu": 92 }, { "id": "worldcup-hugo-lloris", "nom": "Hugo Lloris", "nationalite": "France", "poste": "GB", "postes": ["GB"], "equipe": "France", "participations": [2010, 2014, 2018, 2022], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 18, "noteJeu": 90 }, { "id": "worldcup-emiliano-martinez", "nom": "Emiliano Mart\xEDnez", "nationalite": "Argentine", "poste": "GB", "postes": ["GB"], "equipe": "Argentine", "participations": [2022], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 19, "noteJeu": 91 }, { "id": "worldcup-thibaut-courtois", "nom": "Thibaut Courtois", "nationalite": "Belgique", "poste": "GB", "postes": ["GB"], "equipe": "Belgique", "participations": [2014, 2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 28, "noteJeu": 95 }, { "id": "worldcup-alisson-becker", "nom": "Alisson Becker", "nationalite": "Br\xE9sil", "poste": "GB", "postes": ["GB"], "equipe": "Br\xE9sil", "participations": [2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 19, "noteJeu": 90 }, { "id": "worldcup-ederson", "nom": "Ederson", "nationalite": "Br\xE9sil", "poste": "GB", "postes": ["GB"], "equipe": "Br\xE9sil", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 23, "noteJeu": 89 }, { "id": "worldcup-jordan-pickford", "nom": "Jordan Pickford", "nationalite": "Angleterre", "poste": "GB", "postes": ["GB"], "equipe": "Angleterre", "participations": [2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 15, "noteJeu": 87 }, { "id": "worldcup-kasper-schmeichel", "nom": "Kasper Schmeichel", "nationalite": "Danemark", "poste": "GB", "postes": ["GB"], "equipe": "Danemark", "participations": [2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 16, "noteJeu": 84 }, { "id": "worldcup-guillermo-ochoa", "nom": "Guillermo Ochoa", "nationalite": "Mexique", "poste": "GB", "postes": ["GB"], "equipe": "Mexique", "participations": [2014, 2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 14, "noteJeu": 85 }, { "id": "worldcup-keylor-navas", "nom": "Keylor Navas", "nationalite": "Costa Rica", "poste": "GB", "postes": ["GB"], "equipe": "Costa Rica", "participations": [2014, 2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 20, "noteJeu": 90 }, { "id": "worldcup-tim-howard", "nom": "Tim Howard", "nationalite": "\xC9tats-Unis", "poste": "GB", "postes": ["GB"], "equipe": "\xC9tats-Unis", "participations": [2010, 2014], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 16, "noteJeu": 86 }, { "id": "worldcup-oliver-kahn", "nom": "Oliver Kahn", "nationalite": "Allemagne", "poste": "GB", "postes": ["GB"], "equipe": "Allemagne", "participations": [2002, 2006], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 21, "noteJeu": 90 }, { "id": "worldcup-fabien-barthez", "nom": "Fabien Barthez", "nationalite": "France", "poste": "GB", "postes": ["GB"], "equipe": "France", "participations": [1998, 2002, 2006], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 22, "noteJeu": 90 }, { "id": "worldcup-claudio-taffarel", "nom": "Cl\xE1udio Taffarel", "nationalite": "Br\xE9sil", "poste": "GB", "postes": ["GB"], "equipe": "Br\xE9sil", "participations": [1990, 1994, 1998], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 13, "noteJeu": 87 }, { "id": "worldcup-jose-luis-chilavert", "nom": "Jos\xE9 Luis Chilavert", "nationalite": "Paraguay", "poste": "GB", "postes": ["GB"], "equipe": "Paraguay", "participations": [1998, 2002], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 13, "noteJeu": 84 }, { "id": "worldcup-edwin-van-der-sar", "nom": "Edwin van der Sar", "nationalite": "Pays-Bas", "poste": "GB", "postes": ["GB"], "equipe": "Pays-Bas", "participations": [1998, 2006], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 17, "noteJeu": 90 }, { "id": "worldcup-paolo-maldini", "nom": "Paolo Maldini", "nationalite": "Italie", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Italie", "participations": [1990, 1994, 1998, 2002], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 27, "noteJeu": 95 }, { "id": "worldcup-fabio-cannavaro", "nom": "Fabio Cannavaro", "nationalite": "Italie", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Italie", "participations": [1998, 2002, 2006], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 18, "noteJeu": 88 }, { "id": "worldcup-carles-puyol", "nom": "Carles Puyol", "nationalite": "Espagne", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Espagne", "participations": [2002, 2006, 2010], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 19, "noteJeu": 88 }, { "id": "worldcup-gerard-pique", "nom": "Gerard Piqu\xE9", "nationalite": "Espagne", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Espagne", "participations": [2010, 2014, 2018], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 20, "noteJeu": 89 }, { "id": "worldcup-sergio-ramos", "nom": "Sergio Ramos", "nationalite": "Espagne", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Espagne", "participations": [2006, 2010, 2014, 2018], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 27, "noteJeu": 95 }, { "id": "worldcup-philipp-lahm", "nom": "Philipp Lahm", "nationalite": "Allemagne", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Allemagne", "participations": [2006, 2010, 2014], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 20, "noteJeu": 90 }, { "id": "worldcup-jerome-boateng", "nom": "J\xE9r\xF4me Boateng", "nationalite": "Allemagne", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Allemagne", "participations": [2010, 2014, 2018], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 11, "noteJeu": 84 }, { "id": "worldcup-mats-hummels", "nom": "Mats Hummels", "nationalite": "Allemagne", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Allemagne", "participations": [2014, 2018], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 22, "noteJeu": 88 }, { "id": "worldcup-raphael-varane", "nom": "Rapha\xEBl Varane", "nationalite": "France", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "France", "participations": [2014, 2018, 2022], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 18, "noteJeu": 90 }, { "id": "worldcup-samuel-umtiti", "nom": "Samuel Umtiti", "nationalite": "France", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "France", "participations": [2018], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 11, "noteJeu": 84 }, { "id": "worldcup-nicolas-otamendi", "nom": "Nicol\xE1s Otamendi", "nationalite": "Argentine", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Argentine", "participations": [2010, 2018, 2022], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 16, "noteJeu": 85 }, { "id": "worldcup-cristian-romero", "nom": "Cristian Romero", "nationalite": "Argentine", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Argentine", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 22, "noteJeu": 88 }, { "id": "worldcup-virgil-van-dijk", "nom": "Virgil van Dijk", "nationalite": "Pays-Bas", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Pays-Bas", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 26, "noteJeu": 92 }, { "id": "worldcup-ruben-dias", "nom": "R\xFAben Dias", "nationalite": "Portugal", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Portugal", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 20, "noteJeu": 89 }, { "id": "worldcup-pepe", "nom": "Pepe", "nationalite": "Portugal", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Portugal", "participations": [2010, 2014, 2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 16, "noteJeu": 86 }, { "id": "worldcup-thiago-silva", "nom": "Thiago Silva", "nationalite": "Br\xE9sil", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Br\xE9sil", "participations": [2010, 2014, 2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 18, "noteJeu": 88 }, { "id": "worldcup-marquinhos", "nom": "Marquinhos", "nationalite": "Br\xE9sil", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Br\xE9sil", "participations": [2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 22, "noteJeu": 88 }, { "id": "worldcup-cafu", "nom": "Cafu", "nationalite": "Br\xE9sil", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Br\xE9sil", "participations": [1994, 1998, 2002], "titres": 2, "buts": 0, "matchs": 0, "valeurJeu": 29, "noteJeu": 93 }, { "id": "worldcup-roberto-carlos", "nom": "Roberto Carlos", "nationalite": "Br\xE9sil", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Br\xE9sil", "participations": [1998, 2002, 2006], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 28, "noteJeu": 94 }, { "id": "worldcup-dani-alves", "nom": "Dani Alves", "nationalite": "Br\xE9sil", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Br\xE9sil", "participations": [2010, 2014, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 22, "noteJeu": 91 }, { "id": "worldcup-marcelo", "nom": "Marcelo", "nationalite": "Br\xE9sil", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Br\xE9sil", "participations": [2014, 2018], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 17, "noteJeu": 91 }, { "id": "worldcup-ashley-cole", "nom": "Ashley Cole", "nationalite": "Angleterre", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Angleterre", "participations": [2002, 2006, 2010], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 13, "noteJeu": 86 }, { "id": "worldcup-john-terry", "nom": "John Terry", "nationalite": "Angleterre", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Angleterre", "participations": [2006, 2010], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 19, "noteJeu": 90 }, { "id": "worldcup-rio-ferdinand", "nom": "Rio Ferdinand", "nationalite": "Angleterre", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Angleterre", "participations": [2002, 2006], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 22, "noteJeu": 89 }, { "id": "worldcup-diego-godin", "nom": "Diego God\xEDn", "nationalite": "Uruguay", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Uruguay", "participations": [2010, 2014, 2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 11, "noteJeu": 85 }, { "id": "worldcup-jose-maria-gimenez", "nom": "Jos\xE9 Mar\xEDa Gim\xE9nez", "nationalite": "Uruguay", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Uruguay", "participations": [2014, 2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 12, "noteJeu": 85 }, { "id": "worldcup-kalidou-koulibaly", "nom": "Kalidou Koulibaly", "nationalite": "S\xE9n\xE9gal", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "S\xE9n\xE9gal", "participations": [2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 13, "noteJeu": 87 }, { "id": "worldcup-achraf-hakimi", "nom": "Achraf Hakimi", "nationalite": "Maroc", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Maroc", "participations": [2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 23, "noteJeu": 89 }, { "id": "worldcup-josko-gvardiol", "nom": "Jo\u0161ko Gvardiol", "nationalite": "Croatie", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Croatie", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 17, "noteJeu": 89 }, { "id": "worldcup-john-stones", "nom": "John Stones", "nationalite": "Angleterre", "poste": "DC", "postes": ["DG", "DC", "DD", "MDF", "MC", "MO"], "equipe": "Angleterre", "participations": [2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 15, "noteJeu": 85 }, { "id": "worldcup-kyle-walker", "nom": "Kyle Walker", "nationalite": "Angleterre", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Angleterre", "participations": [2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 13, "noteJeu": 85 }, { "id": "worldcup-harry-maguire", "nom": "Harry Maguire", "nationalite": "Angleterre", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Angleterre", "participations": [2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 10, "noteJeu": 82 }, { "id": "worldcup-matthijs-de-ligt", "nom": "Matthijs de Ligt", "nationalite": "Pays-Bas", "poste": "DC", "postes": ["DG", "DC", "DD"], "equipe": "Pays-Bas", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 11, "noteJeu": 85 }, { "id": "worldcup-alphonso-davies", "nom": "Alphonso Davies", "nationalite": "Canada", "poste": "DC", "postes": ["DG", "DC", "DD", "AG", "AD", "BU"], "equipe": "Canada", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 19, "noteJeu": 89 }, { "id": "worldcup-trent-alexander-arnold", "nom": "Trent Alexander-Arnold", "nationalite": "Angleterre", "poste": "DC", "postes": ["DG", "DC", "DD", "MDF", "MC", "MO"], "equipe": "Angleterre", "participations": [2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 18, "noteJeu": 91 }, { "id": "worldcup-xavi-hernandez", "nom": "Xavi Hern\xE1ndez", "nationalite": "Espagne", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Espagne", "participations": [2002, 2006, 2010, 2014], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 30, "noteJeu": 92 }, { "id": "worldcup-andres-iniesta", "nom": "Andr\xE9s Iniesta", "nationalite": "Espagne", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Espagne", "participations": [2006, 2010, 2014, 2018], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 24, "noteJeu": 92 }, { "id": "worldcup-sergio-busquets", "nom": "Sergio Busquets", "nationalite": "Espagne", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Espagne", "participations": [2010, 2014, 2018, 2022], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 22, "noteJeu": 89 }, { "id": "worldcup-xabi-alonso", "nom": "Xabi Alonso", "nationalite": "Espagne", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Espagne", "participations": [2006, 2010, 2014], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 20, "noteJeu": 91 }, { "id": "worldcup-toni-kroos", "nom": "Toni Kroos", "nationalite": "Allemagne", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Allemagne", "participations": [2010, 2014, 2018], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 27, "noteJeu": 97 }, { "id": "worldcup-bastian-schweinsteiger", "nom": "Bastian Schweinsteiger", "nationalite": "Allemagne", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Allemagne", "participations": [2006, 2010, 2014], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 22, "noteJeu": 90 }, { "id": "worldcup-mesut-ozil", "nom": "Mesut \xD6zil", "nationalite": "Allemagne", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Allemagne", "participations": [2010, 2014, 2018], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 22, "noteJeu": 91 }, { "id": "worldcup-luka-modric", "nom": "Luka Modri\u0107", "nationalite": "Croatie", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Croatie", "participations": [2006, 2014, 2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 28, "noteJeu": 94 }, { "id": "worldcup-ivan-rakitic", "nom": "Ivan Rakiti\u0107", "nationalite": "Croatie", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Croatie", "participations": [2014, 2018], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 15, "noteJeu": 85 }, { "id": "worldcup-paul-pogba", "nom": "Paul Pogba", "nationalite": "France", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "France", "participations": [2014, 2018], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 23, "noteJeu": 89 }, { "id": "worldcup-n-golo-kante", "nom": "N\u2019Golo Kant\xE9", "nationalite": "France", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "France", "participations": [2018], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 21, "noteJeu": 88 }, { "id": "worldcup-kevin-de-bruyne", "nom": "Kevin De Bruyne", "nationalite": "Belgique", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Belgique", "participations": [2014, 2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 26, "noteJeu": 95 }, { "id": "worldcup-bernardo-silva", "nom": "Bernardo Silva", "nationalite": "Portugal", "poste": "MC", "postes": ["MDF", "MC", "MO", "AG", "AD", "BU"], "equipe": "Portugal", "participations": [2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 17, "noteJeu": 88 }, { "id": "worldcup-bruno-fernandes", "nom": "Bruno Fernandes", "nationalite": "Portugal", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Portugal", "participations": [2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 20, "noteJeu": 88 }, { "id": "worldcup-jude-bellingham", "nom": "Jude Bellingham", "nationalite": "Angleterre", "poste": "MC", "postes": ["MDF", "MC", "MO", "AG", "AD", "BU"], "equipe": "Angleterre", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 24, "noteJeu": 97 }, { "id": "worldcup-declan-rice", "nom": "Declan Rice", "nationalite": "Angleterre", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Angleterre", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 17, "noteJeu": 90 }, { "id": "worldcup-pedri", "nom": "Pedri", "nationalite": "Espagne", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Espagne", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 22, "noteJeu": 89 }, { "id": "worldcup-rodri", "nom": "Rodri", "nationalite": "Espagne", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Espagne", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 29, "noteJeu": 97 }, { "id": "worldcup-federico-valverde", "nom": "Federico Valverde", "nationalite": "Uruguay", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Uruguay", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 20, "noteJeu": 89 }, { "id": "worldcup-casemiro", "nom": "Casemiro", "nationalite": "Br\xE9sil", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Br\xE9sil", "participations": [2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 20, "noteJeu": 89 }, { "id": "worldcup-lucas-paqueta", "nom": "Lucas Paquet\xE1", "nationalite": "Br\xE9sil", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Br\xE9sil", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 11, "noteJeu": 86 }, { "id": "worldcup-alexis-mac-allister", "nom": "Alexis Mac Allister", "nationalite": "Argentine", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Argentine", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 18, "noteJeu": 90 }, { "id": "worldcup-rodrigo-de-paul", "nom": "Rodrigo De Paul", "nationalite": "Argentine", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Argentine", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 12, "noteJeu": 85 }, { "id": "worldcup-enzo-fernandez", "nom": "Enzo Fern\xE1ndez", "nationalite": "Argentine", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Argentine", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 19, "noteJeu": 91 }, { "id": "worldcup-andrea-pirlo", "nom": "Andrea Pirlo", "nationalite": "Italie", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Italie", "participations": [2006, 2010, 2014], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 25, "noteJeu": 97 }, { "id": "worldcup-daniele-de-rossi", "nom": "Daniele De Rossi", "nationalite": "Italie", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Italie", "participations": [2006, 2010, 2014], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 16, "noteJeu": 85 }, { "id": "worldcup-steven-gerrard", "nom": "Steven Gerrard", "nationalite": "Angleterre", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Angleterre", "participations": [2006, 2010, 2014], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 26, "noteJeu": 96 }, { "id": "worldcup-frank-lampard", "nom": "Frank Lampard", "nationalite": "Angleterre", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Angleterre", "participations": [2006, 2010, 2014], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 22, "noteJeu": 91 }, { "id": "worldcup-david-beckham", "nom": "David Beckham", "nationalite": "Angleterre", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Angleterre", "participations": [1998, 2002, 2006], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 19, "noteJeu": 91 }, { "id": "worldcup-zinedine-zidane", "nom": "Zin\xE9dine Zidane", "nationalite": "France", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "France", "participations": [1998, 2002, 2006], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 25, "noteJeu": 97 }, { "id": "worldcup-diego-maradona", "nom": "Diego Maradona", "nationalite": "Argentine", "poste": "MC", "postes": ["MDF", "MC", "MO", "AG", "AD", "BU"], "equipe": "Argentine", "participations": [1982, 1986, 1990, 1994], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 25, "noteJeu": 96 }, { "id": "worldcup-james-rodriguez", "nom": "James Rodr\xEDguez", "nationalite": "Colombie", "poste": "MC", "postes": ["MDF", "MC", "MO", "AG", "AD", "BU"], "equipe": "Colombie", "participations": [2014, 2018], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 16, "noteJeu": 84 }, { "id": "worldcup-christian-eriksen", "nom": "Christian Eriksen", "nationalite": "Danemark", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Danemark", "participations": [2010, 2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 12, "noteJeu": 85 }, { "id": "worldcup-jamal-musiala", "nom": "Jamal Musiala", "nationalite": "Allemagne", "poste": "MC", "postes": ["MDF", "MC", "MO", "AG", "AD", "BU"], "equipe": "Allemagne", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 17, "noteJeu": 89 }, { "id": "worldcup-joshua-kimmich", "nom": "Joshua Kimmich", "nationalite": "Allemagne", "poste": "MC", "postes": ["MDF", "MC", "MO", "DG", "DC", "DD"], "equipe": "Allemagne", "participations": [2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 21, "noteJeu": 90 }, { "id": "worldcup-frenkie-de-jong", "nom": "Frenkie de Jong", "nationalite": "Pays-Bas", "poste": "MC", "postes": ["MDF", "MC", "MO"], "equipe": "Pays-Bas", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 23, "noteJeu": 91 }, { "id": "worldcup-aurelien-tchouameni", "nom": "Aur\xE9lien Tchouam\xE9ni", "nationalite": "France", "poste": "MC", "postes": ["MDF", "MC", "MO", "DG", "DC", "DD"], "equipe": "France", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 14, "noteJeu": 87 }, { "id": "worldcup-kylian-mbappe", "nom": "Kylian Mbapp\xE9", "nationalite": "France", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "France", "participations": [2018, 2022], "titres": 1, "buts": 22, "matchs": 0, "valeurJeu": 24, "noteJeu": 94 }, { "id": "worldcup-lionel-messi", "nom": "Lionel Messi", "nationalite": "Argentine", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Argentine", "participations": [2006, 2010, 2014, 2018, 2022], "titres": 1, "buts": 21, "matchs": 0, "valeurJeu": 28, "noteJeu": 95 }, { "id": "worldcup-miroslav-klose", "nom": "Miroslav Klose", "nationalite": "Allemagne", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Allemagne", "participations": [2002, 2006, 2010, 2014], "titres": 1, "buts": 16, "matchs": 0, "valeurJeu": 21, "noteJeu": 88 }, { "id": "worldcup-ronaldo-nazario", "nom": "Ronaldo Naz\xE1rio", "nationalite": "Br\xE9sil", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Br\xE9sil", "participations": [1998, 2002, 2006], "titres": 2, "buts": 15, "matchs": 0, "valeurJeu": 29, "noteJeu": 94 }, { "id": "worldcup-gerd-muller", "nom": "Gerd M\xFCller", "nationalite": "Allemagne", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Allemagne", "participations": [1970, 1974], "titres": 1, "buts": 14, "matchs": 0, "valeurJeu": 30, "noteJeu": 94 }, { "id": "worldcup-just-fontaine", "nom": "Just Fontaine", "nationalite": "France", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "France", "participations": [1958], "titres": 0, "buts": 13, "matchs": 0, "valeurJeu": 21, "noteJeu": 90 }, { "id": "worldcup-pele", "nom": "Pel\xE9", "nationalite": "Br\xE9sil", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Br\xE9sil", "participations": [1958, 1962, 1966, 1970], "titres": 3, "buts": 12, "matchs": 0, "valeurJeu": 25, "noteJeu": 92 }, { "id": "worldcup-mario-kempes", "nom": "Mario Kempes", "nationalite": "Argentine", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Argentine", "participations": [1974, 1978, 1982], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 21, "noteJeu": 90 }, { "id": "worldcup-gabriel-batistuta", "nom": "Gabriel Batistuta", "nationalite": "Argentine", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Argentine", "participations": [1994, 1998, 2002], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 23, "noteJeu": 91 }, { "id": "worldcup-thierry-henry", "nom": "Thierry Henry", "nationalite": "France", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "France", "participations": [1998, 2002, 2006, 2010], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 29, "noteJeu": 96 }, { "id": "worldcup-karim-benzema", "nom": "Karim Benzema", "nationalite": "France", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "France", "participations": [2014], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 25, "noteJeu": 93 }, { "id": "worldcup-neymar", "nom": "Neymar", "nationalite": "Br\xE9sil", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Br\xE9sil", "participations": [2014, 2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 24, "noteJeu": 96 }, { "id": "worldcup-vinicius-junior", "nom": "Vin\xEDcius J\xFAnior", "nationalite": "Br\xE9sil", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Br\xE9sil", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 25, "noteJeu": 96 }, { "id": "worldcup-richarlison", "nom": "Richarlison", "nationalite": "Br\xE9sil", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Br\xE9sil", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 16, "noteJeu": 84 }, { "id": "worldcup-harry-kane", "nom": "Harry Kane", "nationalite": "Angleterre", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Angleterre", "participations": [2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 26, "noteJeu": 94 }, { "id": "worldcup-marcus-rashford", "nom": "Marcus Rashford", "nationalite": "Angleterre", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Angleterre", "participations": [2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 15, "noteJeu": 87 }, { "id": "worldcup-bukayo-saka", "nom": "Bukayo Saka", "nationalite": "Angleterre", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Angleterre", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 19, "noteJeu": 90 }, { "id": "worldcup-raheem-sterling", "nom": "Raheem Sterling", "nationalite": "Angleterre", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Angleterre", "participations": [2014, 2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 11, "noteJeu": 84 }, { "id": "worldcup-robert-lewandowski", "nom": "Robert Lewandowski", "nationalite": "Pologne", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Pologne", "participations": [2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 27, "noteJeu": 96 }, { "id": "worldcup-luis-suarez", "nom": "Luis Su\xE1rez", "nationalite": "Uruguay", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Uruguay", "participations": [2010, 2014, 2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 24, "noteJeu": 92 }, { "id": "worldcup-edinson-cavani", "nom": "Edinson Cavani", "nationalite": "Uruguay", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Uruguay", "participations": [2010, 2014, 2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 21, "noteJeu": 90 }, { "id": "worldcup-diego-forlan", "nom": "Diego Forl\xE1n", "nationalite": "Uruguay", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Uruguay", "participations": [2002, 2010, 2014], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 21, "noteJeu": 90 }, { "id": "worldcup-david-villa", "nom": "David Villa", "nationalite": "Espagne", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Espagne", "participations": [2006, 2010, 2014], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 20, "noteJeu": 88 }, { "id": "worldcup-fernando-torres", "nom": "Fernando Torres", "nationalite": "Espagne", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Espagne", "participations": [2006, 2010, 2014], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 18, "noteJeu": 89 }, { "id": "worldcup-alvaro-morata", "nom": "\xC1lvaro Morata", "nationalite": "Espagne", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Espagne", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 15, "noteJeu": 84 }, { "id": "worldcup-romelu-lukaku", "nom": "Romelu Lukaku", "nationalite": "Belgique", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Belgique", "participations": [2014, 2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 17, "noteJeu": 90 }, { "id": "worldcup-cristiano-ronaldo", "nom": "Cristiano Ronaldo", "nationalite": "Portugal", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Portugal", "participations": [2006, 2010, 2014, 2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 27, "noteJeu": 97 }, { "id": "worldcup-rafael-leao", "nom": "Rafael Le\xE3o", "nationalite": "Portugal", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Portugal", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 17, "noteJeu": 91 }, { "id": "worldcup-joao-felix", "nom": "Jo\xE3o F\xE9lix", "nationalite": "Portugal", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Portugal", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 15, "noteJeu": 87 }, { "id": "worldcup-mohamed-salah", "nom": "Mohamed Salah", "nationalite": "\xC9gypte", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "\xC9gypte", "participations": [2018], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 28, "noteJeu": 94 }, { "id": "worldcup-sadio-mane", "nom": "Sadio Man\xE9", "nationalite": "S\xE9n\xE9gal", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "S\xE9n\xE9gal", "participations": [2018], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 21, "noteJeu": 88 }, { "id": "worldcup-antoine-griezmann", "nom": "Antoine Griezmann", "nationalite": "France", "poste": "BU", "postes": ["AG", "AD", "BU", "MDF", "MC", "MO"], "equipe": "France", "participations": [2014, 2018, 2022], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 19, "noteJeu": 89 }, { "id": "worldcup-olivier-giroud", "nom": "Olivier Giroud", "nationalite": "France", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "France", "participations": [2014, 2018, 2022], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 16, "noteJeu": 84 }, { "id": "worldcup-ousmane-dembele", "nom": "Ousmane Demb\xE9l\xE9", "nationalite": "France", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "France", "participations": [2018, 2022], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 21, "noteJeu": 90 }, { "id": "worldcup-lautaro-martinez", "nom": "Lautaro Mart\xEDnez", "nationalite": "Argentine", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Argentine", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 18, "noteJeu": 88 }, { "id": "worldcup-julian-alvarez", "nom": "Juli\xE1n \xC1lvarez", "nationalite": "Argentine", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Argentine", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 21, "noteJeu": 89 }, { "id": "worldcup-angel-di-maria", "nom": "\xC1ngel Di Mar\xEDa", "nationalite": "Argentine", "poste": "BU", "postes": ["AG", "AD", "BU", "MDF", "MC", "MO"], "equipe": "Argentine", "participations": [2010, 2014, 2018, 2022], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 21, "noteJeu": 90 }, { "id": "worldcup-thomas-muller", "nom": "Thomas M\xFCller", "nationalite": "Allemagne", "poste": "BU", "postes": ["AG", "AD", "BU", "MDF", "MC", "MO"], "equipe": "Allemagne", "participations": [2010, 2014, 2018, 2022], "titres": 1, "buts": 0, "matchs": 0, "valeurJeu": 22, "noteJeu": 89 }, { "id": "worldcup-kai-havertz", "nom": "Kai Havertz", "nationalite": "Allemagne", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Allemagne", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 13, "noteJeu": 86 }, { "id": "worldcup-leroy-sane", "nom": "Leroy San\xE9", "nationalite": "Allemagne", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Allemagne", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 14, "noteJeu": 87 }, { "id": "worldcup-ivan-perisic", "nom": "Ivan Peri\u0161i\u0107", "nationalite": "Croatie", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Croatie", "participations": [2014, 2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 16, "noteJeu": 85 }, { "id": "worldcup-andrej-kramaric", "nom": "Andrej Kramari\u0107", "nationalite": "Croatie", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Croatie", "participations": [2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 9, "noteJeu": 80 }, { "id": "worldcup-aleksandar-mitrovic", "nom": "Aleksandar Mitrovi\u0107", "nationalite": "Serbie", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Serbie", "participations": [2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 14, "noteJeu": 84 }, { "id": "worldcup-gareth-bale", "nom": "Gareth Bale", "nationalite": "Pays de Galles", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Pays de Galles", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 22, "noteJeu": 91 }, { "id": "worldcup-christian-pulisic", "nom": "Christian Pulisic", "nationalite": "\xC9tats-Unis", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "\xC9tats-Unis", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 11, "noteJeu": 85 }, { "id": "worldcup-hirving-lozano", "nom": "Hirving Lozano", "nationalite": "Mexique", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Mexique", "participations": [2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 14, "noteJeu": 87 }, { "id": "worldcup-jonathan-david", "nom": "Jonathan David", "nationalite": "Canada", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Canada", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 11, "noteJeu": 84 }, { "id": "worldcup-takefusa-kubo", "nom": "Takefusa Kubo", "nationalite": "Japon", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Japon", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 15, "noteJeu": 85 }, { "id": "worldcup-kaoru-mitoma", "nom": "Kaoru Mitoma", "nationalite": "Japon", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Japon", "participations": [2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 15, "noteJeu": 86 }, { "id": "worldcup-son-heung-min", "nom": "Son Heung-min", "nationalite": "Cor\xE9e du Sud", "poste": "BU", "postes": ["AG", "AD", "BU"], "equipe": "Cor\xE9e du Sud", "participations": [2014, 2018, 2022], "titres": 0, "buts": 0, "matchs": 0, "valeurJeu": 18, "noteJeu": 90 }] } };
@@ -8556,9 +8674,9 @@ var LABELS = {
   BU: "Avant-centre"
 };
 var PHASES_ACTIVES4 = ["question", "revelation", "tour"];
-var erreur4 = (code, message) => ({ erreur: code, message });
-var clone = (v) => v == null ? v : structuredClone(v);
-var arrondi = (n) => Math.round(n);
+var erreur4 = /* @__PURE__ */ __name((code, message) => ({ erreur: code, message }), "erreur");
+var clone = /* @__PURE__ */ __name((v) => v == null ? v : structuredClone(v), "clone");
+var arrondi = /* @__PURE__ */ __name((n) => Math.round(n), "arrondi");
 function melanger6(a) {
   const x = [...a];
   for (let i = x.length - 1; i > 0; i--) {
@@ -8567,16 +8685,20 @@ function melanger6(a) {
   }
   return x;
 }
-function normaliserMission3(texte) {
-  return String(texte ?? "").toLowerCase().replace(/æ/g, "a").replace(/œ/g, "o").replace(/ø/g, "o").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+__name(melanger6, "melanger");
+function normaliserMission3(texte2) {
+  return String(texte2 ?? "").toLowerCase().replace(/æ/g, "a").replace(/œ/g, "o").replace(/ø/g, "o").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
 }
+__name(normaliserMission3, "normaliserMission3");
 function compatible(slot, joueur) {
   const postes = joueur.postes || [];
   return slot === joueur.poste || postes.includes(slot) || slot === "MO" && (joueur.poste === "MC" || postes.includes("MC")) || slot === "MC" && (joueur.poste === "MO" || postes.includes("MO")) || slot === "DG" && (joueur.poste === "AG" || postes.includes("AG")) || slot === "DD" && (joueur.poste === "AD" || postes.includes("AD"));
 }
+__name(compatible, "compatible");
 function seuilMission3(config) {
   return config && config.jeu === "culture" ? Math.max(60, (config.temps_reponse || 30) + 15) : 60;
 }
+__name(seuilMission3, "seuilMission3");
 function configMission3Valide(salon, brut) {
   if (!brut || typeof brut !== "object" || Array.isArray(brut))
     return erreur4(
@@ -8588,10 +8710,10 @@ function configMission3Valide(salon, brut) {
   let manches = 10, difficulte = 0, progressive = false, types = null;
   let temps = 30, mode = "aveugle", formation = "4-3-3";
   let budget = null, offres = null;
-  const entier3 = (v, min, max) => {
+  const entier3 = /* @__PURE__ */ __name((v, min, max) => {
     const s = String(v);
     return /^[0-9]+$/.test(s) && Number(s) >= min && Number(s) <= max ? Number(s) : null;
-  };
+  }, "entier");
   if ("jeu" in brut) {
     if (["culture", "quiz"].includes(brut.jeu)) jeu = "culture";
     else if (["xi", "composition"].includes(brut.jeu)) jeu = "xi";
@@ -8711,19 +8833,20 @@ function configMission3Valide(salon, brut) {
     offres: offres ?? (mode === "draft" ? 5 : 4)
   } };
 }
-var formatId = (config) => (config.jeu === "culture" ? "culture-" : "xi-") + config.theme;
-var questionsTheme = (theme) => BANQUE_MISSION3.questions[theme] || [];
-var joueursTheme = (theme) => BANQUE_MISSION3.joueurs[theme] || [];
-var questionParId = (theme, id) => questionsTheme(theme).find((q) => q.id === id);
-var joueurParId = (theme, id) => joueursTheme(theme).find((j) => j.id === id);
-var participants = (jeu) => jeu.participants || [];
-var actifs = (jeu) => participants(jeu).map((p) => p.user_id).filter((uid) => !jeu.abandonnes.includes(uid));
-var dansSalon = (salon, uid) => (salon.joueurs || []).find((j) => j.id === uid);
-var present = (salon, uid) => {
+__name(configMission3Valide, "configMission3Valide");
+var formatId = /* @__PURE__ */ __name((config) => (config.jeu === "culture" ? "culture-" : "xi-") + config.theme, "formatId");
+var questionsTheme = /* @__PURE__ */ __name((theme) => BANQUE_MISSION3.questions[theme] || [], "questionsTheme");
+var joueursTheme = /* @__PURE__ */ __name((theme) => BANQUE_MISSION3.joueurs[theme] || [], "joueursTheme");
+var questionParId = /* @__PURE__ */ __name((theme, id) => questionsTheme(theme).find((q) => q.id === id), "questionParId");
+var joueurParId = /* @__PURE__ */ __name((theme, id) => joueursTheme(theme).find((j) => j.id === id), "joueurParId");
+var participants = /* @__PURE__ */ __name((jeu) => jeu.participants || [], "participants");
+var actifs = /* @__PURE__ */ __name((jeu) => participants(jeu).map((p) => p.user_id).filter((uid) => !jeu.abandonnes.includes(uid)), "actifs");
+var dansSalon = /* @__PURE__ */ __name((salon, uid) => (salon.joueurs || []).find((j) => j.id === uid), "dansSalon");
+var present = /* @__PURE__ */ __name((salon, uid) => {
   const j = dansSalon(salon, uid);
   return !!j && j.connecte !== false;
-};
-var pseudoDe = (jeu, uid) => (participants(jeu).find((p) => p.user_id === uid) || {}).pseudo || "?";
+}, "present");
+var pseudoDe = /* @__PURE__ */ __name((jeu, uid) => (participants(jeu).find((p) => p.user_id === uid) || {}).pseudo || "?", "pseudoDe");
 function cultureReveler(jeu, now) {
   const { config } = jeu;
   const q = questionParId(
@@ -8805,6 +8928,7 @@ function cultureReveler(jeu, now) {
   jeu.culture.historique.push(revelation2);
   jeu.majA = now;
 }
+__name(cultureReveler, "cultureReveler");
 function verdictCulture(jeu, raison) {
   const scores = jeu.culture.scores, bonnes = jeu.culture.bonnes;
   const liste = actifs(jeu);
@@ -8820,6 +8944,7 @@ function verdictCulture(jeu, raison) {
     texte: gagnants.length === 1 ? pseudoDe(jeu, gagnants[0]) + " gagne la Culture Mission3 (" + maxScore + " points)." : "\xC9galit\xE9 en Culture Mission3 (" + maxScore + " points)."
   };
 }
+__name(verdictCulture, "verdictCulture");
 function cultureAvancer(jeu, now) {
   if (jeu.tour >= jeu.tours_total) {
     jeu.phase = "fini";
@@ -8834,18 +8959,21 @@ function cultureAvancer(jeu, now) {
   }
   jeu.majA = now;
 }
+__name(cultureAvancer, "cultureAvancer");
 function cultureDebloquee(salon, jeu) {
   return actifs(jeu).every((uid) => !present(salon, uid) || (jeu.phase === "question" ? !!(jeu.culture.reponses[uid] && jeu.culture.reponses[uid].repondu) : jeu.phase === "revelation" ? !!jeu.culture.prets[uid] : true));
 }
+__name(cultureDebloquee, "cultureDebloquee");
 function alchimie(composition) {
-  const doubles = (cle) => {
+  const doubles = /* @__PURE__ */ __name((cle) => {
     const comptes = {};
     for (const e of composition)
       if (e[cle]) comptes[e[cle]] = (comptes[e[cle]] || 0) + 1;
     return Object.values(comptes).filter((n) => n > 1).length;
-  };
+  }, "doubles");
   return Math.min(10, 2 * doubles("equipe") + doubles("nationalite"));
 }
+__name(alchimie, "alchimie");
 function xiScores(jeu) {
   const noteMax = Math.max(1, jeu.xi.note_max || 10);
   const scores = {};
@@ -8869,14 +8997,15 @@ function xiScores(jeu) {
   }
   return scores;
 }
+__name(xiScores, "xiScores");
 function verdictXI(jeu, raison) {
   const scores = xiScores(jeu);
-  const cle = (u) => [
+  const cle = /* @__PURE__ */ __name((u) => [
     scores[u].score,
     scores[u].alchimie,
     scores[u].note_totale,
     scores[u].budget_restant || 0
-  ];
+  ], "cle");
   const liste = actifs(jeu);
   const gagnants = liste.filter((u) => !liste.some((w) => {
     const a = cle(w), b = cle(u);
@@ -8892,6 +9021,7 @@ function verdictXI(jeu, raison) {
     texte: gagnants.length === 1 ? pseudoDe(jeu, gagnants[0]) + " gagne le XI Mission3 (score " + scores[gagnants[0]].score + ")." : "\xC9galit\xE9 au XI Mission3."
   };
 }
+__name(verdictXI, "verdictXI");
 function xiPropositions(jeu) {
   const { config } = jeu;
   const actif = jeu.xi.actif;
@@ -8914,6 +9044,7 @@ function xiPropositions(jeu) {
   jeu.xi.poste = poste;
   jeu.xi.propositions = props.map((j) => j.id);
 }
+__name(xiPropositions, "xiPropositions");
 function xiAvancer(jeu, now) {
   const liste = actifs(jeu);
   if (liste.length <= 1) {
@@ -8945,6 +9076,7 @@ function xiAvancer(jeu, now) {
   xiPropositions(jeu);
   jeu.majA = now;
 }
+__name(xiAvancer, "xiAvancer");
 function appliquer(salon, jeu, acteur, action, now) {
   const { config } = jeu;
   if (!actifs(jeu).includes(acteur))
@@ -8990,10 +9122,10 @@ function appliquer(salon, jeu, acteur, action, now) {
       config.theme,
       jeu.culture.questions[jeu.tour - 1]
     );
-    const repInit = () => jeu.culture.reponses[acteur] || {
+    const repInit = /* @__PURE__ */ __name(() => jeu.culture.reponses[acteur] || {
       repondu: false,
       indices_vus: q.type === "indices" && q.indices.length ? 1 : 0
-    };
+    }, "repInit");
     if (type === "indice") {
       if (jeu.phase !== "question")
         return erreur4("phase_incorrecte", "Aucune question en cours");
@@ -9147,6 +9279,7 @@ function appliquer(salon, jeu, acteur, action, now) {
   xiAvancer(jeu, now);
   return { ok: true };
 }
+__name(appliquer, "appliquer");
 function transitions(salon, now, partisForces = []) {
   const jeu = salon.jeu;
   if (!jeu || !PHASES_ACTIVES4.includes(jeu.phase)) return false;
@@ -9187,6 +9320,7 @@ function transitions(salon, now, partisForces = []) {
   if (change) jeu.majA = now;
   return change;
 }
+__name(transitions, "transitions");
 function forcer(salon, jeu, uid, action, now) {
   if (salon.hoteId !== uid)
     return erreur4("hote_seul", "Action r\xE9serv\xE9e \xE0 l\u2019h\xF4te");
@@ -9248,6 +9382,7 @@ function forcer(salon, jeu, uid, action, now) {
   jeu.majA = now;
   return { ok: true };
 }
+__name(forcer, "forcer");
 function coquille(salon, config, manche, now) {
   return {
     jeuId: formatId(config),
@@ -9266,6 +9401,7 @@ function coquille(salon, config, manche, now) {
     majA: now
   };
 }
+__name(coquille, "coquille");
 function demarrerMission3(salon, configBrute = null, now = Date.now()) {
   const ancien = salon.jeu;
   if (ancien && PHASES_ACTIVES4.includes(ancien.phase))
@@ -9383,6 +9519,7 @@ function demarrerMission3(salon, configBrute = null, now = Date.now()) {
   salon.jeuId = jeu.jeuId;
   return { ok: true };
 }
+__name(demarrerMission3, "demarrerMission3");
 function configurer(salon, uid, configBrute, now) {
   if (salon.hoteId !== uid)
     return erreur4("hote_seul", "Action r\xE9serv\xE9e \xE0 l\u2019h\xF4te");
@@ -9407,6 +9544,7 @@ function configurer(salon, uid, configBrute, now) {
   salon.jeuId = salon.jeu.jeuId;
   return { ok: true };
 }
+__name(configurer, "configurer");
 var TYPES_JEU = [
   "reponse",
   "repondre",
@@ -9462,9 +9600,11 @@ function agirMission3(salon, uid, action, now = Date.now()) {
   jeu.majA = now;
   return { ok: true };
 }
+__name(agirMission3, "agirMission3");
 function tickMission3(salon, now = Date.now()) {
   return transitions(salon, now);
 }
+__name(tickMission3, "tickMission3");
 function avanceDepartMission3(salon, uidOuNow, now = Date.now()) {
   let uid = null;
   if (typeof uidOuNow === "number") now = uidOuNow;
@@ -9475,12 +9615,14 @@ function avanceDepartMission3(salon, uidOuNow, now = Date.now()) {
   const force = uid != null && j && j.connecte !== false ? [uid] : [];
   return transitions(salon, now, force);
 }
+__name(avanceDepartMission3, "avanceDepartMission3");
 function echeanceMission3(salon, now = Date.now()) {
   const jeu = salon.jeu;
   if (!jeu || !PHASES_ACTIVES4.includes(jeu.phase)) return null;
   const echeance = (jeu.majA || 0) + seuilMission3(jeu.config) * 1e3;
   return echeance > now ? echeance : null;
 }
+__name(echeanceMission3, "echeanceMission3");
 function vueMission3(salon, uid, now = Date.now()) {
   const jeu = salon.jeu;
   let config = jeu && jeu.config || salon.config || null;
@@ -9637,6 +9779,7 @@ function vueMission3(salon, uid, now = Date.now()) {
   }
   return base;
 }
+__name(vueMission3, "vueMission3");
 
 // src/esprit-logic.js
 var JEU_ESPRIT = "esprit";
@@ -9668,27 +9811,28 @@ var JEUX_ESPRIT = [
   { id: "dans-ta-tete", discipline: "psycho", nom: "Dans Ta T\xEAte", icone: "\u{1F4AD}", min: 2, max: 8, duree: "5 min", regle: "Pr\xE9vois le choix secret de la cible, indice vrai ou faux." }
 ];
 var JEU_PAR_ID = Object.fromEntries(JEUX_ESPRIT.map((j) => [j.id, j]));
-var propre2 = (s, max = 120) => String(s ?? "").trim().slice(0, max);
-var norm = (s) => propre2(s, 200).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
-var ids = (salon) => salon.joueurs.map((j) => j.id);
-var connectes3 = (salon) => salon.joueurs.filter((j) => j.connecte !== false);
-var membre3 = (salon, id) => salon.joueurs.some((j) => j.id === id);
-var pseudoDe2 = (salon, id) => (salon.joueurs.find((j) => j.id === id) || {}).pseudo || "Joueur";
-var de = (rng) => 1 + Math.floor(rng() * 6);
-var melanger7 = (a, rng) => {
+var propre2 = /* @__PURE__ */ __name((s, max = 120) => String(s ?? "").trim().slice(0, max), "propre");
+var norm = /* @__PURE__ */ __name((s) => propre2(s, 200).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim(), "norm");
+var ids = /* @__PURE__ */ __name((salon) => salon.joueurs.map((j) => j.id), "ids");
+var connectes3 = /* @__PURE__ */ __name((salon) => salon.joueurs.filter((j) => j.connecte !== false), "connectes");
+var membre3 = /* @__PURE__ */ __name((salon, id) => salon.joueurs.some((j) => j.id === id), "membre");
+var pseudoDe2 = /* @__PURE__ */ __name((salon, id) => (salon.joueurs.find((j) => j.id === id) || {}).pseudo || "Joueur", "pseudoDe");
+var de = /* @__PURE__ */ __name((rng) => 1 + Math.floor(rng() * 6), "de");
+var melanger7 = /* @__PURE__ */ __name((a, rng) => {
   const x = [...a];
   for (let i = x.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
     [x[i], x[j]] = [x[j], x[i]];
   }
   return x;
-};
-var choix = (a, rng) => a[Math.floor(rng() * a.length)];
+}, "melanger");
+var choix = /* @__PURE__ */ __name((a, rng) => a[Math.floor(rng() * a.length)], "choix");
 function scoresInit(salon) {
   const s = {};
   for (const j of salon.joueurs) s[j.id] = 0;
   return s;
 }
+__name(scoresInit, "scoresInit");
 function terminer2(salon, message) {
   const p = salon.jeu;
   p.phase = "fin";
@@ -9698,6 +9842,7 @@ function terminer2(salon, message) {
   salon.statut = "termine";
   return { ok: true };
 }
+__name(terminer2, "terminer");
 function mancheSuivante(salon, rng, maintenant) {
   const p = salon.jeu;
   if (p.manche >= p.manchesTotal) return terminer2(salon);
@@ -9705,15 +9850,18 @@ function mancheSuivante(salon, rng, maintenant) {
   demarrerManche(salon, rng, maintenant);
   return { ok: true };
 }
+__name(mancheSuivante, "mancheSuivante");
 function attendus(salon) {
   const p = salon.jeu, e = p.etat;
   if (!p || p.phase !== "jeu") return [];
   const fait = e.fait || {};
   return (e.attendus || []).filter((id) => !fait[id] && salon.joueurs.some((j) => j.id === id && j.connecte !== false));
 }
+__name(attendus, "attendus");
 function tousFaits(salon) {
   return attendus(salon).length === 0;
 }
+__name(tousFaits, "tousFaits");
 function demarrerEsprit(salon, config, rng = Math.random, maintenant = Date.now()) {
   const jeuId = config && config.jeu || salon.config && salon.config.jeu || "";
   const meta = JEU_PAR_ID[jeuId];
@@ -9740,6 +9888,7 @@ function demarrerEsprit(salon, config, rng = Math.random, maintenant = Date.now(
   demarrerManche(salon, rng, maintenant);
   return { ok: true };
 }
+__name(demarrerEsprit, "demarrerEsprit");
 function manchesPour(jeuId, n) {
   switch (jeuId) {
     case "molecule-express":
@@ -9781,6 +9930,7 @@ function manchesPour(jeuId, n) {
       return 3;
   }
 }
+__name(manchesPour, "manchesPour");
 var MOTS_DEFINIR = [
   "ami",
   "art",
@@ -10156,6 +10306,7 @@ function demarrerManche(salon, rng, maintenant) {
       e.sousPhase = "jeu";
   }
 }
+__name(demarrerManche, "demarrerManche");
 function nouvelleCharge(salon, rng) {
   const p = salon.jeu, e = p.etat;
   e.secret = { des: {} };
@@ -10178,7 +10329,8 @@ function nouvelleCharge(salon, rng) {
     }
   }
 }
-var tourId = (salon) => ids(salon)[salon.jeu.tour];
+__name(nouvelleCharge, "nouvelleCharge");
+var tourId = /* @__PURE__ */ __name((salon) => ids(salon)[salon.jeu.tour], "tourId");
 function avancerTour(salon) {
   const p = salon.jeu, joueurs = ids(salon);
   for (let k = 1; k <= joueurs.length; k++) {
@@ -10188,6 +10340,7 @@ function avancerTour(salon) {
     return;
   }
 }
+__name(avancerTour, "avancerTour");
 function finManche(salon, resume) {
   const p = salon.jeu;
   p.phase = "revelation";
@@ -10195,7 +10348,8 @@ function finManche(salon, resume) {
   p.message = resume;
   return { ok: true };
 }
-var estTour = (salon, uid) => tourId(salon) === uid;
+__name(finManche, "finManche");
+var estTour = /* @__PURE__ */ __name((salon, uid) => tourId(salon) === uid, "estTour");
 var RECETTES = [
   [{ H: 2 }, "H\u2082", 2],
   [{ O: 2 }, "O\u2082", 2],
@@ -10212,7 +10366,7 @@ function meilleuresMolecules(main) {
     compte[a] = (compte[a] || 0) + 1;
   });
   let meilleur = { points: 0, formules: [] };
-  const chercher = (reste, points, formules) => {
+  const chercher = /* @__PURE__ */ __name((reste, points, formules) => {
     if (points > meilleur.points) meilleur = { points, formules: [...formules] };
     for (const [besoin, nom, pts] of RECETTES) {
       if (Object.entries(besoin).every(([a, q]) => (reste[a] || 0) >= q)) {
@@ -10223,10 +10377,11 @@ function meilleuresMolecules(main) {
         chercher(suite, points + pts, [...formules, nom]);
       }
     }
-  };
+  }, "chercher");
   chercher(compte, 0, []);
   return meilleur;
 }
+__name(meilleuresMolecules, "meilleuresMolecules");
 var IONS = [
   { nom: "Na\u207A", charge: 1 },
   { nom: "Ca\xB2\u207A", charge: 2 },
@@ -10542,6 +10697,7 @@ function actionChimieMaths(salon, uid, a, rng, maintenant) {
       return null;
   }
 }
+__name(actionChimieMaths, "actionChimieMaths");
 function finTourCharge(salon, rng, maintenant, resume) {
   const p = salon.jeu;
   if (Math.max(...Object.values(p.scores)) >= 15)
@@ -10553,6 +10709,7 @@ function finTourCharge(salon, rng, maintenant, resume) {
   p.message = resume + " Au tour de " + pseudoDe2(salon, tourId(salon)) + ".";
   return { ok: true };
 }
+__name(finTourCharge, "finTourCharge");
 function voisinsGrille(cell, taille) {
   const x = cell % taille, y = Math.floor(cell / taille), r = [];
   if (x > 0) r.push(cell - 1);
@@ -10561,11 +10718,13 @@ function voisinsGrille(cell, taille) {
   if (y < taille - 1) r.push(cell + taille);
   return r;
 }
+__name(voisinsGrille, "voisinsGrille");
 function valenceLibre(e, cell) {
   const VAL = { H: 1, O: 2, N: 3, C: 4 };
   const degre = e.liaisons.filter(([u, v]) => u === cell || v === cell).length;
   return VAL[e.grille[cell].atome] - degre;
 }
+__name(valenceLibre, "valenceLibre");
 function composante(e, depart) {
   const vus = /* @__PURE__ */ new Set([depart]), file = [depart];
   while (file.length) {
@@ -10580,6 +10739,7 @@ function composante(e, depart) {
   }
   return [...vus];
 }
+__name(composante, "composante");
 function evaluerExpression(expr, des) {
   const s = String(expr || "").replace(/,/g, ".").replace(/[xX*]/g, "\xD7").replace(/\//g, "\xF7").replace(/-/g, "\u2212");
   if (!/^[\d\s+−×÷().]+$/.test(s) || s.length > 60) return null;
@@ -10592,7 +10752,7 @@ function evaluerExpression(expr, des) {
     reste.splice(i, 1);
   }
   let pos = 0;
-  const primaire = () => {
+  const primaire = /* @__PURE__ */ __name(() => {
     const t = jetons[pos++];
     if (t === "(") {
       const v2 = expression();
@@ -10603,8 +10763,8 @@ function evaluerExpression(expr, des) {
     const v = Number(t);
     if (!Number.isFinite(v)) throw 0;
     return v;
-  };
-  const terme = () => {
+  }, "primaire");
+  const terme = /* @__PURE__ */ __name(() => {
     let v = primaire();
     while (jetons[pos] === "\xD7" || jetons[pos] === "\xF7") {
       const op = jetons[pos++], d = primaire();
@@ -10612,15 +10772,15 @@ function evaluerExpression(expr, des) {
       v = op === "\xD7" ? v * d : v / d;
     }
     return v;
-  };
-  const expression = () => {
+  }, "terme");
+  const expression = /* @__PURE__ */ __name(() => {
     let v = terme();
     while (jetons[pos] === "+" || jetons[pos] === "\u2212") {
       const op = jetons[pos++], d = terme();
       v = op === "+" ? v + d : v - d;
     }
     return v;
-  };
+  }, "expression");
   try {
     const v = expression();
     if (pos !== jetons.length || !Number.isFinite(v)) return null;
@@ -10629,6 +10789,7 @@ function evaluerExpression(expr, des) {
     return null;
   }
 }
+__name(evaluerExpression, "evaluerExpression");
 function resoudreCible(salon) {
   const p = salon.jeu, e = p.etat, joueurs = ids(salon);
   const ecarts = joueurs.map((id) => e.reponses[id] ? Math.abs(e.reponses[id].valeur - e.cible) : Infinity);
@@ -10641,6 +10802,7 @@ function resoudreCible(salon) {
   }).join(" \xB7 ");
   return finManche(salon, "Cible " + e.cible + " \u2014 " + resume);
 }
+__name(resoudreCible, "resoudreCible");
 function actionPhiloPhysiquePsycho(salon, uid, a, rng, maintenant) {
   const p = salon.jeu, e = p.etat, joueurs = ids(salon);
   switch (p.jeu) {
@@ -11187,6 +11349,7 @@ function actionPhiloPhysiquePsycho(salon, uid, a, rng, maintenant) {
       return null;
   }
 }
+__name(actionPhiloPhysiquePsycho, "actionPhiloPhysiquePsycho");
 function toutesLiaisons() {
   const r = [];
   for (let c = 0; c < 25; c++) voisinsGrille(c, 5).forEach((v) => {
@@ -11194,6 +11357,7 @@ function toutesLiaisons() {
   });
   return r;
 }
+__name(toutesLiaisons, "toutesLiaisons");
 function cheminExiste(liaisons, estDepart, estArrivee) {
   const adj = {};
   liaisons.forEach((l) => {
@@ -11218,6 +11382,7 @@ function cheminExiste(liaisons, estDepart, estArrivee) {
   }
   return false;
 }
+__name(cheminExiste, "cheminExiste");
 function rayonLaser(e) {
   let x = 0, y = 2, dx = 1, dy = 0;
   const touchees = [], vus = /* @__PURE__ */ new Set();
@@ -11244,6 +11409,7 @@ function rayonLaser(e) {
   }
   return touchees;
 }
+__name(rayonLaser, "rayonLaser");
 function agirEsprit(salon, uid, action, rng = Math.random, maintenant = Date.now()) {
   if (!salon || !action || typeof action.type !== "string")
     return { erreur: "action_inconnue" };
@@ -11275,6 +11441,7 @@ function agirEsprit(salon, uid, action, rng = Math.random, maintenant = Date.now
   const a = action.action || {};
   return actionChimieMaths(salon, uid, a, rng, maintenant) || actionPhiloPhysiquePsycho(salon, uid, a, rng, maintenant) || { erreur: "action_inconnue" };
 }
+__name(agirEsprit, "agirEsprit");
 function forcerEsprit(salon, rng = Math.random, maintenant = Date.now()) {
   const p = salon.jeu, e = p.etat;
   if (p.phase !== "jeu") return { erreur: "phase_incorrecte" };
@@ -11287,6 +11454,7 @@ function forcerEsprit(salon, rng = Math.random, maintenant = Date.now()) {
   p.message = "Tour pass\xE9 par l\u2019h\xF4te.";
   return { ok: true };
 }
+__name(forcerEsprit, "forcerEsprit");
 function resoudreSimultaneForce(salon, rng, maintenant) {
   const p = salon.jeu, e = p.etat, joueurs = ids(salon);
   const absents = (e.attendus || []).filter((id) => !(e.fait || {})[id]);
@@ -11319,6 +11487,7 @@ function resoudreSimultaneForce(salon, rng, maintenant) {
   }
   return finManche(salon, "Manche avanc\xE9e par l\u2019h\xF4te (joueur absent).");
 }
+__name(resoudreSimultaneForce, "resoudreSimultaneForce");
 function tickEsprit(salon, maintenant = Date.now()) {
   const p = salon && salon.jeu;
   if (!p || p.jeuId !== JEU_ESPRIT || p.phase !== "jeu") return false;
@@ -11328,11 +11497,13 @@ function tickEsprit(salon, maintenant = Date.now()) {
   }
   return false;
 }
+__name(tickEsprit, "tickEsprit");
 function echeanceEsprit(salon) {
   const p = salon && salon.jeu;
   if (!p || p.phase !== "jeu") return null;
   return p.etat.deadline || null;
 }
+__name(echeanceEsprit, "echeanceEsprit");
 function avanceDepartEsprit(salon, maintenant = Date.now()) {
   const p = salon && salon.jeu;
   if (!p || p.jeuId !== JEU_ESPRIT || p.phase !== "jeu") return false;
@@ -11342,6 +11513,7 @@ function avanceDepartEsprit(salon, maintenant = Date.now()) {
   }
   return false;
 }
+__name(avanceDepartEsprit, "avanceDepartEsprit");
 function vueEsprit(salon, uid = "") {
   const p = salon.jeu;
   if (!p || p.jeuId !== JEU_ESPRIT) return null;
@@ -11365,17 +11537,91 @@ function vueEsprit(salon, uid = "") {
   copie.tourId = tourId(salon);
   return copie;
 }
+__name(vueEsprit, "vueEsprit");
+
+// src/avis-logic.js
+var MOTIF_CLE_AVIS = /^(exp|mode|mj|soiree|esprit):[^\s]{1,80}$/;
+function noteValide(note) {
+  if (note === null || note === void 0) return true;
+  const n = Number(note);
+  return Number.isFinite(n) && n >= 0.1 && n <= 5 && Math.abs(n * 10 - Math.round(n * 10)) < 1e-9;
+}
+__name(noteValide, "noteValide");
+function normaliserNote(note) {
+  if (note === null || note === void 0) return null;
+  return Math.round(Number(note) * 10) / 10;
+}
+__name(normaliserNote, "normaliserNote");
+function texte(v, max) {
+  return String(v == null ? "" : v).replace(/[<>&"]/g, "").trim().slice(0, max);
+}
+__name(texte, "texte");
+function metaPropre(meta) {
+  const m = meta || {};
+  return {
+    nom: texte(m.nom, 80),
+    icone: texte(m.icone, 8),
+    univers: texte(m.univers, 32)
+  };
+}
+__name(metaPropre, "metaPropre");
+function appliquerAvis(avis, uid, corps, maintenant = Date.now()) {
+  const cle = String(corps && corps.cle || "");
+  if (!uid || !MOTIF_CLE_AVIS.test(cle)) return { erreur: "avis_invalide" };
+  if (!noteValide(corps.note)) return { erreur: "note_invalide" };
+  avis.votes = avis.votes || {};
+  avis.metas = avis.metas || {};
+  const miens = avis.votes[uid] = avis.votes[uid] || {};
+  const avant = miens[cle] || {};
+  if (avant.ts && maintenant - avant.ts < 1e3)
+    return { erreur: "trop_vite" };
+  const apres = { ...avant, ts: maintenant };
+  if ("note" in corps) apres.note = normaliserNote(corps.note);
+  if ("aime" in corps) apres.aime = corps.aime === null ? null : !!corps.aime;
+  if ("favori" in corps) apres.favori = corps.favori === null ? null : !!corps.favori;
+  miens[cle] = apres;
+  const meta = metaPropre(corps.meta);
+  if (meta.nom) avis.metas[cle] = meta;
+  return { ok: true };
+}
+__name(appliquerAvis, "appliquerAvis");
+function classementAvis(avis, uid = "") {
+  const parCle = {};
+  for (const [joueur, miens] of Object.entries(avis && avis.votes || {})) {
+    for (const [cle, v] of Object.entries(miens || {})) {
+      if (!MOTIF_CLE_AVIS.test(cle) || !v) continue;
+      const e = parCle[cle] = parCle[cle] || { cle, somme: 0, votes: 0, aimes: 0, favoris: 0 };
+      if (typeof v.note === "number" && noteValide(v.note)) {
+        e.somme += v.note;
+        e.votes++;
+      }
+      if (v.aime) e.aimes++;
+      if (v.favori) e.favoris++;
+      void joueur;
+    }
+  }
+  const jeux = Object.values(parCle).filter((e) => e.votes || e.aimes || e.favoris).map((e) => ({
+    cle: e.cle,
+    moyenne: e.votes ? Math.round(e.somme / e.votes * 10) / 10 : null,
+    votes: e.votes,
+    aimes: e.aimes,
+    favoris: e.favoris,
+    meta: metaPropre((avis && avis.metas || {})[e.cle])
+  })).sort((a, b) => (b.moyenne || 0) - (a.moyenne || 0) || b.votes - a.votes || b.aimes - a.aimes || b.favoris - a.favoris || a.cle.localeCompare(b.cle));
+  return { jeux, miens: uid ? (avis && avis.votes || {})[uid] || {} : {} };
+}
+__name(classementAvis, "classementAvis");
 
 // src/worker.js
-var actionStandard = (agir) => (salon, uid, msg) => agir(salon, uid, {
+var actionStandard = /* @__PURE__ */ __name((agir) => (salon, uid, msg) => agir(salon, uid, {
   type: msg.action,
   config: msg.config ?? null,
   action: msg.actionClient
-});
+}), "actionStandard");
 var MOTEURS = {
   catalogue: {
     vue: vueCatalogue,
-    action: (salon, uid, msg) => agirCatalogue(
+    action: /* @__PURE__ */ __name((salon, uid, msg) => agirCatalogue(
       salon,
       uid,
       {
@@ -11389,7 +11635,7 @@ var MOTEURS = {
           chronoSec: msg.chronoSec
         }
       }
-    ),
+    ), "action"),
     tick: tickCatalogue,
     echeance: echeanceCatalogue,
     avanceDepart: avanceDepartCatalogue
@@ -11452,22 +11698,24 @@ function configDefautSalon(salon) {
     salon.config = { jeu: m[0], theme: m[1] };
   }
 }
-var moteurDe = (salon) => salon && MOTEURS[salon.jeuId] || null;
+__name(configDefautSalon, "configDefautSalon");
+var moteurDe = /* @__PURE__ */ __name((salon) => salon && MOTEURS[salon.jeuId] || null, "moteurDe");
 function vuePour(salon, uid = "") {
   const m = moteurDe(salon);
   return m ? vuePublique(salon, uid, m.vue(salon, uid)) : vuePublique(salon, uid);
 }
+__name(vuePour, "vuePour");
 var CORS = {
   "Access-Control-Allow-Origin": "https://emovie-the-game.github.io",
   "Access-Control-Allow-Headers": "authorization, content-type",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS"
 };
-var json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { ...CORS, "content-type": "application/json" } });
-var b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-var deB64url = (s) => Uint8Array.from(
+var json = /* @__PURE__ */ __name((obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { ...CORS, "content-type": "application/json" } }), "json");
+var b64url = /* @__PURE__ */ __name((buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""), "b64url");
+var deB64url = /* @__PURE__ */ __name((s) => Uint8Array.from(
   atob(s.replace(/-/g, "+").replace(/_/g, "/")),
   (c) => c.charCodeAt(0)
-);
+), "deB64url");
 async function cleHmac(secret) {
   return crypto.subtle.importKey(
     "raw",
@@ -11477,6 +11725,7 @@ async function cleHmac(secret) {
     ["sign", "verify"]
   );
 }
+__name(cleHmac, "cleHmac");
 async function jetonInvite(env, pseudo) {
   const charge = {
     sub: "invite:" + crypto.randomUUID(),
@@ -11491,6 +11740,7 @@ async function jetonInvite(env, pseudo) {
   );
   return { jeton: corps + "." + b64url(sig), id: charge.sub };
 }
+__name(jetonInvite, "jetonInvite");
 async function verifierInvite(env, jeton) {
   const [corps, sig] = String(jeton || "").split(".");
   if (!corps || !sig || !env.GUEST_SECRET) return null;
@@ -11509,6 +11759,7 @@ async function verifierInvite(env, jeton) {
     return null;
   }
 }
+__name(verifierInvite, "verifierInvite");
 async function verifierSupabase(env, jeton) {
   const r = await fetch(env.SUPABASE_URL + "/auth/v1/user", {
     headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, authorization: "Bearer " + jeton }
@@ -11517,19 +11768,21 @@ async function verifierSupabase(env, jeton) {
   const u = await r.json().catch(() => null);
   if (!u || !u.id) return null;
   const meta = u.user_metadata || {};
-  return { id: u.id, pseudo: meta.pseudo || meta.name || meta.full_name || "" };
+  return { id: u.id, pseudo: meta.pseudo || meta.name || meta.full_name || "", invite: u.is_anonymous === true };
 }
+__name(verifierSupabase, "verifierSupabase");
 async function identifier(env, requete, url) {
   const entete = requete.headers.get("authorization") || "";
   const jeton = entete.startsWith("Bearer ") ? entete.slice(7) : url.searchParams.get("jeton") || "";
   if (!jeton) return null;
   return await verifierInvite(env, jeton) || verifierSupabase(env, jeton);
 }
+__name(identifier, "identifier");
 var ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-var nouveauCode = () => Array.from(
+var nouveauCode = /* @__PURE__ */ __name(() => Array.from(
   crypto.getRandomValues(new Uint8Array(6)),
   (n) => ALPHABET[n % ALPHABET.length]
-).join("");
+).join(""), "nouveauCode");
 var worker_default = {
   async fetch(requete, env) {
     const url = new URL(requete.url);
@@ -11541,6 +11794,22 @@ var worker_default = {
       const pseudo = String(corps.pseudo || "").trim().slice(0, 24);
       if (!pseudo) return json({ erreur: "pseudo_requis" }, 400);
       return json(await jetonInvite(env, pseudo));
+    }
+    if (url.pathname === "/avis" && requete.method === "GET") {
+      const quiAvis = await identifier(env, requete, url).catch(() => null);
+      const registreAvis = env.SALONS.get(env.SALONS.idFromName("__REGISTRE__"));
+      return registreAvis.fetch("https://registre/registre/avis?uid=" + encodeURIComponent(quiAvis && !quiAvis.invite ? quiAvis.id : ""));
+    }
+    if (url.pathname === "/avis" && requete.method === "POST") {
+      const quiAvis = await identifier(env, requete, url);
+      if (!quiAvis || quiAvis.invite || String(quiAvis.id).startsWith("invite:"))
+        return json({ erreur: "compte_requis" }, 401);
+      const corps = await requete.json().catch(() => ({}));
+      const registreAvis = env.SALONS.get(env.SALONS.idFromName("__REGISTRE__"));
+      return registreAvis.fetch("https://registre/registre/avis", {
+        method: "POST",
+        body: JSON.stringify({ ...corps, uid: quiAvis.id })
+      });
     }
     const qui = await identifier(env, requete, url);
     if (!qui) return json({ erreur: "non_connecte" }, 401);
@@ -11572,7 +11841,7 @@ var worker_default = {
       }
       return json({ erreur: "creation_impossible" }, 500);
     }
-    const registre = () => env.SALONS.get(env.SALONS.idFromName("__REGISTRE__"));
+    const registre = /* @__PURE__ */ __name(() => env.SALONS.get(env.SALONS.idFromName("__REGISTRE__")), "registre");
     if (url.pathname === "/publics" && requete.method === "GET")
       return registre().fetch("https://registre/registre/publics");
     if (url.pathname === "/matchmaking" && requete.method === "POST") {
@@ -11606,6 +11875,9 @@ var worker_default = {
   }
 };
 var Salon = class {
+  static {
+    __name(this, "Salon");
+  }
   constructor(ctx, env) {
     this.ctx = ctx;
     this.env = env;
@@ -11706,6 +11978,23 @@ var Salon = class {
     reg.file = reg.file.filter((e) => e.expireA > maintenant);
     for (const [id, t] of Object.entries(reg.trouves))
       if (t.expireA < maintenant) delete reg.trouves[id];
+    if (url.pathname === "/registre/avis" && requete.method === "GET") {
+      const ligne = [...this.sql.exec("SELECT valeur FROM etat WHERE cle='avis'")][0];
+      const avis = ligne ? JSON.parse(ligne.valeur) : { votes: {}, metas: {} };
+      return json(classementAvis(avis, url.searchParams.get("uid") || ""));
+    }
+    if (url.pathname === "/registre/avis" && requete.method === "POST") {
+      const corps = await requete.json().catch(() => ({}));
+      const ligne = [...this.sql.exec("SELECT valeur FROM etat WHERE cle='avis'")][0];
+      const avis = ligne ? JSON.parse(ligne.valeur) : { votes: {}, metas: {} };
+      const r = appliquerAvis(avis, corps.uid, corps);
+      if (r.erreur) return json(r, r.erreur === "trop_vite" ? 429 : 400);
+      this.sql.exec(
+        "INSERT INTO etat(cle,valeur) VALUES('avis',?) ON CONFLICT(cle) DO UPDATE SET valeur=excluded.valeur",
+        JSON.stringify(avis)
+      );
+      return json(classementAvis(avis, corps.uid));
+    }
     if (url.pathname === "/registre/publics") {
       this.ecrireRegistre(reg);
       return json(Object.values(reg.publics).sort((a, b) => b.players - a.players).slice(0, 30));
@@ -12023,3 +12312,4 @@ export {
   Salon,
   worker_default as default
 };
+//# sourceMappingURL=worker.js.map
