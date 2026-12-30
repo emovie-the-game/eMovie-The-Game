@@ -6,7 +6,7 @@
      conservés d'une version à l'autre pour rester jouable hors ligne.
    Réseau d'abord partout : en ligne, on sert toujours la version fraîche
    et on met le cache à jour ; hors ligne, on sert la copie gardée. */
-const CACHE = 'qiduel-v1.0.31';
+const CACHE = 'qiduel-v1.0.32';
 const PACKS = 'qiduel-packs-v1';
 const CACHES_GARDES = [CACHE, PACKS];
 
@@ -15,12 +15,12 @@ const CACHES_GARDES = [CACHE, PACKS];
    paresseux (catalogue, soirée, football, packs de données et visuels) :
    ceux-là entrent dans PACKS à leur premier usage réel. */
 const SHELL = [
-  'index.html', 'styles.css?v=1.0.31', 'manifest.webmanifest', 'icon-192.svg', 'icon-512.svg', 'icon-maskable-512.svg',
-  'audio.js?v=1.0.31', 'favoris.js?v=1.0.31', 'avis-jeux.js?v=1.0.31', 'erreurs-joueur.js?v=1.0.31', 'texte-joueur.js?v=1.0.31', 'compteurs-catalogue.js?v=1.0.31', 'logo-assets.js?v=1.0.31', 'config.js?v=1.0.31',
-  'catalogue.js?v=1.0.31', 'notifications.js?v=1.0.31', 'lobbies.js?v=1.0.31', 'engine.js?v=1.0.31',
-  'prototypes.js?v=1.0.31', 'app.js?v=1.0.31', 'play.js?v=1.0.31', 'salons.js?v=1.0.31', 'salons-cloudflare.js?v=1.0.31', 'imposteur-online.js?v=1.0.31', 'imposteur-local.js?v=1.0.31',
-  'progression.js?v=1.0.31', 'social.js?v=1.0.31', 'compte-online.js?v=1.0.31', 'porte-profil.js?v=1.0.31', 'competitif.js?v=1.0.31',
-  'guide.js?v=1.0.31', 'partage-resultat.js?v=1.0.31', 'hors-ligne.js?v=1.0.31',
+  'index.html', 'styles.css?v=1.0.32', 'manifest.webmanifest', 'icon-192.svg', 'icon-512.svg', 'icon-maskable-512.svg',
+  'audio.js?v=1.0.32', 'favoris.js?v=1.0.32', 'avis-jeux.js?v=1.0.32', 'erreurs-joueur.js?v=1.0.32', 'texte-joueur.js?v=1.0.32', 'compteurs-catalogue.js?v=1.0.32', 'logo-assets.js?v=1.0.32', 'config.js?v=1.0.32',
+  'catalogue.js?v=1.0.32', 'notifications.js?v=1.0.32', 'lobbies.js?v=1.0.32', 'engine.js?v=1.0.32',
+  'prototypes.js?v=1.0.32', 'app.js?v=1.0.32', 'play.js?v=1.0.32', 'salons.js?v=1.0.32', 'salons-cloudflare.js?v=1.0.32', 'imposteur-online.js?v=1.0.32', 'imposteur-local.js?v=1.0.32',
+  'progression.js?v=1.0.32', 'social.js?v=1.0.32', 'compte-online.js?v=1.0.32', 'porte-profil.js?v=1.0.32', 'competitif.js?v=1.0.32',
+  'guide.js?v=1.0.32', 'partage-resultat.js?v=1.0.32', 'hors-ligne.js?v=1.0.32',
 ];
 const SHELL_FICHIERS = new Set(SHELL.map((p) => p.split('?')[0].replace(/^\.\//, '') || 'index.html'));
 
