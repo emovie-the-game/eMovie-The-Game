@@ -1741,7 +1741,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible{o
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.btn:active,.btn-partie:active{transform:none!important}}
 body.anim-reduites *,body.anim-reduites *::before,body.anim-reduites *::after{animation:none!important;transition:none!important}
 body.anim-reduites .chrono-barre.urgent{animation:none!important}
-/* ===== v1.0.26 — relief 3D (mise à jour fournie, portée sur la version actuelle) =====
+/* ===== v1.0.27 — relief 3D (mise à jour fournie, portée sur la version actuelle) =====
    Tranche sombre sous le bouton ; à l'appui, il descend dans sa tranche.
    Porté sans écraser L'Esprit, les avis, le néon ni l'Imposteur. */
 body :is(.btn-creer,.btn-local,.btn-primaire,.btn-partie:not(.secondaire),.btn-amis){box-shadow:0 5px 0 #6d0215,var(--halo-neon)}
