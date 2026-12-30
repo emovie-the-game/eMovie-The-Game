@@ -946,14 +946,16 @@
     dispoCourant = dispo;
     var F = global.EMOVIE_FAVORIS || null;
     function estFav(j) { return !!(F && F.contient('mj:' + j.id)); }
-    var titres = { tous:'🎮 Mini-jeux multijoueurs', connaissance:'🧠 Connaissance générale',
-      football:'⚽ Le stade — mini-jeux', culture:'🍿 Pop Culture — mini-jeux', soiree:'🎉 La soirée — mini-jeux' };
-    var filtres = [['tous','Tous'],['connaissance','🧠 Connaissance générale'],['football','⚽ Le stade'],['culture','🍿 Pop Culture'],['soiree','🎉 La soirée']];
+    /* Même structure que L'Esprit (demande Dawells 2026-12-30) :
+       étape, titre, note, chips disponibilité, sections par
+       univers comme les disciplines, cartes verticales.
+       Pop Culture et Le stade (catalogue) inchangés. */
+    var sections = [['connaissance','🧠','Connaissance générale'],
+      ['football','⚽','Le stade'],['culture','🍿','Pop Culture'],
+      ['soiree','🎉','La soirée']];
     var base = JEUX.filter(function (j) {
       return filtre === 'tous' || j.univers === filtre ||
         (filtre === 'soiree' && j.id === 'bombe-categories'); });
-    var comptes = { '': base.length, online: 0, local: base.length,
-      favoris: base.filter(estFav).length };
     var liste = base.filter(function (j) {
       if (dispo === 'online') return false;
       if (dispo === 'favoris') return estFav(j);
@@ -961,8 +963,7 @@
     });
     var chipsDispo = [['', 'Tous'], ['online', '🌐 En ligne'],
       ['local', '📱 Local'], ['favoris', '⭐ Favoris']];
-    var corps = liste.length
-      ? '<div class="mj-cartes">' + liste.map(function (j) {
+    function carte(j) {
           /* Article + boutons séparés : étoile jamais imbriquée,
              clic jeu inchangé (lobby). */
           return '<article class="mj-carte mj-carte-ligne" style="--accent:#FF2E4D">' +
@@ -975,7 +976,18 @@
             (global.EMOVIE_AVIS ? global.EMOVIE_AVIS.html('mj:' + j.id,
               { nom: j.nom, icone: j.icone, univers: j.univers }) : '') + '</div>' +
             '</article>';
-        }).join('') + '</div>'
+    }
+    var corps = liste.length
+      ? sections.map(function (s) {
+          var jeux = liste.filter(function (j) {
+            return j.univers === s[0] ||
+              (s[0] === 'soiree' && filtre === 'soiree' &&
+                j.id === 'bombe-categories');
+          });
+          if (!jeux.length) return '';
+          return '<h3 class="esprit-discipline">' + s[1] + ' ' + s[2] +
+            '</h3><div class="mj-cartes">' + jeux.map(carte).join('') + '</div>';
+        }).join('')
       : '<div class="rech-vide etat-vide-dispo"><span aria-hidden="true">' +
         (dispo === 'favoris' ? '⭐' : '🌐') + '</span><b>' +
         (dispo === 'favoris'
@@ -985,17 +997,20 @@
           ? 'Touche l’étoile ☆ d’un jeu pour le garder sous la main.'
           : 'Tout se joue en local sur un téléphone pour l’instant.') +
         '</p><button class="mj-btn" type="button" data-mj-dispo-tous>Voir tous les jeux</button></div>';
-    var d = montrer('<h2>' + titres[filtre] + '</h2>' +
-      '<div class="mj-meta"><span>🎮 ' + liste.length + ' jeux</span><span>👥 2+ joueurs</span><span>📱 Un téléphone</span></div>' +
-      '<div class="mj-filtres">' + filtres.map(function (f) {
-        return '<button class="mj-btn ' + (f[0] === filtre ? '' : 'alt') + '" data-mj-filtre="' + f[0] + '">' + f[1] + '</button>';
-      }).join('') + '</div>' +
+    var etape = filtre === 'connaissance'
+      ? '🧠 Connaissance générale' : '🎮 Mini-jeux multijoueurs';
+    var d = montrer('<p class="partie-etape">' + etape + '</p>' +
+      '<h2>' + base.length + ' jeux à jouer entre amis</h2>' +
+      '<p class="partie-note">' + (filtre === 'connaissance'
+        ? 'Quiz, histoire, géographie, sciences, logique. ' +
+          'En local sur un téléphone.'
+        : 'Connaissance générale, Le stade, Pop Culture, La soirée. ' +
+          'En local sur un téléphone.') + '</p>' +
       '<div class="rech-chips chips-dispo" role="group" aria-label="Filtrer par disponibilité">' +
       chipsDispo.map(function (c) {
         return '<button class="rech-chip' + (c[0] === dispo ? ' actif' : '') +
           '" type="button" data-mj-dispo="' + c[0] + '" aria-pressed="' +
-          (c[0] === dispo) + '">' + c[1] +
-          ' <span class="chip-compte">(' + comptes[c[0]] + ')</span></button>';
+          (c[0] === dispo) + '">' + c[1] + '</button>';
       }).join('') + '</div>' +
       '<button class="mj-btn" id="mj-soiree5">' + (filtre === 'connaissance'
         ? '🧠 Soirée Connaissance générale · 5 jeux au sort'
@@ -1004,8 +1019,6 @@
       '<button class="mj-btn alt" id="mj-fermer">Fermer</button>');
     d.querySelector('#mj-fermer').onclick = fermer;
     d.querySelector('#mj-soiree5').onclick = function () { lobby(null, true, filtre); };
-    d.querySelectorAll('[data-mj-filtre]').forEach(function (b) {
-      b.onclick = function () { ouvrir(b.dataset.mjFiltre, dispo); }; });
     d.querySelectorAll('[data-mj-dispo]').forEach(function (b) {
       b.onclick = function () { ouvrir(filtre, b.dataset.mjDispo); }; });
     var tous = d.querySelector('[data-mj-dispo-tous]');
@@ -1019,10 +1032,6 @@
         var y = d.scrollTop;
         ouvrir(filtre, dispo);
         var d2 = el(); if (d2) d2.scrollTop = y;
-      } else {
-        var chip = d.querySelector('[data-mj-dispo="favoris"] .chip-compte');
-        if (chip) chip.textContent =
-          '(' + base.filter(estFav).length + ')';
       }
     });
   }
