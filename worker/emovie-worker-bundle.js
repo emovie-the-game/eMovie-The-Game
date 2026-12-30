@@ -7403,41 +7403,149 @@ var ENTITES_COMPOSE = { "football": [["joueur-david-raya-0", "David Raya", "Gard
 var JEU_COMPOSE = "compose";
 var PHASES_ACTIVES = ["enchere", "vente", "choix-force", "revelation"];
 var SILENCE_FORCER_MS = 6e4;
+var CODE_POSTE = {
+  "Gardien de but": "GB",
+  "D\xE9fenseur gauche": "DG",
+  "D\xE9fenseur central": "DC",
+  "D\xE9fenseur droit": "DD",
+  "Milieu d\xE9fensif": "MDF",
+  "Milieu central": "MC",
+  "Milieu offensif": "MO",
+  "Milieu gauche": "MG",
+  "Milieu droit": "MD",
+  "Ailier gauche": "AG",
+  "Ailier droit": "AD",
+  "Buteur / avant-centre": "BU",
+  "Second attaquant": "SA"
+};
 var POOLS = {};
 for (const [univers, liste] of Object.entries(ENTITES_COMPOSE)) {
-  POOLS[univers] = liste.map(([id, label, poste_label, club, ligne, force, indices]) => ({ id, label, poste_label, club, ligne, force, indices }));
+  POOLS[univers] = liste.map(([id, label, poste_label, club, ligne, force, indices]) => ({
+    id,
+    label,
+    poste_label,
+    club,
+    ligne,
+    force,
+    indices,
+    poste: CODE_POSTE[poste_label] || ""
+  }));
 }
 var PAR_ID = {};
 for (const [univers, liste] of Object.entries(POOLS)) {
   PAR_ID[univers] = new Map(liste.map((e) => [e.id, e]));
 }
 var entite = (univers, id) => PAR_ID[univers]?.get(id) || null;
-function quotasPostes(taille) {
-  return taille === 11 ? { Gardiens: 1, D\u00E9fense: 4, Milieu: 3, Attaque: 3 } : taille === 5 ? { D\u00E9fense: 2, Milieu: 2, Attaque: 1 } : { D\u00E9fense: 1, Milieu: 1, Attaque: 1 };
+var FORMATIONS = {
+  3: [
+    { id: "1-1-1", nom: "1-1-1 \xB7 DEF \u2192 MIL \u2192 ATT", slots: ["DEF", "MIL", "ATT"] },
+    { id: "1-2", nom: "1-2 \xB7 DEF \u2192 ATT \u2192 ATT", slots: ["DEF", "ATT", "ATT"] },
+    { id: "2-1", nom: "2-1 \xB7 MIL \u2192 MIL \u2192 ATT", slots: ["MIL", "MIL", "ATT"] }
+  ],
+  5: [
+    {
+      id: "1-1-2-1",
+      nom: "1-1-2-1 \xB7 GB \u2192 DEF \u2192 2 MIL/ailiers \u2192 ATT",
+      slots: ["GB", "DEF", "MILAIL", "MILAIL", "ATT"]
+    },
+    {
+      id: "2-2-1",
+      nom: "2-2-1 \xB7 2 DEF \u2192 2 MIL \u2192 ATT",
+      slots: ["DEF", "DEF", "MIL", "MIL", "ATT"]
+    },
+    {
+      id: "1-2-1-1",
+      nom: "1-2-1-1 \xB7 GB \u2192 2 DEF \u2192 MIL \u2192 ATT",
+      slots: ["GB", "DEF", "DEF", "MIL", "ATT"]
+    },
+    {
+      id: "1-3-1",
+      nom: "1-3-1 \xB7 DEF \u2192 3 MIL \u2192 ATT",
+      slots: ["DEF", "MIL", "MIL", "MIL", "ATT"]
+    }
+  ],
+  11: [
+    {
+      id: "4-3-3",
+      nom: "4-3-3 \xB7 GB \u2192 DD DC DC DG \u2192 MDF MC MO \u2192 AD BU AG",
+      slots: ["GB", "DD", "DC", "DC", "DG", "MDF", "MC", "MO", "AD", "BU", "AG"]
+    },
+    {
+      id: "4-4-2",
+      nom: "4-4-2 \xB7 GB \u2192 DD DC DC DG \u2192 MD MC MC MG \u2192 BU BU",
+      slots: ["GB", "DD", "DC", "DC", "DG", "MD", "MC", "MC", "MG", "BU", "BU"]
+    },
+    {
+      id: "3-5-2",
+      nom: "3-5-2 \xB7 GB \u2192 DC DC DC \u2192 MD MDF MC MO MG \u2192 BU BU",
+      slots: ["GB", "DC", "DC", "DC", "MD", "MDF", "MC", "MO", "MG", "BU", "BU"]
+    },
+    {
+      id: "4-2-3-1",
+      nom: "4-2-3-1 \xB7 GB \u2192 DD DC DC DG \u2192 MDF MDF \u2192 MG MO MD \u2192 BU",
+      slots: ["GB", "DD", "DC", "DC", "DG", "MDF", "MDF", "MG", "MO", "MD", "BU"]
+    }
+  ]
+};
+var COMPAT_POSTES = {
+  GB: ["GB"],
+  DD: ["DD"],
+  DC: ["DC"],
+  DG: ["DG"],
+  DEF: ["DD", "DC", "DG"],
+  MDF: ["MDF"],
+  MC: ["MC"],
+  MO: ["MO"],
+  MG: ["MG"],
+  MD: ["MD"],
+  MIL: ["MDF", "MC", "MO", "MG", "MD"],
+  MILAIL: ["MDF", "MC", "MO", "MG", "MD", "AG", "AD"],
+  AG: ["AG"],
+  AD: ["AD"],
+  BU: ["BU"],
+  SA: ["SA"],
+  ATT: ["AG", "AD", "BU", "BU"]
+};
+function formationCompose(taille, id) {
+  const liste = FORMATIONS[taille] || FORMATIONS[5];
+  return liste.find((f) => f.id === id) || liste[0];
 }
-function ligneQuota(e, taille) {
-  if (!e) return null;
-  return taille < 11 && e.ligne === "Gardiens" ? "D\xE9fense" : e.ligne;
+var compatiblePoste = (slot, e) => !!e && (COMPAT_POSTES[slot] || []).includes(e.poste);
+function slotsRestants(config, ids3) {
+  const slots = formationCompose(config.taille, config.formation).slots;
+  const entites = (ids3 || []).map((id) => entite(config.univers, id)).filter(Boolean);
+  const memo = /* @__PURE__ */ new Map();
+  const chercher = (i, masque) => {
+    if (i >= entites.length) return { pris: 0, masque };
+    const cle = i + ":" + masque;
+    if (memo.has(cle)) return memo.get(cle);
+    let meilleur = chercher(i + 1, masque);
+    for (let k = 0; k < slots.length; k++) {
+      if (masque & 1 << k) continue;
+      if (!compatiblePoste(slots[k], entites[i])) continue;
+      const suite = chercher(i + 1, masque | 1 << k);
+      const pris = suite.pris + 1 + (slots[k] === entites[i].poste ? 1e-3 : 0);
+      if (pris > meilleur.pris) meilleur = { pris, masque: suite.masque };
+    }
+    memo.set(cle, meilleur);
+    return meilleur;
+  };
+  const solution = chercher(0, 0);
+  return slots.filter((_, k) => !(solution.masque & 1 << k));
+}
+function besoinPoste(config, ids3, e) {
+  if (config.univers !== "football") return true;
+  return slotsRestants(config, ids3).some((slot) => compatiblePoste(slot, e));
 }
 function besoinsPostes(config, ids3) {
-  const quotas = quotasPostes(config.taille), besoins = {};
-  const entites = (ids3 || []).map((id) => entite(config.univers, id)).filter(Boolean);
-  for (const ligne of Object.keys(quotas)) {
-    const deja = entites.filter((e) => ligneQuota(e, config.taille) === ligne).length;
-    besoins[ligne] = Math.max(0, quotas[ligne] - deja);
-  }
+  const besoins = {};
+  for (const slot of slotsRestants(config, ids3)) besoins[slot] = (besoins[slot] || 0) + 1;
   return besoins;
 }
-function besoinLigne(config, ids3, e) {
-  if (config.univers !== "football") return true;
-  const ligne = ligneQuota(e, config.taille);
-  return ligne !== null && (besoinsPostes(config, ids3)[ligne] || 0) > 0;
-}
+var besoinLigne = besoinPoste;
 function texteBesoins(config, ids3) {
-  const b = besoinsPostes(config, ids3);
-  const noms = { Gardiens: "GB", D\u00E9fense: "DEF", Milieu: "MIL", Attaque: "ATT" };
-  const morceaux = Object.keys(b).filter((l) => b[l] > 0).map((l) => b[l] + " " + noms[l]);
-  return morceaux.length ? morceaux.join(" \xB7 ") : "formation compl\xE8te";
+  const restants = slotsRestants(config, ids3);
+  return restants.length ? restants.join(" \xB7 ") : "formation compl\xE8te";
 }
 function melanger3(a, rng) {
   const x = [...a];
@@ -7457,7 +7565,8 @@ function configComposeValide(config) {
     univers: "football",
     mode: "encheres",
     devoilement: "devoile",
-    budget: 500
+    budget: 500,
+    formation: null
   };
   if ("taille" in config) {
     const t = entier(config.taille);
@@ -7481,6 +7590,12 @@ function configComposeValide(config) {
     if (b !== null && b >= 100 && b <= 5e3) cfg.budget = b;
     else return erreur("Config Compose invalide : budget entier entre 100 et 5000");
   }
+  if ("formation" in config && config.formation != null) {
+    if ((FORMATIONS[cfg.taille] || []).some((f) => f.id === config.formation))
+      cfg.formation = config.formation;
+    else return erreur("Config Compose invalide : formation inconnue pour ce format");
+  }
+  cfg.formation = formationCompose(cfg.taille, cfg.formation).id;
   return { ok: true, config: cfg };
 }
 function entitePublique(univers, id) {
@@ -7490,6 +7605,7 @@ function entitePublique(univers, id) {
     id: e.id,
     label: e.label,
     poste_label: e.poste_label,
+    poste: e.poste,
     club: e.club,
     ligne: e.ligne,
     force: e.force,
@@ -7653,9 +7769,9 @@ function preparerCompose(jeu, rng) {
     const candidates = POOLS[univers].filter((e) => !dejaPris2.has(e.id)).sort((a, b) => (rangFile.get(a.id) ?? 999999) - (rangFile.get(b.id) ?? 999999) || (a.id < b.id ? -1 : 1));
     let choisis = [];
     if (univers === "football") {
-      const besoins = besoinsPostes(jeu.config, jeu.compositions[autre2]);
-      for (const ligne of Object.keys(besoins)) {
-        choisis.push(...candidates.filter((e) => ligneQuota(e, taille) === ligne && !choisis.includes(e)).slice(0, besoins[ligne]));
+      for (const slot of slotsRestants(jeu.config, jeu.compositions[autre2])) {
+        const e = candidates.find((x) => compatiblePoste(slot, x) && !choisis.includes(x));
+        if (e) choisis.push(e);
       }
     } else choisis = candidates.slice(0, restants);
     if (choisis.length < restants)
@@ -7677,28 +7793,46 @@ function preparerCompose(jeu, rng) {
     ...jeu.file.slice(jeu.cible_index),
     ...jeu.file.slice(0, jeu.cible_index)
   ].map((id) => entite(univers, id)).filter((e) => e && !dejaPris.has(e.id));
-  const utile = (e) => [u1, u2].some((u) => !pleine(u) && besoinLigne(jeu.config, jeu.compositions[u], e));
+  const utile = () => true;
   jeu.vente = null;
   jeu.revelation = null;
+  let cibleTour = null;
+  if (univers === "football") {
+    const restants = {
+      [u1]: slotsRestants(jeu.config, jeu.compositions[u1]),
+      [u2]: slotsRestants(jeu.config, jeu.compositions[u2])
+    };
+    cibleTour = restants[designe].find((slot) => restants[autre].includes(slot)) || restants[designe][0] || null;
+  }
+  const compatibleCible = (e) => !cibleTour || compatiblePoste(cibleTour, e);
   if (mode === "choix-force") {
     let premier = null, mystere = null, sansReceveur = false;
-    for (const a of ordreFile) {
-      if (!besoinLigne(jeu.config, jeu.compositions[designe], a) || !besoinLigne(jeu.config, jeu.compositions[autre], a)) continue;
-      const b = ordreFile.find((e) => e.id !== a.id && besoinLigne(jeu.config, jeu.compositions[designe], e) && besoinLigne(jeu.config, jeu.compositions[autre], e));
+    let compatibles = ordreFile.filter((e) => compatibleCible(e) && besoinPoste(jeu.config, jeu.compositions[designe], e));
+    const communs = compatibles.filter((e) => besoinPoste(jeu.config, jeu.compositions[autre], e));
+    if (communs.length >= 2) compatibles = communs;
+    else sansReceveur = true;
+    for (const a of compatibles) {
+      const b = compatibles.find((e) => e.id !== a.id && Math.abs(e.force - a.force) <= 8);
       if (b) {
         premier = a;
         mystere = b;
         break;
       }
     }
-    if (!premier) {
-      const libres2 = ordreFile.filter((e) => besoinLigne(jeu.config, jeu.compositions[designe], e));
-      premier = libres2[0];
-      mystere = libres2[1];
-      sansReceveur = !!mystere && !besoinLigne(jeu.config, jeu.compositions[autre], mystere) && !besoinLigne(jeu.config, jeu.compositions[autre], premier);
+    if (!premier && compatibles.length >= 2) {
+      let ecartMin = Infinity;
+      for (const a of compatibles) for (const b of compatibles) {
+        if (a.id >= b.id) continue;
+        const ecart = Math.abs(a.force - b.force);
+        if (ecart < ecartMin) {
+          ecartMin = ecart;
+          premier = a;
+          mystere = b;
+        }
+      }
     }
     if (!premier || !mystere)
-      return erreur("Pool Compose insuffisant pour cet univers (seed compose-entites-parties \xE0 appliquer ?)");
+      return erreur("Pas assez de joueurs compatibles au poste " + (cibleTour || "?") + " pour la formation " + jeu.config.formation);
     jeu.cible_index = jeu.file.indexOf(premier.id);
     jeu.phase = "choix-force";
     jeu.enchere = null;
@@ -7706,14 +7840,15 @@ function preparerCompose(jeu, rng) {
       premier: premier.id,
       mystere: mystere.id,
       designe,
-      sans_receveur: sansReceveur
+      sans_receveur: sansReceveur,
+      poste_cible: cibleTour
     };
   } else {
-    const e = ordreFile.find(utile);
+    const e = ordreFile.find((x) => utile(x) && compatibleCible(x));
     if (!e)
-      return erreur("Pool Compose insuffisant pour cet univers (seed compose-entites-parties \xE0 appliquer ?)");
+      return erreur("Pas assez de joueurs compatibles au poste " + (cibleTour || "?") + " pour la formation " + jeu.config.formation);
     jeu.cible_index = jeu.file.indexOf(e.id);
-    const receveurs = [u1, u2].filter((u) => !pleine(u) && besoinLigne(jeu.config, jeu.compositions[u], e));
+    const receveurs = [u1, u2].filter((u) => !pleine(u) && besoinPoste(jeu.config, jeu.compositions[u], e));
     if (receveurs.length === 1) designe = receveurs[0];
     jeu.phase = "enchere";
     jeu.paire = null;
@@ -7723,7 +7858,8 @@ function preparerCompose(jeu, rng) {
       meneur: null,
       repondant: designe,
       proposeur: designe,
-      depart: 0
+      depart: 0,
+      poste_cible: cibleTour
     };
   }
   return { ok: true };
@@ -7928,11 +8064,26 @@ function demarrerCompose(salon, config = null, maintenant = Date.now(), rng = Ma
   if ((POOLS[cfg.univers] || []).length < 2 * cfg.taille)
     return erreur("Pool Compose insuffisant pour cet univers (seed compose-entites-parties \xE0 appliquer ?)");
   if (cfg.univers === "football") {
-    const quotas = quotasPostes(cfg.taille);
-    for (const ligne of Object.keys(quotas)) {
-      const dispo = POOLS.football.filter((e) => ligneQuota(e, cfg.taille) === ligne).length;
-      if (dispo < quotas[ligne] * 2)
-        return erreur("Pool Compose insuffisant en " + ligne.toLowerCase() + " pour deux formations compl\xE8tes");
+    const requis = [
+      ...formationCompose(cfg.taille, cfg.formation).slots,
+      ...formationCompose(cfg.taille, cfg.formation).slots
+    ];
+    const attribue = {};
+    const apparier = (i, vus) => {
+      if (i >= requis.length) return true;
+      for (let k = 0; k < POOLS.football.length; k++) {
+        if (vus[k] || !compatiblePoste(requis[i], POOLS.football[k])) continue;
+        vus[k] = true;
+        if (attribue[k] == null || apparier(attribue[k], vus)) {
+          attribue[k] = i;
+          return true;
+        }
+      }
+      return false;
+    };
+    for (let r2 = 0; r2 < requis.length; r2++) {
+      if (!apparier(r2, {}))
+        return erreur("Pas assez de joueurs compatibles au poste " + requis[r2] + " pour deux formations " + cfg.formation + " compl\xE8tes");
     }
   }
   const ordonnes = [...presents].sort((a, b) => (b.id === salon.hoteId) - (a.id === salon.hoteId));
@@ -8119,6 +8270,7 @@ function vueCompose(salon, pourId = "") {
     repondant: jeu.enchere.repondant,
     proposeur: jeu.enchere.proposeur,
     depart: 0,
+    poste_cible: jeu.enchere.poste_cible || null,
     minimum: jeu.enchere.prix === null ? null : jeu.enchere.prix < 0 ? jeu.enchere.prix - 1 : jeu.enchere.prix + 1
   } : null;
   const vente = jeu.vente ? {
@@ -8134,7 +8286,8 @@ function vueCompose(salon, pourId = "") {
     devoilement: cfg.devoilement,
     premier: cfg.devoilement === "indices" ? entiteIndices(cfg.univers, jeu.paire.premier) : entitePublique(cfg.univers, jeu.paire.premier),
     mystere: { mystere: true },
-    sans_receveur: !!jeu.paire.sans_receveur
+    sans_receveur: !!jeu.paire.sans_receveur,
+    poste_cible: jeu.paire.poste_cible || null
   } : null;
   const revelation = jeu.revelation ? {
     premier: entitePublique(cfg.univers, jeu.revelation.premier),
