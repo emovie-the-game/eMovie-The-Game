@@ -639,6 +639,14 @@ body{background:radial-gradient(900px 520px at 85% -10%,rgba(217,4,41,.38),trans
 .prix-monte{display:inline-block;animation:prixMonte .45s ease-out;color:#A3E635}
 .pulse-surenchere{animation:pulseSurenchere .5s ease-in-out 2}
 .meneur-change{animation:meneurChange .35s ease-out}
+/* Compose : besoins par poste, lisibles avant chaque proposition */
+.compose-poste-cible{border:1px solid rgba(255,46,77,.65);border-radius:14px;padding:10px 12px;background:rgba(217,4,41,.14);font-size:.95rem;line-height:1.4}
+.compose-poste-cible strong{color:#ffd94d;font-size:1.1rem}
+.compose-besoins{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.compose-besoins span{border:1px solid rgba(255,217,77,.45);border-radius:14px;
+  padding:9px 11px;background:rgba(255,217,77,.08);font-size:.9rem;line-height:1.35}
+.compose-besoins b{color:#ffd94d}
+@media(max-width:380px){.compose-besoins{grid-template-columns:1fr}}
 .compose-budgets .joueur-0{border-color:rgba(255,46,77,.65)}
 .compose-budgets .joueur-1{border-color:rgba(255,46,77,.65)}
 .compose-enchere-etat.joueur-0{outline:2px solid rgba(255,46,77,.7)}

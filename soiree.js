@@ -81,17 +81,17 @@
     { id: 'trio-encheres', nom: 'Compose ton Trio', icone: '🔱', priorite: 1,
       univers: ['football', 'culture'], min: 1, max: 2, duree: '3 min', compose: 3,
       scoring: 'debat', catalogue: ['F091', 'F092'],
-      regle: 'Un nom apparaît, vous enchérissez. Ou A contre B : tu choisis, l’autre reçoit celui qui reste.' },
+      regle: 'Choisis ta formation (défaut 1-1-1). Chaque tour vise un poste précis affiché : seuls les compatibles sont proposés. Enchères ou choix forcé, 1 joker chacun.' },
     { id: 'compose5-stats', nom: 'Compose ton Five', icone: '🖐️', priorite: 1,
       univers: ['football', 'culture'], min: 1, max: 2, duree: '4 min', compose: 5,
       scoring: 'debat', catalogue: ['F091', 'F093'],
-      regle: 'Cinq places, enchères visibles ou choix forcé A/B. Le pool peut enchaîner légendes et profils faibles.' },
+      regle: 'Choisis ta formation (défaut 1-1-2-1 : GB, DEF, 2 milieux/ailiers, ATT). Chaque tour vise un poste précis affiché. Enchères ou choix forcé, 1 joker chacun.' },
     /* Football : remplacé par Objectif (même mécanique du plus proche,
        en draft de 3 joueurs) — Zéro reste Pop Culture. */
     { id: 'compose11', nom: 'Compose ton XI', icone: '⚽', priorite: 1,
       univers: ['football'], min: 1, max: 2, duree: '8 min', compose: 11,
       scoring: 'debat', catalogue: ['F091', 'F093'],
-      regle: 'Onze places, enchères visibles ou choix forcé A/B. Équipe complète : plus d’enchère, les suivants vont automatiquement à l’autre. Verdict officiel /100.' },
+      regle: 'Choisis ta formation (4-3-3, 4-4-2, 3-5-2, 4-2-3-1). Chaque tour vise un poste précis affiché : GB, DD, DC… seuls les compatibles sont proposés. 1 joker chacun. Verdict /100.' },
     { id: 'objectif', nom: 'Objectif', icone: '🎯', priorite: 1,
       univers: ['football'], min: 2, max: 2, duree: '3 min', objectif: true,
       scoring: 'objectif',
@@ -1141,6 +1141,24 @@
         cfg.budget + ' M€ · 🃏 ' + ((s.jokersEnchere || [])[j] || 0) +
         (baisse ? ' · −' + (s.depenses[j] - prev[j]) : '') + '</small></span>'; }).join('') + '</div>';
   }
+  function htmlBesoinsCompose(entitesParJoueur, noms, taille, formation) {
+    var C = composeApi();
+    if (!C || !C.texteBesoins) return '';
+    return '<div class="compose-besoins" aria-label="Postes encore nécessaires">' +
+      noms.map(function (nom, j) {
+        return '<span><b>' + esc(nom) + '</b> il faut : ' +
+          esc(C.texteBesoins(entitesParJoueur[j] || [],
+            { taille: taille, univers: 'football', formation: formation })) + '</span>';
+      }).join('') + '</div>';
+  }
+  function htmlPosteCibleCompose(slot) {
+    if (!slot) return '';
+    var C = composeApi();
+    var nom = C && C.NOMS_POSTES ? C.NOMS_POSTES[slot] : slot;
+    return '<p class="compose-poste-cible" role="status">🎯 Poste à remplir : <strong>' +
+      esc(slot) + '</strong> · ' + esc(nom || slot) +
+      ' — seuls les joueurs compatibles sont proposés.</p>';
+  }
   function compterPrix(el, de, a) {
     if (!el) return;
     if (animationsReduites() || de == null || de === a) { el.textContent = a; return; }
@@ -1173,12 +1191,17 @@
         (ui.univers === 'football'
           ? htmlTerrainCompose([], {}, fmt.compose,
               '⚽ Ton ' + (fmt.compose === 11 ? 'XI' : fmt.compose === 3 ? 'Trio' : 'Five') +
-              ' se remplit sur le terrain', false, null) : '') +
+              ' se remplit sur le terrain', false, null, null, null) : '') +
         '<div class="compose-modes" role="radiogroup" aria-label="Mode">' +
         '<button type="button" class="compose-mode actif" data-compose-mode="encheres">' +
-        '<strong>🔨 Enchères visibles</strong><span>Un nom apparaît. Prix libre dès 0 M€, même négatif. On ne passe pas : surenchéris, accepte ou joker.</span></button>' +
+        '<strong>🔨 Enchères visibles</strong><span>Seulement les postes encore nécessaires. Prix libre dès 0 M€, même négatif. Surenchéris, accepte ou joker (1 chacun).</span></button>' +
         '<button type="button" class="compose-mode" data-compose-mode="choix-force">' +
-        '<strong>⚔️ Choix forcé</strong><span>Un premier joueur, un mystère. Tu choisis, l’autre reçoit automatiquement celui qui reste.</span></button></div>' +
+        '<strong>⚔️ Choix forcé</strong><span>Premier et mystère selon les postes encore nécessaires. Tu choisis, l’autre reçoit celui qui reste, ou joker pour écarter la paire.</span></button></div>' +
+        (ui.univers === 'football'
+          ? '<label>Formation<select class="rech-input" id="compose-formation">' +
+            (C.FORMATIONS[fmt.compose] || []).map(function (fo) {
+              return '<option value="' + fo.id + '">' + esc(fo.nom) + '</option>'; }).join('') +
+            '</select></label>' : '') +
         '<div class="compose-noms">' +
         '<label>Joueur 1<input class="rech-input" id="compose-nom1" maxlength="20" value="' +
         esc(noms[0] || 'Joueur 1') + '"></label>' +
@@ -1248,6 +1271,7 @@
         try {
           ui.compose = C.creerPartie({ taille: fmt.compose, joueurs: joueurs, pool: pool,
             univers: ui.univers, mode: ancien || modeChoisi,
+            formation: (f.querySelector('#compose-formation') || {}).value,
             budgetTotal: Number(f.querySelector('#compose-budget').value),
             devoilementForce: f.querySelector('#compose-devoilement').value,
             critere: f.querySelector('#compose-critere').value,
@@ -1267,7 +1291,8 @@
       function configCouranteOnline() {
         return configComposeOnline(fmt, modeChoisi,
           f.querySelector('#compose-devoilement').value,
-          f.querySelector('#compose-budget').value, ui.univers);
+          f.querySelector('#compose-budget').value, ui.univers,
+          (f.querySelector('#compose-formation') || {}).value);
       }
       function majReglagesOnline() {
         var cfg = configCouranteOnline(), z = f.querySelector('#compose-on-reglages');
@@ -1275,11 +1300,14 @@
           (cfg.mode === 'choix-force'
             ? 'Choix forcé, premier ' + (cfg.devoilement === 'indices' ? 'en indices seulement' : 'entièrement dévoilé')
             : 'Enchères visibles, budget ' + cfg.budget + ' chacun') +
+           + (cfg.formation ? ' · Formation ' + cfg.formation : '') +
           '. L’hôte pourra encore les changer dans le salon avant le lancement.';
       }
       majReglagesOnline();
       f.querySelector('#compose-devoilement').onchange = majReglagesOnline;
       f.querySelector('#compose-budget').onchange = majReglagesOnline;
+      var selFormation = f.querySelector('#compose-formation');
+      if (selFormation) selFormation.onchange = majReglagesOnline;
       function erreurOnlineCompose(e) {
         f.querySelector('#compose-on-erreur').textContent = '⚠️ ' + erreurRpcCompose(e);
         surlignerChampSalon(f, '#compose-on-pseudo', '#compose-on-code', e);
@@ -1337,7 +1365,7 @@
       return '<div class="xi-terrains-duo compose-terrains">' +
         cfg.joueurs.map(function (nom, j) {
           return htmlTerrainCompose(C.composition(s, j), s.prixPayes, cfg.taille,
-            '⚽ ' + nom, cfg.joueurs.length > 1, dernier);
+            '⚽ ' + nom, cfg.joueurs.length > 1, dernier, cfg.formation, cfg.critere);
         }).join('') + '</div>';
     }
     return '<div class="compose-recap compact">' + cfg.joueurs.map(function (nom, j) {
@@ -1548,7 +1576,7 @@
       var role = cfg.joueurs.length < 2 ? '' : g == null ? '🤝 Égalité · ' : j === g ? '🏆 Gagnant · ' : 'Perdant · ';
       var corps = cfg.univers === 'football'
         ? htmlTerrainCompose(entites, s.prixPayes, cfg.taille,
-            '⚽ ' + nom, false, null)
+            '⚽ ' + nom, false, null, cfg.formation, cfg.critere)
         : '';
       return { titre: role + nom + (s.notes && s.notes[j] ? ' · ' + s.notes[j].total + (s.notes[j].criteres ? '/100' : '/30') : ''),
         html: corps + htmlListeVerdictCompose(entites, s.prixPayes) };
@@ -1566,7 +1594,7 @@
       var role = joueurs.length < 2 ? '' : g == null ? '🤝 Égalité · ' : j.index === g ? '🏆 Gagnant · ' : 'Perdant · ';
       var corps = (cfg.univers || ui.univers) === 'football'
         ? htmlTerrainCompose(entites, etat.prix_payes, cfg.taille,
-            '⚽ ' + j.pseudo + (j.moi ? ' (toi)' : ''), false, null) : '';
+            '⚽ ' + j.pseudo + (j.moi ? ' (toi)' : ''), false, null, cfg.formation, 'niveau') : '';
       var n = notes && notes[j.index];
       return { titre: role + j.pseudo + (n ? ' · ' + n.total + (n.criteres ? '/100' : '/30') : ''),
         html: corps + htmlListeVerdictCompose(entites, etat.prix_payes) };
@@ -1591,6 +1619,8 @@
       var fe = montrer(
         '<p class="c300-meta">' + esc(fmt.nom) + ' · 🔨 Enchères visibles</p>' +
         htmlBudgetsCompose(s) +
+        (cfg.univers === 'football' ? htmlBesoinsCompose(cfg.joueurs.map(function (_, j) { return C.composition(s, j); }), cfg.joueurs, cfg.taille, cfg.formation) : '') +
+        htmlPosteCibleCompose(s.enchere && s.enchere.posteCible) +
          '<article class="compose-hero' + (nouvelleCarte ? ' carte-entree' : '') + '">' + htmlVisuelCompose(e, true) +
         '<div><h2>' + esc(e.label) + '</h2><p>' + esc(e.posteLabel) + ' · ' + esc(e.club) + '</p></div></article>' +
         '<div class="compose-enchere-etat' + (meneurChange ? ' meneur-change joueur-' + c.meneur : '') +
@@ -1653,7 +1683,7 @@
         '<h2 class="compose-tour">' + (v.gagnant != null
           ? '🎉 ' + esc(cfg.joueurs[v.gagnant]) + ' remporte ' + esc(ev.label) +
             (v.prix < 0 ? ' et reçoit ' + (-v.prix) + ' M€ !' : ' pour ' + v.prix + ' M€ !')
-          : '🃏 Joker de ' + esc(cfg.joueurs[v.jokerPar]) + ' : ' + esc(ev.label) + ' est écarté.') + '</h2>' +
+          : '🃏 Joker de ' + esc(cfg.joueurs[v.jokerPar]) + ' : ' + esc(ev.label) + (v.paire ? ' et le mystère sont écartés.' : ' est écarté.')) + '</h2>' +
         (v.gagnant != null
           ? '<p class="compose-sous">' + esc(ev.label) + ' rejoint la composition de ' +
             esc(cfg.joueurs[v.gagnant]) + '.</p>' : '') +
@@ -1693,7 +1723,10 @@
             '<strong>Mystère</strong><small>Personne ne sait qui c’est… jusqu’au choix.</small>') +
         '</article>';
       var fc = montrer(
-        '<p class="c300-meta">' + esc(fmt.nom) + ' · ⚔️ Choix forcé</p>' +
+        '<p class="c300-meta">' + esc(fmt.nom) + ' · ⚔️ Choix forcé · 🃏 ' +
+        ((s.jokersEnchere || [])[paire.designe] || 0) + ' joker restant</p>' +
+        (cfg.univers === 'football' ? htmlBesoinsCompose(cfg.joueurs.map(function (_, j) { return C.composition(s, j); }), cfg.joueurs, cfg.taille, cfg.formation) : '') +
+        htmlPosteCibleCompose(paire.posteCible) +
         '<h2 class="compose-tour">' + (revelation
           ? 'Le mystère était ' + esc(mystere.label) + ' !'
           : esc(cfg.joueurs[paire.designe]) + ', tu prends qui ?') + '</h2>' +
@@ -1701,23 +1734,33 @@
           ? esc(cfg.joueurs[paire.designe]) + ' a pris ' +
             (paire.choix === 'premier' ? 'le premier joueur' : 'le mystère') +
             (cfg.joueurs.length === 2
-              ? ' ; ' + esc(cfg.joueurs[1 - paire.designe]) + ' reçoit automatiquement l’autre.'
+              ? (paire.sansReceveur ? ' ; l’autre n’avait plus besoin de ce poste, le restant est écarté.'
+              : ' ; ' + esc(cfg.joueurs[1 - paire.designe]) + ' reçoit automatiquement l’autre.')
               : '.')
           : (cfg.joueurs.length === 2
-            ? esc(cfg.joueurs[1 - paire.designe]) + ' reçoit automatiquement l’autre.'
+            ? (paire.sansReceveur ? 'L’autre n’a plus besoin de ce poste : le restant sera écarté.'
+              : esc(cfg.joueurs[1 - paire.designe]) + ' reçoit automatiquement l’autre.')
             : 'L’autre disparaît.')) + '</p>' +
         '<div class="compose-duel">' + cartePremier + carteMystere + '</div>' +
         (revelation
           ? '<button class="btn btn-creer" type="button" id="compose-continuer-force">Continuer</button>'
           : '<div class="compose-force-actions">' +
             '<button class="btn btn-creer" type="button" data-compose-force="premier">Je prends le premier</button>' +
-            '<button class="btn btn-local" type="button" data-compose-force="mystere">Je prends le mystère</button></div>') +
+            '<button class="btn btn-local" type="button" data-compose-force="mystere">Je prends le mystère</button></div>' +
+            '<button class="btn btn-local" type="button" id="compose-joker-force"' +
+            ((s.jokersEnchere || [])[paire.designe] ? '' : ' disabled') +
+            '>🃏 Joker : écarter le premier et le mystère (' +
+            ((s.jokersEnchere || [])[paire.designe] || 0) + ' restant)</button>') +
         htmlCompositionsCompose(s) +
         '<p class="c300-erreur" id="compose-erreur" role="alert"></p>' +
         '<button class="suggestion" type="button" id="compose-quitter">Quitter</button>');
       fc.querySelectorAll('[data-compose-force]').forEach(function (b) {
         b.onclick = function () { try { C.choisirForce(s, paire.designe, b.dataset.composeForce); ecranCompose(); }
           catch (err) { fc.querySelector('#compose-erreur').textContent = '⚠️ ' + err.message; } }; });
+      var jokerForce = fc.querySelector('#compose-joker-force');
+      if (jokerForce) jokerForce.onclick = function () {
+        try { C.utiliserJokerForce(s, paire.designe); ecranCompose(); }
+        catch (err) { fc.querySelector('#compose-erreur').textContent = '⚠️ ' + err.message; } };
       var continuer = fc.querySelector('#compose-continuer-force');
       if (continuer) continuer.onclick = function () {
         try { C.continuerForce(s); ecranCompose(); }
@@ -1801,7 +1844,14 @@
       '<p>Slot ' + slot + '/' + cfg.taille + ' de ta composition.' +
       ((cfg.mode === 'budget' || cfg.surenchere) ? ' Budget restant : <b>' + (cfg.budget - C.coutComposition(s, j)) +
         '</b> points de jeu.' : '') + '</p>' +
-      htmlCompositionsCompose(s);
+      htmlCompositionsCompose(s) +
+      (cfg.univers === 'football' ? htmlBesoinsCompose(cfg.joueurs.map(function (_, jj) { return C.composition(s, jj); }), cfg.joueurs, cfg.taille, cfg.formation) : '') +
+      htmlPosteCibleCompose(C.posteCible ? C.posteCible(C.composition(s, j), cfg) : null) +
+      '<button class="btn btn-local" type="button" id="compose-joker"' +
+      ((s.jokersEnchere || [])[j] ? '' : ' disabled') + '>🃏 Joker (' +
+      ((s.jokersEnchere || [])[j] || 0) + ' restant) : ' +
+      (cfg.mode === 'aveugle' ? 'nouveaux profils du poste nécessaire'
+        : 'passer ce choix, je repiocherai à la fin') + '</button>';
     if (cfg.mode === 'aveugle') {
       corps += '<h3>Choisis un profil caché</h3><div class="choix-partie">' +
         s.candidats.map(function (id, i) { var e = C.parId(s, id);
@@ -1817,6 +1867,10 @@
       '<button class="suggestion" type="button" id="compose-quitter">Quitter la partie</button>';
     var f = montrer(corps);
     f.querySelector('#compose-quitter').onclick = ouvrir;
+    var jokerCompose = f.querySelector('#compose-joker');
+    if (jokerCompose) jokerCompose.onclick = function () {
+      try { C.utiliserJokerCompose(s, j); ecranCompose(); }
+      catch (e) { f.querySelector('#compose-erreur').textContent = '⚠️ ' + e.message; } };
     function choisir(id) {
       try { C.choisir(s, j, id); ecranCompose(); }
       catch (e) { f.querySelector('#compose-erreur').textContent = '⚠️ ' + e.message; }
@@ -1997,17 +2051,88 @@
   /* Équipe Compose foot sur le terrain : entités triées par ligne
      (gardien → attaque) sur 3 ou 5 points blancs, prix payé affiché,
      dernier acquis en animation. */
-  function htmlTerrainCompose(entites, prixPayes, taille, titre, compact, nouveauId) {
-    var pts = COMPOSE_TERRAIN[taille] || COMPOSE_TERRAIN[5];
-    var triees = (entites || []).slice().sort(function (a, b) {
-      return rangLigneCompose(a) - rangLigneCompose(b); });
+  function codePosteCompose(e) {
+    if (!e) return '';
+    if (e.poste && /^[A-Z]{2,3}$/.test(e.poste)) return e.poste;
+    var lib = String(e.posteLabel || e.poste_label || '').toLowerCase();
+    if (lib.indexOf('gardien') >= 0) return 'GB';
+    if (lib.indexOf('défenseur gauche') >= 0) return 'DG';
+    if (lib.indexOf('défenseur droit') >= 0) return 'DD';
+    if (lib.indexOf('défenseur') >= 0) return 'DC';
+    if (lib.indexOf('milieu défensif') >= 0) return 'MDF';
+    if (lib.indexOf('milieu offensif') >= 0) return 'MO';
+    if (lib.indexOf('milieu gauche') >= 0) return 'MG';
+    if (lib.indexOf('milieu droit') >= 0) return 'MD';
+    if (lib.indexOf('milieu') >= 0) return 'MC';
+    if (lib.indexOf('ailier gauche') >= 0) return 'AG';
+    if (lib.indexOf('ailier droit') >= 0) return 'AD';
+    if (lib.indexOf('second attaquant') >= 0) return 'SA';
+    if (lib.indexOf('buteur') >= 0 || lib.indexOf('avant-centre') >= 0) return 'BU';
+    return '';
+  }
+  function coutPlacementCompose(e, slot) {
+    var C = composeApi();
+    if (C && C.compatiblePoste) {
+      if (!C.compatiblePoste(slot, e)) return 100;
+      return codePosteCompose(e) === slot ? 0 : 1;
+    }
+    return 0;
+  }
+  /* Affectation optimale joueur -> poste du terrain (DP sur les
+     places) : un BU va en BU, un DG à gauche, etc. Fini le tri par
+     ligne qui mettait les attaquants en défense. */
+  function placerComposeTerrain(entites, pts) {
+    var liste = (entites || []).slice(0, pts.length), n = liste.length;
+    if (!n) return pts.map(function () { return null; });
+    var memo = {};
+    function resoudre(i, masque) {
+      if (i >= n) return { cout: 0, choix: [] };
+      var cle = i + ':' + masque;
+      if (memo[cle]) return memo[cle];
+      var meilleur = null;
+      for (var j = 0; j < pts.length; j++) {
+        if (masque & (1 << j)) continue;
+        var suite = resoudre(i + 1, masque | (1 << j));
+        var total = coutPlacementCompose(liste[i], pts[j][0]) + suite.cout;
+        if (!meilleur || total < meilleur.cout)
+          meilleur = { cout: total, choix: [j].concat(suite.choix) };
+      }
+      memo[cle] = meilleur; return meilleur;
+    }
+    var solution = resoudre(0, 0), places = pts.map(function () { return null; });
+    solution.choix.forEach(function (j, i) { places[j] = liste[i]; });
+    return places;
+  }
+  var COORDS_POSTES = { GB: [50, 88], DD: [82, 72], DC: [50, 76], DG: [18, 72],
+    DEF: [50, 72], MDF: [50, 58], MC: [50, 46], MO: [50, 34], MG: [18, 46],
+    MD: [82, 46], MIL: [50, 46], MILAIL: [50, 40], AG: [18, 16], AD: [82, 16],
+    BU: [50, 12], SA: [50, 24], ATT: [50, 14] };
+  function htmlTerrainCompose(entites, prixPayes, taille, titre, compact, nouveauId, formation, critere) {
+    var C = composeApi();
+    var slots = C && C.formationCompose
+      ? C.formationCompose(taille, formation).slots
+      : (COMPOSE_TERRAIN[taille] || COMPOSE_TERRAIN[5]).map(function (pt) { return pt[0]; });
+    var vus = {};
+    var pts = slots.map(function (slot) {
+      var base = COORDS_POSTES[slot] || [50, 50];
+      var n = vus[slot] = (vus[slot] || 0) + 1;
+      var total = slots.filter(function (x) { return x === slot; }).length;
+      var dx = total > 1 ? (n - (total + 1) / 2) * 22 : 0;
+      return [slot, (C && C.NOMS_POSTES && C.NOMS_POSTES[slot]) || slot,
+        Math.max(10, Math.min(90, base[0] + dx)), base[1]];
+    });
+    var places = placerComposeTerrain(entites, pts);
+    var premierVide = places.indexOf(null);
     return htmlTerrainFootball(pts.map(function (pt, i) {
-      var e = triees[i];
+      var e = places[i];
       var prix = e && prixPayes && prixPayes[e.id];
-      return { code: e && e.poste ? e.poste : pt[0], label: pt[1],
-        x: pt[2], y: pt[3], actif: i === triees.length,
+      var code = e ? codePosteCompose(e) : '';
+      var masquerPrix = critere === 'niveau' && prix === 0;
+      return { code: pt[0], label: pt[1],
+        x: pt[2], y: pt[3], actif: i === premierVide,
         nouveau: !!e && e.id === nouveauId, entite: e || null,
-        detail: e ? (prix != null ? (prix < 0 ? 'reçu +' + (-prix) : 'payé ' + prix) + ' M€' : (e.posteLabel || pt[1])) : '' };
+        detail: e ? ((prix != null && !masquerPrix ? (prix < 0 ? 'reçu +' + (-prix) : 'payé ' + prix) + ' M€' : (e.posteLabel || pt[1])) +
+          (code ? ' · ' + code : '')) : '' };
     }), titre, compact);
   }
   function htmlCarteXI(c, i, opts) {
@@ -4096,7 +4221,7 @@
      que rendre (visuels v48 retrouvés par id dans le pool local chargé)
      et envoyer des actions avec action_id unique. Aucun faux salon :
      si les RPC ne sont pas déployées, l’erreur est affichée telle quelle. */
-  function configComposeOnline(fmt, mode, devoilement, budget, univers) {
+  function configComposeOnline(fmt, mode, devoilement, budget, univers, formation) {
     /* Serveur séparé : culture -> un côté anime/cinéma par salon. */
     var universCfg = univers === 'football' ? 'football'
       : (univers === 'anime' || univers === 'cinema')
@@ -4107,13 +4232,14 @@
       univers: universCfg,
       mode: mode === 'choix-force' ? 'choix-force' : 'encheres',
       devoilement: devoilement === 'indices' ? 'indices' : 'devoile',
-      budget: Number(budget) > 0 ? Number(budget) : 500 };
+      budget: Number(budget) > 0 ? Number(budget) : 500,
+      formation: formation || null };
   }
   function normaliserConfigCompose(cfg, fmt, univers) {
     cfg = cfg || {};
     return configComposeOnline(
       [3,5,11].indexOf(cfg.taille) >= 0 ? { compose: cfg.taille } : fmt,
-      cfg.mode, cfg.devoilement, cfg.budget, cfg.univers || univers);
+      cfg.mode, cfg.devoilement, cfg.budget, cfg.univers || univers, cfg.formation);
   }
   function erreurRpcCompose(e) {
     var m = erreurJoueur(e);
@@ -4143,6 +4269,7 @@
     return Object.assign({}, base, {
       id: ref.id || base.id, label: ref.label || base.label,
       posteLabel: ref.poste_label || ref.posteLabel || base.posteLabel,
+      poste: ref.poste || base.poste, ligne: ref.ligne || base.ligne,
       club: ref.club || base.club,
       indicesCourts: ref.indices || ref.indicesCourts || base.indicesCourts || [] });
   }
@@ -4178,7 +4305,7 @@
             return entiteComposeOnline(id, parId); }),
           etat.prix_payes, cfg.taille,
           '⚽ ' + j.pseudo + (j.moi ? ' (toi)' : ''), joueurs.length > 1,
-          ids[ids.length - 1]);
+          ids[ids.length - 1], cfg.formation, 'niveau');
       }).join('') + '</div>';
     }
     return '<div class="compose-recap compact">' + joueurs.map(function (j) {
@@ -4292,7 +4419,7 @@
       if (cfg.univers === 'anime' || cfg.univers === 'cinema')
         ui.onlineUniversServeur = cfg.univers;
       ui.univers = universUi(cfg.univers);
-      ui.format = cfg.taille === 3 ? 'trio-encheres' : 'compose5-stats';
+      ui.format = cfg.taille === 3 ? 'trio-encheres' : cfg.taille === 11 ? 'compose11' : 'compose5-stats';
       var fmt = PAR_FORMAT[ui.format];
       sauverSalonOnline();
       /* Joueurs : état filtré d’abord (index, moi, prêt, rôle, connexion),
@@ -4348,7 +4475,7 @@
           (cfg.mode === 'choix-force'
             ? 'Choix forcé, premier ' +
               (cfg.devoilement === 'indices' ? 'en indices seulement' : 'entièrement dévoilé')
-            : 'Enchères libres, budget ' + cfg.budget + ' M€ chacun, prix négatif autorisé, 1 joker chacun') + '</p>';
+            : 'Enchères libres, budget ' + cfg.budget + ' M€ chacun, prix négatif autorisé, 1 joker chacun') + ' · Postes proposés selon les besoins de chaque formation.</p>';
         if (o.erreurInitiale) corps += '<p class="salon-alerte">⚠️ ' +
           esc(o.erreurInitiale) + '</p>';
         if (phase === 'erreur') {
@@ -4375,6 +4502,11 @@
               '>🖐️ Compose ton Five</option>' +
               '<option value="11"' + (cfg.taille === 11 ? ' selected' : '') +
               '>⚽ Compose ton XI</option></select></label>' +
+              '<label>Formation<select class="rech-input" id="compose-on-formation">' +
+              ((composeApi() && composeApi().FORMATIONS[cfg.taille]) || []).map(function (fo) {
+                return '<option value="' + fo.id + '"' +
+                  (cfg.formation === fo.id ? ' selected' : '') + '>' + esc(fo.nom) + '</option>'; }).join('') +
+              '</select></label>' +
               '<label>Mode<select class="rech-input" id="compose-on-mode">' +
               '<option value="encheres"' + (cfg.mode === 'encheres' ? ' selected' : '') +
               '>🔨 Enchères visibles</option>' +
@@ -4420,6 +4552,11 @@
           var prixMonte = prev.id === (e && e.id) && c.prix != null && prev.prix !== c.prix;
           var meneurChange = prixMonte && prev.meneur !== meneur;
           corps += htmlBudgetsComposeOnline(etat, cfg, joueurs) +
+            (cfg.univers === 'football' ? htmlBesoinsCompose(joueurs.map(function (j) {
+              return ((etat.compositions || [])[j.index] || []).map(function (id) {
+                return entiteComposeOnline(id, parId); }); }),
+              joueurs.map(function (j) { return j.pseudo; }), cfg.taille, cfg.formation) : '') +
+            htmlPosteCibleCompose(c.poste_cible) +
             '<article class="compose-hero' + (nouvelleCarte ? ' carte-entree' : '') + '">' +
             htmlVisuelCompose(e, true) +
             '<div><h2>' + esc(e.label) + '</h2><p>' + esc(e.posteLabel) + ' · ' +
@@ -4477,7 +4614,7 @@
             '<h2 class="compose-tour">' + (gagnant != null
               ? '🎉 ' + esc(pseudoIndex(v.gagnant)) + ' remporte ' + esc(ev.label) +
                 (v.prix < 0 ? ' et reçoit ' + (-v.prix) + ' M€ !' : ' pour ' + v.prix + ' M€ !')
-              : '🃏 Joker de ' + esc(pseudoIndex(v.joker_par)) + ' : ' + esc(ev.label) + ' est écarté.') + '</h2>' +
+              : '🃏 Joker de ' + esc(pseudoIndex(v.joker_par)) + ' : ' + esc(ev.label) + (v.paire ? ' et le mystère sont écartés.' : ' est écarté.')) + '</h2>' +
             '<button class="btn btn-creer" type="button" id="compose-on-continuer">' +
             'Continuer</button>' +
             htmlCompositionsComposeOnline(etat, cfg, joueurs, parId);
@@ -4489,10 +4626,17 @@
           var devoile = paire.devoilement !== 'indices' && paire.premier &&
             premier.label && premier.label !== '?';
           var designe = indexJoueurCompose(paire.designe, joueurs);
-          corps += '<h2 class="compose-tour">' + esc(pseudoIndex(paire.designe)) +
+          corps += (cfg.univers === 'football' ? htmlBesoinsCompose(joueurs.map(function (j) {
+              return ((etat.compositions || [])[j.index] || []).map(function (id) {
+                return entiteComposeOnline(id, parId); }); }),
+              joueurs.map(function (j) { return j.pseudo; }), cfg.taille, cfg.formation) : '') +
+            htmlPosteCibleCompose(paire.poste_cible) +
+            '<h2 class="compose-tour">' + esc(pseudoIndex(paire.designe)) +
             ', tu prends qui ?</h2>' +
-            '<p class="compose-sous">' + esc(pseudoIndex(1 - (designe || 0))) +
-            ' reçoit automatiquement l’autre.</p>' +
+            '<p class="compose-sous">' + (paire.sans_receveur
+              ? 'L’autre n’a plus besoin de ce poste : le restant sera écarté.'
+              : esc(pseudoIndex(1 - (designe || 0))) +
+                ' reçoit automatiquement l’autre.') + '</p>' +
             '<div class="compose-duel">' +
             '<article class="compose-choix compose-premier">' +
             '<span class="compose-lettre">Premier joueur</span>' +
@@ -4521,7 +4665,11 @@
               '<button class="btn btn-creer" type="button" data-compose-on-choix="premier">' +
               'Je prends le premier</button>' +
               '<button class="btn btn-local" type="button" data-compose-on-choix="mystere">' +
-              'Je prends le mystère</button></div>';
+              'Je prends le mystère</button></div>' +
+              '<button class="btn btn-local" type="button" id="compose-on-joker"' +
+              (((etat.jokers || [])[monIndex] || 0) ? '' : ' disabled') +
+              '>🃏 Joker : écarter le premier et le mystère (' +
+              ((etat.jokers || [])[monIndex] || 0) + ' restant)</button>';
           } else {
             corps += '<p class="c300-meta">⏳ ' + esc(pseudoIndex(paire.designe)) +
               ' choisit entre le premier et le mystère…</p>';
@@ -4627,8 +4775,17 @@
           return { taille: [3,5,11].indexOf(Number(f.querySelector('#compose-on-format').value)) >= 0 ? Number(f.querySelector('#compose-on-format').value) : 5,
             univers: u.value, mode: f.querySelector('#compose-on-mode').value,
             devoilement: f.querySelector('#compose-on-devoilement').value,
-            budget: Number(f.querySelector('#compose-on-budget').value) };
+            budget: Number(f.querySelector('#compose-on-budget').value),
+            formation: (f.querySelector('#compose-on-formation') || {}).value || null };
         }
+        var formatSel = f.querySelector('#compose-on-format');
+        if (formatSel) formatSel.onchange = function () {
+          var sel = f.querySelector('#compose-on-formation');
+          var C2 = composeApi();
+          if (sel && C2 && C2.FORMATIONS[Number(formatSel.value)])
+            sel.innerHTML = C2.FORMATIONS[Number(formatSel.value)].map(function (fo) {
+              return '<option value="' + fo.id + '">' + esc(fo.nom) + '</option>'; }).join('');
+        };
         var modeSel = f.querySelector('#compose-on-mode');
         if (modeSel) {
           var majZones = function () {

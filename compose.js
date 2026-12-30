@@ -19,8 +19,8 @@
     var j = Math.floor(rng() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
   var MODES = [
-    { id: 'encheres', nom: 'Enchères visibles', aide: 'Un nom apparaît. Enchère libre dès 0 M€, même négative si le joueur est pété. On ne passe pas : surenchéris, accepte, ou joue ton joker.' },
-    { id: 'choix-force', nom: 'Choix forcé', aide: 'Un premier joueur, un mystère. Tu choisis le premier ou le mystère, l’autre reçoit automatiquement celui qui reste.' },
+    { id: 'encheres', nom: 'Enchères visibles', aide: 'Chaque tour vise un poste précis de ta formation, affiché à l’écran. Enchère libre dès 0 M€, même négative. On ne passe pas : surenchéris, accepte, ou joue ton joker.' },
+    { id: 'choix-force', nom: 'Choix forcé', aide: 'Premier et mystère : même poste précis, force comparable. Tu choisis, l’autre reçoit celui qui reste, ou joue ton joker pour écarter la paire.' },
     { id: 'aveugle', nom: 'À l’aveugle', aide: 'Trois profils cachés par slot : indices poste, nationalité, âge et championnat. Tu choisis, puis le nom se révèle.' },
     { id: 'draft', nom: 'Duel draft croisé', aide: 'Pool commun visible. Ordre serpent : J1, J2, J2, J1… Un joueur pris disparaît pour l’autre.' },
     { id: 'budget', nom: 'Budget-Cap', aide: 'Pool visible, plafond de points de jeu. Chaque choix affiche son coût et ce qu’il te reste.' },
@@ -222,6 +222,117 @@
   function estDefenseur(e) { return e.ligne === 'Défense'; }
   function aSocle(e) { return e.ligne === 'Défense' || e.ligne === 'Milieu' || e.ligne === 'Gardiens'; }
 
+  /* Logique de postes stricte (prompt Dawells 2026-12-30) :
+     chaque tour vise un poste précis de la formation choisie et
+     seuls les joueurs compatibles avec ce poste sont proposés.
+     Table unique poste du terrain -> codes joueur acceptés, à
+     partir des codes réels des données. Aucune polyvalence
+     inventée : un GB ne joue qu'en GB, un DD qu'en DD, etc.
+     Les slots génériques DEF/MIL/ATT/MILAIL n'existent qu'en
+     Trio/Five, où le prompt les définit ainsi. */
+  var FORMATIONS = {
+    3: [
+      { id: '1-1-1', nom: '1-1-1 · DEF → MIL → ATT', slots: ['DEF', 'MIL', 'ATT'] },
+      { id: '1-2', nom: '1-2 · DEF → ATT → ATT', slots: ['DEF', 'ATT', 'ATT'] },
+      { id: '2-1', nom: '2-1 · MIL → MIL → ATT', slots: ['MIL', 'MIL', 'ATT'] }
+    ],
+    5: [
+      { id: '1-1-2-1', nom: '1-1-2-1 · GB → DEF → 2 MIL/ailiers → ATT',
+        slots: ['GB', 'DEF', 'MILAIL', 'MILAIL', 'ATT'] },
+      { id: '2-2-1', nom: '2-2-1 · 2 DEF → 2 MIL → ATT',
+        slots: ['DEF', 'DEF', 'MIL', 'MIL', 'ATT'] },
+      { id: '1-2-1-1', nom: '1-2-1-1 · GB → 2 DEF → MIL → ATT',
+        slots: ['GB', 'DEF', 'DEF', 'MIL', 'ATT'] },
+      { id: '1-3-1', nom: '1-3-1 · DEF → 3 MIL → ATT',
+        slots: ['DEF', 'MIL', 'MIL', 'MIL', 'ATT'] }
+    ],
+    11: [
+      { id: '4-3-3', nom: '4-3-3 · GB → DD DC DC DG → MDF MC MO → AD BU AG',
+        slots: ['GB', 'DD', 'DC', 'DC', 'DG', 'MDF', 'MC', 'MO', 'AD', 'BU', 'AG'] },
+      { id: '4-4-2', nom: '4-4-2 · GB → DD DC DC DG → MD MC MC MG → BU BU',
+        slots: ['GB', 'DD', 'DC', 'DC', 'DG', 'MD', 'MC', 'MC', 'MG', 'BU', 'BU'] },
+      { id: '3-5-2', nom: '3-5-2 · GB → DC DC DC → MD MDF MC MO MG → BU BU',
+        slots: ['GB', 'DC', 'DC', 'DC', 'MD', 'MDF', 'MC', 'MO', 'MG', 'BU', 'BU'] },
+      { id: '4-2-3-1', nom: '4-2-3-1 · GB → DD DC DC DG → MDF MDF → MG MO MD → BU',
+        slots: ['GB', 'DD', 'DC', 'DC', 'DG', 'MDF', 'MDF', 'MG', 'MO', 'MD', 'BU'] }
+    ]
+  };
+  var COMPAT_POSTES = {
+    GB: ['GB'], DD: ['DD'], DC: ['DC'], DG: ['DG'],
+    DEF: ['DD', 'DC', 'DG'],
+    MDF: ['MDF'], MC: ['MC'], MO: ['MO'], MG: ['MG'], MD: ['MD'],
+    MIL: ['MDF', 'MC', 'MO', 'MG', 'MD'],
+    MILAIL: ['MDF', 'MC', 'MO', 'MG', 'MD', 'AG', 'AD'],
+    AG: ['AG'], AD: ['AD'], BU: ['BU'], SA: ['SA'],
+    ATT: ['AG', 'AD', 'BU', 'BU']
+  };
+  var NOMS_POSTES = { GB: 'Gardien', DD: 'Défenseur droit', DC: 'Défenseur central',
+    DG: 'Défenseur gauche', DEF: 'Défenseur', MDF: 'Milieu défensif',
+    MC: 'Milieu central', MO: 'Milieu offensif', MG: 'Milieu gauche',
+    MD: 'Milieu droit', MIL: 'Milieu', MILAIL: 'Milieu ou ailier',
+    AG: 'Ailier gauche', AD: 'Ailier droit', BU: 'Buteur', SA: 'Second attaquant',
+    ATT: 'Attaquant' };
+  function formationCompose(taille, id) {
+    var liste = FORMATIONS[taille] || FORMATIONS[5];
+    return liste.filter(function (f) { return f.id === id; })[0] || liste[0];
+  }
+  function compatiblePoste(slot, e) {
+    return !!e && (COMPAT_POSTES[slot] || []).indexOf(e.poste) >= 0;
+  }
+  /* Affectation composition -> slots (backtracking, exact d'abord) :
+     renvoie les slots encore libres, dans l'ordre de remplissage. */
+  function slotsRestants(comp, cfg) {
+    var slots = formationCompose(cfg.taille, cfg.formation).slots;
+    var entites = (comp || []).filter(Boolean);
+    var memo = {};
+    function chercher(i, masque) {
+      if (i >= entites.length) return { pris: 0, masque: masque };
+      var cle = i + ':' + masque;
+      if (memo[cle]) return memo[cle];
+      var meilleur = chercher(i + 1, masque);
+      for (var k = 0; k < slots.length; k++) {
+        if (masque & (1 << k)) continue;
+        if (!compatiblePoste(slots[k], entites[i])) continue;
+        var suite = chercher(i + 1, masque | (1 << k));
+        var pris = suite.pris + 1 + (slots[k] === entites[i].poste ? 0.001 : 0);
+        if (pris > meilleur.pris) meilleur = { pris: pris, masque: suite.masque };
+      }
+      memo[cle] = meilleur; return meilleur;
+    }
+    var solution = chercher(0, 0);
+    return slots.filter(function (_, k) { return !(solution.masque & (1 << k)); });
+  }
+  function posteCible(comp, cfg) {
+    if (!cfg || cfg.univers !== 'football') return null;
+    return slotsRestants(comp, cfg)[0] || null;
+  }
+  function besoinPoste(comp, cfg, e) {
+    if (!cfg || cfg.univers !== 'football') return true;
+    return slotsRestants(comp, cfg).some(function (slot) {
+      return compatiblePoste(slot, e); });
+  }
+  function quotasPostes(taille, formation) {
+    var quotas = {};
+    formationCompose(taille, formation).slots.forEach(function (slot) {
+      var ligne = slot === 'GB' ? 'Gardiens'
+        : ['DD', 'DC', 'DG', 'DEF'].indexOf(slot) >= 0 ? 'Défense'
+        : ['AG', 'AD', 'BU', 'SA', 'ATT'].indexOf(slot) >= 0 ? 'Attaque' : 'Milieu';
+      quotas[ligne] = (quotas[ligne] || 0) + 1;
+    });
+    return quotas;
+  }
+  function ligneQuota(e, taille) { return e ? e.ligne : null; }
+  function besoinsPostes(comp, cfg) {
+    var besoins = {};
+    slotsRestants(comp, cfg).forEach(function (slot) {
+      besoins[slot] = (besoins[slot] || 0) + 1; });
+    return besoins;
+  }
+  function besoinLigne(comp, cfg, e) { return besoinPoste(comp, cfg, e); }
+  function texteBesoins(comp, cfg) {
+    var restants = slotsRestants(comp, cfg);
+    return restants.length ? restants.join(' · ') : 'formation complète';
+  }
   function miseDepart(cfg) { return 0; } /* aucune mise préétablie : enchère libre */
   function normaliserConfig(opts) {
     opts = opts || {};
@@ -239,6 +350,7 @@
       : (opts.univers === 'culture' || opts.univers === 'anime' ||
          opts.univers === 'cinema') ? 'culture' : 'football';
     return { taille: taille, joueurs: joueurs, mode: mode, critere: critere, univers: univers,
+      formation: formationCompose(taille, opts.formation).id,
       ligue: opts.ligue || 'toutes',
       epoque: ['actifs', 'legendes', 'mixte'].indexOf(opts.epoque) >= 0 ? opts.epoque
         : (mode === 'encheres' || mode === 'choix-force') && univers === 'football' ? 'mixte' : 'actifs',
@@ -261,11 +373,44 @@
       return true;
     });
   }
-  function verifierFaisable(pool, cfg) {
+  var cacheFaisable = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+  function verifierFaisable(pool, cfg, poolSource) {
+    var cleCache = [cfg.taille, cfg.formation, cfg.joueurs.length, cfg.univers,
+      cfg.epoque, cfg.ligue, cfg.mode, cfg.defenseurMin, cfg.pasDoublonClub,
+      cfg.budget].join('|');
+    if (cacheFaisable && poolSource) {
+      var parPool = cacheFaisable.get(poolSource);
+      if (parPool && parPool[cleCache]) return;
+    }
     var besoin = cfg.taille * cfg.joueurs.length;
     if (pool.length < besoin)
       throw new Error('Pas assez de joueurs dans ce pool (' + pool.length + ' pour ' + besoin +
         ' places) : élargis le championnat ou l’époque');
+    if (cfg.univers === 'football') {
+      /* Assez de joueurs compatibles pour chaque poste, toutes
+         équipes : appariement slots requis -> pool, sinon message
+         clair, jamais de complétion incompatible. */
+      var requis = [];
+      for (var j = 0; j < cfg.joueurs.length; j++)
+        requis = requis.concat(formationCompose(cfg.taille, cfg.formation).slots);
+      var attribue = {};
+      function apparier(i, vus) {
+        if (i >= requis.length) return true;
+        for (var k = 0; k < pool.length; k++) {
+          if (vus[k] || !compatiblePoste(requis[i], pool[k])) continue;
+          vus[k] = true;
+          if (attribue[k] == null || apparier(attribue[k], vus)) {
+            attribue[k] = i; return true;
+          }
+        }
+        return false;
+      }
+      for (var r = 0; r < requis.length; r++) {
+        if (!apparier(r, {})) throw new Error('Pas assez de joueurs compatibles au poste ' +
+          requis[r] + ' (' + (NOMS_POSTES[requis[r]] || requis[r]) + ') pour la formation ' +
+          cfg.formation + ' : élargis le championnat ou l’époque, ou change de formation');
+      }
+    }
     if (cfg.defenseurMin) {
       var ok = pool.filter(function (e) { return cfg.taille >= 5 ? e.socle5 : e.socle3; });
       if (ok.length < cfg.joueurs.length)
@@ -283,13 +428,17 @@
       if (moinsChers > cfg.budget)
         throw new Error('Budget impossible avec ce pool : élargis les contraintes');
     }
+    if (cacheFaisable && poolSource) {
+      var parPool2 = cacheFaisable.get(poolSource) || {};
+      parPool2[cleCache] = true; cacheFaisable.set(poolSource, parPool2);
+    }
   }
 
   function creerPartie(opts) {
     var cfg = normaliserConfig(opts);
     var pool = poolFiltre(opts.pool || [], cfg).slice()
       .sort(function (a, b) { return b.forceJeu - a.forceJeu || a.label.localeCompare(b.label); });
-    verifierFaisable(pool, cfg);
+    verifierFaisable(pool, cfg, opts.pool);
     var rng = rngSeed(opts.seed);
     var s = { config: cfg, pool: pool, rng: rng,
       compositions: cfg.joueurs.map(function () { return []; }),
@@ -308,7 +457,8 @@
     if (cfg.mode === 'joker') {
       var melange = melanger(pool, rng);
       cfg.joueurs.forEach(function (_, j) {
-        var joker = melange.filter(function (e) { return s.pris[e.id] == null; })[0];
+        var joker = melange.filter(function (e) { return s.pris[e.id] == null &&
+          (cfg.univers !== 'football' || besoinPoste([], cfg, e)); })[0];
         s.jokers[j] = joker.id; s.pris[joker.id] = j; s.compositions[j].push(joker.id);
       });
       toursParJoueur = cfg.taille - 1;
@@ -322,7 +472,7 @@
     preparerTour(s);
     return s;
   }
-  function parId(s, id) { return s.pool.filter(function (e) { return e.id === id; })[0] || null; }
+  function parId(s, id) { if (!s.parIdMap) { s.parIdMap = {}; s.pool.forEach(function (e) { s.parIdMap[e.id] = e; }); } return s.parIdMap[id] || null; }
   function composition(s, j) { return s.compositions[j].map(function (id) { return parId(s, id); }).filter(Boolean); }
   function joueurActuel(s) { return s.ordre[s.tour]; }
   function coutComposition(s, j) {
@@ -331,29 +481,23 @@
     return composition(s, j).reduce(function (t, e) { return t + e.cout; }, 0);
   }
   function budgetActif(s) { return s.config.mode === 'budget' || s.config.mode === 'encheres' || s.config.surenchere; }
-  function raisonRefus(s, j, e, prix) {
-    var cfg = s.config, comp = composition(s, j);
+  function raisonRefus(s, j, e, prix, pre) {
+    var cfg = s.config, comp = pre ? pre.comp : composition(s, j);
     if (!e) return 'Joueur introuvable dans le pool';
     if (s.pris[e.id] != null) return e.label + ' est déjà pris';
     if (comp.length >= cfg.taille) return 'Composition déjà complète';
-    /* Postes idéaux Dawells : Trio 1 DEF/1 MIL/1 ATT, Five 2/2/1,
-       XI 1 GB/4 DEF/3 MIL/3 ATT. En choix libre, on ne propose pas
-       un DEF de trop quand un MIL/ATT est encore requis. */
-    if (cfg.univers === 'football' && ['draft','budget','aveugle','theme'].indexOf(cfg.mode) >= 0) {
-      var quotas = cfg.taille === 11 ? { Gardiens: 1, Défense: 4, Milieu: 3, Attaque: 3 }
-        : cfg.taille === 5 ? { Défense: 2, Milieu: 2, Attaque: 1 }
-        : { Défense: 1, Milieu: 1, Attaque: 1 };
-      var ligneQuota = cfg.taille < 11 && e.ligne === 'Gardiens' ? 'Défense' : e.ligne;
-      var dejaLigne = comp.filter(function (x) {
-        return (cfg.taille < 11 && x.ligne === 'Gardiens' ? 'Défense' : x.ligne) === ligneQuota; }).length;
-      if (quotas[ligneQuota] != null && dejaLigne >= quotas[ligneQuota]) {
-        var manquantes = Object.keys(quotas).filter(function (l) {
-          return comp.filter(function (x) {
-            return (cfg.taille < 11 && x.ligne === 'Gardiens' ? 'Défense' : x.ligne) === l;
-          }).length < quotas[l]; });
-        return 'Poste déjà rempli (' + ligneQuota + ') : il te faut encore ' +
-          manquantes.join(' / ');
-      }
+    /* Postes selon les besoins, dans tous les modes football :
+       on ne peut jamais prendre une ligne déjà complète. */
+    if (cfg.univers === 'football') {
+      var cible = pre ? pre.cible : posteCible(comp, cfg);
+      var modesTour = ['aveugle', 'draft', 'budget', 'theme', 'joker'];
+      if (modesTour.indexOf(cfg.mode) >= 0 && cible && !compatiblePoste(cible, e))
+        return 'Ce tour vise le poste ' + cible + ' (' + (NOMS_POSTES[cible] || cible) +
+          ') : ' + e.label + ' (' + e.poste + ') n’y est pas compatible';
+      if (!(pre ? pre.restants.some(function (slot) { return compatiblePoste(slot, e); })
+        : besoinPoste(comp, cfg, e)))
+        return 'Poste déjà rempli (' + e.poste + ') : il te faut encore ' +
+          texteBesoins(comp, cfg);
     }
     if (cfg.pasDoublonClub && comp.some(function (x) { return x.club === e.club; }))
       return 'Doublon de club interdit : ' + e.club + ' est déjà dans ta composition';
@@ -391,15 +535,26 @@
   }
   function choixPossibles(s, recherche) {
     var j = joueurActuel(s), q = norm(recherche || '');
-    return s.pool.filter(function (e) { return s.pris[e.id] == null; })
+    var comp = composition(s, j);
+    var restants = s.config.univers === 'football' ? slotsRestants(comp, s.config) : [];
+    var cible = s.config.univers === 'football' &&
+      ['aveugle','draft','budget','theme','joker'].indexOf(s.config.mode) >= 0
+      ? restants[0] || null : null;
+    var pre = { comp: comp, cible: cible, restants: restants };
+    return s.pool.filter(function (e) { return s.pris[e.id] == null &&
+        (!cible || q || compatiblePoste(cible, e)); })
       .filter(function (e) { return !q || (e._norm || norm(e.label)).indexOf(q) >= 0; })
-      .map(function (e) { return { entite: e, refus: raisonRefus(s, j, e) }; });
+      .map(function (e) { return { entite: e, refus: raisonRefus(s, j, e, null, pre) }; });
   }
   function preparerTour(s) {
     s.candidats = [];
     if (s.phase !== 'jeu' || s.config.mode !== 'aveugle') return;
     var j = joueurActuel(s);
-    var valides = s.pool.filter(function (e) { return !raisonRefus(s, j, e); });
+    var compT = composition(s, j), restantsT = slotsRestants(compT, s.config);
+    var preT = { comp: compT, cible: restantsT[0] || null, restants: restantsT };
+    var valides = s.pool.filter(function (e) {
+      return s.pris[e.id] == null && compatiblePoste(preT.cible, e) &&
+        !raisonRefus(s, j, e, null, preT); });
     s.candidats = melanger(valides, s.rng).slice(0, 3).map(function (e) { return e.id; });
     if (!s.candidats.length) throw new Error('Aucun profil valide pour ce slot : recommence avec des contraintes plus larges');
   }
@@ -475,10 +630,9 @@
   function preparerCible(s) {
     s.enchere = null; s.paire = null;
     if (compositionsPleines(s)) { terminer(s); return s; }
-    /* Règle Dawells : équipe complète = plus aucune enchère/choix.
-       Tous les joueurs suivants entrent automatiquement, dans l'ordre
-       de la file, dans l'autre équipe (3, 4, 5 ou 11 selon la tactique
-       qui a laissé l'adversaire prendre les premiers). */
+    /* Équipe complète : plus d'enchère/choix pour elle. L'autre reçoit
+       automatiquement uniquement les lignes qui lui manquent encore,
+       dans l'ordre de la file (GB/DEF, puis MIL, puis ATT). */
     if (s.config.joueurs.length === 2) {
       var plein = s.compositions.findIndex(function (c) { return c.length >= s.config.taille; });
       if (plein >= 0) {
@@ -487,32 +641,92 @@
         var candidates = s.file.slice(s.cibleIndex).concat(s.file.slice(0, s.cibleIndex))
           .concat(s.pool).filter(function (e, i, a) {
             return s.pris[e.id] == null && a.findIndex(function (x) { return x.id === e.id; }) === i; });
-        if (candidates.length < restants) throw new Error('Pool épuisé avant compositions complètes');
-        candidates.slice(0, restants).forEach(function (e) {
+        var choisis = [];
+        if (s.config.univers === 'football') {
+          slotsRestants(composition(s, autre), s.config).forEach(function (slot) {
+            var e = candidates.filter(function (x) {
+              return compatiblePoste(slot, x) && choisis.indexOf(x) < 0; })[0];
+            if (e) choisis.push(e);
+          });
+        } else choisis = candidates.slice(0, restants);
+        if (choisis.length < restants) throw new Error('Pool épuisé avant compositions complètes');
+        choisis.forEach(function (e) {
           attribuer(s, autre, e.id, 0);
           s.autoAttributions.push({ id: e.id, joueur: autre, raison: 'equipe-adverse-complete' });
         });
         s.phase = 'vente';
-        s.vente = { id: candidates[restants - 1].id, gagnant: autre, prix: 0,
-          automatique: true, ids: candidates.slice(0, restants).map(function (e) { return e.id; }) };
+        s.vente = { id: choisis[choisis.length - 1].id, gagnant: autre, prix: 0,
+          automatique: true, ids: choisis.map(function (e) { return e.id; }) };
         return s;
       }
     }
-    while (s.cibleIndex < s.file.length && s.pris[s.file[s.cibleIndex].id] != null) s.cibleIndex++;
-    if (s.cibleIndex >= s.file.length) throw new Error('Pool épuisé avant compositions complètes');
     var designe = s.config.joueurs.length === 1 ? 0 : s.designation % 2;
     if (s.compositions[designe].length >= s.config.taille) designe = 1 - designe;
+    var comps = s.config.joueurs.map(function (_, j) { return composition(s, j); });
+    function utile(e) { return s.pris[e.id] == null; }
+    /* File circulaire : on saute définitivement les lignes dont plus
+       personne n'a besoin, au lieu de les proposer puis de bloquer. */
+    var ordreFile = s.file.slice(s.cibleIndex).concat(s.file.slice(0, s.cibleIndex));
+    /* Poste précis du tour : premier slot encore libre commun aux
+       deux équipes (sinon celui du désigné en fin de partie). */
+    var cibleTour = null;
+    if (s.config.univers === 'football') {
+      var restantsParJoueur = comps.map(function (comp) {
+        return slotsRestants(comp, s.config); });
+      cibleTour = restantsParJoueur[designe].filter(function (slot) {
+        return s.config.joueurs.length === 1 ||
+          restantsParJoueur[1 - designe].indexOf(slot) >= 0; })[0] ||
+        restantsParJoueur[designe][0] || null;
+    }
+    function compatibleCible(e) {
+      return !cibleTour || compatiblePoste(cibleTour, e);
+    }
     if (s.config.mode === 'choix-force') {
-      var a = s.file[s.cibleIndex], b = null, i = s.cibleIndex + 1;
-      while (i < s.file.length && s.pris[s.file[i].id] != null) i++;
-      if (i >= s.file.length) throw new Error('Pool épuisé avant compositions complètes');
-      b = s.file[i];
-      s.paire = { premier: a.id, mystere: b.id, designe: designe, devoilement: s.config.devoilementForce };
+      var premier = null, mystere = null, sansReceveur = false;
+      var compatibles = ordreFile.filter(function (e) {
+        return s.pris[e.id] == null && compatibleCible(e) &&
+          besoinPoste(comps[designe], s.config, e); });
+      if (s.config.joueurs.length === 2) {
+        var communs = compatibles.filter(function (e) {
+          return besoinPoste(comps[1 - designe], s.config, e); });
+        if (communs.length >= 2) compatibles = communs;
+        else sansReceveur = true;
+      }
+      /* Force comparable : première paire à écart <= 8, sinon la
+         paire la plus proche en force parmi les compatibles. */
+      for (var i = 0; i < compatibles.length && !premier; i++) {
+        var partenaire = compatibles.filter(function (e) {
+          return e.id !== compatibles[i].id &&
+            Math.abs(e.forceJeu - compatibles[i].forceJeu) <= 8; })[0];
+        if (partenaire) { premier = compatibles[i]; mystere = partenaire; }
+      }
+      if (!premier && compatibles.length >= 2) {
+        var meilleurEcart = Infinity;
+        compatibles.forEach(function (a) { compatibles.forEach(function (b) {
+          if (a.id >= b.id) return;
+          var ecart = Math.abs(a.forceJeu - b.forceJeu);
+          if (ecart < meilleurEcart) { meilleurEcart = ecart; premier = a; mystere = b; }
+        }); });
+      }
+      if (!premier || !mystere) throw new Error('Pas assez de joueurs compatibles au poste ' +
+        (cibleTour || '?') + ' : élargis le championnat ou l’époque');
+      s.cibleIndex = s.file.indexOf(premier);
+      s.paire = { premier: premier.id, mystere: mystere.id, designe: designe,
+        devoilement: s.config.devoilementForce, sansReceveur: sansReceveur,
+        posteCible: cibleTour };
       s.phase = 'choix-force';
     } else {
-      var e = s.file[s.cibleIndex];
-      s.enchere = { id: e.id, prix: null, meneur: null, repondant: designe,
-        proposeur: designe, depart: 0 };
+      var e = ordreFile.filter(function (x) {
+        return utile(x) && compatibleCible(x); })[0];
+      if (!e) throw new Error('Pas assez de joueurs compatibles au poste ' +
+        (cibleTour || '?') + ' : élargis le championnat ou l’époque');
+      s.cibleIndex = s.file.indexOf(e);
+      var receveurs = comps.map(function (comp, j) { return j; }).filter(function (j) {
+        return s.compositions[j].length < s.config.taille &&
+          besoinPoste(comps[j], s.config, e); });
+      if (receveurs.length === 1) designe = receveurs[0];
+      s.enchere = { id: e.id, prix: null, meneur: null,
+        repondant: designe, proposeur: designe, depart: 0, posteCible: cibleTour };
       s.phase = 'enchere';
     }
     return s;
@@ -537,6 +751,15 @@
     if (!isFinite(prix) || Math.round(prix) !== prix) return 'Prix invalide : nombre entier de M€';
     if (s.compositions[j].length >= s.config.taille)
       return 'Composition déjà complète : tu ne peux plus enchérir, les suivants vont automatiquement à l’autre équipe';
+    if (s.config.univers === 'football') {
+      var entiteEnchere = parId(s, s.enchere.id);
+      if (prix >= 0 && !besoinLigne(composition(s, j), s.config, entiteEnchere))
+        return 'Poste déjà rempli chez toi : il te faut encore ' +
+          texteBesoins(composition(s, j), s.config);
+      if (prix < 0 && s.config.joueurs.length === 2 &&
+          !besoinLigne(composition(s, 1 - j), s.config, entiteEnchere))
+        return 'L’autre équipe n’a plus besoin de ce poste : prix négatif impossible';
+    }
     if (s.enchere.prix != null && s.enchere.prix < 0 && prix >= s.enchere.prix)
       return 'Contre-offre négative : ' + (s.enchere.prix - 1) + ' M€ ou moins (ex. -10 → -20)';
     if (s.enchere.prix != null && s.enchere.prix >= 0 && prix <= s.enchere.prix)
@@ -573,6 +796,9 @@
     var preneur = c.prix < 0 ? j : c.meneur;
     if (s.compositions[preneur].length >= s.config.taille)
       throw new Error('Composition déjà complète : les suivants vont automatiquement à l’autre équipe');
+    if (!besoinLigne(composition(s, preneur), s.config, parId(s, c.id)))
+      throw new Error('Poste déjà rempli : il faut encore ' +
+        texteBesoins(composition(s, preneur), s.config));
     attribuer(s, preneur, c.id, c.prix);
     if (c.prix < 0) s.depenses[c.meneur] += -c.prix;
     s.vente = { id: c.id, gagnant: preneur, prix: c.prix, accepteur: j };
@@ -589,14 +815,48 @@
     s.vente = { id: c.id, gagnant: null, prix: null, jokerPar: j };
     s.phase = 'vente'; return s;
   }
+  function utiliserJokerForce(s, j) {
+    if (s.phase !== 'choix-force' || !s.paire) throw new Error('Aucun choix forcé en cours');
+    if (s.paire.designe !== j) throw new Error('Ce n’est pas à toi de choisir');
+    if (!s.jokersEnchere[j]) throw new Error('Joker déjà utilisé');
+    s.jokersEnchere[j]--;
+    s.pris[s.paire.premier] = -1; s.pris[s.paire.mystere] = -1;
+    s.vente = { id: s.paire.premier, gagnant: null, prix: null,
+      jokerPar: j, paire: true, mystere: s.paire.mystere };
+    s.paire = null; s.phase = 'vente'; return s;
+  }
+  /* Joker des anciens modes : à l'aveugle, nouveau tirage de profils
+     du poste nécessaire ; en draft/budget/thème, tu passes ce choix
+     et tu repiocheras à la fin (l'ordre gagne un tour pour toi). */
+  function utiliserJokerCompose(s, j) {
+    if (s.phase === 'enchere') return utiliserJokerEnchere(s, j);
+    if (s.phase === 'choix-force') return utiliserJokerForce(s, j);
+    if (s.phase !== 'jeu') throw new Error('Joker impossible dans cette phase');
+    if (joueurActuel(s) !== j) throw new Error('Ce n’est pas ton tour');
+    if (!s.jokersEnchere[j]) throw new Error('Joker déjà utilisé');
+    s.jokersEnchere[j]--;
+    if (s.config.mode === 'aveugle') {
+      var anciens = s.candidats.slice();
+      preparerTour(s);
+      if (s.candidats.join() === anciens.join()) {
+        var valides = s.pool.filter(function (e) {
+          return anciens.indexOf(e.id) < 0 && !raisonRefus(s, j, e); });
+        if (valides.length) s.candidats = melanger(valides, s.rng).slice(0, 3)
+          .map(function (e) { return e.id; });
+      }
+      return s;
+    }
+    s.ordre.push(j); s.tour++; avancerTour(s); return s;
+  }
   function passerEnchere(s, j) {
     throw new Error('On ne passe pas un joueur : surenchéris, accepte l’offre ou joue ton joker');
   }
   function continuerVente(s) {
     if (s.phase !== 'vente') throw new Error('Aucune vente en cours');
-    var auto = s.vente && s.vente.automatique;
+    var auto = s.vente && s.vente.automatique, paire = s.vente && s.vente.paire;
     s.vente = null;
     if (auto || compositionsPleines(s)) { terminer(s); return s; }
+    if (paire) { s.cibleIndex += 2; s.designation++; return preparerCible(s); }
     return cibleSuivante(s);
   }
   function choisirForce(s, j, choix) {
@@ -605,8 +865,13 @@
     if (choix !== 'premier' && choix !== 'mystere') throw new Error('Choisis le premier ou le mystère');
     var id = choix === 'premier' ? s.paire.premier : s.paire.mystere;
     var autre = choix === 'premier' ? s.paire.mystere : s.paire.premier;
+    if (!besoinLigne(composition(s, j), s.config, parId(s, id)))
+      throw new Error('Poste déjà rempli : il te faut encore ' +
+        texteBesoins(composition(s, j), s.config));
     attribuer(s, j, id, 0);
-    if (s.config.joueurs.length === 2) attribuer(s, 1 - j, autre, 0);
+    if (s.config.joueurs.length === 2 &&
+        besoinLigne(composition(s, 1 - j), s.config, parId(s, autre)))
+      attribuer(s, 1 - j, autre, 0);
     else s.pris[autre] = -1;
     s.revelation = { premier: s.paire.premier, mystere: s.paire.mystere,
       designe: j, choix: choix };
@@ -696,6 +961,13 @@
         return cfg.taille >= 5 ? e.socle5 || e.ligne === 'Défense'
           : e.socle3 || ['Défense','Milieu','Gardiens'].indexOf(e.ligne) >= 0; }))
       faute('Socle défensif/milieu absent', 8, false);
+    if (cfg.univers === 'football' && comp.length) {
+      var besoinsVal = besoinsPostes(comp, cfg);
+      var manquants = Object.keys(besoinsVal).filter(function (l) { return besoinsVal[l] > 0; });
+      if (manquants.length) faute('Formation incomplète par postes : il manque ' +
+        texteBesoins(comp, cfg), Math.min(24, manquants.reduce(function (t, l) {
+          return t + besoinsVal[l] * 6; }, 0)), comp.length === cfg.taille);
+    }
     var depense = opts.depense != null ? opts.depense
       : comp.reduce(function (t, e) { return t + (e.cout || 0); }, 0);
     if ((cfg.mode === 'budget' || cfg.mode === 'encheres' || cfg.surenchere) &&
@@ -899,14 +1171,14 @@
     var nom = taille === 11 ? 'XI' : taille === 5 ? 'Five' : 'Trio';
     var modes = [
       { icone: '🔨', nom: 'Enchères', lignes: [
-        'Un nom apparaît, prix libre dès 0 M€.',
+        'On propose seulement les postes encore nécessaires, prix libre dès 0 M€.',
         'Positif = tu paies pour le prendre. Négatif = tu paies l’autre pour le prendre (-10 → -20).',
-        'On ne passe pas : surenchéris, accepte ou joker.'],
+        'On ne passe pas : surenchéris, accepte ou joker (1 chacun).'],
         exemple: 'Ex. −10 M€ : « Prends-le, je te donne 10. »' },
       { icone: '⚔️', nom: 'Choix forcé', lignes: [
-        'Premier dévoilé ou indices, second mystère.',
-        'Tu choisis l’un, l’autre va à l’adversaire.',
-        'Le joueur qui choisit alterne.'],
+        'Premier et mystère selon les postes encore nécessaires.',
+        'Tu choisis l’un, l’autre va à l’adversaire s’il en a besoin.',
+        '🃏 1 joker chacun pour écarter la paire.'],
         exemple: 'Ex. sûr connu… ou mystère qui peut tout changer ?' },
       { icone: '🕵️', nom: 'À l’aveugle', lignes: [
         '3 profils cachés par place.',
@@ -937,7 +1209,7 @@
         exemple: 'Ex. un défenseur imposé, à toi de l’entourer.' },
       { icone: '🏆', nom: 'Verdict', lignes: [
         'Note /100 : qualité, équilibre, thème, originalité, cohérence.',
-        'Équipe complète : plus d’enchère, les suivants vont à l’autre.',
+        'Formation : Trio 1/1/1, Five 2/2/1, XI 1 GB + 4/3/3.',
         'Égalité après départages : égalité officielle.'],
         exemple: 'Ex. moins de stars, mais équipe plus cohérente.' },
     ];
@@ -1110,7 +1382,12 @@
     creerPartie: creerPartie, choixPossibles: choixPossibles, choisir: choisir,
     voter: voter, surencherir: surencherir, proposerPrix: proposerPrix,
     passerEnchere: passerEnchere, accepterEnchere: accepterEnchere,
-    utiliserJokerEnchere: utiliserJokerEnchere, raisonPrix: raisonPrix,
+    utiliserJokerEnchere: utiliserJokerEnchere, utiliserJokerForce: utiliserJokerForce,
+    utiliserJokerCompose: utiliserJokerCompose, quotasPostes: quotasPostes,
+    besoinsPostes: besoinsPostes, texteBesoins: texteBesoins, raisonPrix: raisonPrix,
+    FORMATIONS: FORMATIONS, COMPAT_POSTES: COMPAT_POSTES, NOMS_POSTES: NOMS_POSTES,
+    formationCompose: formationCompose, compatiblePoste: compatiblePoste,
+    slotsRestants: slotsRestants, posteCible: posteCible, besoinPoste: besoinPoste,
     prixMaxEnchere: prixMaxEnchere, prixMinEnchere: prixMinEnchere,
     choisirForce: choisirForce, continuerForce: continuerForce, continuerVente: continuerVente, miseDepart: miseDepart,
     passerSurenchere: passerSurenchere, raisonSurenchere: raisonSurenchere, noter: noter,
