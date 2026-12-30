@@ -370,3 +370,93 @@ preparerRegles(document);
 new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => {
   if (n.nodeType === 1) preparerRegles(n);
 }))).observe(document.body, { childList: true, subtree: true });
+
+/* v1.0.33 : page complète + bouton retour (vidéo Dawells 2026-12-30).
+   Chaque feuille, la partie et les mini-jeux reçoivent un « ← Retour »
+   en haut ; il rouvre l'écran précédent quand il y en a un, sinon il
+   ferme l'écran. Le fond est verrouillé : rien ne dépasse derrière. */
+(() => {
+  const pileFeuilles = [];
+  let derniereFeuille = null;
+  const verrouiller = () => {
+    const plein = document.querySelector('.feuille.ouvert, .ecran-partie.ouvert, #mj20');
+    document.body.classList.toggle('ecran-plein', !!plein);
+  };
+  const boutonRetour = (action) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn-retour-ecran';
+    b.textContent = '← Retour';
+    b.setAttribute('aria-label', 'Retour à la page précédente');
+    b.addEventListener('click', action);
+    return b;
+  };
+  const retourFeuille = (f) => () => {
+    while (pileFeuilles.length) {
+      const id = pileFeuilles.pop();
+      const cible = id && id !== f.id && document.getElementById(id);
+      if (cible) { derniereFeuille = id; ouvrirFeuille(id); return; }
+    }
+    derniereFeuille = null;
+    fermerFeuille();
+  };
+  const preparerRetourFeuille = (f) => {
+    if (!f || f.querySelector(':scope > .btn-retour-ecran')) return;
+    f.prepend(boutonRetour(retourFeuille(f)));
+  };
+  const preparerRetourPartie = () => {
+    const ecran = document.getElementById('ecran-partie');
+    const contenu = document.getElementById('partie-contenu');
+    if (!ecran || !contenu || ecran.querySelector(':scope > .btn-retour-ecran')) return;
+    ecran.prepend(boutonRetour(() => {
+      const boutons = [...contenu.querySelectorAll('button')];
+      const cible = boutons.find((b) => /retour|tous les jeux|changer de jeu/i.test(b.textContent))
+        || boutons.find((b) => /quitter|fermer/i.test(b.textContent));
+      if (cible) cible.click();
+      else ecran.classList.remove('ouvert');
+    }));
+  };
+  const preparerRetourMj = () => {
+    const mj = document.getElementById('mj20');
+    if (!mj || mj.querySelector(':scope > .btn-retour-ecran')) return;
+    mj.prepend(boutonRetour(() => {
+      const boutons = [...mj.querySelectorAll('button')];
+      const cible = boutons.find((b) => /retour|tous les jeux|changer de jeu/i.test(b.textContent))
+        || boutons.find((b) => /quitter|fermer/i.test(b.textContent));
+      if (cible) cible.click();
+      else { mj.remove(); verrouiller(); }
+    }));
+  };
+  const observer = () => {
+    $$('.feuille').forEach((f) => {
+      preparerRetourFeuille(f);
+      if (f.classList.contains('ouvert') && f.id && f.id !== derniereFeuille) {
+        if (derniereFeuille && pileFeuilles[pileFeuilles.length - 1] !== derniereFeuille)
+          pileFeuilles.push(derniereFeuille);
+        derniereFeuille = f.id;
+      }
+    });
+    if (!document.querySelector('.feuille.ouvert') && !document.getElementById('mj20')) {
+      /* Fermeture complète : la pile repart de zéro. */
+      if (!document.querySelector('.ecran-partie.ouvert')) {
+        pileFeuilles.length = 0; derniereFeuille = null;
+      }
+    }
+    preparerRetourPartie();
+    preparerRetourMj();
+    verrouiller();
+  };
+  new MutationObserver((mutations) => {
+    const pertinent = mutations.some((m) =>
+      (m.type === 'attributes' && m.target.classList &&
+        (m.target.classList.contains('feuille') ||
+         m.target.classList.contains('ecran-partie'))) ||
+      [...m.addedNodes].some((n) => n.nodeType === 1 &&
+        (n.id === 'mj20' || n.classList?.contains('feuille') ||
+         n.querySelector?.('.feuille, #mj20'))) ||
+      [...m.removedNodes].some((n) => n.nodeType === 1 && n.id === 'mj20'));
+    if (pertinent) observer();
+  }).observe(document.body,
+    { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  observer();
+})();

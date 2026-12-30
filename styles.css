@@ -1787,3 +1787,20 @@ body.anim-reduites :is(.btn,.btn-partie,.btn-favori,.btn-avis,.icon-btn,.fermer,
 .reglage-volume .volume-entete{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .reglage-volume output{font-weight:900;color:var(--neon,#FF2E4D);font-variant-numeric:tabular-nums}
 .reglage input[type=range]{width:100%;height:48px;min-height:48px;accent-color:var(--rouge,#D90429);cursor:pointer;touch-action:pan-y}
+
+/* v1.0.33 : écrans en page complète (demande Dawells, vidéo 2026-12-30).
+   Plus d'écran superposé : feuilles et partie couvrent tout, fond opaque,
+   bordure curve néon, défilement contenu (la page derrière ne dépasse
+   plus en haut quand on tire), bouton retour en haut de chaque écran. */
+html:has(body.ecran-plein){overflow:hidden;overscroll-behavior:none}
+body.ecran-plein{overflow:hidden;overscroll-behavior:none}
+.feuille-fond{background:#0B0B0B}
+.feuille,.ecran-partie,#mj20{position:fixed;inset:0;width:auto;max-width:none;height:100dvh;max-height:100dvh;transform:none;border:2px solid rgba(255,46,77,.55);border-radius:28px;background:radial-gradient(620px 400px at 50% -12%,rgba(217,4,41,.20),transparent 62%),#0B0B0B;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),inset 0 0 42px rgba(217,4,41,.10);overscroll-behavior:contain;scrollbar-gutter:stable}
+.feuille{left:0;right:0;top:0;bottom:0;padding:calc(18px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left))}
+@media(min-width:1024px){.feuille,.feuille-large{left:0;right:0;width:auto;transform:none;border-radius:28px;bottom:0}}
+.ecran-partie{padding-top:calc(18px + env(safe-area-inset-top))}
+.btn-retour-ecran{position:sticky;top:calc(2px + env(safe-area-inset-top));z-index:30;display:inline-flex;align-items:center;gap:8px;min-height:48px;margin:0 0 14px;padding:10px 18px;border-radius:999px;border:1px solid var(--neon,#FF2E4D);background:#171717;color:#fff;font-weight:900;font-size:16px;box-shadow:0 4px 0 #5c0716,0 0 16px rgba(255,46,77,.35);cursor:pointer}
+.btn-retour-ecran:active{transform:translateY(3px) scale(.98)}
+#partie-contenu{max-width:760px}
+
+.feuille.ouvert{animation:none}
