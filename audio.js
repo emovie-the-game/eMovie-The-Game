@@ -152,7 +152,8 @@
     prefs[cle]=typeof defauts[cle]==='boolean'?!!valeur:Math.min(1,Math.max(0,+valeur||0));
     sauver(); appliquerVolumes();
     if(cle==='musique'&&!prefs.musique) arreterTheme();
-    if(cle==='musique'&&prefs.musique&&themeActuel) jouerTheme(themeActuel);
+    if(cle==='musique'&&prefs.musique) demarrerThemeSong();
+    if(cle==='volumeMusique'&&prefs.musique&&prefs.volumeMusique>0&&!elementTheme) demarrerThemeSong();
   }
   function classer(bouton){
     if(bouton.dataset.audio) return bouton.dataset.audio;
@@ -167,11 +168,56 @@
     if(bouton.hasAttribute('data-ouvrir')) return 'ouvrir';
     return 'clic';
   }
+  /* Son de bouton seulement sur un vrai tap : un défilement qui démarre
+     sur une carte/un bouton ne doit faire aucun son (demande Dawells).
+     On note le point d'appui, on joue au relâchement si le doigt n'a
+     presque pas bougé ; tout mouvement = scroll, silence. */
+  var appui=null;
   document.addEventListener('pointerdown',function(e){
     var b=e.target.closest&&e.target.closest('button,[role="button"],a.btn,input[type="checkbox"]');
+    appui={x:e.clientX,y:e.clientY,t:Date.now(),b:b};
+  },true);
+  document.addEventListener('pointercancel',function(){ appui=null; },true);
+  document.addEventListener('pointerup',function(e){
+    var a=appui; appui=null;
+    if(!a) return;
+    if(Math.hypot(e.clientX-a.x,e.clientY-a.y)>12||Date.now()-a.t>700) return; /* scroll ou appui long : aucun son */
+    demarrerThemeSong();
+    var b=a.b;
     if(!b||b.disabled||b.getAttribute('aria-disabled')==='true') return;
     assurer(); precharger(); jouer(classer(b));
   },true);
+  /* Theme song fourni par Dawells : chargé paresseusement après le
+     premier vrai tap (politique autoplay + poids), en boucle, volume
+     musique des Réglages, pause quand l'app passe en arrière-plan. */
+  var themeCharge=null;
+  function demarrerThemeSong(){
+    if(!prefs.musique||prefs.volumeMusique<=0||prefs.general<=0) return;
+    if(elementTheme&&!elementTheme.paused) return;
+    if(themeCharge){ themeCharge.then(function(){ jouerTheme('menu'); }); return; }
+    themeCharge=new Promise(function(res){
+      if(window.EMOVIE_THEME_SONG) return res(true);
+      var sc=document.createElement('script');
+      var v=(document.querySelector('meta[name="emovie-version"]')||{}).content||'';
+      sc.src='theme-song.js'+(v?'?v='+v.replace(/^v/,''):'');
+      sc.onload=function(){res(true)}; sc.onerror=function(){res(false)};
+      document.head.appendChild(sc);
+    }).then(function(ok){
+      if(!ok||!window.EMOVIE_THEME_SONG) return false;
+      try{
+        var bin=atob(window.EMOVIE_THEME_SONG), bytes=new Uint8Array(bin.length);
+        for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+        var url=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}));
+        ['menu','selection','partie','suspense','resultats'].forEach(function(n){ definirTheme(n,url); });
+        return jouerTheme('menu');
+      }catch(e){ return false; }
+    });
+  }
+  document.addEventListener('visibilitychange',function(){
+    if(!elementTheme) return;
+    if(document.hidden) elementTheme.pause();
+    else if(prefs.musique) elementTheme.play().catch(function(){});
+  });
   /* Hooks explicites des jeux (jamais de détection par texte affiché).
      id unique = événement serveur/local : re-rendu, reconnexion et
      rechargement du même état ne rejouent pas le son. */
