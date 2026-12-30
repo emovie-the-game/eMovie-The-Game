@@ -905,7 +905,7 @@
           e.preventDefault(); e.stopPropagation(); return;
         }
         if (b.matches('.mj-grille16 button,#mj-ajouter,#mj-net,#mj-ecouter,' +
-            '#mj-envoyer,#mj-question,#mj-val,#mj-faute,[data-m],[data-zone],[data-mj-filtre],[data-mj-dispo],[data-mj-dispo-tous],[data-favori],#mj-online')) return;
+            '#mj-envoyer,#mj-question,#mj-val,#mj-faute,[data-m],[data-zone],[data-mj-filtre],[data-mj-dispo],[data-mj-dispo-tous],[data-favori],[data-avis-aime],[data-avis-note],#mj-online')) return;
         if (b.dataset.mjClique) { e.preventDefault(); e.stopPropagation(); return; }
         b.dataset.mjClique = '1';
       }, true);
@@ -971,7 +971,10 @@
             '<span class="mj-carte-texte"><b>' + esc(j.nom) + '</b><small>' +
             esc(j.regle) + '</small><small class="mj-carte-meta">👥 ' + j.min + '–' + j.max +
             ' · ⏱ ' + j.duree + ' · 📱 Local</small></span></button>' +
-            (F ? F.htmlEtoile('mj:' + j.id, j.nom) : '') + '</article>';
+            (F ? F.htmlEtoile('mj:' + j.id, j.nom) : '') +
+            (global.EMOVIE_AVIS ? global.EMOVIE_AVIS.html('mj:' + j.id,
+              { nom: j.nom, icone: j.icone, univers: j.univers }) : '') +
+            '</article>';
         }).join('') + '</div>'
       : '<div class="rech-vide etat-vide-dispo"><span aria-hidden="true">' +
         (dispo === 'favoris' ? '⭐' : '🌐') + '</span><b>' +

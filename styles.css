@@ -1634,7 +1634,7 @@ body.anim-reduites .chrono-barre.urgent{animation:none}
 body:has(.ecran-partie.ouvert) #fond.ouvert{z-index:61}
 body:has(.ecran-partie.ouvert) .feuille.ouvert{z-index:62}
 
-/* Univers L'Esprit (v1.0.22) : noir/rouge/néon, listes verticales. */
+/* Univers L'Esprit (v1.0.23) : noir/rouge/néon, listes verticales. */
 .univ-esprit-img{display:grid;place-items:center;align-content:center;gap:6px;background:radial-gradient(circle at 30% 20%,rgba(255,46,77,.45),transparent 50%),linear-gradient(160deg,#171717,#0B0B0B)}
 .univ-esprit-img span{font-size:46px;line-height:1}
 .univ-esprit-img i{font-style:normal;font-weight:900;letter-spacing:.08em}
@@ -1672,3 +1672,30 @@ button.esprit-case-btn:active{border-color:var(--neon,#FF2E4D)}
 .mj-carte-texte b{font-size:17px}
 .mj-carte-texte small{color:var(--texte-doux,#cfcfcf);font-size:13px;line-height:1.35}
 .mj-carte-meta{font-weight:800}
+
+/* Avis joueurs : favori, j'aime, note 0,1-5, mieux notes en premier */
+.mieux-notes{margin:18px 0;padding:20px;border:1px solid var(--bordure,#2A2A2A);border-radius:28px;background:radial-gradient(circle at 12% -20%,rgba(217,4,41,.30),transparent 55%),var(--surface,#171717)}
+.mieux-notes-vide{color:var(--texte2,#C9C9C9);margin:8px 0 0}
+.mieux-notes-ligne{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid rgba(255,255,255,.08)}
+.mieux-notes-ligne:first-child{border-top:0}
+.mieux-notes-rang{flex:0 0 28px;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:var(--rouge,#D90429);color:#fff;font-weight:900;box-shadow:0 0 12px rgba(255,46,77,.45)}
+.mieux-notes-ic{font-size:26px}
+.mieux-notes-texte{flex:1;min-width:0;display:flex;flex-direction:column}
+.mieux-notes-texte small{color:var(--texte2,#C9C9C9)}
+.mieux-notes-jouer{min-height:48px;white-space:nowrap}
+.avis-actions{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.btn-avis{min-width:48px;min-height:48px;padding:0 10px;border-radius:14px;border:1px solid var(--bordure,#2A2A2A);background:var(--surface,#171717);color:#fff;font-weight:800;cursor:pointer}
+.btn-aime{font-size:20px;padding:0}
+.btn-aime.actif{border-color:var(--neon,#FF2E4D);background:rgba(217,4,41,.16);box-shadow:0 0 14px rgba(255,46,77,.45)}
+.btn-note{white-space:nowrap}
+.btn-avis:focus-visible{outline:2px solid var(--neon,#FF2E4D);outline-offset:2px}
+.avis-fiche{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.avis-fond{position:fixed;inset:0;z-index:90;display:grid;place-items:end center;padding:16px;background:rgba(0,0,0,.72)}
+.avis-dialog{width:min(480px,100%);max-height:90dvh;overflow:auto;padding:22px;border-radius:24px;border:1px solid var(--bordure,#2A2A2A);background:var(--surface,#171717);color:#fff;text-align:center}
+.avis-etoiles{font-size:34px;letter-spacing:4px;color:#FFC53D;margin:8px 0 0}
+.avis-valeur{font-size:30px;margin:4px 0 12px}
+.avis-dialog input[type=range]{width:100%;min-height:48px;accent-color:var(--rouge,#D90429)}
+.avis-echelle{display:flex;justify-content:space-between;color:var(--texte2,#C9C9C9);margin-bottom:14px}
+.avis-dialog .btn,.avis-dialog .fermer{width:100%;min-height:52px;margin-top:8px}
+@media(max-width:560px){.mieux-notes{padding:16px;border-radius:24px}.mieux-notes-ligne{flex-wrap:wrap}.mieux-notes-texte{flex-basis:calc(100% - 80px)}}
+@media(prefers-reduced-motion:reduce){.btn-avis{transition:none}}

@@ -4,13 +4,14 @@
    localStorage 'emovie-favoris-v1' = { version: 1, items: [clés] }.
    Clés namespacées : 'exp:<id>' (expérience catalogue),
    'mode:<code>' (mode catalogue), 'mj:<id>' (mini-jeu),
-   'soiree:<id>@<univers>' (format soirée, par univers).
+   'soiree:<id>@<univers>' (format soirée, par univers),
+   'esprit:<id>' (L'Esprit).
    Lecture défensive : JSON corrompu, version inconnue, doublons ou
    clés invalides = on repart proprement, jamais d'écran cassé.
    Chargé en dur dans index.html avant les modules paresseux. */
 (function (global) {
   var CLE = 'emovie-favoris-v1';
-  var MOTIF = /^(exp|mode|mj|soiree):[^\s]+$/;
+  var MOTIF = /^(exp|mode|mj|soiree|esprit):[^\s]+$/;
 
   var stockageForce = null; /* tests Node uniquement */
   var cache = null; /* Set de clés, chargé paresseusement */

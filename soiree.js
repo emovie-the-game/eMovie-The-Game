@@ -983,6 +983,8 @@
           '</p></div>' +
           '<div class="soiree-format-actions">' +
           (F ? F.htmlEtoile(cleFav(fmt), fmt.nom) : '') +
+          (global.EMOVIE_AVIS ? global.EMOVIE_AVIS.html(cleFav(fmt),
+            { nom: fmt.nom, icone: fmt.icone, univers: ui.univers }) : '') +
           '<button class="btn btn-local soiree-jeu-btn" type="button" data-soiree-format="' + fmt.id + '">Jouer →</button></div></article>';
       }).join('')
       : '<div class="rech-vide etat-vide-dispo"><span aria-hidden="true">⭐</span>' +

@@ -16,7 +16,7 @@
   }
   function charger() {
     if (L) return Promise.resolve(L);
-    return import('./esprit-logic.js?v=1.0.22').then(function (m) {
+    return import('./esprit-logic.js?v=1.0.23').then(function (m) {
       L = m; return m;
     });
   }
@@ -86,7 +86,10 @@
             '<small class="mj-carte-meta">👥 ' + j.min + '–' + j.max +
             ' · ⏱ ' + j.duree + ' · 📱 Local · 🌐 En ligne</small>' +
             '</span></button>' +
-            (F ? F.htmlEtoile('esprit:' + j.id, j.nom) : '') + '</article>';
+            (F ? F.htmlEtoile('esprit:' + j.id, j.nom) : '') +
+            (global.EMOVIE_AVIS ? global.EMOVIE_AVIS.html('esprit:' + j.id,
+              { nom: j.nom, icone: j.icone, univers: 'esprit' }) : '') +
+            '</article>';
         }).join('') + '</div>';
     });
     html += '<button class="btn-partie secondaire" type="button" ' +
@@ -111,12 +114,19 @@
       '<p class="partie-note">' + esc(j.regle) + '</p>' +
       '<p class="partie-note">👥 ' + j.min + ' à ' + j.max +
       ' joueurs · ⏱ ' + j.duree + '</p>' +
+      '<div class="avis-fiche">' +
+      (global.EMOVIE_FAVORIS ? global.EMOVIE_FAVORIS.htmlEtoile('esprit:' + j.id, j.nom) : '') +
+      (global.EMOVIE_AVIS ? global.EMOVIE_AVIS.html('esprit:' + j.id,
+        { nom: j.nom, icone: j.icone, univers: 'esprit' }) : '') + '</div>' +
       '<button class="btn-partie" type="button" id="esprit-local">' +
       '📱 Jouer en local</button>' +
       '<button class="btn-partie" type="button" id="esprit-online">' +
       '🌐 Jouer en ligne</button>' +
       '<button class="btn-partie secondaire" type="button" ' +
       'id="esprit-retour">← Tous les jeux L’Esprit</button>');
+    if (global.EMOVIE_FAVORIS) global.EMOVIE_FAVORIS.brancher(contenu, function () {
+      if (filtreDispo === 'favoris') liste();
+    });
     document.getElementById('esprit-retour').onclick = liste;
     document.getElementById('esprit-local').onclick = function () {
       lobbyLocal(jeuId);

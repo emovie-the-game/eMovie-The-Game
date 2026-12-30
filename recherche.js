@@ -160,6 +160,14 @@
     } catch (e) {}
   }
   var LIBELLE = { experience: 'Expérience', mode: 'Mode', jeu: 'Mini-jeu', soiree: 'Soirée' };
+  function cleAvis(e) {
+    if (e.kind === 'experience') return 'exp:' + e.id;
+    if (e.kind === 'mode') return 'mode:' + e.id;
+    if (e.kind === 'jeu') return 'mj:' + e.id;
+    if (e.kind === 'soiree') return 'soiree:' + e.id + '@' + (e.universChoisi || e.univers);
+    if (e.kind === 'esprit') return 'esprit:' + e.id;
+    return '';
+  }
   function ligne(e) {
     return '<article class="c300-mode-ligne rech-ligne" style="--exp-accent:' + e.accent + '">' +
       '<span class="c300-mode-ic" aria-hidden="true">' + esc(e.icone) + '</span>' +
@@ -169,7 +177,11 @@
       esc(UNIVERS[e.univers]) + '</span>' + (e.meta ? '<span>' + esc(e.meta) + '</span>' : '') +
       (e.online ? '<span>🌐 En ligne</span>' : '') + '</span></span>' +
       (e.dispo
-        ? '<span class="c300-mode-actions"><button class="btn btn-local c300-mode-jouer" type="button" data-rech-ouvrir="' +
+        ? '<span class="c300-mode-actions">' +
+          (global.EMOVIE_FAVORIS ? global.EMOVIE_FAVORIS.htmlEtoile(cleAvis(e), e.nom) : '') +
+          (global.EMOVIE_AVIS ? global.EMOVIE_AVIS.html(cleAvis(e),
+            { nom: e.nom, icone: e.icone, univers: e.univers }) : '') +
+          '<button class="btn btn-local c300-mode-jouer" type="button" data-rech-ouvrir="' +
           esc(e.kind + '|' + e.id + '|' + (e.universChoisi || '')) + '">Jouer <span aria-hidden="true">→</span></button></span>'
         : '<span class="c300-mode-bientot">Bientôt</span>') + '</article>';
   }
