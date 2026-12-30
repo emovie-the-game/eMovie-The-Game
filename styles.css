@@ -1634,7 +1634,7 @@ body.anim-reduites .chrono-barre.urgent{animation:none}
 body:has(.ecran-partie.ouvert) #fond.ouvert{z-index:61}
 body:has(.ecran-partie.ouvert) .feuille.ouvert{z-index:62}
 
-/* Univers L'Esprit (v1.0.23) : noir/rouge/néon, listes verticales. */
+/* Univers L'Esprit (v1.0.24) : noir/rouge/néon, listes verticales. */
 .univ-esprit-img{display:grid;place-items:center;align-content:center;gap:6px;background:radial-gradient(circle at 30% 20%,rgba(255,46,77,.45),transparent 50%),linear-gradient(160deg,#171717,#0B0B0B)}
 .univ-esprit-img span{font-size:46px;line-height:1}
 .univ-esprit-img i{font-style:normal;font-weight:900;letter-spacing:.08em}
@@ -1699,3 +1699,45 @@ button.esprit-case-btn:active{border-color:var(--neon,#FF2E4D)}
 .avis-dialog .btn,.avis-dialog .fermer{width:100%;min-height:52px;margin-top:8px}
 @media(max-width:560px){.mieux-notes{padding:16px;border-radius:24px}.mieux-notes-ligne{flex-wrap:wrap}.mieux-notes-texte{flex-basis:calc(100% - 80px)}}
 @media(prefers-reduced-motion:reduce){.btn-avis{transition:none}}
+
+
+/* ===== v1.0.24 — confort visuel néon commun (tous jeux) ===== */
+:root{--fond:#0B0B0B;--surface:#171717;--surface2:#1F1F1F;--rouge:#D90429;--neon:#FF2E4D;--pression:cubic-bezier(.22,1,.36,1)}
+html,body{max-width:100%;overflow-x:hidden}
+body{min-height:100dvh}
+.ecran-partie,.feuille{max-height:100dvh}
+.ecran-partie{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+.barre-jeu{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0;background:var(--fond)}
+.barre-jeu .nom-jeu{flex:1;min-width:0;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zone-jeu{min-width:0}
+.zone-action{position:sticky;bottom:0;z-index:5;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--fond) 28%)}
+.consigne{font-size:17px;line-height:1.35;margin:10px 0}
+details.regles,details.compose-guide{background:var(--surface);border:1px solid var(--bordure,#2A2A2A);border-radius:16px;padding:0 16px;margin:12px 0}
+details.regles>summary,details.compose-guide>summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:900;list-style:none}
+details.regles>summary::-webkit-details-marker,details.compose-guide>summary::-webkit-details-marker{display:none}
+details.regles>summary::after,details.compose-guide>summary::after{content:"＋";margin-left:auto;color:var(--neon)}
+details[open].regles>summary::after,details[open].compose-guide>summary::after{content:"−"}
+/* Boutons : un système, relief bas, pression <100ms, halo pseudo-élément */
+.btn,.btn-creer,.btn-local,.btn-partie,.btn-primaire,.btn-secondaire,.btn-rejoindre,.btn-online,.fermer,.suggestion{position:relative;min-height:48px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .09s var(--pression),opacity .09s var(--pression)}
+.btn-creer,.btn-local,.btn-primaire,.btn-partie:not(.secondaire){background:var(--rouge);color:#fff;border:0;box-shadow:0 4px 0 #7A0218}
+.btn-creer::after,.btn-local::after,.btn-primaire::after,.btn-partie:not(.secondaire)::after{content:"";position:absolute;inset:-2px;border-radius:inherit;box-shadow:0 0 18px rgba(255,46,77,.55);opacity:.65;pointer-events:none;transition:opacity .09s var(--pression)}
+.btn-secondaire,.btn-partie.secondaire,.btn-rejoindre,.btn-online{background:var(--surface);color:#fff;border:1px solid var(--neon);box-shadow:0 3px 0 rgba(255,46,77,.35)}
+.fermer{background:transparent;color:var(--texte2,#C9C9C9);border:1px solid var(--bordure,#2A2A2A);box-shadow:none}
+.btn:active,.btn-creer:active,.btn-local:active,.btn-partie:active,.btn-primaire:active,.btn-secondaire:active,.btn-rejoindre:active,.btn-online:active,.fermer:active,.suggestion:active{transform:translateY(3px) scale(.97)}
+.btn-creer:active::after,.btn-local:active::after,.btn-primaire:active::after,.btn-partie:not(.secondaire):active::after{opacity:1}
+button:disabled,.btn:disabled{opacity:.45;box-shadow:none;transform:none!important;cursor:not-allowed}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--neon);outline-offset:2px}
+.choisi,.actif[aria-pressed="true"]{outline:2px solid var(--neon);outline-offset:1px}
+.est-correct,.m3-bonne{border-color:#22c55e!important}
+.est-correct::before,.m3-bonne::before{content:"✓ "}
+.m3-ratee{border-color:var(--neon)!important}
+.m3-ratee::before{content:"✕ "}
+/* Fluidité : pas de blur, pas d'infini hors chrono urgent, pas de box-shadow animée */
+.guide-carte{backdrop-filter:none!important}
+*{transition-property:transform,opacity,background-color,border-color,color!important}
+.guide-cible,.xi-point.actif i,.parfait-couronne,.parfait-tour-banner.moi,.parfait-confettis i{animation:none!important}
+@media(max-width:360px){.ecran-partie{padding-left:12px;padding-right:12px}.btn,.btn-partie{font-size:15px}}
+@media(max-height:500px) and (orientation:landscape){.ecran-partie{padding-top:calc(10px + env(safe-area-inset-top))}.zone-action{position:static}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.btn:active,.btn-partie:active{transform:none!important}}
+body.anim-reduites *,body.anim-reduites *::before,body.anim-reduites *::after{animation:none!important;transition:none!important}
+body.anim-reduites .chrono-barre.urgent{animation:none!important}

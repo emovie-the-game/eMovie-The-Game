@@ -22,6 +22,7 @@ function appliquerReglages() {
   document.body.classList.toggle('anim-reduites', animReduites);
   const c1 = $('#reg-plein-ecran'); if (c1) c1.checked = plein;
   const c2 = $('#reg-anim'); if (c2) c2.checked = animReduites;
+  const c3 = $('#reg-vibration'); if (c3) c3.checked = lireChoix('qiduel-vibration') === 'oui' || !lireChoix('qiduel-vibration');
 }
 appliquerReglages();
 
@@ -337,3 +338,35 @@ document.addEventListener('keydown', (e) => {
     etait = est;
   }).observe(partie, { attributes: true, attributeFilter: ['class'] });
 })();
+
+
+/* Confort néon v1.0.24 : vibration désactivable + règles ouvertes
+   seulement à la première rencontre, ensuite repliées. */
+document.addEventListener('change', (e) => {
+  if (e.target && e.target.id === 'reg-vibration')
+    ecrireChoix('qiduel-vibration', e.target.checked ? 'oui' : 'non');
+});
+document.addEventListener('pointerdown', (e) => {
+  if (lireChoix('qiduel-vibration') == 'non' || !navigator.vibrate) return;
+  if (e.target.closest('.btn-creer,.btn-local,.btn-primaire,.btn-partie:not(.secondaire)'))
+    try { navigator.vibrate(8); } catch {}
+}, { passive: true });
+function preparerRegles(racine) {
+  (racine.querySelectorAll ? racine.querySelectorAll('details.compose-guide,details.regles') : [])
+    .forEach((d) => {
+      if (d.dataset.reglesPretes) return;
+      d.dataset.reglesPretes = '1';
+      const cle = 'emovie-regles-vues-v1';
+      let vues = [];
+      try { vues = JSON.parse(localStorage.getItem(cle) || '[]'); } catch {}
+      const id = (d.querySelector('summary')?.textContent || 'regles').trim().slice(0, 80);
+      if (!vues.includes(id)) {
+        d.open = true;
+        try { localStorage.setItem(cle, JSON.stringify([...vues, id].slice(-80))); } catch {}
+      }
+    });
+}
+preparerRegles(document);
+new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => {
+  if (n.nodeType === 1) preparerRegles(n);
+}))).observe(document.body, { childList: true, subtree: true });
