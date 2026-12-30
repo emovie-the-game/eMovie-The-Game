@@ -386,6 +386,18 @@
       else chargerScript('catalogue300.js', ouvrir, echecChargement);
       return true;
     }
+    if (jeuId === 'esprit') {
+      /* Salon Savoir créé sur Cloudflare : sans cette route, l'invité
+         restait coincé dans le lobby générique sans moteur de jeu. */
+      fermerSalonsGeneriques();
+      const ouvrir = () => window.EMOVIE_ESPRIT &&
+        window.EMOVIE_ESPRIT.ouvrirSalonOnline({
+          code: snap.code, variante,
+          config: snap.parametres.config || null });
+      if (window.EMOVIE_ESPRIT) ouvrir();
+      else chargerScript('esprit.js', ouvrir, echecChargement);
+      return true;
+    }
     if (jeuId === 'foot-imposteur' && window.EMOVIE_IMPOSTEUR_ONLINE) {
       fermerSalonsGeneriques();
       window.EMOVIE_IMPOSTEUR_ONLINE.ouvrirSalon(info);
@@ -479,7 +491,8 @@
         const r = snap.room;
         snap = { id: r.id, code: r.code, statut: r.status,
           parametres: { jeuId: r.game_id, visibilite: r.visibility, joueursMin: r.players_min,
-            joueursMax: r.players_max, variante: r.variant },
+            joueursMax: r.players_max, variante: r.variant,
+            config: r.config || null },
           joueurs: (snap.players || []).map((j) => ({ id: j.user_id, pseudo: j.pseudo, avatar: j.avatar,
             role: j.role, equipe: j.team, pret: j.ready, connexion: j.connection, moi: j.user_id === snap.me })),
           chat: (snap.chat || []).map((m) => ({ type: m.kind, pseudo: m.pseudo, texte: m.body })) };
@@ -677,7 +690,12 @@
 
   /* Lien d'invitation : #rejoindre=CODE préremplit le code. */
   const codeLien = L.codeDepuisLien(location.hash);
-  if (codeLien) { $('#r-code').value = codeLien; $('#code').value = codeLien; ouvrirFeuille('feuille-rejoindre'); }
+  /* Lien direct L'Esprit (#rejoindre=CODE&esprit=jeu) : l'index ouvre
+     le bon jeu Savoir ; ne pas intercepter avec le lobby générique. */
+  if (codeLien && !/[#&]esprit=/.test(location.hash)) {
+    $('#r-code').value = codeLien; $('#code').value = codeLien;
+    ouvrirFeuille('feuille-rejoindre');
+  }
   $('#form-code').addEventListener('submit', (e) => {
     const code = $('#code').value.trim().toUpperCase();
     if (L.codeValide(code)) $('#r-code').value = code;

@@ -29,10 +29,14 @@ const EMOVIE_SALONS_CF = (() => {
     '<p class="code-salon-libelle">Partage le code</p>' +
     '<p class="code-salon-geant" aria-label="Code du salon ' + esc(code) + '">' +
     esc(code) + '</p>';
-  const partageSalonHtml = (code, nomJeu, avecLienRejoindre) =>
+  const partageSalonHtml = (code, nomJeu, avecLienRejoindre, lienDirect) =>
     '<div class="partage-salon">' +
     '<a class="btn-partage-wa" target="_blank" rel="noopener" href="' +
-    esc(lienWA(code, nomJeu, avecLienRejoindre)) + '">💬 Inviter sur WhatsApp</a>' +
+    esc(lienDirect
+      ? 'https://wa.me/?text=' + encodeURIComponent(
+          'Rejoins mon salon ' + nomJeu + ' sur eMovie ! Code : ' + code +
+          '\n' + lienDirect)
+      : lienWA(code, nomJeu, avecLienRejoindre)) + '">💬 Inviter sur WhatsApp</a>' +
     '<button class="btn-copier-code" type="button" data-copier-code="' + esc(code) +
     '">📋 Copier le code</button></div>';
   /* Joueurs du lobby : face-à-face seulement si format en équipes
@@ -709,7 +713,8 @@ const EMOVIE_SALONS_CF = (() => {
         '<button class="btn-partie" type="button" id="cf5-creer">＋ Créer un salon</button>' +
         '<label class="sr" for="cf5-code">Code du salon</label>' +
         '<input id="cf5-code" maxlength="6" autocomplete="off" placeholder="CODE DU SALON" ' +
-          'style="text-transform:uppercase">' +
+          'style="text-transform:uppercase" value="' +
+          esc(String(cfg.codeInvitation || '').toUpperCase()) + '">' +
         '<button class="btn-partie secondaire" type="button" id="cf5-rejoindre">→ Rejoindre</button>' +
         (sess && sess.code
           ? '<button class="btn-partie" type="button" id="cf5-reprendre">' +
@@ -795,7 +800,8 @@ const EMOVIE_SALONS_CF = (() => {
           /* Imposteur : #rejoindre aboutit (routerSalon) ; Bracket
              direct : code + chemin Plus > Bracket débat, sans lien
              trompeur. cfg.lienRejoindre tranche par jeu. */
-          partageSalonHtml(salon.code, cfg.nom, !!cfg.lienRejoindre) +
+          partageSalonHtml(salon.code, cfg.nom, !!cfg.lienRejoindre,
+            cfg.lienInvitation ? cfg.lienInvitation(salon.code) : '') +
           '<p class="partie-note">' + esc(cfg.regle) + '</p>' +
           /* Hook optionnel (Imposteur) : config du salon dans le lobby. */
           (cfg.configLobbyHtml ? cfg.configLobbyHtml(salon, jeSuisHote) : '') +
@@ -1531,7 +1537,9 @@ const EMOVIE_SALONS_CF = (() => {
       room: { id: PREFIXE_CF + s.code, code: s.code, status: s.statut,
         game_id: s.gameId || s.jeuId, visibility: s.visibilite || 'prive',
         players_min: s.joueursMin || 2, players_max: s.joueursMax,
-        variant: s.variante || '', teams_mode: s.equipesMode || 'individuel',
+        variant: s.variante || (s.config && s.config.jeu) || '',
+        config: s.config || null,
+        teams_mode: s.equipesMode || 'individuel',
         round_seconds: s.dureeMancheSec, difficulty: s.difficulte,
         host_id: s.hoteId },
       players: s.joueurs.map((j) => ({ user_id: j.id, pseudo: j.pseudo,

@@ -16,7 +16,7 @@
   }
   function charger() {
     if (L) return Promise.resolve(L);
-    return import('./esprit-logic.js?v=1.0.34').then(function (m) {
+    return import('./esprit-logic.js?v=1.0.35').then(function (m) {
       L = m; return m;
     });
   }
@@ -295,7 +295,7 @@
   }
 
   /* ---------- En ligne ---------- */
-  function ouvrirOnline(jeuId) {
+  function ouvrirOnline(jeuId, codeInvitation) {
     var j = L.JEU_PAR_ID[jeuId];
     var CF = global.EMOVIE_SALONS_CF;
     if (!CF || !CF.ouvrirJeuCF) {
@@ -308,6 +308,14 @@
       accroche: j.min + ' à ' + j.max + ' joueurs, par code',
       regle: j.regle, minJoueurs: j.min, joueursMax: j.max,
       format: 'libre', config: { jeu: jeuId },
+      codeInvitation: codeInvitation || '',
+      /* Lien direct vers CE jeu Savoir (pas le lobby générique) :
+         l'invité arrive sur l'écran du bon jeu, code prérempli. */
+      lienInvitation: function (code) {
+        return String(global.location.href).replace(/#.*$/, '') +
+          '#rejoindre=' + encodeURIComponent(code) +
+          '&esprit=' + encodeURIComponent(jeuId);
+      },
       cleRendu: function (salon, monId) {
         var p = salon.partie;
         if (!p) return 'lobby|' + salon.seq;
@@ -1158,5 +1166,20 @@
     if (forcer && options.forcer) forcer.onclick = options.forcer;
   }
 
-  global.EMOVIE_ESPRIT = { ouvrir: ouvrir, liste: liste, fiche: fiche };
+  /* Invitation / code saisi dans « Rejoindre une partie » : ouvrir
+     directement le salon du bon jeu Savoir, code prérempli. */
+  function ouvrirSalonOnline(info) {
+    info = info || {};
+    charger().then(function () {
+      var jeuId = info.jeuId || info.variante ||
+        (info.config && info.config.jeu);
+      if (jeuId && L.JEU_PAR_ID[jeuId])
+        ouvrirOnline(jeuId, String(info.code || '').toUpperCase());
+      else liste();
+    }).catch(function () {
+      if (global.toast) global.toast('Impossible de charger L’Esprit. Réessaie.');
+    });
+  }
+  global.EMOVIE_ESPRIT = { ouvrir: ouvrir, liste: liste, fiche: fiche,
+    ouvrirSalonOnline: ouvrirSalonOnline };
 })(typeof window !== 'undefined' ? window : globalThis);
