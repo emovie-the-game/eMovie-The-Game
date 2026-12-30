@@ -229,7 +229,7 @@ const QIDUEL_NOTIFS = (() => {
   }
   function sonDiscret() {
     if (!etat.prefs.son || !alerteAutorisee(etat)) return;
-    try { const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    try { if (window.EMOVIE_AUDIO) { window.EMOVIE_AUDIO.jouer('notification'); return; } const ctx = new (window.AudioContext || window.webkitAudioContext)();
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.frequency.value = 880; g.gain.value = 0.04; o.connect(g); g.connect(ctx.destination);
       o.start(); o.stop(ctx.currentTime + 0.12); } catch {}

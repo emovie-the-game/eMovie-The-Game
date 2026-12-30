@@ -395,6 +395,7 @@ const QIDUEL_PROG = (() => {
      Interrupteur : désactivée, la progression ne compte rien et le
      jeu est identique. Un même id ne compte qu'une fois. */
   function finDePartie(ev){
+    try { window.EMOVIE_AUDIO?.evenement(ev.resultat==='victoire'?'grandeVictoire':ev.resultat==='egalite'?'egalite':'grandeDefaite',{id:ev.id}); } catch {}
     try {
       if (etat.actif === false) return { compte:false, raison:'progression désactivée', xp:0 };
       const S = window.QIDUEL_SOCIAL;

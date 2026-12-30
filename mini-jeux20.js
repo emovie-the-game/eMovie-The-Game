@@ -1105,6 +1105,7 @@
       ptsClassement.forEach(function (v, i) { S.soireeScores[i] += v; });
     }
     var scoresAffiches = dernierJeu ? S.soireeScores : S.scores;
+    if (!S._audioFin) { S._audioFin = true; try { var cl0 = classement(scoresAffiches); global.EMOVIE_AUDIO?.evenement(cl0.length > 1 && cl0[0].score === cl0[1].score ? 'egalite' : dernierJeu || !enSoiree ? 'grandeVictoire' : 'victoire', { id: 'mj-' + (S.jeuId || titre) + '-' + (S.soireeIdx || 0) + '-' + scoresAffiches.join('-') }); } catch (e) {} }
     var cl = classement(scoresAffiches);
     var egalite = cl.length > 1 && cl[0].score === cl[1].score;
     function fmt(v) { return (Math.round(v * 10) / 10).toString().replace('.', ','); }
@@ -1165,7 +1166,7 @@
     d.querySelector('#mj-pret').onclick = suite;
   }
   function lancerJeu(id, garderScores) {
-    S.jeuId = id;
+    S.jeuId = id; S._audioFin = false;
     if (!garderScores) { S.scores = S.joueurs.map(function () { return 0; }); S.stats = nouvellesStats(); }
     var moteurs = {
       'duel-savoirs': function () { quizBuzzer(QUIZ_CG, '🧠 Le Duel des Savoirs', { nb: 10, bonusMax: 30, penalite: 20 }); },
