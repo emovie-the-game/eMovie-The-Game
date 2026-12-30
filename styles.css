@@ -1741,3 +1741,16 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible{o
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.btn:active,.btn-partie:active{transform:none!important}}
 body.anim-reduites *,body.anim-reduites *::before,body.anim-reduites *::after{animation:none!important;transition:none!important}
 body.anim-reduites .chrono-barre.urgent{animation:none!important}
+/* ===== v1.0.26 — relief 3D (mise à jour fournie, portée sur la version actuelle) =====
+   Tranche sombre sous le bouton ; à l'appui, il descend dans sa tranche.
+   Porté sans écraser L'Esprit, les avis, le néon ni l'Imposteur. */
+body :is(.btn-creer,.btn-local,.btn-primaire,.btn-partie:not(.secondaire),.btn-amis){box-shadow:0 5px 0 #6d0215,var(--halo-neon)}
+body :is(.btn-rejoindre,.btn-online,.c300-btn-online){box-shadow:0 5px 0 #8f031c,var(--halo-neon-doux)}
+body :is(.btn-secondaire,.btn-partie.secondaire,.btn-favori,.btn-avis,.icon-btn,.fermer,.suggestion,.rech-chip,.chip,.choix-partie button,.compose-choix){box-shadow:0 4px 0 #5c0716,0 0 0 1px rgba(255,46,77,.28)}
+:where(#partie-contenu,#mj20,.feuille) button{box-shadow:0 4px 0 #3d0a12}
+body :is(.btn,.btn-partie,.btn-favori,.btn-avis,.icon-btn,.fermer,.suggestion,.rech-chip,.chip,.choix-partie button,.compose-choix,#partie-contenu button,#mj20 button):active:not(:disabled){transform:translateY(4px) scale(.98);box-shadow:0 1px 0 #000,var(--halo-neon-doux)}
+body button:disabled{box-shadow:none}
+@media(prefers-reduced-motion:reduce){
+  body :is(.btn,.btn-partie,.btn-favori,.btn-avis,.icon-btn,.fermer,.suggestion,.rech-chip,.chip,.choix-partie button,.compose-choix,#partie-contenu button,#mj20 button):active:not(:disabled){transform:none!important}
+}
+body.anim-reduites :is(.btn,.btn-partie,.btn-favori,.btn-avis,.icon-btn,.fermer,.suggestion,.rech-chip,.chip,.choix-partie button,.compose-choix,#partie-contenu button,#mj20 button):active:not(:disabled){transform:none!important}
