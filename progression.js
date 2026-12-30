@@ -4,7 +4,7 @@
    synchronisé avec le compte quand il répond, jamais de faux gain. */
 const QIDUEL_PROG = (() => {
   const UNIVERS = { football:{nom:'Le stade',icone:'⚽'}, culture:{nom:'Pop Culture',icone:'🍿'},
-    connaissance:{nom:'Connaissance générale',icone:'🧠'}, soiree:{nom:'La soirée',icone:'🎉'} };
+    connaissance:{nom:'Connaissance générale',icone:'🧠'}, esprit:{nom:'L’Esprit',icone:'🌀'}, soiree:{nom:'La soirée',icone:'🎉'} };
   /* Configuration XP unique (guide progression, validée par Dawells) :
      partie terminée 20, victoire +15, découverte +50, missions
      40/jour et 200/semaine, badges par palier, plafond 500 XP de

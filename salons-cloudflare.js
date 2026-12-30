@@ -669,7 +669,9 @@ const EMOVIE_SALONS_CF = (() => {
         if (!pseudo()) { ecranAccueil('Choisis un pseudo pour jouer.'); return; }
         e.currentTarget.disabled = true;
         try {
-          const cree = await creer({ format: 'groupe12', jeuId: cfg.jeuId, pseudo: pseudo() });
+          const cree = await creer({ format: cfg.format || 'groupe12', jeuId: cfg.jeuId, pseudo: pseudo(),
+            config: cfg.config || null, joueursMin: cfg.minJoueurs,
+            joueursMax: cfg.joueursMax || undefined });
           code = cree.code; monId = cree.id;
           await brancher(pseudo(), cree.jeton, cree.id);
         } catch { ecranAccueil('Impossible de créer le salon. Vérifie ta connexion, puis réessaie.'); }
@@ -1392,7 +1394,7 @@ const EMOVIE_SALONS_CF = (() => {
     }
   }
 
-  return { disponible, creer, connecter, ouvrirPilote, ouvrirImposteurCF, ouvrirBracketCF,
+  return { disponible, creer, connecter, ouvrirPilote, ouvrirImposteurCF, ouvrirBracketCF, ouvrirJeuCF,
     concerneRPC, rpcCloudflare, moteurPour };
 })();
 if (typeof window !== 'undefined') window.EMOVIE_SALONS_CF = EMOVIE_SALONS_CF;

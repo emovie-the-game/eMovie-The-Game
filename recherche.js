@@ -29,9 +29,9 @@
     return d[b.length];
   }
   var UNIVERS = { football: '⚽ Le stade', culture: '🍿 Pop Culture',
-    connaissance: '🧠 Connaissance générale', soiree: '🎉 La soirée' };
+    connaissance: '🧠 Connaissance générale', esprit: '🌀 L’Esprit', soiree: '🎉 La soirée' };
   var ACCENTS = { football: '#22c55e', culture: '#f472b6',
-    connaissance: '#f59e0b', soiree: '#a78bfa' };
+    connaissance: '#f59e0b', esprit: '#FF2E4D', soiree: '#a78bfa' };
 
   function construireIndex() {
     var idx = [];
@@ -63,6 +63,27 @@
         meta: j.min + '–' + j.max + ' joueurs · ' + j.duree,
         online: false, dispo: true,
         texte: j.nom + ' mini jeu ' + j.regle + ' ' + UNIVERS[j.univers] });
+    });
+    var ESPRIT_JEUX = [
+      ['molecule-express','Molécule Express','⚗️','Chimie'],['charge-zero','Charge Zéro','🧲','Chimie'],
+      ['bras-de-fer-ph','Bras de fer pH','🧪','Chimie'],['valence','Valence','🔗','Chimie'],
+      ['formule-secrete','Formule Secrète','🔐','Chimie'],['cible-folle','Cible Folle','🎯','Mathématiques'],
+      ['empire-rectangles','Empire des Rectangles','🗺️','Mathématiques'],['dernier-jeton','Le Dernier Jeton','🪙','Mathématiques'],
+      ['bataille-zones','Bataille des Zones','🛡️','Mathématiques'],['tresor-distance','Trésor à Distance','💎','Mathématiques'],
+      ['contre-exemple','Chasse au Contre-exemple','🏹','Philosophie'],['bateau-thesee','Le Bateau de Thésée','⛵','Philosophie'],
+      ['voile-ignorance','Le Voile d’Ignorance','🎭','Philosophie'],['pacte-poignard','Pacte ou Poignard','🤝','Philosophie'],
+      ['avocat-absurde','L’Avocat de l’Absurde','⚖️','Philosophie'],['grand-prix-inertie','Grand Prix Inertie','🏎️','Physique'],
+      ['bascule','Bascule','⚖️','Physique'],['court-circuit','Court-Circuit','💡','Physique'],
+      ['laser-miroirs','Laser Miroirs','🔦','Physique'],['flotte-ou-coule','Flotte ou Coule','🚢','Physique'],
+      ['piege-couleur','Piège Couleur','🎨','Psychologie'],['valise-fantome','La Valise Fantôme','🧳','Psychologie'],
+      ['ton-cache','Ton Caché','🎙️','Psychologie'],['ancre','L’Ancre','⚓','Psychologie'],
+      ['dans-ta-tete','Dans Ta Tête','💭','Psychologie']];
+    ESPRIT_JEUX.forEach(function (j) {
+      idx.push({ kind: 'esprit', id: j[0], nom: j[1], icone: j[2],
+        univers: 'esprit', accent: ACCENTS.esprit,
+        desc: j[3] + ' · local et en ligne', meta: '🌀 L’Esprit · ' + j[3],
+        online: true, dispo: true,
+        texte: j[1] + ' esprit ' + j[3] + ' chimie maths philosophie physique psychologie' });
     });
     if (S) (S.FORMATS || []).filter(function (f) { return !f.masque; }).forEach(function (f) {
       f.univers.forEach(function (u) {
@@ -159,6 +180,7 @@
     else if (kind === 'mode') global.EMOVIE_CATALOGUE300.ouvrirFiche(id);
     else if (kind === 'jeu') global.EMOVIE_MINIJEUX20.ouvrirJeu(id);
     else if (kind === 'soiree') global.EMOVIE_SOIREE.ouvrirFormat(id, univers);
+    else if (kind === 'esprit' && global.EMOVIE_OUVRIR_ESPRIT) global.EMOVIE_OUVRIR_ESPRIT(id);
   }
   function ouvrir(qInit) {
     ui.index = construireIndex();
