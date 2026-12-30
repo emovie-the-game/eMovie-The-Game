@@ -398,6 +398,16 @@
       else chargerScript('esprit.js', ouvrir, echecChargement);
       return true;
     }
+    if (jeuId === 'connaissance') {
+      fermerSalonsGeneriques();
+      const ouvrir = () => window.EMOVIE_CG_ONLINE &&
+        window.EMOVIE_CG_ONLINE.ouvrir(
+          (snap.parametres.config && snap.parametres.config.jeu) || variante,
+          snap.code);
+      if (window.EMOVIE_CG_ONLINE) ouvrir();
+      else chargerScript('connaissance-online.js', ouvrir, echecChargement);
+      return true;
+    }
     if (jeuId === 'foot-imposteur' && window.EMOVIE_IMPOSTEUR_ONLINE) {
       fermerSalonsGeneriques();
       window.EMOVIE_IMPOSTEUR_ONLINE.ouvrirSalon(info);
@@ -692,7 +702,7 @@
   const codeLien = L.codeDepuisLien(location.hash);
   /* Lien direct L'Esprit (#rejoindre=CODE&esprit=jeu) : l'index ouvre
      le bon jeu Savoir ; ne pas intercepter avec le lobby générique. */
-  if (codeLien && !/[#&]esprit=/.test(location.hash)) {
+  if (codeLien && !/[#&](esprit|connaissance)=/.test(location.hash)) {
     $('#r-code').value = codeLien; $('#code').value = codeLien;
     ouvrirFeuille('feuille-rejoindre');
   }

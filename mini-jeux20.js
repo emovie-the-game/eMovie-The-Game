@@ -957,7 +957,7 @@
       return filtre === 'tous' || j.univers === filtre ||
         (filtre === 'soiree' && j.id === 'bombe-categories'); });
     var liste = base.filter(function (j) {
-      if (dispo === 'online') return false;
+      if (dispo === 'online') return j.univers === 'connaissance';
       if (dispo === 'favoris') return estFav(j);
       return true; /* Tous et Local : tout est local ici */
     });
@@ -971,7 +971,9 @@
             '<span class="mj-ic" aria-hidden="true">' + j.icone + '</span>' +
             '<span class="mj-carte-texte"><b>' + esc(j.nom) + '</b><small>' +
             esc(j.regle) + '</small><small class="mj-carte-meta">👥 ' + j.min + '–' + j.max +
-            ' · ⏱ ' + j.duree + ' · 📱 Local</small></span></button>' +
+            ' · ⏱ ' + j.duree + ' · 📱 Local' +
+            (j.univers === 'connaissance' ? ' · 🌐 En ligne' : '') +
+            '</small></span></button>' +
             '<div class="carte-avis">' + (F ? F.htmlEtoile('mj:' + j.id, j.nom) : '') +
             (global.EMOVIE_AVIS ? global.EMOVIE_AVIS.html('mj:' + j.id,
               { nom: j.nom, icone: j.icone, univers: j.univers }) : '') + '</div>' +
@@ -1003,7 +1005,7 @@
       '<h2>' + base.length + ' jeux à jouer entre amis</h2>' +
       '<p class="partie-note">' + (filtre === 'connaissance'
         ? 'Quiz, histoire, géographie, sciences, logique. ' +
-          'En local sur un téléphone.'
+          'En local ou en ligne, chacun son téléphone.'
         : 'Connaissance générale, Le stade, Pop Culture, La soirée. ' +
           'En local sur un téléphone.') + '</p>' +
       '<div class="rech-chips chips-dispo" role="group" aria-label="Filtrer par disponibilité">' +
@@ -1061,11 +1063,21 @@
         '<label>Manches<select id="mj-manches"><option value="3">3 — éclair</option>' +
         '<option value="5" selected>5 — classique</option><option value="10">10 — longue</option></select></label>') +
       '<br><button class="mj-btn" id="mj-lancer">▶ Jouer en local</button>' +
-      (jeu && (jeu.id.indexOf('top10-') === 0 || jeu.id.indexOf('antidraft-') === 0 || jeu.id.indexOf('sans-depasser-') === 0)
-        ? '<button class="mj-btn alt" id="mj-online">🌐 En ligne</button><div id="mj-msg"></div>' : '') +
+      ((jeu && jeu.univers === 'connaissance') ||
+        (soiree5 && filtreSoiree === 'connaissance')
+        ? '<button class="mj-btn alt" id="mj-online">🌐 En ligne — salon par code</button><div id="mj-msg"></div>'
+        : jeu && (jeu.id.indexOf('top10-') === 0 || jeu.id.indexOf('antidraft-') === 0 || jeu.id.indexOf('sans-depasser-') === 0)
+        ? '<button class="mj-btn alt" id="mj-online-bientot">🌐 En ligne</button><div id="mj-msg"></div>' : '') +
       '<button class="mj-btn alt" id="mj-retour">Retour aux jeux</button>');
     var btnOnline = d.querySelector('#mj-online');
     if (btnOnline) btnOnline.onclick = function () {
+      var idOnline = soiree5 ? 'soiree-connaissance' : jeu.id;
+      if (global.EMOVIE_CG_ONLINE) global.EMOVIE_CG_ONLINE.ouvrir(idOnline);
+      else d.querySelector('#mj-msg').innerHTML =
+        '<p class="mj-note">🌐 Salons en ligne indisponibles. Vérifie ta connexion.</p>';
+    };
+    var btnBientot = d.querySelector('#mj-online-bientot');
+    if (btnBientot) btnBientot.onclick = function () {
       d.querySelector('#mj-msg').innerHTML =
         '<p class="mj-note">🌐 En ligne bientôt — joue en local pour l’instant.</p>'; };
     d.querySelector('#mj-retour').onclick = function () {
