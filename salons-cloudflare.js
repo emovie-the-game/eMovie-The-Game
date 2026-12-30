@@ -127,6 +127,7 @@ const EMOVIE_SALONS_CF = (() => {
     if (!t) { const ident = await identite(pseudo); t = ident.jeton; id = ident.id; }
     let ws = null, dernierSeq = -1, tentatives = 0;
     let volontaire = false, fatal = false, timer = null, pingInt = null;
+    let precedentAudio = null;
     let premierReglement = null;
     const enAttente = new Map(); // actionId -> message non accuse
     const statut = (etat, info) => { if (onStatut) onStatut(etat, info); };
@@ -172,6 +173,49 @@ const EMOVIE_SALONS_CF = (() => {
     if (typeof window !== 'undefined')
       window.addEventListener('online', surReseau);
 
+    const audioTransition = (salon) => {
+      try {
+        const A = window.EMOVIE_AUDIO; if (!A) return;
+        const prev = precedentAudio;
+        const partie = salon.partie || salon.jeu || null;
+        const phase = partie && partie.phase;
+        const manche = partie && (partie.manche || partie.tour || 0);
+        const joueurs = (salon.joueurs || []).map((j) => j.id);
+        precedentAudio = { statut: salon.statut, phase, manche, joueurs };
+        if (!prev) return; // premier état / reconnexion : aucun son rejoué
+        const idBase = code + '-' + salon.seq;
+        joueurs.filter((j) => !prev.joueurs.includes(j) && j !== id)
+          .forEach((j) => A.evenement('rejoindre', { id: idBase + '-join-' + j }));
+        prev.joueurs.filter((j) => !joueurs.includes(j) && j !== id)
+          .forEach((j) => A.evenement('quitter', { id: idBase + '-leave-' + j }));
+        if (prev.statut === 'lobby' && salon.statut === 'en_cours')
+          A.evenement('debutManche', { id: idBase + '-start' });
+        if (!phase || phase === prev.phase && manche === prev.manche) return;
+        if (phase === 'revelation') {
+          const mienne = (partie.reponses || []).find((r) => r.id === id);
+          if (mienne) A.evenement(mienne.correct ? 'correct' : 'faux', { id: idBase + '-reponse' });
+          else A.evenement('revelation', { id: idBase + '-revelation' });
+        } else if (phase === 'fin' || phase === 'fini') {
+          let type = 'finManche';
+          if (Array.isArray(partie.gagnants) && partie.gagnants.length)
+            type = partie.gagnants.includes(id) ? 'grandeVictoire' : 'grandeDefaite';
+          else if (Array.isArray(partie.scores) && partie.scores.length && partie.scores[0].id) {
+            const tri = [...partie.scores].sort((a,b)=>(b.points??b.score??0)-(a.points??a.score??0));
+            const moi = tri.find((x)=>x.id===id);
+            if (moi) type = (tri[1] && (tri[1].points??tri[1].score)===(tri[0].points??tri[0].score) && moi===tri[0]) ? 'egalite' : moi===tri[0] ? 'grandeVictoire' : 'grandeDefaite';
+          } else if (Array.isArray(partie.classement) && partie.classement.length) {
+            const moi = partie.classement.find((x)=>x.id===id || x.pseudo===pseudo);
+            if (moi) type = moi.rang===1 ? 'grandeVictoire' : 'grandeDefaite';
+          }
+          A.evenement(type, { id: idBase + '-fin' });
+        } else if (phase === 'elimination' || phase === 'derniere-chance') {
+          A.evenement('alerte', { id: idBase + '-' + phase });
+        } else if (['question','duel','jeu','indices','secret','vote','discussion','enchere','choix','reponse'].includes(phase)
+            && (manche !== prev.manche || ['lobby','revelation','fin','fini',null,undefined].includes(prev.phase))) {
+          A.evenement('debutManche', { id: idBase + '-' + phase + '-' + manche });
+        }
+      } catch (e) { /* audio jamais bloquant */ }
+    };
     function ouvrir() {
       ws = new WebSocket(base().replace(/^http/, 'ws') +
         '/salons/' + encodeURIComponent(code) + '/ws?jeton=' +
@@ -197,6 +241,7 @@ const EMOVIE_SALONS_CF = (() => {
             if (msg.salon.seq < dernierSeq) return; // etat perime ignore
             dernierSeq = msg.salon.seq;
           }
+          audioTransition(msg.salon);
           if (onEtat) onEtat(msg.salon);
         }
         if (msg.type === 'accuse') {
@@ -421,6 +466,7 @@ const EMOVIE_SALONS_CF = (() => {
         const restant = Math.max(0, partie.finA - (Date.now() + decalage));
         el.textContent = '⏱ ' + Math.ceil(restant / 1000) + ' s';
         el.classList.toggle('urgent', restant <= 5000);
+        try { window.EMOVIE_AUDIO?.chronoSecondes(restant / 1000, 'pilote-' + partie.finA); } catch (e) {}
       };
       maj();
       chronoInt = setInterval(maj, 250);

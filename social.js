@@ -398,12 +398,12 @@ const QIDUEL_SOCIAL = (() => {
   function marquerIdPublicEnAttente(){etat.idPublicEnAttenteServeur=true;sauver();}
   api.enregistrerResultatLocal=r=>{const avant=stats(etat.historique),badgesAvant=new Set(badges(avant).map(b=>b.id));
     const res=enregistrerResultat(etat,r);sauver();
-    if(res.enregistre){try{window.QIDUEL_PROG?.finDePartie({id:res.entree.id,jeu:res.entree.jeuId,mode:res.entree.mode,univers:res.entree.univers,resultat:res.entree.issue,score:res.entree.score,dureeMs:res.entree.dureeMs,joueurs:res.entree.joueurs,xpFourni:res.entree.xp,sansFaute:!!(r.details&&r.details.sansFaute)});}catch(e){}
+    if(res.enregistre){try{window.EMOVIE_AUDIO?.evenement(res.entree.issue==='victoire'?'grandeVictoire':res.entree.issue==='egalite'?'egalite':'grandeDefaite',{id:res.entree.id});}catch(e){} try{window.QIDUEL_PROG?.finDePartie({id:res.entree.id,jeu:res.entree.jeuId,mode:res.entree.mode,univers:res.entree.univers,resultat:res.entree.issue,score:res.entree.score,dureeMs:res.entree.dureeMs,joueurs:res.entree.joueurs,xpFourni:res.entree.xp,sansFaute:!!(r.details&&r.details.sansFaute)});}catch(e){}
       window.QIDUEL_PROG?.apresResultat();
       window.EMOVIE_COMPTE?.noterProgression({id:res.entree.id,type:res.entree.issue,univers:res.entree.univers});}
     if(res.enregistre&&window.QIDUEL_NOTIFS){const apres=stats(etat.historique),N=window.QIDUEL_NOTIFS;
-      if(apres.niveau>avant.niveau)N.recevoir({type:'niveau',cle:'niveau|'+apres.niveau,titre:'Niveau '+apres.niveau+' atteint !',texte:apres.xp+' XP au total.',action:{kind:'ouvrir-profil'}});
-      badges(apres).filter(b=>!badgesAvant.has(b.id)).forEach(b=>N.recevoir({type:'badge',cle:'badge|'+b.id,titre:'Badge débloqué : '+b.nom,texte:b.icone+' Continue comme ça.',action:{kind:'voir-badge',cible:b.id}}));
+      if(apres.niveau>avant.niveau){try{window.EMOVIE_AUDIO?.evenement('recompense',{id:'niveau-'+apres.niveau});}catch(e){} N.recevoir({type:'niveau',cle:'niveau|'+apres.niveau,titre:'Niveau '+apres.niveau+' atteint !',texte:apres.xp+' XP au total.',action:{kind:'ouvrir-profil'}});}
+      badges(apres).filter(b=>!badgesAvant.has(b.id)).forEach(b=>{try{window.EMOVIE_AUDIO?.evenement('recompense',{id:'badge-'+b.id});}catch(e){} N.recevoir({type:'badge',cle:'badge|'+b.id,titre:'Badge débloqué : '+b.nom,texte:b.icone+' Continue comme ça.',action:{kind:'voir-badge',cible:b.id}})});
       if(res.entree.score>avant.meilleurScore&&avant.parties>0)N.recevoir({type:'record',cle:'record|'+res.entree.id,titre:'Nouveau record : '+res.entree.score+' pts',jeuId:res.entree.jeuId,jeuNom:res.entree.jeuNom,action:{kind:'ouvrir-profil'}});
       if(apres.serieActuelle>=3&&apres.serieActuelle>avant.serieActuelle)N.recevoir({type:'serie',cle:'serie|'+res.entree.id,titre:'Série de '+apres.serieActuelle+' victoires !',action:{kind:'ouvrir-profil'}});}
     return res;};

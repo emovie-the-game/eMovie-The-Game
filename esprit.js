@@ -16,7 +16,7 @@
   }
   function charger() {
     if (L) return Promise.resolve(L);
-    return import('./esprit-logic.js?v=1.0.27').then(function (m) {
+    return import('./esprit-logic.js?v=1.0.28').then(function (m) {
       L = m; return m;
     });
   }
@@ -86,9 +86,9 @@
             '<small class="mj-carte-meta">👥 ' + j.min + '–' + j.max +
             ' · ⏱ ' + j.duree + ' · 📱 Local · 🌐 En ligne</small>' +
             '</span></button>' +
-            (F ? F.htmlEtoile('esprit:' + j.id, j.nom) : '') +
+            '<div class="carte-avis">' + (F ? F.htmlEtoile('esprit:' + j.id, j.nom) : '') +
             (global.EMOVIE_AVIS ? global.EMOVIE_AVIS.html('esprit:' + j.id,
-              { nom: j.nom, icone: j.icone, univers: 'esprit' }) : '') +
+              { nom: j.nom, icone: j.icone, univers: 'esprit' }) : '') + '</div>' +
             '</article>';
         }).join('') + '</div>';
     });
@@ -280,8 +280,10 @@
       var moi = local.salon.joueurs.find(function (j) {
         return j.pseudo === pseudo;
       });
-      if (!moi || !global.QIDUEL_PROG) return;
+      if (!moi) return;
       var p = local.salon.jeu;
+      try { global.EMOVIE_AUDIO?.evenement(p.gagnants.includes(moi.id) ? 'grandeVictoire' : 'grandeDefaite', { id: 'esprit-local-' + local.debut }); } catch (e) {}
+      if (!global.QIDUEL_PROG) return;
       global.QIDUEL_PROG.finDePartie({
         id: 'esprit-local-' + local.debut, jeu: 'esprit-' + local.jeuId,
         mode: 'local', univers: 'esprit',

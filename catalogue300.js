@@ -3405,7 +3405,7 @@
     var script = document.createElement('script');
     script.src = (lettre === 'A' ? 'data-anime.js'
       : lettre === 'C' ? 'data-cinema.js'
-      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js') + '?v=1.0.27';
+      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js') + '?v=1.0.28';
     var scriptFini = false;
     script.onload = function () {
       if (scriptFini) return; scriptFini = true;
@@ -3414,7 +3414,7 @@
       var imgCle = lettre === 'A' ? 'EMOVIE_ANIME_IMAGES_V48' : 'EMOVIE_IMAGES_CINEMA_V48';
       if (imgSrc && !global[imgCle]) { var si = document.createElement('script');
         var imgFini = false;
-        si.src = imgSrc + '?v=1.0.27';
+        si.src = imgSrc + '?v=1.0.28';
         si.onload = function () { if (!imgFini) { imgFini = true; finir(!!packAC(lettre)); } };
         si.onerror = function () { if (!imgFini) { imgFini = true; finir(!!packAC(lettre)); } };
         document.body.appendChild(si); return; }
@@ -3574,6 +3574,7 @@
         'scaleX(' + Math.max(0, Math.min(1, restant / (secondes * 1000))) + ')';
         barre.classList.toggle('urgent', restant <= 10000); }
       if (texte) texte.textContent = '⏱ ' + Math.ceil(restant / 1000) + ' s';
+      try { global.EMOVIE_AUDIO?.chronoSecondes(restant / 1000, 'c300-' + ui.deadline); } catch (e) {}
       if (restant <= 0) { arreterChrono(); onExpire(); }
     };
     maj();
@@ -3999,6 +4000,7 @@
     demarrerChrono(chronoSec, function () { repondre(null); });
   }
   function ecranFeedback(res, actuel) {
+    try { if (global.EMOVIE_AUDIO && !res.voteEnregistre) global.EMOVIE_AUDIO.evenement(res.correct ? 'correct' : res.points > 0 ? 'partiel' : 'faux', { id: 'c300-' + (ui.partie.etat.fiche.code || '') + '-' + ui.partie.etat.tour + '-' + (actuel && actuel.pseudo || '') }); } catch (e) {}
     var f = montrer(
       '<div class="c300-verdict ' + (res.correct ? 'ok' : res.points > 0 ? 'partiel' : 'rate') + '" role="status">' +
       '<h2>' + (res.voteEnregistre && res.reponse == null

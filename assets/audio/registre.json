@@ -1,0 +1,290 @@
+{
+  "clic": {
+    "fichier": "assets/audio/ui/clic.mp3",
+    "source": "Kenney Interface Sounds — https://kenney.nl/assets/interface-sounds",
+    "origine": "Audio/click_001.ogg",
+    "licence": "CC0 1.0",
+    "taille": 1297,
+    "duree": 0.097,
+    "sha256": "9ed99cdb55d536f15111f377b2acfdb4f0d2a36fc56f2529dbdea57e2b77c5be"
+  },
+  "navigation": {
+    "fichier": "assets/audio/ui/navigation.mp3",
+    "source": "Kenney Interface Sounds — https://kenney.nl/assets/interface-sounds",
+    "origine": "Audio/maximize_001.ogg",
+    "licence": "CC0 1.0",
+    "taille": 2551,
+    "duree": 0.258,
+    "sha256": "d077824c02f68e8888832d187ca833ebeb172c083f83a6f7a879a7d680b457b2"
+  },
+  "retour": {
+    "fichier": "assets/audio/ui/retour.mp3",
+    "source": "Kenney Interface Sounds — https://kenney.nl/assets/interface-sounds",
+    "origine": "Audio/back_001.ogg",
+    "licence": "CC0 1.0",
+    "taille": 1088,
+    "duree": 0.061,
+    "sha256": "4eef2f07df0a34711072d2342878015d0129d08e866aea9c880ed55690243bcb"
+  },
+  "ouvrir": {
+    "fichier": "assets/audio/ui/ouvrir.mp3",
+    "source": "Kenney Interface Sounds — https://kenney.nl/assets/interface-sounds",
+    "origine": "Audio/open_001.ogg",
+    "licence": "CC0 1.0",
+    "taille": 1715,
+    "duree": 0.148,
+    "sha256": "309a79b68b6d6189a072fccab289a55ed2735d861f404c1cbfe80524c2d519ec"
+  },
+  "fermer": {
+    "fichier": "assets/audio/ui/fermer.mp3",
+    "source": "Kenney Interface Sounds — https://kenney.nl/assets/interface-sounds",
+    "origine": "Audio/close_001.ogg",
+    "licence": "CC0 1.0",
+    "taille": 1715,
+    "duree": 0.148,
+    "sha256": "d7c614f54f86b443b666c20d343c022dbec0bd32c9a2d54e27392722c1d0cc80"
+  },
+  "selection": {
+    "fichier": "assets/audio/ui/selection.mp3",
+    "source": "Kenney Interface Sounds — https://kenney.nl/assets/interface-sounds",
+    "origine": "Audio/select_008.ogg",
+    "licence": "CC0 1.0",
+    "taille": 1088,
+    "duree": 0.06,
+    "sha256": "e8bc5d13aa383a29f74f02be44e092afe75cd8f2d0828a9f52ac3fb93e637fce"
+  },
+  "confirmation": {
+    "fichier": "assets/audio/ui/confirmation.mp3",
+    "source": "Kenney Interface Sounds — https://kenney.nl/assets/interface-sounds",
+    "origine": "Audio/confirmation_001.ogg",
+    "licence": "CC0 1.0",
+    "taille": 2969,
+    "duree": 0.29,
+    "sha256": "951a46a6d2315651a97541ec52f3cbdc425eaaceb0c3cf59561b1615817ef8b4"
+  },
+  "validation": {
+    "fichier": "assets/audio/ui/validation.mp3",
+    "source": "Kenney Interface Sounds — https://kenney.nl/assets/interface-sounds",
+    "origine": "Audio/confirmation_004.ogg",
+    "licence": "CC0 1.0",
+    "taille": 4432,
+    "duree": 0.49,
+    "sha256": "81aef10f35f9f5898bf428dba873deb4a265125433780a7dc70e94678cd4d716"
+  },
+  "joker": {
+    "fichier": "assets/audio/game/joker.mp3",
+    "source": "Kenney Digital Audio — https://kenney.nl/assets/digital-audio",
+    "origine": "Audio/powerUp8.ogg",
+    "licence": "CC0 1.0",
+    "taille": 5268,
+    "duree": 0.596,
+    "sha256": "5795141339908c49d7c076d9ca361c7953930e3b21e2473820f74373be447a57"
+  },
+  "revelation": {
+    "fichier": "assets/audio/game/revelation.mp3",
+    "source": "Kenney Interface Sounds — https://kenney.nl/assets/interface-sounds",
+    "origine": "Audio/question_003.ogg",
+    "licence": "CC0 1.0",
+    "taille": 3178,
+    "duree": 0.33,
+    "sha256": "4dde763eee8a3bd137319ff3bfe0b3b6f221d155fd08686182ef23aca1ba441a"
+  },
+  "debutManche": {
+    "fichier": "assets/audio/game/debutManche.mp3",
+    "source": "Kenney Digital Audio — https://kenney.nl/assets/digital-audio",
+    "origine": "Audio/pepSound3.ogg",
+    "licence": "CC0 1.0",
+    "taille": 4014,
+    "duree": 0.441,
+    "sha256": "fe5f6f30a9074cd9302e392927b2d29a1d9b974d2b40b7e6bd5026060a4dbf66"
+  },
+  "finManche": {
+    "fichier": "assets/audio/game/finManche.mp3",
+    "source": "Kenney Music Jingles — https://kenney.nl/assets/music-jingles",
+    "origine": "Audio/Pizzicato jingles/jingles_PIZZI05.ogg",
+    "licence": "CC0 1.0",
+    "taille": 4850,
+    "duree": 0.536,
+    "sha256": "c19b0332836ab29996b801032e91fd43785ce72fab0ceb987fedbf6e81bf73c2"
+  },
+  "correct": {
+    "fichier": "assets/audio/answers/correct.mp3",
+    "source": "Kenney Interface Sounds — https://kenney.nl/assets/interface-sounds",
+    "origine": "Audio/confirmation_002.ogg",
+    "licence": "CC0 1.0",
+    "taille": 4850,
+    "duree": 0.539,
+    "sha256": "0f933122e15ee5de155bbb1e857c61fa2726360f65e813318346d418d3aa0844"
+  },
+  "faux": {
+    "fichier": "assets/audio/answers/faux.mp3",
+    "source": "Kenney Interface Sounds — https://kenney.nl/assets/interface-sounds",
+    "origine": "Audio/error_006.ogg",
+    "licence": "CC0 1.0",
+    "taille": 4641,
+    "duree": 0.5,
+    "sha256": "4c19b9503a051da0a9461591baa9700bff1a1a5202055e48003db3966d099cfd"
+  },
+  "victoire": {
+    "fichier": "assets/audio/results/victoire.mp3",
+    "source": "Kenney Music Jingles — https://kenney.nl/assets/music-jingles",
+    "origine": "Audio/Sax jingles/jingles_SAX02.ogg",
+    "licence": "CC0 1.0",
+    "taille": 7567,
+    "duree": 0.87,
+    "sha256": "be3dc68b1578b32766d08fec1f496b558f343f4922e26e7188fdb6fd1fe26523"
+  },
+  "defaite": {
+    "fichier": "assets/audio/results/defaite.mp3",
+    "source": "Kenney Music Jingles — https://kenney.nl/assets/music-jingles",
+    "origine": "Audio/Sax jingles/jingles_SAX01.ogg",
+    "licence": "CC0 1.0",
+    "taille": 7567,
+    "duree": 0.888,
+    "sha256": "2bba1bac07844df4afbd20ad2c3dff200b2c0f0a176af0e26db097913f996da5"
+  },
+  "grandeVictoire": {
+    "fichier": "assets/audio/results/grandeVictoire.mp3",
+    "source": "Kenney Music Jingles — https://kenney.nl/assets/music-jingles",
+    "origine": "Audio/Sax jingles/jingles_SAX07.ogg",
+    "licence": "CC0 1.0",
+    "taille": 14463,
+    "duree": 1.74,
+    "sha256": "b3ebb3ac3f74808d6339c0374d4d9245c5a639d9db5861c2f513da54245d9d38"
+  },
+  "grandeDefaite": {
+    "fichier": "assets/audio/results/grandeDefaite.mp3",
+    "source": "Kenney Digital Audio — https://kenney.nl/assets/digital-audio",
+    "origine": "Audio/lowThreeTone.ogg",
+    "licence": "CC0 1.0",
+    "taille": 8821,
+    "duree": 1.041,
+    "sha256": "f6a4608cc2699a2b03eefccef0ed1524807f07f06fec4a984174f6061674fd8c"
+  },
+  "egalite": {
+    "fichier": "assets/audio/results/egalite.mp3",
+    "source": "Kenney Interface Sounds — https://kenney.nl/assets/interface-sounds",
+    "origine": "Audio/bong_001.ogg",
+    "licence": "CC0 1.0",
+    "taille": 1506,
+    "duree": 0.12,
+    "sha256": "faca84b729eb87699cd332bcfd50b0a2bc3bff393a9f3a345f26f2d2f2069b64"
+  },
+  "recompense": {
+    "fichier": "assets/audio/notifications/recompense.mp3",
+    "source": "Kenney Digital Audio — https://kenney.nl/assets/digital-audio",
+    "origine": "Audio/powerUp7.ogg",
+    "licence": "CC0 1.0",
+    "taille": 4641,
+    "duree": 0.52,
+    "sha256": "5868e3f6ccf8a54a5bbbcb9c629f6e7c347d5a3092b1c4d32aac83ffe785db43"
+  },
+  "bonus": {
+    "fichier": "assets/audio/notifications/bonus.mp3",
+    "source": "Kenney Casino Audio — https://kenney.nl/assets/casino-audio",
+    "origine": "Audio/chips-stack-6.ogg",
+    "licence": "CC0 1.0",
+    "taille": 2133,
+    "duree": 0.208,
+    "sha256": "a6afcbf80132b5e3c2fb63311a6c51c7f30bfc8121456c2fa1f362ece17db699"
+  },
+  "notification": {
+    "fichier": "assets/audio/notifications/notification.mp3",
+    "source": "Kenney Interface Sounds — https://kenney.nl/assets/interface-sounds",
+    "origine": "Audio/pluck_001.ogg",
+    "licence": "CC0 1.0",
+    "taille": 1297,
+    "duree": 0.1,
+    "sha256": "08b3aa6772c8979472a82aac15439eb5f1f4aceeb0be38f6436ce82b2a9a194c"
+  },
+  "alerte": {
+    "fichier": "assets/audio/notifications/alerte.mp3",
+    "source": "Kenney Interface Sounds — https://kenney.nl/assets/interface-sounds",
+    "origine": "Audio/error_001.ogg",
+    "licence": "CC0 1.0",
+    "taille": 1924,
+    "duree": 0.162,
+    "sha256": "dff7f01bcca75e1b1d3c0f7fcfa7f8b3583f6c22e2e139b7bdd15a99856a3ec8"
+  },
+  "tick": {
+    "fichier": "assets/audio/game/tick.mp3",
+    "source": "Kenney Interface Sounds — https://kenney.nl/assets/interface-sounds",
+    "origine": "Audio/tick_001.ogg",
+    "licence": "CC0 1.0",
+    "taille": 879,
+    "duree": 0.045,
+    "sha256": "e156b207cd89e33a00d39772daeace95ecb6ae930e3ebd57fb7106527bf53f39"
+  },
+  "tempsEcoule": {
+    "fichier": "assets/audio/game/tempsEcoule.mp3",
+    "source": "Kenney Digital Audio — https://kenney.nl/assets/digital-audio",
+    "origine": "Audio/lowDown.ogg",
+    "licence": "CC0 1.0",
+    "taille": 6731,
+    "duree": 0.781,
+    "sha256": "4f464163490d72956db6c2c0996408e7b85ed70702a230ac53f42dfe4a9fbc09"
+  },
+  "compteRebours": {
+    "fichier": "assets/audio/game/compteRebours.mp3",
+    "source": "Kenney Interface Sounds — https://kenney.nl/assets/interface-sounds",
+    "origine": "Audio/tick_004.ogg",
+    "licence": "CC0 1.0",
+    "taille": 1088,
+    "duree": 0.055,
+    "sha256": "0aaad34f324ad6ff72842c6607c09d1a3f835fbec7ede79b25e5b3defe74ea38"
+  },
+  "rejoindre": {
+    "fichier": "assets/audio/notifications/rejoindre.mp3",
+    "source": "Kenney Digital Audio — https://kenney.nl/assets/digital-audio",
+    "origine": "Audio/highUp.ogg",
+    "licence": "CC0 1.0",
+    "taille": 4850,
+    "duree": 0.546,
+    "sha256": "f54cc800fa222c8f875fc478eaba1b0183fa7c34d05eb5c82a3f44d4a04ccde3"
+  },
+  "quitter": {
+    "fichier": "assets/audio/ui/quitter.mp3",
+    "source": "Kenney Digital Audio — https://kenney.nl/assets/digital-audio",
+    "origine": "Audio/highDown.ogg",
+    "licence": "CC0 1.0",
+    "taille": 4641,
+    "duree": 0.52,
+    "sha256": "8f4bcf0ed307b8884631e399d4f3a9c0c9a69eec73630c88ab5cca09bd7cc19f"
+  },
+  "score": {
+    "fichier": "assets/audio/game/score.mp3",
+    "source": "Kenney Interface Sounds — https://kenney.nl/assets/interface-sounds",
+    "origine": "Audio/pluck_002.ogg",
+    "licence": "CC0 1.0",
+    "taille": 1924,
+    "duree": 0.162,
+    "sha256": "cd02fe5dc4dbe91c007fb91243bf130a06a344b61aa3052a88ddbbbbd677635d"
+  },
+  "carte": {
+    "fichier": "assets/audio/game/carte.mp3",
+    "source": "Kenney Casino Audio — https://kenney.nl/assets/casino-audio",
+    "origine": "Audio/card-slide-1.ogg",
+    "licence": "CC0 1.0",
+    "taille": 5268,
+    "duree": 0.601,
+    "sha256": "c6fd0ced58b88a10209021cdab0a338c5663871fe20434c1707e11d4b7d4d867"
+  },
+  "des": {
+    "fichier": "assets/audio/game/des.mp3",
+    "source": "Kenney Casino Audio — https://kenney.nl/assets/casino-audio",
+    "origine": "Audio/dice-throw-1.ogg",
+    "licence": "CC0 1.0",
+    "taille": 5686,
+    "duree": 0.632,
+    "sha256": "bfcdab913d83aebd24a85f305ca941cab2bb1ce9b82b035d8aefda4b5dff5fd7"
+  },
+  "jetons": {
+    "fichier": "assets/audio/game/jetons.mp3",
+    "source": "Kenney Casino Audio — https://kenney.nl/assets/casino-audio",
+    "origine": "Audio/chips-handle-1.ogg",
+    "licence": "CC0 1.0",
+    "taille": 5477,
+    "duree": 0.616,
+    "sha256": "eddf5436b7869a7354828a8551531b1b5204b9afdaf63696da21f99f3c81fe93"
+  }
+}

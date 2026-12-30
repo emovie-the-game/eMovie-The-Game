@@ -1754,3 +1754,30 @@ body button:disabled{box-shadow:none}
   body :is(.btn,.btn-partie,.btn-favori,.btn-avis,.icon-btn,.fermer,.suggestion,.rech-chip,.chip,.choix-partie button,.compose-choix,#partie-contenu button,#mj20 button):active:not(:disabled){transform:none!important}
 }
 body.anim-reduites :is(.btn,.btn-partie,.btn-favori,.btn-avis,.icon-btn,.fermer,.suggestion,.rech-chip,.chip,.choix-partie button,.compose-choix,#partie-contenu button,#mj20 button):active:not(:disabled){transform:none!important}
+
+/* Cartes jeux : favori/j'aime/noter en rangée pleine largeur sous le
+   texte, jamais en colonne qui écrase titre et description (captures
+   Dawells 2026-12-30). */
+.carte-avis{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1 1 100%;width:100%;justify-content:flex-end;margin-top:4px}
+.carte-avis .avis-actions{display:inline-flex;gap:8px;flex-wrap:wrap}
+.mj-carte.mj-carte-ligne{flex-wrap:wrap}
+.mj-carte.mj-carte-ligne .mj-carte-jouer{flex:1 1 100%;min-width:0}
+.mj-carte-texte{min-width:0;flex:1}
+.soiree-format-ligne{flex-wrap:wrap}
+.soiree-format-texte{flex:1 1 calc(100% - 72px);min-width:0}
+.soiree-format-actions{flex:1 1 100%;width:100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.soiree-format-actions .soiree-jeu-btn{flex:1}
+.c300-mode-ligne{grid-template-columns:44px minmax(0,1fr)}
+.c300-mode-actions{grid-column:1/-1;display:flex;flex-direction:row;align-items:center;gap:8px;flex-wrap:wrap;width:100%}
+.c300-mode-actions .c300-mode-jouer{flex:1}
+.c300-experience-ligne{flex-wrap:wrap}
+.c300-exp-texte{flex:1 1 calc(100% - 72px);min-width:0}
+.c300-exp-actions{flex:1 1 100%;width:100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rech-resultat{flex-wrap:wrap}
+.rech-resultat .carte-avis{justify-content:flex-end}
+@media(max-width:560px){
+  .mj-carte.mj-carte-ligne,.soiree-format-ligne{padding:14px}
+  .carte-avis,.soiree-format-actions,.c300-mode-actions{justify-content:stretch}
+  .carte-avis .btn-note,.soiree-format-actions .btn-note,.c300-mode-actions .btn-note{flex:1}
+}
+.c300-mode-actions .c300-mode-online{min-width:48px;flex:0 0 48px}

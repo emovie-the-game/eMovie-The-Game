@@ -4,7 +4,7 @@
   /* Version affichée dans le signalement de bug : lue dans la page
      (meta emovie-version), puis confirmée par le cache du service
      worker (qiduel-vX.Y.Z) pour ne jamais annoncer une vieille version. */
-  var VERSION = 'v1.0.27';
+  var VERSION = 'v1.0.28';
   try {
     var metaVersion = document.querySelector('meta[name="emovie-version"]');
     if (metaVersion && metaVersion.content) VERSION = metaVersion.content;

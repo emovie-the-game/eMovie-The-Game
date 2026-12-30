@@ -971,9 +971,9 @@
             '<span class="mj-carte-texte"><b>' + esc(j.nom) + '</b><small>' +
             esc(j.regle) + '</small><small class="mj-carte-meta">👥 ' + j.min + '–' + j.max +
             ' · ⏱ ' + j.duree + ' · 📱 Local</small></span></button>' +
-            (F ? F.htmlEtoile('mj:' + j.id, j.nom) : '') +
+            '<div class="carte-avis">' + (F ? F.htmlEtoile('mj:' + j.id, j.nom) : '') +
             (global.EMOVIE_AVIS ? global.EMOVIE_AVIS.html('mj:' + j.id,
-              { nom: j.nom, icone: j.icone, univers: j.univers }) : '') +
+              { nom: j.nom, icone: j.icone, univers: j.univers }) : '') + '</div>' +
             '</article>';
         }).join('') + '</div>'
       : '<div class="rech-vide etat-vide-dispo"><span aria-hidden="true">' +

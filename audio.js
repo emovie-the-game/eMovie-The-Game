@@ -1,9 +1,10 @@
 'use strict';
 /* eMovie — AudioManager central.
-   Effets originaux synthétisés en Web Audio (aucun asset tiers, aucune
-   licence à gérer, zéro téléchargement). Les musiques de fond du
-   propriétaire se brancheront via EMOVIE_AUDIO.definirTheme(nom,url)
-   + jouerTheme(nom) : fondu, ducking et volumes déjà gérés. */
+   Effets Kenney CC0 (assets/audio/, registre + licences) chargés
+   paresseusement via audio-assets.js, décodés en Web Audio ; repli
+   synthétisé si un asset manque/échoue (Safari, hors ligne). Les
+   musiques du propriétaire : definirTheme(nom,url)+jouerTheme(nom),
+   emplacements assets/audio/themes/player-provided/. */
 (function () {
   var CLE = 'emovie-audio-v1';
   var defauts = { effets: true, musique: true, general: 0.9, volumeEffets: 0.8, volumeMusique: 0.55 };
@@ -43,8 +44,37 @@
     compteRebours:{p:2,m:[[660,0,.07,'sine',.15]]},
     rejoindre:{p:2,m:[[587,0,.07,'triangle',.16],[880,.07,.12,'triangle',.16]]},
     quitter:{p:1,m:[[587,0,.07,'triangle',.13],[392,.07,.11,'triangle',.13]]},
-    score:{p:2,m:[[1047,0,.05,'sine',.14],[1319,.05,.08,'sine',.13]]}
+    score:{p:2,m:[[1047,0,.05,'sine',.14],[1319,.05,.08,'sine',.13]]},
+    carte:{p:1,m:[[500,0,.08,'triangle',.1],[700,.06,.08,'triangle',.08]]},
+    des:{p:1,m:[[300,0,.05,'square',.06],[420,.07,.05,'square',.06],[360,.14,.07,'square',.06]]},
+    jetons:{p:1,m:[[1200,0,.04,'sine',.12],[1500,.05,.06,'sine',.1]]}
   };
+  var buffers={}, chargementAssets=null, dernierFinal=0;
+  function chargerAssets(){
+    if(chargementAssets||typeof document==='undefined') return chargementAssets;
+    chargementAssets=new Promise(function(res){
+      if(window.EMOVIE_AUDIO_ASSETS) return res(true);
+      var sc=document.createElement('script');
+      var v=(document.querySelector('meta[name="emovie-version"]')||{}).content||'';
+      sc.src='audio-assets.js'+(v?'?v='+v.replace(/^v/,''):'');
+      sc.onload=function(){res(true)}; sc.onerror=function(){res(false)};
+      document.head.appendChild(sc);
+    });
+    return chargementAssets;
+  }
+  function bufferAsset(nom){
+    if(buffers[nom]) return Promise.resolve(buffers[nom]);
+    return chargerAssets().then(function(){
+      var a=window.EMOVIE_AUDIO_ASSETS&&window.EMOVIE_AUDIO_ASSETS[nom];
+      if(!a||!assurer()) return null;
+      var bin=atob(a.data), bytes=new Uint8Array(bin.length);
+      for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+      return ctx.decodeAudioData(bytes.buffer).then(function(b){buffers[nom]=b;return b;}).catch(function(){return null});
+    }).catch(function(){return null});
+  }
+  function precharger(){
+    ['clic','selection','confirmation','correct','faux','tick','navigation'].forEach(function(n){bufferAsset(n)});
+  }
   function sauver(){ try{localStorage.setItem(CLE,JSON.stringify(prefs));}catch(e){} }
   function assurer(){
     if(ctx) { if(ctx.state==='suspended') ctx.resume().catch(function(){}); return true; }
@@ -79,13 +109,22 @@
     if(son.p<=1 && actifs.size>=3) return false;
     if(!assurer()) return false;
     derniers[nom]=maintenant; if(son.p>=3) duck();
+    if(son.p>=4) actifs.forEach(function(o){ if(o._prio&&o._prio<3){try{o.stop()}catch(e){}} });
+    if(buffers[nom]){
+      var src=ctx.createBufferSource(), gg=ctx.createGain();
+      src.buffer=buffers[nom]; src._prio=son.p; gg.gain.value=son.p<=1?.8:1;
+      src.connect(gg); gg.connect(busEffets); actifs.add(src);
+      src.onended=function(){actifs.delete(src);try{src.disconnect();gg.disconnect()}catch(e){}};
+      src.start(); return true;
+    }
+    bufferAsset(nom);
     son.m.forEach(function(n){
       var o=ctx.createOscillator(), g=ctx.createGain(), debut=ctx.currentTime+n[1];
       o.type=n[3]; o.frequency.setValueAtTime(n[0],debut);
       g.gain.setValueAtTime(0.0001,debut);
       g.gain.exponentialRampToValueAtTime(n[4],debut+.012);
       g.gain.exponentialRampToValueAtTime(0.0001,debut+n[2]);
-      o.connect(g); g.connect(busEffets); actifs.add(o);
+      o._prio=son.p; o.connect(g); g.connect(busEffets); actifs.add(o);
       o.onended=function(){ actifs.delete(o); try{o.disconnect();g.disconnect();}catch(e){} };
       o.start(debut); o.stop(debut+n[2]+.03);
     });
@@ -131,49 +170,39 @@
   document.addEventListener('pointerdown',function(e){
     var b=e.target.closest&&e.target.closest('button,[role="button"],a.btn,input[type="checkbox"]');
     if(!b||b.disabled||b.getAttribute('aria-disabled')==='true') return;
-    assurer(); jouer(classer(b));
+    assurer(); precharger(); jouer(classer(b));
   },true);
-  /* Résultats réels affichés par les jeux : détection du texte final,
-     jamais de la simple sélection. Id par élément+texte = pas de doublon
-     sur re-rendu/reconnexion du même écran. */
-  var motifs=[
-    [/✓\s*Correct|Bonne réponse|C'est juste/i,'correct'],
-    [/✕\s*Faux|Mauvaise réponse|Raté/i,'faux'],
-    [/Grande victoire|Champion|Tu remportes|Vainqueur final/i,'grandeVictoire'],
-    [/Victoire|Tu as gagné|Gagné !/i,'victoire'],
-    [/Défaite|Tu as perdu|Perdu !/i,'defaite'],
-    [/Égalité|Match nul/i,'egalite'],
-    [/Badge débloqué|Récompense|Niveau \d+ atteint/i,'recompense'],
-    [/Manche \d+|À toi de jouer/i,'debutManche']
-  ];
-  function scanner(racine){
-    if(!racine||racine.nodeType!==1) return;
-    var candidats=racine.matches&&racine.matches('h2,h3,p,strong,.verdict,.resultat')?[racine]:[];
-    if(racine.querySelectorAll) candidats=candidats.concat(Array.from(racine.querySelectorAll('h2,h3,.verdict,.resultat')).slice(0,40));
-    candidats.forEach(function(el){
-      var texte=(el.textContent||'').trim().slice(0,160); if(!texte) return;
-      for(var i=0;i<motifs.length;i++) if(motifs[i][0].test(texte)){
-        var id=motifs[i][1]+':'+texte;
-        if(el.dataset.audioVu!==id){ el.dataset.audioVu=id; jouer(motifs[i][1],{id:id+':'+Math.floor(Date.now()/4000)}); }
-        break;
-      }
-    });
+  /* Hooks explicites des jeux (jamais de détection par texte affiché).
+     id unique = événement serveur/local : re-rendu, reconnexion et
+     rechargement du même état ne rejouent pas le son. */
+  function evenement(type, options) {
+    options = options || {};
+    var map = { correct:'correct', faux:'faux', partiel:'score',
+      debutManche:'debutManche', finManche:'finManche',
+      revelation:'revelation', victoire:'victoire', defaite:'defaite',
+      grandeVictoire:'grandeVictoire', grandeDefaite:'grandeDefaite',
+      egalite:'egalite', recompense:'recompense', bonus:'bonus',
+      notification:'notification', alerte:'alerte', score:'score',
+      rejoindre:'rejoindre', quitter:'quitter', carte:'carte',
+      des:'des', jetons:'jetons', joker:'joker' };
+    var nom = map[type]; if (!nom) return false;
+    if (/victoire|defaite|egalite/.test(type)) {
+      var t = Date.now();
+      if (t - dernierFinal < 2500) return false;
+      dernierFinal = t;
+    }
+    return jouer(nom, { id: options.id ? type + ':' + options.id : null });
   }
-  if(window.MutationObserver){
-    new MutationObserver(function(muts){ muts.forEach(function(m){ m.addedNodes.forEach(scanner); }); })
-      .observe(document.documentElement,{childList:true,subtree:true});
+  function chronoSecondes(secondes, id) {
+    var s = Math.ceil(secondes);
+    if (s >= 1 && s <= 5) return jouer('tick', { id: 'tick:' + id + ':' + s });
+    if (s === 0) return jouer('tempsEcoule', { id: 'temps:' + id });
+    return false;
   }
-  /* Chronos visibles : tick discret à 5..1 s, son final à 0, une fois
-     par élément et par valeur. */
-  setInterval(function(){
-    document.querySelectorAll('[role="timer"],.chrono-sec,.mj-chrono-sec,#pilote-chrono,#imp-chrono').forEach(function(el){
-      if(!el.offsetParent) return;
-      var m=(el.textContent||'').match(/(\d+)\s*s/); if(!m) return;
-      var s=+m[1], cle='t'+s;
-      if(el.dataset.audioChrono===cle) return; el.dataset.audioChrono=cle;
-      if(s>=1&&s<=5) jouer('tick'); else if(s===0) jouer('tempsEcoule');
-    });
-  },300);
+  function arreter(nom) {
+    actifs.forEach(function(o){ try{o.stop()}catch(e){} });
+    return true;
+  }
   function brancherReglages(){
     var map={'reg-audio-effets':'effets','reg-audio-musique':'musique','reg-audio-general':'general','reg-audio-volume-effets':'volumeEffets','reg-audio-volume-musique':'volumeMusique'};
     Object.keys(map).forEach(function(id){
@@ -184,9 +213,9 @@
     });
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',brancherReglages); else brancherReglages();
-  window.EMOVIE_AUDIO={jouer:jouer,regler:regler,prefs:function(){return Object.assign({},prefs);},
+  window.EMOVIE_AUDIO={jouer:jouer,evenement:evenement,chronoSecondes:chronoSecondes,arreter:arreter,precharger:precharger,regler:regler,prefs:function(){return Object.assign({},prefs);},
     definirTheme:definirTheme,jouerTheme:jouerTheme,arreterTheme:arreterTheme,
-    themes:{menu:null,selection:null,partie:null,suspense:null,resultats:null},
+    themes:{menu:null,selection:null,partie:null,suspense:null,resultats:null},assets:'assets/audio/registre.json',
     sons:Object.keys(SONS),_classer:classer,_sons:SONS};
   Object.keys(window.EMOVIE_AUDIO.themes).forEach(function(n){ definirTheme(n,null); });
   if(typeof module!=='undefined'&&module.exports) module.exports=window.EMOVIE_AUDIO;
