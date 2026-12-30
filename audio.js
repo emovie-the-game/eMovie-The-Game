@@ -7,7 +7,7 @@
    emplacements assets/audio/themes/player-provided/. */
 (function () {
   var CLE = 'emovie-audio-v1';
-  var defauts = { effets: true, musique: true, general: 0.9, volumeEffets: 0.8, volumeMusique: 0.55 };
+  var defauts = { effets: true, musique: true, general: 0.9, volumeEffets: 0.8, volumeMusique: 0.35 };
   var prefs = Object.assign({}, defauts);
   try { Object.assign(prefs, JSON.parse(localStorage.getItem(CLE) || '{}')); } catch (e) {}
   ['general','volumeEffets','volumeMusique'].forEach(function(k){ prefs[k]=Math.min(1,Math.max(0,+prefs[k]||0)); });
@@ -86,16 +86,17 @@
       return true;
     }catch(e){ return false; }
   }
+  function volumeTheme(){ return prefs.musique?Math.min(1,prefs.general*prefs.volumeMusique*.5):0; }
   function appliquerVolumes(){
     if(!ctx) return; var t=ctx.currentTime;
     master.gain.setTargetAtTime(prefs.general,t,.02);
     busEffets.gain.setTargetAtTime(prefs.effets?prefs.volumeEffets:0,t,.02);
     busMusique.gain.setTargetAtTime(prefs.musique?prefs.volumeMusique:0,t,.05);
-    if(elementTheme) elementTheme.volume=Math.min(1,prefs.general*prefs.volumeMusique*(prefs.musique?1:0));
+    if(elementTheme) elementTheme.volume=volumeTheme();
   }
   function duck(){
     if(!elementTheme||!prefs.musique) return;
-    elementTheme.volume=Math.min(1,prefs.general*prefs.volumeMusique*.35);
+    elementTheme.volume=volumeTheme()*.35;
     clearTimeout(duckTimer); duckTimer=setTimeout(appliquerVolumes,650);
   }
   function jouer(nom, options){
@@ -140,7 +141,7 @@
     if(themeActuel===nom&&elementTheme&&!elementTheme.paused) return true;
     arreterTheme(); themeActuel=nom;
     elementTheme=new Audio(url); elementTheme.loop=true; elementTheme.preload='auto'; elementTheme.volume=0;
-    var cible=Math.min(1,prefs.general*prefs.volumeMusique);
+    var cible=volumeTheme();
     elementTheme.play().then(function(){
       var el=elementTheme, pas=setInterval(function(){ if(el!==elementTheme){clearInterval(pas);return;}
         el.volume=Math.min(cible,el.volume+.05); if(el.volume>=cible)clearInterval(pas); },60);
@@ -253,8 +254,10 @@
     var map={'reg-audio-effets':'effets','reg-audio-musique':'musique','reg-audio-general':'general','reg-audio-volume-effets':'volumeEffets','reg-audio-volume-musique':'volumeMusique'};
     Object.keys(map).forEach(function(id){
       var el=document.getElementById(id); if(!el) return;
+      var sortie=document.getElementById(id.replace('reg-','val-'));
       if(el.type==='checkbox') el.checked=!!prefs[map[id]]; else el.value=Math.round(prefs[map[id]]*100);
-      el.addEventListener('input',function(){ regler(map[id],el.type==='checkbox'?el.checked:el.value/100); });
+      if(sortie) sortie.textContent=el.value+' %';
+      el.addEventListener('input',function(){ if(sortie) sortie.textContent=el.value+' %'; regler(map[id],el.type==='checkbox'?el.checked:el.value/100); });
       el.addEventListener('change',function(){ if(map[id]==='effets'&&prefs.effets) jouer('confirmation'); });
     });
   }

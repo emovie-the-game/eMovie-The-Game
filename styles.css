@@ -1781,3 +1781,9 @@ body.anim-reduites :is(.btn,.btn-partie,.btn-favori,.btn-avis,.icon-btn,.fermer,
   .carte-avis .btn-note,.soiree-format-actions .btn-note,.c300-mode-actions .btn-note{flex:1}
 }
 .c300-mode-actions .c300-mode-online{min-width:48px;flex:0 0 48px}
+
+/* v1.0.32 : jauges volume Réglages pleine largeur (theme/effets/général) */
+.reglage-volume{flex-direction:column;align-items:stretch;gap:6px}
+.reglage-volume .volume-entete{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.reglage-volume output{font-weight:900;color:var(--neon,#FF2E4D);font-variant-numeric:tabular-nums}
+.reglage input[type=range]{width:100%;height:48px;min-height:48px;accent-color:var(--rouge,#D90429);cursor:pointer;touch-action:pan-y}

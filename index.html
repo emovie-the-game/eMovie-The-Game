@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="emovie-version" content="v1.0.31">
+<meta name="emovie-version" content="v1.0.32">
 <title>eMovie : The Game — Football et culture pop entre amis</title>
 <meta name="description" content="eMovie : The Game : mini-jeux multijoueurs football, films, séries, animés et musique cultes, en ligne chacun son téléphone ou en local.">
 <meta name="theme-color" content="#0B0B0B">
@@ -19,7 +19,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="eMovie">
-<link rel="stylesheet" href="styles.css?v=1.0.31">
+<link rel="stylesheet" href="styles.css?v=1.0.32">
 </head>
 <body>
 
@@ -197,10 +197,10 @@
   <div class="reglage"><div><label for="reg-anim"><b>Réduire les animations</b></label><span id="desc-anim">Transitions et défilements doux coupés, jeu plus calme.</span></div><input type="checkbox" id="reg-anim" aria-describedby="desc-anim"></div>
   <div class="reglage"><div><label for="reg-vibration"><b>Vibration des boutons</b></label><span id="desc-vibration">Petit retour tactile sur les boutons principaux.</span></div><input type="checkbox" id="reg-vibration" aria-describedby="desc-vibration" checked></div>
   <div class="reglage"><div><label for="reg-audio-effets"><b>Effets sonores</b></label><span>Clics, réponses, victoires et chronomètre.</span></div><input type="checkbox" id="reg-audio-effets" checked></div>
-  <div class="reglage"><div><label for="reg-audio-volume-effets"><b>Volume des effets</b></label><span>De 0 à 100.</span></div><input type="range" id="reg-audio-volume-effets" min="0" max="100" value="80"></div>
+  <div class="reglage reglage-volume"><div class="volume-entete"><label for="reg-audio-volume-effets"><b>🔊 Volume des effets</b></label><output id="val-audio-volume-effets" for="reg-audio-volume-effets">80 %</output></div><input type="range" id="reg-audio-volume-effets" min="0" max="100" step="1" value="80" aria-label="Volume des effets sonores"></div>
   <div class="reglage"><div><label for="reg-audio-musique"><b>Musique de fond</b></label><span>Le theme song d'eMovie, en boucle.</span></div><input type="checkbox" id="reg-audio-musique" checked></div>
-  <div class="reglage"><div><label for="reg-audio-volume-musique"><b>Volume de la musique</b></label><span>De 0 à 100.</span></div><input type="range" id="reg-audio-volume-musique" min="0" max="100" value="55"></div>
-  <div class="reglage"><div><label for="reg-audio-general"><b>Volume général</b></label><span>Contrôle tous les sons du jeu.</span></div><input type="range" id="reg-audio-general" min="0" max="100" value="90"></div>
+  <div class="reglage reglage-volume"><div class="volume-entete"><label for="reg-audio-volume-musique"><b>🎵 Volume du theme song</b></label><output id="val-audio-volume-musique" for="reg-audio-volume-musique">35 %</output></div><input type="range" id="reg-audio-volume-musique" min="0" max="100" step="1" value="35" aria-label="Volume du theme song"></div>
+  <div class="reglage reglage-volume"><div class="volume-entete"><label for="reg-audio-general"><b>🎚️ Volume général</b></label><output id="val-audio-general" for="reg-audio-general">90 %</output></div><input type="range" id="reg-audio-general" min="0" max="100" step="1" value="90" aria-label="Volume général"></div>
   <button class="btn btn-local" type="button" data-audio="validation">Tester le son</button>
   <details class="credits-audio"><summary>Crédits sons</summary><p>Effets sonores Kenney (Interface Sounds, Music Jingles, Digital Audio, Casino Audio), licence CC0 1.0. Theme song fourni par Dawells.</p></details>
   <div class="reglage"><div><label for="reg-guide"><b>Guide intégré</b></label><span id="desc-guide">Parcours complet sur les vrais boutons : soirée, catalogue, local, en ligne, partage. Passable, reprenable, relançable quand tu veux.</span></div><input type="checkbox" id="reg-guide" aria-describedby="desc-guide" checked></div>
@@ -216,33 +216,33 @@
 </section>
 <section class="ecran-partie" id="ecran-partie" aria-label="Partie en cours"><div id="partie-contenu"></div></section>
 <p class="toast" id="toast" role="status" aria-live="polite"></p>
-<script src="audio.js?v=1.0.31" defer></script>
-<script src="favoris.js?v=1.0.31" defer></script>
-<script src="avis-jeux.js?v=1.0.31" defer></script>
-<script src="erreurs-joueur.js?v=1.0.31" defer></script>
-<script src="texte-joueur.js?v=1.0.31" defer></script>
-<script src="compteurs-catalogue.js?v=1.0.31" defer></script>
-<script src="logo-assets.js?v=1.0.31" defer></script>
-<script src="config.js?v=1.0.31" defer></script>
-<script src="catalogue.js?v=1.0.31" defer></script>
-<script src="notifications.js?v=1.0.31" defer></script>
-<script src="lobbies.js?v=1.0.31" defer></script>
-<script src="engine.js?v=1.0.31" defer></script>
-<script src="prototypes.js?v=1.0.31" defer></script>
-<script src="app.js?v=1.0.31" defer></script>
-<script src="play.js?v=1.0.31" defer></script>
-<script src="salons.js?v=1.0.31" defer></script>
-<script src="salons-cloudflare.js?v=1.0.31" defer></script>
-<script src="imposteur-online.js?v=1.0.31" defer></script>
-<script src="imposteur-local.js?v=1.0.31" defer></script>
-<script src="progression.js?v=1.0.31" defer></script>
-<script src="social.js?v=1.0.31" defer></script>
-<script src="compte-online.js?v=1.0.31" defer></script>
-<script src="porte-profil.js?v=1.0.31" defer></script>
-<script src="competitif.js?v=1.0.31" defer></script>
-<script src="partage-resultat.js?v=1.0.31" defer></script>
-<script src="guide.js?v=1.0.31" defer></script>
-<script src="hors-ligne.js?v=1.0.31" defer></script>
+<script src="audio.js?v=1.0.32" defer></script>
+<script src="favoris.js?v=1.0.32" defer></script>
+<script src="avis-jeux.js?v=1.0.32" defer></script>
+<script src="erreurs-joueur.js?v=1.0.32" defer></script>
+<script src="texte-joueur.js?v=1.0.32" defer></script>
+<script src="compteurs-catalogue.js?v=1.0.32" defer></script>
+<script src="logo-assets.js?v=1.0.32" defer></script>
+<script src="config.js?v=1.0.32" defer></script>
+<script src="catalogue.js?v=1.0.32" defer></script>
+<script src="notifications.js?v=1.0.32" defer></script>
+<script src="lobbies.js?v=1.0.32" defer></script>
+<script src="engine.js?v=1.0.32" defer></script>
+<script src="prototypes.js?v=1.0.32" defer></script>
+<script src="app.js?v=1.0.32" defer></script>
+<script src="play.js?v=1.0.32" defer></script>
+<script src="salons.js?v=1.0.32" defer></script>
+<script src="salons-cloudflare.js?v=1.0.32" defer></script>
+<script src="imposteur-online.js?v=1.0.32" defer></script>
+<script src="imposteur-local.js?v=1.0.32" defer></script>
+<script src="progression.js?v=1.0.32" defer></script>
+<script src="social.js?v=1.0.32" defer></script>
+<script src="compte-online.js?v=1.0.32" defer></script>
+<script src="porte-profil.js?v=1.0.32" defer></script>
+<script src="competitif.js?v=1.0.32" defer></script>
+<script src="partage-resultat.js?v=1.0.32" defer></script>
+<script src="guide.js?v=1.0.32" defer></script>
+<script src="hors-ligne.js?v=1.0.32" defer></script>
 <script>
 /* Chargeurs de modules à la demande : un seul téléchargement par fichier
    même en cas de double tap, erreur réseau dite au joueur (toast) et
@@ -261,7 +261,7 @@ function chargerScript(src) {
     var s = document.createElement('script');
     /* Version dans l'URL : jamais de JS neuf avec un CSS ancien
        (cache HTTP GitHub Pages ~10 min) ni l'inverse. */
-    s.src = src + (src.indexOf('?') >= 0 ? '&' : '?') + 'v=1.0.31';
+    s.src = src + (src.indexOf('?') >= 0 ? '&' : '?') + 'v=1.0.32';
     s.dataset.emovieSrc = src;
     s.onload = function () { resolve(); };
     s.onerror = function () {
@@ -278,7 +278,7 @@ function chargerScripts(liste, suite) {
     if (scriptsEnCours[src]) return;
     var l = document.createElement('link');
     l.rel = 'preload'; l.as = 'script';
-    l.href = src + (src.indexOf('?') >= 0 ? '&' : '?') + 'v=1.0.31';
+    l.href = src + (src.indexOf('?') >= 0 ? '&' : '?') + 'v=1.0.32';
     document.head.appendChild(l);
   });
   var chaine = Promise.resolve();
