@@ -7593,7 +7593,6 @@ function configComposeValide(config) {
   if ("formation" in config && config.formation != null) {
     if ((FORMATIONS[cfg.taille] || []).some((f) => f.id === config.formation))
       cfg.formation = config.formation;
-    else return erreur("Config Compose invalide : formation inconnue pour ce format");
   }
   cfg.formation = formationCompose(cfg.taille, cfg.formation).id;
   return { ok: true, config: cfg };
