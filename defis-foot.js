@@ -619,7 +619,10 @@
       var idxBon = d.choix.findIndex(function (c) {
         return norm(c) === norm(bonne); });
       if (idxBon < 0) idxBon = 0;
-      var idx = BOT ? BOT.choisir(niveauBot, d.choix.length, idxBon, hasard)
+      /* Les indices achetés améliorent vraiment la croyance. */
+      var idx = BOT ? BOT.choisir(niveauBot, d.choix.length, idxBon,
+        hasard, { graine: 'defis-bot', cle: d.question || bonne,
+          difficulte: d.difficulte, biais: indices * 0.12 })
         : (sait ? idxBon : Math.floor(hasard() * d.choix.length));
       return { valeur: d.choix[idx], indices: indices };
     }
@@ -643,7 +646,9 @@
     return '<div class="superi-ajout">' +
       '<button class="suggestion" type="button" id="df-ajouter-bot">' +
       '🤖 Ajouter Spark</button>' +
-      '<div class="rech-chips" role="group" aria-label="Niveau de Spark">' +
+      '<button class="suggestion" type="button" id="df-ajouter-bot-werd">' +
+      (window.EMOVIE_PHOTO && EMOVIE_PHOTO.imgWerd ? EMOVIE_PHOTO.imgWerd() : '🕶️') + ' Ajouter Werd</button>' +
+      '<div class="rech-chips" role="group" aria-label="Niveau des bots">' +
       Object.keys(BOT.NIVEAUX).map(function (id) {
         var n = BOT.NIVEAUX[id];
         return '<button class="rech-chip' + (niveauBot === id ? ' actif' : '') +
@@ -663,7 +668,7 @@
             ' <button class="suggestion" type="button" data-df-retirer-bot="' +
             i + '" aria-label="Retirer ' + esc(b.nom) + '">✕</button>';
         }).join(' · ')
-      : 'Spark joue tout seul à son tour.';
+      : 'Spark et Werd jouent tout seuls à son tour.';
     zone.querySelectorAll('[data-df-retirer-bot]').forEach(function (b) {
       b.onclick = function () {
         botsLobbyDefis.splice(Number(b.dataset.dfRetirerBot), 1);
@@ -685,16 +690,18 @@
         majBotsDefis(f);
       };
     });
-    var btn = f.querySelector('#df-ajouter-bot');
-    if (btn) btn.onclick = function () {
+    var ajouterBot = function (base) {
       var pris = joueursLocaux().concat(botsLobbyDefis.map(function (b) {
         return b.nom; }));
       if (pris.length >= 12) return;
-      var nom = 'Spark', k = 2;
-      while (pris.indexOf(nom) >= 0) { nom = 'Spark ' + k; k++; }
+      var nom = BOT.nomLibre(base, pris);
       botsLobbyDefis.push({ nom: nom, niveau: BOT.choixNiveau() });
       majBotsDefis(f);
     };
+    var btn = f.querySelector('#df-ajouter-bot');
+    if (btn) btn.onclick = function () { ajouterBot('Spark'); };
+    var btnW = f.querySelector('#df-ajouter-bot-werd');
+    if (btnW) btnW.onclick = function () { ajouterBot('Werd'); };
   }
   function joueursLocaux() {
     try { var n = JSON.parse(global.localStorage.getItem('qiduel-joueurs-locaux') || '[]');
@@ -825,7 +832,7 @@
       f.innerHTML = '<p>Manche ' + (partie.manche + 1) + '/' +
         partie.defis.length + ' · 🤖 ' + esc(joueur.nom) +
         (nBot ? ' ' + nBot.icone + ' ' + nBot.nom : '') + '</p>' +
-        '<h3>Spark réfléchit…</h3>' +
+        '<h3>' + esc(joueur.nom) + ' réfléchit…</h3>' +
         '<div class="scores-partie">' + partie.joueurs.map(function (j) {
           return '<span>' + esc(j.nom) + ' · ' + nombre(j.score) +
             ' pts</span>'; }).join('') + '</div>' +
@@ -835,7 +842,10 @@
       botTimerDefis = setTimeout(function () {
         if (genBot !== botGenDefis || !partie ||
             partie.manche !== mancheBot) return;
-        var action = actionSuperIDefis(d, joueur.botNiveau);
+        var BDF = global.EMOVIE_BOT_SUPERI;
+        var action = BDF && BDF.avecBot ? BDF.avecBot(joueur.nom, function () {
+          return actionSuperIDefis(d, joueur.botNiveau);
+        }) : actionSuperIDefis(d, joueur.botNiveau);
         indicesVus = action.indices || 0;
         repondre(action.valeur);
       }, BOT ? BOT.delai(joueur.botNiveau) : 900);

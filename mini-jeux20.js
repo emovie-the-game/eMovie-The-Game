@@ -717,9 +717,9 @@
     normal: { id:'normal', nom:'Normal', icone:'🟢', precision:0.68,
       delaiMin:1100, delaiMax:2400, erreurEstimation:0.30, agressivite:0.55 },
     expert: { id:'expert', nom:'Expert', icone:'🟠', precision:0.88,
-      delaiMin:600, delaiMax:1300, erreurEstimation:0.10, agressivite:0.85 },
-    dieu: { id:'dieu', nom:'Dieu', icone:'👑', precision:0.995,
-      delaiMin:280, delaiMax:650, erreurEstimation:0.015, agressivite:1 }
+      delaiMin:800, delaiMax:1700, erreurEstimation:0.10, agressivite:0.85 },
+    dieu: { id:'dieu', nom:'Dieu', icone:'👑', precision:0.98,
+      delaiMin:500, delaiMax:1200, erreurEstimation:0.03, agressivite:1 }
   };
   function botApi() { return global.EMOVIE_BOT_SUPERI || null; }
   function niveauxBot() {
@@ -727,6 +727,13 @@
     return (B && B.NIVEAUX) || NIVEAUX_BOT_SECOURS;
   }
   function niveauBotDe(i) { return (S && S.bots) ? S.bots[i] : null; }
+  /* Cerveau du pote qui joue : Spark (Claude) ou Werd (GPT). */
+  function avecBotJoueur(i, fn) {
+    var B = botApi();
+    if (B && B.avecBot && S && S.joueurs)
+      return B.avecBot(S.joueurs[i], fn);
+    return fn();
+  }
   function estBot(i) { return !!niveauBotDe(i); }
   function infoBot(i) {
     var niv = niveauxBot();
@@ -749,7 +756,7 @@
   }
   function delaiBot(i, facteur) {
     var B = botApi(), niv = niveauBotDe(i) || 'normal', d;
-    if (B && B.delai) d = B.delai(niv);
+    if (B && B.delai) d = avecBotJoueur(i, function () { return B.delai(niv); });
     else { var n = infoBot(i);
       d = n.delaiMin + Math.random() * (n.delaiMax - n.delaiMin); }
     return Math.max(120, Math.round(d * (facteur || 1)));
@@ -760,13 +767,18 @@
     var p = infoBot(i).precision * (facteur == null ? 1 : facteur);
     if (facteur == null) {
       var B = botApi();
-      if (B && B.sait) return B.sait(niveauBotDe(i) || 'normal');
+      if (B && B.sait) return avecBotJoueur(i, function () {
+        return B.sait(niveauBotDe(i) || 'normal'); });
     }
     return Math.random() < Math.min(0.999, p);
   }
-  function choixBot(i, nbOptions, indexCorrect) {
+  function choixBot(i, nbOptions, indexCorrect, cle) {
     var B = botApi(), niv = niveauBotDe(i) || 'normal';
-    if (B && B.choisir) return B.choisir(niv, nbOptions, indexCorrect);
+    if (B && B.choisir) return avecBotJoueur(i, function () {
+      return B.choisir(niv, nbOptions, indexCorrect,
+        null, cle != null ? { graine: (S && S._debutXp) || 'mj',
+          cle: cle + '-' + i } : null);
+    });
     if (nbOptions <= 1 || saitBot(i)) return indexCorrect;
     var faux = [];
     for (var k = 0; k < nbOptions; k++) if (k !== indexCorrect) faux.push(k);
@@ -774,27 +786,24 @@
   }
   function meilleurBot(i, options, scoreFn) {
     if (!options || !options.length) return null;
+    var B = botApi(), niv = niveauBotDe(i) || 'normal';
+    /* Cerveau v1.0.49 : softmax sur le regret normalisé, erreurs
+       bornées par niveau (Dieu quasi argmax, jamais absurde). */
+    if (B && B.meilleur) return avecBotJoueur(i, function () {
+      return B.meilleur(niv, options, scoreFn); });
     var notes = options.map(function (o, k) {
       var sc = 0; try { sc = scoreFn(o, k) || 0; } catch (e) {}
       return { o: o, sc: sc };
-    }).sort(function (a, b) { return b.sc - a.sc; });
-    /* Meilleur coup avec probabilité = précision du niveau
-       (Dieu 99,5 % d'argmax), sinon un coup inférieur au hasard
-       pondéré vers le haut du classement. Volontairement local :
-       la distribution de rang de BOT.meilleur rend Dieu quasi
-       uniforme quand il y a beaucoup d'options. */
-    if (notes.length === 1 || saitBot(i)) return notes[0].o;
-    var p = infoBot(i).precision, r = Math.random(), cumul = 0;
-    for (var k = 1; k < notes.length; k++) {
-      cumul += Math.pow(p, k - 1) * (1 - p) /
-        (1 - Math.pow(p, notes.length - 1) || 1);
-      if (r <= cumul) return notes[k].o;
-    }
-    return notes[notes.length - 1].o;
+    }).sort(function (x, y) { return y.sc - x.sc; });
+    return notes[0].o;
   }
-  function estimerBot(i, vraieValeur) {
+  function estimerBot(i, vraieValeur, cle) {
     var B = botApi(), niv = niveauBotDe(i) || 'normal';
-    if (B && B.estimer) return B.estimer(niv, vraieValeur);
+    if (B && B.estimer) return avecBotJoueur(i, function () {
+      return B.estimer(niv, vraieValeur, null,
+        cle != null ? { graine: (S && S._debutXp) || 'mj',
+          cle: cle + '-' + i } : null);
+    });
     var ecart = (Math.random() * 2 - 1) * infoBot(i).erreurEstimation;
     var v = vraieValeur * (1 + ecart);
     return Math.abs(vraieValeur) >= 100 ? Math.round(v) :
@@ -838,10 +847,28 @@
   /* Course au buzzer : chaque bot programme son buzz ; le garde
      (peut) annule si un humain a buzzé entre-temps ou si la manche
      est résolue. Le premier buzz gagne, comme entre humains. */
-  function programmerBuzzBots(indices, peut, buzz) {
+  function programmerBuzzBots(indices, peut, buzz, info) {
     indices.forEach(function (i) {
       if (!estBot(i)) return;
-      botApres(i, function () { if (peut(i)) buzz(i); });
+      var niv = niveauBotDe(i) || 'normal', facteur = 1;
+      var B = botApi();
+      if (info && B && B.cerveau) {
+        /* Croyance stable pour cette question : Spark ne buzze
+           que s'il sait ou hésite (Normal bluffe 8 % du temps). */
+        var cr = avecBotJoueur(i, function () {
+          return B.cerveau.croire(niv, {
+            graine: (S && S._debutXp) || 'mj',
+            cle: info.cle + '-' + i, nbOptions: info.nbOptions,
+            indexCorrect: info.indexCorrect });
+        });
+        if (cr.etat === 'ignore' &&
+            !(niv === 'normal' && Math.random() < 0.08)) return;
+        if (cr.etat === 'hesite') facteur = 1.7;
+      } else if (!saitBot(i) &&
+          !(niv === 'normal' && Math.random() < 0.08)) {
+        return; /* il ne sait pas : pas de buzz aveugle */
+      }
+      botApres(i, function () { if (peut(i)) buzz(i); }, facteur);
     });
   }
   /* Indices écrits de Spark maître des indices (Mot Interdit) :
@@ -1190,7 +1217,7 @@
           e.preventDefault(); e.stopPropagation(); return;
         }
         if (b.matches('.mj-grille16 button,#mj-ajouter,#mj-net,#mj-ecouter,' +
-            '#mj-envoyer,#mj-question,#mj-val,#mj-faute,[data-m],[data-zone],[data-mj-filtre],[data-mj-dispo],[data-mj-dispo-tous],[data-favori],[data-avis-aime],[data-avis-note],#mj-online,#mj-ajouter-bot,[data-mj-retirer],[data-mj-niveau-bot]')) return;
+            '#mj-envoyer,#mj-question,#mj-val,#mj-faute,[data-m],[data-zone],[data-mj-filtre],[data-mj-dispo],[data-mj-dispo-tous],[data-favori],[data-avis-aime],[data-avis-note],#mj-online,#mj-ajouter-bot,#mj-ajouter-werd,[data-mj-retirer],[data-mj-niveau-bot]')) return;
         if (b.dataset.mjClique) { e.preventDefault(); e.stopPropagation(); return; }
         b.dataset.mjClique = '1';
       }, true);
@@ -1377,7 +1404,7 @@
         '<div class="mj-bot-panel"><b>🤖 Spark, le bot</b>' +
         '<p class="mj-note">Ajoute-le pour jouer en solo ou compléter la partie : ' +
         'il joue vraiment, tout seul, dans ce jeu.</p>' +
-        '<div class="mj-bot-chips" role="group" aria-label="Niveau de Spark">' +
+        '<div class="mj-bot-chips" role="group" aria-label="Niveau des bots">' +
         Object.keys(niv).map(function (id) {
           return '<button class="rech-chip mj-chip' +
             (niveauChoisi === id ? ' actif' : '') + '" type="button" ' +
@@ -1388,6 +1415,9 @@
         '<button class="mj-btn" id="mj-ajouter-bot"' +
         (entrees.length >= max ? ' disabled' : '') +
         '>' + (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Ajouter Spark</button>' +
+        '<button class="mj-btn" id="mj-ajouter-werd"' +
+        (entrees.length >= max ? ' disabled' : '') +
+        '>' + (window.EMOVIE_PHOTO && EMOVIE_PHOTO.imgWerd ? EMOVIE_PHOTO.imgWerd() : '🕶️') + ' Ajouter Werd</button>' +
         (entrees.length >= max
           ? '<p class="mj-note">Partie pleine (' + max + ' max) : retire un joueur pour ajouter Spark.</p>'
           : '') + '</div>' +
@@ -1426,16 +1456,20 @@
         entrees.push({ nom: 'Joueur ' + (entrees.length + 1), bot: null });
         message = ''; dessiner();
       };
-      d.querySelector('#mj-ajouter-bot').onclick = function () {
+      var ajouterBotMj = function (base) {
         synchroniser(d);
         if (entrees.length >= max) return;
-        var nom = 'Spark', k = 2;
-        while (entrees.some(function (e) { return e.nom === nom; })) {
-          nom = 'Spark ' + k; k++;
-        }
+        var BOTMJ = global.EMOVIE_BOT_SUPERI;
+        var nom = BOTMJ ? BOTMJ.nomLibre(base, entrees.map(function (e) {
+          return e.nom; })) : base;
         entrees.push({ nom: nom, bot: niveauChoisi });
         message = ''; dessiner();
       };
+      d.querySelector('#mj-ajouter-bot').onclick = function () {
+        ajouterBotMj('Spark'); };
+      var btnWerdMj = d.querySelector('#mj-ajouter-werd');
+      if (btnWerdMj) btnWerdMj.onclick = function () {
+        ajouterBotMj('Werd'); };
       d.querySelectorAll('[data-mj-niveau-bot]').forEach(function (b) {
         b.onclick = function () {
           synchroniser(d);
@@ -1663,7 +1697,8 @@
         programmerBuzzBots(S.joueurs.map(function (_, x) { return x; }),
           function (i) { return phase === 'buzz' && !resolue &&
             !bloque[i] && jeton === jetonBuzz; },
-          function (i) { repondre(i); });
+          function (i) { repondre(i); },
+          { cle: q[0], nbOptions: q[1].length, indexCorrect: q[2] });
       }
       var d = montrer('<h2>' + titre + '</h2>' + scoresHtml() +
         '<p class="mj-note">Question ' + (qi + 1) + '/' + questions.length +
@@ -1747,7 +1782,7 @@
           zone.querySelectorAll('[data-choix]').forEach(function (x) {
             x.disabled = true; });
           botApres(joueur, function () {
-            choisirChoix(choixBot(joueur, q[1].length, q[2]));
+            choisirChoix(choixBot(joueur, q[1].length, q[2], q[0]));
           }, 0.55);
         }
       }

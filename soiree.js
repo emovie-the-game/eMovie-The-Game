@@ -107,7 +107,7 @@
     { id: 'rapproche-zero', nom: 'Rapproche du Zéro', icone: '🎯', priorite: 1,
       univers: ['culture'], min: 1, max: 2, duree: '2 min', zero: true,
       duel: 'zero', scoring: 'objectif', catalogue: ['F021', 'A021', 'C024'],
-      regle: 'Devine le vrai nombre en secret. Le plus proche marque 1 point de manche (égalité : 1 point chacun) et ton écart s’ajoute au total. Duel même téléphone, solo contre Spark ou duel en ligne.' },
+      regle: 'Devine le vrai nombre en secret. Le plus proche marque 1 point de manche (égalité : 1 point chacun) et ton écart s’ajoute au total. Duel même téléphone, solo contre Spark ou Werd, ou duel en ligne.' },
     { id: 'xi-aveugle', nom: 'XI à l’aveugle', icone: '🧩', priorite: 1,
       univers: ['football'], min: 1, max: 2, duree: '5 min', scoring: 'objectif',
       duel: 'xi', catalogue: ['F091', 'F093'],
@@ -837,7 +837,7 @@
   function precisionSuperi(niveau) {
     var B = botSuperi();
     if (B && B.NIVEAUX[niveau]) return B.NIVEAUX[niveau].precision;
-    return { normal: 0.68, expert: 0.88, dieu: 0.995 }[niveau] || 0.68;
+    return { normal: 0.68, expert: 0.88, dieu: 0.98 }[niveau] || 0.68;
   }
   function saitSuperi(niveau, rng) {
     var B = botSuperi();
@@ -855,33 +855,35 @@
   }
   function meilleurSuperi(niveau, options, scoreFn, rng) {
     if (!options.length) return null;
+    var B = botSuperi();
+    /* Cerveau v1.0.49 : regret borné par niveau. */
+    if (B && B.meilleur) return B.meilleur(niveau, options, scoreFn, rng);
     var notes = options.map(function (o, i) {
       return { o: o, sc: scoreFn(o, i) || 0 };
-    }).sort(function (a, b) { return b.sc - a.sc; });
-    /* Rang 0 avec la probabilité de précision du niveau (Dieu
-       99,5 %, Expert 88 %, Normal 68 %) ; sinon un rang proche,
-       géométrique. BOT.meilleur normalise sur le nombre d'options
-       et rend Dieu médian sur les grands ensembles : on garde
-       donc la sémantique précision via sait(). */
-    if (saitSuperi(niveau, rng)) return notes[0].o;
-    var rang = 1;
-    while (rang < notes.length - 1 && (rng || Math.random)() < 0.5)
-      rang++;
-    return notes[Math.min(rang, notes.length - 1)].o;
+    }).sort(function (x, y) { return y.sc - x.sc; });
+    return notes[0].o;
   }
   /* Valeur perçue : le bot sait (valeur exacte) ou estime avec
      l'erreur de son niveau. Jamais d'accès direct non filtré. */
-  function percuSuperi(niveau, vraieValeur, rng) {
-    return saitSuperi(niveau, rng) ? vraieValeur
+  function percuSuperi(niveau, vraieValeur, rng, cle) {
+    /* Valeur perçue stable pour une même entité dans la partie :
+       Spark ne ré-estime pas le même joueur à chaque tour. */
+    var B = botSuperi();
+    var contexte = cle != null
+      ? { graine: 'soiree-bot', cle: cle } : null;
+    var sait = B && B.sait ? B.sait(niveau, rng, contexte)
+      : saitSuperi(niveau, rng);
+    if (sait) return vraieValeur;
+    return B && B.estimer ? B.estimer(niveau, vraieValeur, rng, contexte)
       : estimerSuperi(niveau, vraieValeur, rng);
   }
   function estNomBotSuperi(nom) {
     return /^super i( \d+)?$/i.test(String(nom || '').trim());
   }
-  function nomBotSuperiLibre(noms) {
+  function nomBotSuperiLibre(noms, base) {
     var pris = (noms || []).map(function (n) { return norm(n); });
-    var nom = 'Spark', k = 2;
-    while (pris.indexOf(norm(nom)) >= 0) { nom = 'Spark ' + k; k++; }
+    var nom = base || 'Spark', k = 2;
+    while (pris.indexOf(norm(nom)) >= 0) { nom = (base || 'Spark') + ' ' + k; k++; }
     return nom;
   }
   /* Ne persiste que les humains : un bot ne devient jamais un
@@ -915,9 +917,11 @@
     var niveau = niveauSuperiChoisi();
     return '<div class="superi-ajout">' +
       (peutAjouter
-        ? '<button class="suggestion" type="button" data-superi-ajouter>' +
-          (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Ajouter Spark</button>' : '') +
-      '<div class="rech-chips" role="group" aria-label="Niveau de Spark">' +
+        ? '<button class="suggestion" type="button" data-superi-ajouter="Spark">' +
+          (global.EMOVIE_PHOTO ? global.EMOVIE_PHOTO.imgSpark() : '🤖') + ' Ajouter Spark</button>' +
+          '<button class="suggestion" type="button" data-superi-ajouter="Werd">' +
+          (global.EMOVIE_PHOTO && global.EMOVIE_PHOTO.imgWerd ? global.EMOVIE_PHOTO.imgWerd() : '🕶️') + ' Ajouter Werd</button>' : '') +
+      '<div class="rech-chips" role="group" aria-label="Niveau des bots">' +
       Object.keys(B.NIVEAUX).map(function (id) {
         var n = B.NIVEAUX[id];
         return '<button class="rech-chip' + (niveau === id ? ' actif' : '') +
@@ -934,13 +938,16 @@
               n.nom + ' ✕</button>';
           }).join('') + '</div>'
         : '') +
-      '<p class="c300-meta">Spark joue tout seul, en local sur ce ' +
+      '<p class="c300-meta">Spark et Werd jouent tout seuls, en local sur ce ' +
       'téléphone. Plusieurs bots possibles quand le format le permet.</p></div>';
   }
   function brancherSuperi(f, cb) {
     var B = botSuperi();
-    var ajouter = f.querySelector('[data-superi-ajouter]');
-    if (ajouter) ajouter.onclick = function () { cb.ajouter(); };
+    f.querySelectorAll('[data-superi-ajouter]').forEach(function (ajouter) {
+      ajouter.onclick = function () {
+        cb.ajouter(ajouter.getAttribute('data-superi-ajouter') || 'Spark');
+      };
+    });
     f.querySelectorAll('[data-superi-niveau]').forEach(function (b) {
       b.onclick = function () {
         var id = b.dataset.superiNiveau;
@@ -968,12 +975,12 @@
         niveau: botsSlots[slot].niveau };
     });
     rendreZoneSuperi(f, zoneId, liste, liste.length < 2, {
-      ajouter: function () {
+      ajouter: function (base) {
         var slot = !botsSlots[1] ? 1 : 0;
         if (botsSlots[slot]) return;
         botsSlots[slot] = { nom: nomBotSuperiLibre(liste.map(function (b) {
           return b.nom;
-        })), niveau: niveauSuperiChoisi() };
+        }), base), niveau: niveauSuperiChoisi() };
         sync(); majSlotsSuperi(f, zoneId, botsSlots, sync);
       },
       retirer: function (idx) {
@@ -995,22 +1002,26 @@
     ui.superiGen = (ui.superiGen || 0) + 1;
     if (ui.superiTimer) { clearTimeout(ui.superiTimer); ui.superiTimer = null; }
   }
-  function planifierSuperi(niveau, fn, rapide) {
+  function planifierSuperi(niveau, fn, rapide, nomBot) {
     if (ui.superiTimer) clearTimeout(ui.superiTimer);
     var gen = ui.superiGen || 0;
     var B = botSuperi();
-    var delai = B ? B.delai(niveau) : 900;
+    var delai = B ? (B.avecBot && nomBot
+      ? B.avecBot(nomBot, function () { return B.delai(niveau); })
+      : B.delai(niveau)) : 900;
     if (rapide) delai = Math.max(180, Math.round(delai / 2));
     ui.superiTimer = setTimeout(function () {
       ui.superiTimer = null;
       if (gen !== (ui.superiGen || 0)) return;
-      fn();
+      /* Décision sous le cerveau du pote qui joue. */
+      if (B && B.avecBot && nomBot) B.avecBot(nomBot, fn);
+      else fn();
     }, delai);
   }
   function ecranBotSuperi(nom, niveau, extra, quitter) {
     var B = botSuperi();
     var n = B && B.NIVEAUX[niveau] ? B.NIVEAUX[niveau] : null;
-    var f = montrer('<p class="c300-meta">🤖 Spark' +
+    var f = montrer('<p class="c300-meta">🤖 ' + esc(nom) +
       (n ? ' · ' + n.icone + ' ' + n.nom : '') + '</p>' +
       '<h2>' + esc(nom) + ' réfléchit…</h2>' + (extra || '') +
       '<button class="suggestion" type="button" id="superi-quitter">' +
@@ -1030,15 +1041,26 @@
     if (!p) return null;
     if (p.kind === 'bid') {
       var itemBid = (ch.items || [])[p.slot] || {};
-      var forceBid = percuSuperi(niveau, itemBid.forceJeu || 60, rng);
+      var forceBid = percuSuperi(niveau, itemBid.forceJeu || 60, rng,
+        itemBid.id || itemBid.nom || p.slot);
       var B = botSuperi();
       var plancher = B && B.encherir
         ? B.encherir(niveau, p.budget, p.budget * clamp(forceBid, 0, 100) / 100, rng)
         : 0;
-      var cible = Math.round(p.budget *
-        (0.3 + 0.7 * clamp(forceBid, 0, 100) / 100) *
-        (0.7 + 0.3 * precisionSuperi(niveau)));
-      return { bid: clamp(Math.max(plancher, cible), 0, p.budget) };
+      /* Mise maximale du cerveau : proportionnelle au gain du
+         slot, réserve pour les slots restants — ne plus brûler
+         presque tout le budget dès le premier objet. */
+      var restants = (ch.items || []).slice(p.slot + 1).map(
+        function (it) {
+          return Math.max(0.5, (it.forceJeu || 60) / 10); });
+      var plafond = B && B.cerveau ? B.cerveau.enchereMax(niveau, {
+        budget: p.budget, gain: Math.max(0.5, forceBid / 10),
+        gainsRestants: restants, reserveParCase: 1 })
+        : p.budget;
+      var cible = Math.round(plafond *
+        (0.55 + 0.45 * precisionSuperi(niveau)));
+      return { bid: clamp(Math.max(Math.min(plancher, plafond), cible),
+        0, p.budget) };
     }
     if (p.kind === 'assign') {
       var utilises = {};
@@ -1395,7 +1417,7 @@
         s.compositions[opp].length < cfg.taille &&
         C.besoinPoste(C.composition(s, opp), cfg, e);
       var valeurBot = valeurComposeSuperi(s, j, e,
-        percuSuperi(niveau, e.forceJeu, rng));
+        percuSuperi(niveau, e.forceJeu, rng, e.id));
       var valeurOpp = cfg.joueurs.length === 2
         ? valeurComposeSuperi(s, opp, e, e.forceJeu) : 0;
       var espBot = esperanceComposeSuperi(s, j);
@@ -1489,7 +1511,7 @@
       var valPremierBot = indicesPremier && !saitSuperi(niveau, rng)
         ? valeurIndicesSuperi(premier, premier.indicesCourts)
         : valeurComposeSuperi(s, jd, premier,
-            percuSuperi(niveau, premier.forceJeu, rng));
+            percuSuperi(niveau, premier.forceJeu, rng, premier.id));
       var valMystereBot = saitSuperi(niveau, rng)
         ? valeurComposeSuperi(s, jd, mystere, mystere.forceJeu)
         : esperanceComposeSuperi(s, jd) + 3;
@@ -1519,7 +1541,7 @@
       var ct = s.contestation, js = ct.repondant, oppS = 1 - js;
       var es = C.parId(s, ct.id);
       var valeurS = valeurComposeSuperi(s, js, es,
-        percuSuperi(niveau, es.forceJeu, rng));
+        percuSuperi(niveau, es.forceJeu, rng, es.id));
       var valeurOppS = valeurComposeSuperi(s, oppS, es, es.forceJeu);
       var espS = esperanceComposeSuperi(s, js);
       var tauxS = tauxComposeSuperi(s, js);
@@ -1562,18 +1584,28 @@
         });
         return total + (isFinite(minCout) ? minCout : 70);
       }, 0);
+      /* Marge de sécurité : l'adversaire peut prendre les joueurs
+         les moins chers réservés, et les surenchères renchérissent. */
       var plafondBudget = cfg.budget - (s.depenses[jg] || 0) -
-        reserveBudget;
+        Math.round(reserveBudget * 1.25) - 20;
       var candidatsBudget = candidats.filter(function (x) {
         return (x.entite.cout || 0) <= plafondBudget;
       });
       if (candidatsBudget.length) candidats = candidatsBudget;
+      else {
+        /* Validation légale : jamais un choix hors budget. */
+        /* Aucun candidat sous le plafond prudent : prendre le
+           moins cher légal pour préserver la fin de partie. */
+        candidats = candidats.slice().sort(function (a, b) {
+          return (a.entite.cout || 0) - (b.entite.cout || 0);
+        }).slice(0, 3);
+      }
     }
     var saitAveugle = cfg.mode === 'aveugle' && saitSuperi(niveau, rng);
     var optionsJeu = candidats.map(function (x) {
       var e = x.entite;
       var forcePercueJeu = cfg.mode === 'aveugle' ? e.forceJeu
-        : percuSuperi(niveau, e.forceJeu, rng);
+        : percuSuperi(niveau, e.forceJeu, rng, e.id);
       var valeur = cfg.mode === 'aveugle' && !saitAveugle
         ? valeurIndicesSuperi(e, C.indicesAveugle(e))
         : valeurComposeSuperi(s, jg, e, forcePercueJeu);
@@ -1670,7 +1702,7 @@
     var dispo = O.disponibles(s);
     var percu = {};
     dispo.forEach(function (x) {
-      percu[x.id] = percuSuperi(niveau, x.valeur, rng);
+      percu[x.id] = percuSuperi(niveau, x.valeur, rng, x.id);
     });
     var totaux = s.choix.map(function (c) {
       return c.reduce(function (t, x) { return t + x.valeur; }, 0);
@@ -2172,12 +2204,12 @@
           return { nom: i.value, niveau: i.dataset.superi };
         }),
         f.querySelector('#soiree-joueurs').children.length < fmt.max,
-        { ajouter: function () {
+        { ajouter: function (base) {
             var zone = f.querySelector('#soiree-joueurs');
             if (zone.children.length >= fmt.max) return;
             var nomBot = nomBotSuperiLibre(inputsSuperi().map(function (i) {
               return i.value;
-            }));
+            }), base);
             var l = document.createElement('label');
             l.innerHTML = '🤖 Bot<input class="rech-input soiree-nom" ' +
               'maxlength="20" readonly value="' + esc(nomBot) + '">';
@@ -2815,7 +2847,7 @@
           }
         }
         ecranCompose();
-      }, !humainCompose);
+      }, !humainCompose, cfg.joueurs[acteur]);
       return true;
     }
     function autoContinuerCompose(selecteur) {
@@ -3495,8 +3527,8 @@
       'pour choisir dans tout l’historique du club révélé — le piège reste actif. XI 4-3-3, aucun doublon.</p>' +
       htmlTerrainXI(new Array(11).fill(null), 9, '⚽ Ton XI se remplit sur le terrain') +
       '<div class="compose-modes" role="radiogroup" aria-label="Mode">' +
-      '<button type="button" class="compose-mode actif" data-loto-mode="ia"><strong>🤖 Solo contre Spark</strong>' +
-      '<span>Spark compose son XI et te piège quand tu tombes sur une case piégée. Niveau ci-dessous.</span></button>' +
+      '<button type="button" class="compose-mode actif" data-loto-mode="ia"><strong>🤖 Solo contre Spark ou Werd</strong>' +
+      '<span>Le bot compose son XI et te piège quand tu tombes sur une case piégée. Niveau ci-dessous.</span></button>' +
       '<button type="button" class="compose-mode" data-loto-mode="duel"><strong>⚔️ Duel même téléphone</strong>' +
       '<span>Deux joueurs, grille commune, on se passe le téléphone.</span></button></div>' +
       '<div class="compose-noms"><label>Joueur 1<input class="rech-input" id="loto-nom1" maxlength="20" value="' +
@@ -3540,11 +3572,11 @@
           niveau: botsSlotsLoto[slot].niveau };
       });
       rendreZoneSuperi(f, 'loto-superi', liste, liste.length < 2, {
-        ajouter: function () {
+        ajouter: function (base) {
           var slot = !botsSlotsLoto[1] ? 1 : 0;
           if (botsSlotsLoto[slot]) return;
           botsSlotsLoto[slot] = { nom: nomBotSuperiLibre(
-            liste.map(function (b) { return b.nom; })),
+            liste.map(function (b) { return b.nom; }), base),
             niveau: niveauSuperiChoisi() };
           syncBotsLoto(); majSuperiLoto();
         },
@@ -3656,7 +3688,7 @@
           } catch (e2) { /* jamais bloqué : écran suivant ci-dessous */ }
         }
         ui.lotoSlot = null; ecranLoto();
-      }, aucunHumainSuperi(s.joueurs, botsLoto));
+      }, aucunHumainSuperi(s.joueurs, botsLoto), s.joueurs[acteurLoto]);
       return;
     }
     if (s.mode === 'ia' && ((s.phase === 'grille' && s.actif === 1) ||
@@ -3928,11 +3960,11 @@
       var nbHumains = Number(f.querySelector('#m3-nb').value);
       rendreZoneSuperi(f, 'm3-superi', botsListeM3,
         nbHumains + botsListeM3.length < fmt.max, {
-          ajouter: function () {
+          ajouter: function (base) {
             if (Number(f.querySelector('#m3-nb').value) +
                 botsListeM3.length >= fmt.max) return;
             botsListeM3.push({ nom: nomBotSuperiLibre(
-              botsListeM3.map(function (b) { return b.nom; })),
+              botsListeM3.map(function (b) { return b.nom; }), base),
               niveau: niveauSuperiChoisi() });
             majSuperiM3();
           },
@@ -4073,7 +4105,7 @@
         }
         ui.m3.etape = 'revelation'; ecranM3Culture();
       }, aucunHumainSuperi(etat.joueurs.map(function (x) { return x.nom; }),
-          ui.m3.bots));
+          ui.m3.bots), joueur.nom);
       return;
     }
     if (etat.phase === 'question' && ui.m3.etape === 'passage' &&
@@ -4270,7 +4302,7 @@
         }
         ui.m3.offreSel = null; ecranM3XI();
       }, aucunHumainSuperi(etat.joueurs.map(function (x) { return x.nom; }),
-          ui.m3.bots));
+          ui.m3.bots), joueur.nom);
       return;
     }
     var prop;
@@ -4490,7 +4522,7 @@
           }
         }
         ui.objectifRecherche = ''; ecranObjectif();
-      }, aucunHumainSuperi(s.joueurs, ui.botsObjectif));
+      }, aucunHumainSuperi(s.joueurs, ui.botsObjectif), s.joueurs[s.tour]);
       return;
     }
     var q = norm(ui.objectifRecherche || '');
@@ -4848,7 +4880,7 @@
           try {
             var caseRepli = s.cases[s.tour].findIndex(function (c) {
               return !c;
-            });
+            }, false, s.joueurs[s.tour]);
             var entiteRepli = s.variante === 'duel'
               ? s.choix3[0] : s.proposition;
             appliquerActionParfait(s, s.tour,
@@ -5104,7 +5136,7 @@
       '<li><b>Point de manche :</b> le plus proche du vrai nombre marque <b>1 point</b>. Égalité d’écart : <b>1 point chacun</b>.</li>' +
       '<li><b>Écart total :</b> ton écart s’ajoute aussi à ton total (exact = +0). À égalité de points en fin de partie, le plus petit écart total gagne.</li>' +
       '<li><b>Manches réglables :</b> de 1 à 10, 3 par défaut. Révélation immédiate après les deux réponses, bouton suite pour enchaîner vite.</li>' +
-      '<li><b>Solo contre Spark 🤖 :</b> le bot est étiqueté comme tel, en Normal, Expert ou Dieu. Plus le niveau est haut, plus son estimation est précise et rapide. Ce n’est pas un faux joueur.</li>' +
+      '<li><b>Solo contre Spark ou Werd 🤖 :</b> le bot est étiqueté comme tel, en Normal, Expert ou Dieu. Plus le niveau est haut, plus son estimation est précise et rapide. Ce n’est pas un faux joueur.</li>' +
       '<li><b>Duel en ligne 🌐 :</b> 2 joueurs, chacun son téléphone, mêmes règles, réponses secrètes côté serveur jusqu’à la révélation.</li>' +
       '</ul></details>';
   }
@@ -5126,7 +5158,7 @@
         '<button type="button" class="compose-mode actif" data-zero-mode="duel">' +
         '<strong>⚔️ Duel simultané</strong><span>2 joueurs, même téléphone. Réponses secrètes sur la même question, révélation immédiate.</span></button>' +
         '<button type="button" class="compose-mode" data-zero-mode="ia">' +
-        '<strong>🤖 Solo contre Spark</strong><span>Tu réponds, Spark répond aussi en secret. Niveau Normal, Expert ou Dieu ci-dessous.</span></button></div>' +
+        '<strong>🤖 Solo contre Spark ou Werd</strong><span>Tu réponds, le bot répond aussi en secret. Niveau Normal, Expert ou Dieu ci-dessous.</span></button></div>' +
         '<div class="compose-noms">' +
         '<label>Joueur 1<input class="rech-input" id="zero-nom1" maxlength="20" value="' +
         esc(noms[0] || 'Joueur 1') + '"></label>' +
@@ -5177,11 +5209,11 @@
             niveau: botsSlotsZero[slot].niveau };
         });
         rendreZoneSuperi(f, 'zero-superi', liste, liste.length < 2, {
-          ajouter: function () {
+          ajouter: function (base) {
             var slot = !botsSlotsZero[1] ? 1 : 0;
             if (botsSlotsZero[slot]) return;
             botsSlotsZero[slot] = { nom: nomBotSuperiLibre(
-              liste.map(function (b) { return b.nom; })),
+              liste.map(function (b) { return b.nom; }), base),
               niveau: niveauSuperiChoisi() };
             syncBotsZero(); majSuperiZero();
           },
@@ -5290,7 +5322,7 @@
           try { C.repondreZero(s, j, 0); } catch (e2) {}
         }
         ui.zeroPret = false; ecranZero();
-      }, aucunHumainSuperi(s.joueurs, ui.botsZero));
+      }, aucunHumainSuperi(s.joueurs, ui.botsZero), s.joueurs[j]);
       return;
     }
     if (s.mode === 'duel' && s.joueurs.length === 2 && !ui.zeroPret) {
@@ -5303,7 +5335,7 @@
     }
     var f = montrer('<p class="c300-meta">Manche ' + (s.tour + 1) + '/' + s.tours +
       ' · à ' + esc(s.joueurs[j]) +
-      (s.mode === 'ia' ? ' · contre Spark 🤖' : '') + '</p>' + htmlScoresZero(s) +
+      (s.mode === 'ia' ? ' · contre ' + esc(s.joueurs[1]) + ' 🤖' : '') + '</p>' + htmlScoresZero(s) +
       '<article class="compose-hero zero-hero"><div><h2>' + esc(texteJoueur(q2.question)) + '</h2>' +
       '<p>Le plus proche du vrai nombre marque 1 point et prend le plus petit écart.</p></div></article>' +
       '<label>Ta réponse en ' + esc(q2.unite || 'nombre') +
@@ -5418,7 +5450,7 @@
           ui.xiReveal = slotAvantBot; ecranRevealXI(); return;
         }
         ecranPartie();
-      }, aucunHumainSuperi(s.joueurs, s._superi));
+      }, aucunHumainSuperi(s.joueurs, s._superi), nom);
       return;
     }
     if (s.phase === 'pass') {

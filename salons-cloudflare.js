@@ -1978,7 +1978,12 @@ const EMOVIE_SALONS_CF = (() => {
      soirée Compose/Duel/Mission3/Parfait/générique, salons
      génériques) n'ont qu'à insérer boutonHtml(code) côté hôte.
      ============================================================ */
-  const botsSuperi = new Map(); // code -> bot (un seul par salon)
+  const botsSuperi = new Map(); // code|bot -> bot (Spark et/ou Werd)
+  const cleBotSalon = (code, botId) =>
+    String(code || '').trim().toUpperCase() + '|' +
+    (botId === 'werd' ? 'werd' : 'spark');
+  const botDuSalon = (code, botId) =>
+    botsSuperi.get(cleBotSalon(code, botId));
 
   const botApi = () => (typeof window !== 'undefined'
     ? window.EMOVIE_BOT_SUPERI
@@ -1990,9 +1995,9 @@ const EMOVIE_SALONS_CF = (() => {
     normal: { id: 'normal', nom: 'Normal', icone: '🟢', precision: 0.68,
       delaiMin: 1100, delaiMax: 2400, erreurEstimation: 0.30 },
     expert: { id: 'expert', nom: 'Expert', icone: '🟠', precision: 0.88,
-      delaiMin: 600, delaiMax: 1300, erreurEstimation: 0.10 },
-    dieu: { id: 'dieu', nom: 'Dieu', icone: '👑', precision: 0.995,
-      delaiMin: 280, delaiMax: 650, erreurEstimation: 0.015 },
+      delaiMin: 800, delaiMax: 1700, erreurEstimation: 0.10 },
+    dieu: { id: 'dieu', nom: 'Dieu', icone: '👑', precision: 0.98,
+      delaiMin: 500, delaiMax: 1200, erreurEstimation: 0.03 },
   };
   const niveauSuperi = (id) => {
     const B = botApi();
@@ -2007,9 +2012,9 @@ const EMOVIE_SALONS_CF = (() => {
     } catch (e) { /* défaut */ }
     return 'normal';
   };
-  const saitSuperi = (niveau, rng) => {
+  const saitSuperi = (niveau, rng, contexte) => {
     const B = botApi();
-    if (B && B.sait) return B.sait(niveau, rng);
+    if (B && B.sait) return B.sait(niveau, rng, contexte);
     return rng() < niveauSuperi(niveau).precision;
   };
   const delaiSuperi = (niveau, rng) => {
@@ -2018,9 +2023,9 @@ const EMOVIE_SALONS_CF = (() => {
     const n = niveauSuperi(niveau);
     return Math.round(n.delaiMin + rng() * (n.delaiMax - n.delaiMin));
   };
-  const estimerSuperi = (niveau, valeur, rng) => {
+  const estimerSuperi = (niveau, valeur, rng, contexte) => {
     const B = botApi();
-    if (B && B.estimer) return B.estimer(niveau, valeur, rng);
+    if (B && B.estimer) return B.estimer(niveau, valeur, rng, contexte);
     const ecart = (rng() * 2 - 1) * niveauSuperi(niveau).erreurEstimation;
     const v = valeur * (1 + ecart);
     return Math.abs(valeur) >= 100 ? Math.round(v)
@@ -2164,7 +2169,7 @@ const EMOVIE_SALONS_CF = (() => {
   /* Choisir un index de QCM : réponse connue si elle est dans les
      choix (avec fautes selon le niveau), sinon choix plausible
      pondéré par la précision — jamais la réponse serveur. */
-  function choixQcm(niveau, question, choix, rng) {
+  function choixQcm(niveau, question, choix, rng, contexte) {
     const labels = (choix || []).map((c) => String(
       c && typeof c === 'object' ? (c.label ?? c.nom ?? c.id ?? '') : c));
     if (!labels.length) return 0;
@@ -2179,6 +2184,15 @@ const EMOVIE_SALONS_CF = (() => {
         b.faitsVrais.has(normSuperi(l)));
     }
     if (bon >= 0) {
+      const B = botApi();
+      if (B && B.cerveau) {
+        /* Croyance stable par salon+question : sûr / hésite entre
+           la bonne réponse et un piège fixe / ignore. */
+        const cr = B.cerveau.croire(niveau, {
+          graine: (contexte && contexte.graine) || 'salon-bot',
+          cle: question, nbOptions: labels.length, indexCorrect: bon });
+        return B.cerveau.repondre(cr, rng).choix;
+      }
       if (saitSuperi(niveau, rng)) return bon;
       const faux = labels.map((_, i) => i).filter((i) => i !== bon);
       return auHasard(faux, rng) ?? bon;
@@ -2188,7 +2202,9 @@ const EMOVIE_SALONS_CF = (() => {
        indices de surface (longueur médiane, ni extrême), avec la
        précision du niveau comme probabilité de viser juste. Le
        tirage reste honnête : sans banque, pas de certitude. */
-    if (!saitSuperi(niveau, rng))
+    if (!saitSuperi(niveau, rng,
+        { graine: (contexte && contexte.graine) || 'salon-bot',
+          cle: question }))
       return Math.floor(rng() * labels.length);
     const longueurs = labels.map((l) => l.length);
     const mediane = [...longueurs].sort((x, y) => x - y)
@@ -2253,6 +2269,15 @@ const EMOVIE_SALONS_CF = (() => {
   };
 
   function deciderSuperi(salon, monId, niveau, rng, memo) {
+    const moi0 = salon && (salon.joueurs || [])
+      .find((j) => j.id === monId);
+    const B0 = botApi();
+    if (B0 && B0.avecBot && moi0)
+      return B0.avecBot(moi0.pseudo, () =>
+        deciderSuperiInterne(salon, monId, niveau, rng, memo));
+    return deciderSuperiInterne(salon, monId, niveau, rng, memo);
+  }
+  function deciderSuperiInterne(salon, monId, niveau, rng, memo) {
     if (!salon || !monId) return null;
     memo = memo || {};
     const joueurs = salon.joueurs || [];
@@ -2292,8 +2317,13 @@ const EMOVIE_SALONS_CF = (() => {
         Array.isArray(p.question.choix) && Array.isArray(p.aRepondu)) {
       if (p.aRepondu.includes(monId)) return null;
       const choix = choixQcm(niveau, p.question.texte,
-        p.question.choix, rng);
-      let d = delai();
+        p.question.choix, rng,
+        { graine: (salon.code || 'salon') + '|' + monId });
+      const B = botApi();
+      let d = B && B.cerveau ? B.cerveau.delaiReflexion(niveau, {
+        caracteres: String(p.question.texte || '').length +
+          p.question.choix.join(' ').length, maxMs: 9000, rng })
+        : delai();
       if (p.finA) d = Math.min(d,
         Math.max(150, p.finA - Date.now() - 700));
       return action({ type: 'repondre', choix },
@@ -2304,9 +2334,13 @@ const EMOVIE_SALONS_CF = (() => {
     if (p.phase === 'duel' && Array.isArray(p.noms) && p.noms.length) {
       if (p.monVote !== null && p.monVote !== undefined) return null;
       if ((p.aVote || []).includes(monId)) return null;
+      const B = botApi();
+      const gout = niveau === 'dieu' ? 4 : niveau === 'expert' ? 8 : 16;
       const gagnant = meilleurSuperi(niveau,
         p.noms.map((nom, i) => ({ i, nom })),
-        (x) => notoriete(x.nom), rng);
+        (x) => notoriete(x.nom) + (B && B.cerveau
+          ? B.cerveau.tirage((salon.code || 'salon') + '|' + monId,
+              x.nom, 'gout') * gout : 0), rng);
       return action({ type: 'voter-bracket', choix: gagnant.i },
         'bracket|' + p.niveau + '|' + p.duel + '|' +
         p.noms.join('/'));
@@ -2367,19 +2401,29 @@ const EMOVIE_SALONS_CF = (() => {
         const indiceDe = (j) => (p.indices || [])
           .filter((i) => i.pseudo === j.pseudo)
           .map((i) => normSuperi(i.texte)).join(' ');
-        const suspect = meilleurSuperi(niveau, cibles, (j) => {
+        /* Suspicion graduée du cerveau : lien avec le secret connu
+           (civil), indice creux ou absent, copie d'un autre. */
+        const B = botApi();
+        let suspect = null;
+        if (B && B.cerveau) {
+          const indicesVote = [];
+          cibles.forEach((j) => {
+            const txt = indiceDe(j);
+            indicesVote.push({ id: j.id,
+              texte: txt || 'euh' });
+          });
+          const probas = B.cerveau.suspicions(indicesVote,
+            !secret.imposteur && secret.sujet
+              ? secret.sujet + ' ' + (secret.club || '') : '',
+            [monId]);
+          const cibleId = B.cerveau.voter(niveau, probas, rng);
+          suspect = cibles.find((j) => String(j.id) === String(cibleId));
+        }
+        if (!suspect) suspect = meilleurSuperi(niveau, cibles, (j) => {
           const txt = indiceDe(j);
           let sc = rng() * 2;
-          if (!txt) sc += 3; // aucun indice : louche
-          else if (txt.length < 12) sc += 2; // trop vague
-          if (!secret.imposteur && secret.sujet) {
-            const mots = [secret.sujet, secret.club || '']
-              .flatMap((s) => normSuperi(s).split(' '))
-              .filter((m) => m.length > 3);
-            /* Indice sans aucun rapport avec le secret = suspect ;
-               indice trop précis = civil qui sait. */
-            sc += mots.some((m) => txt.includes(m)) ? -2 : 2;
-          }
+          if (!txt) sc += 3;
+          else if (txt.length < 12) sc += 2;
           return sc;
         }, rng);
         return action({ type: 'vote', cibleId: suspect.id },
@@ -3347,11 +3391,11 @@ const EMOVIE_SALONS_CF = (() => {
       bot.salut = true;
       if (bot.saluer && salon.statut === 'lobby') {
         const B = botApi();
-        const phrase = B && B.phrase ? B.phrase('debut', bot.rng)
+        const phrase = B && B.phrase ? B.phrase('debut', bot.rng, bot.botId)
           : 'À nous deux !';
         try {
           bot.connexion.envoyer({ type: 'chat',
-            texte: '🤖 Spark ' +
+            texte: (bot.botId === 'werd' ? '🕶️ Werd ' : '🤖 Spark ') +
               niveauSuperi(bot.niveau).icone + ' ' +
               niveauSuperi(bot.niveau).nom + ' — ' + phrase });
         } catch (e) { /* chat jamais bloquant */ }
@@ -3390,12 +3434,12 @@ const EMOVIE_SALONS_CF = (() => {
   async function connecterBot(bot, pseudo) {
     bot.pseudo = pseudo;
     const callbacks = {
-      pseudo, avatar: 'spark', sansAudio: true,
+      pseudo, avatar: bot.botId === 'werd' ? 'werd' : 'spark', sansAudio: true,
       onEtat: (salon) => surEtatBot(bot, salon),
       onErreur: (err) => surErreurBot(bot, err),
       onStatut: (etat, info) => {
         if (etat === 'ferme' && !bot.ferme && !bot.attenteEntree)
-          retirerSuperi(bot.code, { silencieux: true });
+          retirerSuperi(bot.code, { silencieux: true, bot: bot.botId });
         if (bot.onStatut) bot.onStatut(etat, info, bot);
       },
     };
@@ -3440,13 +3484,17 @@ const EMOVIE_SALONS_CF = (() => {
     else evaluerBot(bot);
     return bot;
   }
-  /* Ajouter Spark au salon `code` comme invité. Un seul bot
-     par salon (quota) : un second appel rend le bot existant. */
+  /* Ajouter Spark ou Werd au salon `code` comme invité. Les deux
+     potes peuvent cohabiter : chacun sa connexion, sur le
+     téléphone de l'hôte. Un second appel pour le même bot rend
+     le bot existant. */
   async function ajouterSuperi(code, meta = {}) {
     const codePropre = String(code || '').trim().toUpperCase();
     if (!/^[A-Z0-9]{6}$/.test(codePropre))
       throw new Error('code_invalide');
-    const existant = botsSuperi.get(codePropre);
+    const botId = meta.bot === 'werd' ? 'werd' : 'spark';
+    const nomBot = botId === 'werd' ? 'Werd' : 'Spark';
+    const existant = botDuSalon(codePropre, botId);
     if (existant && !existant.ferme) {
       if (meta.niveau) changerNiveauSuperi(codePropre, meta.niveau);
       return existant.pret;
@@ -3454,7 +3502,7 @@ const EMOVIE_SALONS_CF = (() => {
     const niveau = NIVEAUX_REPLI[meta.niveau]
       ? meta.niveau : niveauChoisi();
     const bot = {
-      code: codePropre, niveau, pseudo: meta.pseudo || 'Spark',
+      code: codePropre, botId, niveau, pseudo: meta.pseudo || nomBot,
       id: '', connexion: null, salon: null, memo: {},
       rng: meta.rng || Math.random,
       delaiScale: meta.delaiScale != null ? meta.delaiScale : 1,
@@ -3468,7 +3516,7 @@ const EMOVIE_SALONS_CF = (() => {
       vuPlusieurs: false, salut: false, ferme: false,
       attenteEntree: null, derniereErreur: null, pret: null,
     };
-    botsSuperi.set(codePropre, bot);
+    botsSuperi.set(cleBotSalon(codePropre, botId), bot);
     /* Banques publiques de questions : chargées si absentes
        (même trio que l'arène solo), sans bloquer l'entrée. */
     try {
@@ -3481,7 +3529,7 @@ const EMOVIE_SALONS_CF = (() => {
     } catch (e) { /* précision seule, jamais bloquant */ }
     bot.pret = (async () => {
       const pseudos = meta.pseudo ? [meta.pseudo]
-        : ['Spark', 'Spark 🤖', 'Spark 2'];
+        : [nomBot, nomBot + ' 🤖', nomBot + ' 2'];
       let derniereErreur = null;
       for (const pseudo of pseudos) {
         try {
@@ -3496,7 +3544,7 @@ const EMOVIE_SALONS_CF = (() => {
           if (!e || e.message !== 'pseudo_pris') break;
         }
       }
-      botsSuperi.delete(codePropre);
+      botsSuperi.delete(cleBotSalon(codePropre, botId));
       bot.ferme = true;
       throw derniereErreur || new Error('bot_indisponible');
     })();
@@ -3504,9 +3552,14 @@ const EMOVIE_SALONS_CF = (() => {
   }
   function retirerSuperi(code, options = {}) {
     const codePropre = String(code || '').trim().toUpperCase();
-    const bot = botsSuperi.get(codePropre);
+    if (!options.bot) {
+      const a = retirerSuperi(codePropre, { ...options, bot: 'spark' });
+      const b = retirerSuperi(codePropre, { ...options, bot: 'werd' });
+      return a || b;
+    }
+    const bot = botDuSalon(codePropre, options.bot);
     if (!bot) return false;
-    botsSuperi.delete(codePropre);
+    botsSuperi.delete(cleBotSalon(codePropre, options.bot));
     bot.ferme = true;
     if (bot.timer) clearTimeout(bot.timer);
     if (bot.timerSeul) clearTimeout(bot.timerSeul);
@@ -3524,9 +3577,10 @@ const EMOVIE_SALONS_CF = (() => {
     if (!NIVEAUX_REPLI[niveau]) return false;
     const B = botApi();
     if (B && B.sauverNiveau) B.sauverNiveau(niveau);
-    const bot = botsSuperi.get(
-      String(code || '').trim().toUpperCase());
-    if (bot) bot.niveau = niveau;
+    ['spark', 'werd'].forEach((id) => {
+      const bot = botDuSalon(code, id);
+      if (bot) bot.niveau = niveau;
+    });
     return true;
   }
   /* Bouton prêt à coller dans un lobby hôte : choix du niveau +
@@ -3534,8 +3588,10 @@ const EMOVIE_SALONS_CF = (() => {
      branchement nécessaire dans l'écran qui l'insère. */
   function boutonSuperiHtml(code) {
     const codePropre = String(code || '').trim().toUpperCase();
-    const bot = botsSuperi.get(codePropre);
-    const niveau = bot ? bot.niveau : niveauChoisi();
+    const botSpark = botDuSalon(codePropre, 'spark');
+    const botWerd = botDuSalon(codePropre, 'werd');
+    const niveau = (botSpark || botWerd)
+      ? (botSpark || botWerd).niveau : niveauChoisi();
     const options = Object.values(NIVEAUX_REPLI).map((n) =>
       '<option value="' + n.id + '"' +
       (n.id === niveau ? ' selected' : '') + '>' +
@@ -3543,17 +3599,23 @@ const EMOVIE_SALONS_CF = (() => {
     return '<div class="superi-online" style="display:flex;' +
       'gap:8px;align-items:stretch;margin:8px 0">' +
       '<label class="sr" for="superi-niveau-' + esc(codePropre) +
-      '">Niveau de Spark</label>' +
+      '">Niveau des bots</label>' +
       '<select id="superi-niveau-' + esc(codePropre) +
       '" class="rech-input" data-superi-niveau="' +
       esc(codePropre) + '" style="width:auto;flex:0 0 auto">' +
       options + '</select>' +
       '<button class="btn-partie secondaire" type="button" ' +
       'data-superi-ajouter="' + esc(codePropre) +
-      '" aria-pressed="' + (bot ? 'true' : 'false') +
-      '" style="flex:1">' +
-      (bot ? '🤖 Retirer Spark'
-        : '🤖 Ajouter Spark au salon') + '</button></div>';
+      '" data-superi-bot="spark" aria-pressed="' +
+      (botSpark ? 'true' : 'false') + '" style="flex:1">' +
+      (botSpark ? '🤖 Retirer Spark'
+        : '🤖 Ajouter Spark au salon') + '</button>' +
+      '<button class="btn-partie secondaire" type="button" ' +
+      'data-superi-ajouter="' + esc(codePropre) +
+      '" data-superi-bot="werd" aria-pressed="' +
+      (botWerd ? 'true' : 'false') + '" style="flex:1">' +
+      (botWerd ? '🕶️ Retirer Werd'
+        : '🕶️ Ajouter Werd au salon') + '</button></div>';
   }
   if (typeof document !== 'undefined' &&
       !document.__emovieSuperiBranche) {
@@ -3564,23 +3626,27 @@ const EMOVIE_SALONS_CF = (() => {
         ev.target.closest('[data-superi-ajouter]');
       if (!bouton || bouton.disabled) return;
       const code = bouton.dataset.superiAjouter;
+      const botId = bouton.dataset.superiBot === 'werd'
+        ? 'werd' : 'spark';
+      const nomBot = botId === 'werd' ? 'Werd' : 'Spark';
+      const iconeBot = botId === 'werd' ? '🕶️' : '🤖';
       const select = document.querySelector(
         '[data-superi-niveau="' + code + '"]');
       bouton.disabled = true;
       try {
-        if (botsSuperi.has(code)) {
-          retirerSuperi(code);
-          bouton.textContent = '🤖 Ajouter Spark au salon';
+        if (botDuSalon(code, botId)) {
+          retirerSuperi(code, { bot: botId });
+          bouton.textContent = iconeBot + ' Ajouter ' + nomBot + ' au salon';
           bouton.setAttribute('aria-pressed', 'false');
         } else {
-          bouton.textContent = '🤖 Spark arrive…';
+          bouton.textContent = iconeBot + ' ' + nomBot + ' arrive…';
           await ajouterSuperi(code,
-            { niveau: select && select.value });
-          bouton.textContent = '🤖 Retirer Spark';
+            { niveau: select && select.value, bot: botId });
+          bouton.textContent = iconeBot + ' Retirer ' + nomBot;
           bouton.setAttribute('aria-pressed', 'true');
         }
       } catch (e) {
-        bouton.textContent = '🤖 Spark indisponible, réessaie';
+        bouton.textContent = iconeBot + ' ' + nomBot + ' indisponible, réessaie';
       } finally {
         bouton.disabled = false;
       }
@@ -3597,18 +3663,19 @@ const EMOVIE_SALONS_CF = (() => {
        rester « connecté » fantôme dans le salon. */
     if (typeof window !== 'undefined')
       window.addEventListener('pagehide', () => {
-        for (const code of [...botsSuperi.keys()])
-          retirerSuperi(code);
+        for (const cle of [...botsSuperi.keys()])
+          retirerSuperi(cle.split('|')[0],
+            { bot: cle.split('|')[1] });
       });
   }
   const EMOVIE_SUPERI_ONLINE = {
     ajouterAuSalon: ajouterSuperi,
     retirer: retirerSuperi,
-    actif: (code) => botsSuperi.has(
-      String(code || '').trim().toUpperCase()),
+    actif: (code, botId) => botId
+      ? !!botDuSalon(code, botId)
+      : !!(botDuSalon(code, 'spark') || botDuSalon(code, 'werd')),
     niveauDe: (code) => {
-      const bot = botsSuperi.get(
-        String(code || '').trim().toUpperCase());
+      const bot = botDuSalon(code, 'spark') || botDuSalon(code, 'werd');
       return bot ? bot.niveau : niveauChoisi();
     },
     changerNiveau: changerNiveauSuperi,

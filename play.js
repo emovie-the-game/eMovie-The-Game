@@ -138,11 +138,14 @@
     const gen = ++botGenPlay;
     montrer('<p class="partie-etape">🤖 ' + escP(joueur.pseudo) +
       (n ? ' ' + n.icone + ' ' + n.nom : '') + '</p>' +
-      '<h2>Spark réfléchit…</h2>' + scoresHtml());
+      '<h2>' + escP(joueur.pseudo) + ' réfléchit…</h2>' + scoresHtml());
     botTimerPlay = setTimeout(() => {
       if (gen !== botGenPlay || partie !== partieBot) return;
-      action();
-    }, bot ? bot.delai(niveau) : 900);
+      if (bot && bot.avecBot) bot.avecBot(joueur.pseudo, action);
+      else action();
+    }, bot ? (bot.avecBot
+      ? bot.avecBot(joueur.pseudo, () => bot.delai(niveau))
+      : bot.delai(niveau)) : 900);
   }
   function chronoHtml() { return '<div class="chrono"><div class="chrono-barre" id="chrono-barre"></div></div><p class="partie-note" id="chrono-texte"></p>'; }
   function demarrerChrono(secondesBrut, onExpire) {
@@ -178,8 +181,9 @@
     const bots = partie.state.joueurs.filter(j => botsPlay.has(j.id));
     return '<div class="superi-ajout">' +
       (partie.state.joueurs.length < proto.manifest.joueursMax
-        ? bouton('p-ajouter-bot', '🤖 Ajouter Spark', 'secondaire') : '') +
-      '<div class="rech-chips" role="group" aria-label="Niveau de Spark">' +
+        ? bouton('p-ajouter-bot', '🤖 Ajouter Spark', 'secondaire') +
+          bouton('p-ajouter-werd', '🕶️ Ajouter Werd', 'secondaire') : '') +
+      '<div class="rech-chips" role="group" aria-label="Niveau des bots">' +
       Object.keys(bot.NIVEAUX).map(id => {
         const n = bot.NIVEAUX[id];
         return '<button class="rech-chip' + (niveauBot === id ? ' actif' : '') +
@@ -211,22 +215,24 @@
       contenu.querySelectorAll('[data-p-niveau-bot]').forEach(b => {
         b.addEventListener('click', () => {
           bot.sauverNiveau(b.dataset.pNiveauBot);
-          botsMemorises = botsMemorises.map(() => b.dataset.pNiveauBot);
+          botsMemorises = botsMemorises.map((x) => typeof x === 'object' ? { nom: x.nom, niveau: b.dataset.pNiveauBot } : b.dataset.pNiveauBot);
           for (const id of botsPlay.keys())
             botsPlay.set(id, b.dataset.pNiveauBot);
           ecranRegles(suite);
         });
       });
-      const btnBot = document.getElementById('p-ajouter-bot');
-      if (btnBot) btnBot.addEventListener('click', () => {
+      const ajouterBotPlay = (base) => {
         const pris = partie.state.joueurs.map(j => j.pseudo);
-        let nom = 'Spark', k = 2;
-        while (pris.includes(nom)) { nom = 'Spark ' + k; k++; }
+        const nom = bot.nomLibre ? bot.nomLibre(base, pris) : base;
         const joueurBot = partie.addPlayer({ pseudo: nom });
         botsPlay.set(joueurBot.id, bot.choixNiveau());
-        botsMemorises.push(bot.choixNiveau());
+        botsMemorises.push({ nom: base, niveau: bot.choixNiveau() });
         ecranRegles(suite);
-      });
+      };
+      const btnBot = document.getElementById('p-ajouter-bot');
+      if (btnBot) btnBot.addEventListener('click', () => ajouterBotPlay('Spark'));
+      const btnWerd = document.getElementById('p-ajouter-werd');
+      if (btnWerd) btnWerd.addEventListener('click', () => ajouterBotPlay('Werd'));
       contenu.querySelectorAll('[data-p-retirer-bot]').forEach(b => {
         b.addEventListener('click', () => {
           botsMemorises.splice(Number(b.dataset.pRetirerBot), 1);
@@ -520,11 +526,14 @@
     botsPlay.clear();
     humains.slice(0, proto.manifest.joueursMax)
       .forEach(nom => partie.addPlayer({ pseudo: nom }));
-    (niveauxBots || []).forEach(niveau => {
+    (niveauxBots || []).forEach(entree => {
       if (partie.state.joueurs.length >= proto.manifest.joueursMax) return;
+      const niveau = typeof entree === 'object' ? entree.niveau : entree;
+      const base = typeof entree === 'object' && entree.nom
+        ? entree.nom : 'Spark';
       const pris = partie.state.joueurs.map(j => j.pseudo);
-      let nom = 'Spark', k = 2;
-      while (pris.includes(nom)) { nom = 'Spark ' + k; k++; }
+      const bot = BOT();
+      const nom = bot && bot.nomLibre ? bot.nomLibre(base, pris) : base;
       const joueurBot = partie.addPlayer({ pseudo: nom });
       botsPlay.set(joueurBot.id, niveau);
     });

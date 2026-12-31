@@ -1116,7 +1116,11 @@ function actionPhiloPhysiquePsycho(salon, uid, a, rng, maintenant) {
         return finManche(salon, '💥 Bascule à ' + e.somme + ' ! ' +
           pseudoDe(salon, uid) + ' fait tomber : les autres +1.');
       }
-      if (joueurs.every((id) => !e.poids[id].length))
+      /* 3+ joueurs : plus de poids que de positions. Si toutes
+         les positions sont prises sans chute, la manche se termine
+         (sinon blocage : aucun coup légal restant). */
+      if (joueurs.every((id) => !e.poids[id].length) ||
+          Object.keys(e.poses).length >= 10)
         return finManche(salon, 'Tous les poids posés, somme ' + e.somme +
           ' : manche nulle, bravo l’équilibre !');
       p.message = 'Somme : ' + e.somme + ' (entre −10 et +10).';

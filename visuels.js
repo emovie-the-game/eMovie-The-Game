@@ -306,11 +306,14 @@
     var propositions = tableau(m && m.propositions);
     var idxBon = propositions.indexOf(m && m.reponse);
     if (idxBon < 0) idxBon = 0;
-    var idx = BOT ? BOT.choisir(niveauBot, propositions.length, idxBon, hasard)
+    var revelations = sait ? 0
+      : niveauBot === 'normal' ? 2 : niveauBot === 'expert' ? 1 : 0;
+    /* Les révélations payées améliorent vraiment la croyance. */
+    var idx = BOT ? BOT.choisir(niveauBot, propositions.length, idxBon,
+      hasard, { graine: 'visuels-bot', cle: String(m && m.reponse),
+        biais: revelations * 0.12 })
       : (sait ? idxBon : Math.floor(hasard() * propositions.length));
-    return { valeur: propositions[idx],
-      revelations: sait ? 0
-        : niveauBot === 'normal' ? 2 : niveauBot === 'expert' ? 1 : 0 };
+    return { valeur: propositions[idx], revelations: revelations };
   }
   function htmlAjoutBotVisuels() {
     var BOT = global.EMOVIE_BOT_SUPERI;
@@ -319,7 +322,9 @@
     return '<div class="superi-ajout">' +
       '<button class="suggestion" type="button" id="vis-ajouter-bot">' +
       '🤖 Ajouter Spark</button>' +
-      '<div class="rech-chips" role="group" aria-label="Niveau de Spark">' +
+      '<button class="suggestion" type="button" id="vis-ajouter-bot-werd">' +
+      (window.EMOVIE_PHOTO && EMOVIE_PHOTO.imgWerd ? EMOVIE_PHOTO.imgWerd() : '🕶️') + ' Ajouter Werd</button>' +
+      '<div class="rech-chips" role="group" aria-label="Niveau des bots">' +
       Object.keys(BOT.NIVEAUX).map(function (id) {
         var n = BOT.NIVEAUX[id];
         return '<button class="rech-chip' + (niveauBot === id ? ' actif' : '') +
@@ -339,7 +344,7 @@
             ' <button class="suggestion" type="button" data-vis-retirer-bot="' +
             i + '" aria-label="Retirer ' + esc(b.nom) + '">✕</button>';
         }).join(' · ')
-      : 'Spark joue tout seul à son tour.';
+      : 'Spark et Werd jouent tout seuls à son tour.';
     zone.querySelectorAll('[data-vis-retirer-bot]').forEach(function (b) {
       b.onclick = function () {
         botsLobbyVisuels.splice(Number(b.dataset.visRetirerBot), 1);
@@ -361,16 +366,18 @@
         majBotsVisuels(f);
       };
     });
-    var btn = f.querySelector('#vis-ajouter-bot');
-    if (btn) btn.onclick = function () {
+    var ajouterBot = function (base) {
       var pris = joueursLocaux().concat(botsLobbyVisuels.map(function (b) {
         return b.nom; }));
       if (pris.length >= 12) return;
-      var nom = 'Spark', k = 2;
-      while (pris.indexOf(nom) >= 0) { nom = 'Spark ' + k; k++; }
+      var nom = BOT.nomLibre(base, pris);
       botsLobbyVisuels.push({ nom: nom, niveau: BOT.choixNiveau() });
       majBotsVisuels(f);
     };
+    var btn = f.querySelector('#vis-ajouter-bot');
+    if (btn) btn.onclick = function () { ajouterBot('Spark'); };
+    var btnW = f.querySelector('#vis-ajouter-bot-werd');
+    if (btnW) btnW.onclick = function () { ajouterBot('Werd'); };
   }
   function ouvrir() {
     var f = document.querySelector('#feuille-visuels');
@@ -519,7 +526,7 @@
         partie.manches.length + ' · 🤖 ' + esc(joueur.nom) +
         (nBot ? ' ' + nBot.icone + ' ' + nBot.nom : '') + ' · ' +
         esc(objet(MODES[m.mode]).label || m.mode) + '</p>' +
-        '<h3>Spark regarde l’image…</h3>' +
+        '<h3>' + esc(joueur.nom) + ' regarde l’image…</h3>' +
         '<div class="scores-partie">' + partie.joueurs.map(function (j) {
           return '<span>' + esc(j.nom) + ' · ' + nombre(j.score) +
             ' pts</span>'; }).join('') + '</div>' +
@@ -529,7 +536,10 @@
       botTimerVisuels = setTimeout(function () {
         if (genBot !== botGenVisuels || !partie ||
             partie.manche !== mancheBot) return;
-        var action = actionSuperIVisuels(m, joueur.botNiveau);
+        var BVS = global.EMOVIE_BOT_SUPERI;
+        var action = BVS && BVS.avecBot ? BVS.avecBot(joueur.nom, function () {
+          return actionSuperIVisuels(m, joueur.botNiveau);
+        }) : actionSuperIVisuels(m, joueur.botNiveau);
         revelations = action.revelations || 0;
         repondre(action.valeur);
       }, BOT ? BOT.delai(joueur.botNiveau) : 900);

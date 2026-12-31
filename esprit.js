@@ -161,7 +161,8 @@
       (BOT && noms.length < j.max
         ? '<div class="superi-ajout"><button class="btn-partie secondaire" ' +
           'type="button" id="esprit-ajouter-bot">' + (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Ajouter Spark</button>' +
-          '<div class="rech-chips" role="group" aria-label="Niveau de Spark">' +
+          '<button class="btn-partie secondaire" type="button" id="esprit-ajouter-werd">' + (window.EMOVIE_PHOTO && EMOVIE_PHOTO.imgWerd ? EMOVIE_PHOTO.imgWerd() : '🕶️') + ' Ajouter Werd</button>' +
+          '<div class="rech-chips" role="group" aria-label="Niveau des bots">' +
           Object.keys(BOT.NIVEAUX).map(function (id) {
             var n = BOT.NIVEAUX[id];
             return '<button class="rech-chip' +
@@ -200,14 +201,16 @@
         lobbyLocal(jeuId, noms);
       };
     });
-    var btnBot = document.getElementById('esprit-ajouter-bot');
-    if (btnBot) btnBot.onclick = function () {
-      var nom = 'Spark', k = 2;
-      while (noms.includes(nom)) { nom = 'Spark ' + k; k++; }
+    var ajouterBotEsprit = function (base) {
+      var nom = BOT ? BOT.nomLibre(base, noms) : base;
       noms.push(nom);
       botsLobby[nom] = BOT ? BOT.choixNiveau() : 'normal';
       lobbyLocal(jeuId, noms);
     };
+    var btnBot = document.getElementById('esprit-ajouter-bot');
+    if (btnBot) btnBot.onclick = function () { ajouterBotEsprit('Spark'); };
+    var btnWerd = document.getElementById('esprit-ajouter-werd');
+    if (btnWerd) btnWerd.onclick = function () { ajouterBotEsprit('Werd'); };
     document.getElementById('esprit-lancer').onclick = function () {
       if (noms.length < j.min) {
         document.getElementById('esprit-message').textContent =
@@ -276,9 +279,9 @@
     var niveauBot = local.bots && local.bots[acteur];
     if (niveauBot && p.phase === 'jeu' && global.EMOVIE_BOT_SUPERI) {
       var BOT = global.EMOVIE_BOT_SUPERI;
-      montrer('<p class="partie-etape">🤖 Spark ' +
+      montrer('<p class="partie-etape">🤖 ' + esc(pseudoDe(salon, acteur)) + ' ' +
         BOT.NIVEAUX[niveauBot].icone + ' ' + BOT.NIVEAUX[niveauBot].nom +
-        '</p><h2>Spark réfléchit…</h2>' +
+        '</p><h2>' + esc(pseudoDe(salon, acteur)) + ' réfléchit…</h2>' +
         '<p class="partie-note">' + esc(p.message || '') + '</p>' +
         '<button class="btn-partie secondaire" type="button" ' +
         'id="esprit-quitter">Quitter la partie</button>');
@@ -288,7 +291,9 @@
         if (!local || local.salon !== salonRef) return;
         var vueBot = L.vueEsprit(salonRef, acteurRef);
         vueBot.joueurs = salonRef.joueurs;
-        var action = BOT.actionEsprit(niveauBot, vueBot, acteurRef);
+        var action = BOT.avecBot ? BOT.avecBot(pseudoDe(salonRef, acteurRef), function () {
+          return BOT.actionEsprit(niveauBot, vueBot, acteurRef);
+        }) : BOT.actionEsprit(niveauBot, vueBot, acteurRef);
         var r = action
           ? L.agirEsprit(salonRef, acteurRef,
               { type: 'action', action: action })
@@ -298,7 +303,8 @@
         local.gate = true;
         if (salonRef.jeu.phase === 'fin') crediterLocal();
         rendreLocal();
-      }, BOT.delai(niveauBot));
+      }, BOT.avecBot ? BOT.avecBot(pseudoDe(salon, acteur), function () {
+        return BOT.delai(niveauBot); }) : BOT.delai(niveauBot));
       return;
     }
     // Passe le téléphone quand l'acteur change (secrets protégés).

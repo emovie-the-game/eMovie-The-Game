@@ -1419,7 +1419,9 @@
     return '<div class="superi-ajout">' +
       '<button class="suggestion" type="button" id="jf-ajouter-bot">' +
       (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Ajouter Spark</button>' +
-      '<div class="rech-chips" role="group" aria-label="Niveau de Spark">' +
+      '<button class="suggestion" type="button" id="jf-ajouter-bot-werd">' +
+      (window.EMOVIE_PHOTO && EMOVIE_PHOTO.imgWerd ? EMOVIE_PHOTO.imgWerd() : '🕶️') + ' Ajouter Werd</button>' +
+      '<div class="rech-chips" role="group" aria-label="Niveau des bots">' +
       Object.keys(BOT.NIVEAUX).map(function (id) {
         var n = BOT.NIVEAUX[id];
         return '<button class="rech-chip' + (niveauBot === id ? ' actif' : '') +
@@ -1439,7 +1441,7 @@
             ' <button class="suggestion" type="button" data-jf-retirer-bot="' +
             i + '" aria-label="Retirer ' + esc(b.nom) + '">✕</button>';
         }).join(' · ')
-      : 'Spark joue tout seul, secrets jamais affichés.';
+      : 'Spark et Werd jouent tout seuls, secrets jamais affichés.';
     zone.querySelectorAll('[data-jf-retirer-bot]').forEach(function (b) {
       b.onclick = function () {
         botsLobbyFoot.splice(Number(b.dataset.jfRetirerBot), 1);
@@ -1461,8 +1463,7 @@
         majBotsFoot(f);
       };
     });
-    var btn = f.querySelector('#jf-ajouter-bot');
-    if (btn) btn.onclick = function () {
+    var ajouterBot = function (base) {
       var pris = joueursLocaux().concat(botsLobbyFoot.map(function (b) {
         return b.nom; }));
       if (pris.length >= jeu.joueursMax) {
@@ -1470,11 +1471,14 @@
           jeu.joueursMax + ' joueurs maximum dans ce jeu.';
         return;
       }
-      var nom = 'Spark', k = 2;
-      while (pris.indexOf(nom) >= 0) { nom = 'Spark ' + k; k++; }
+      var nom = BOT.nomLibre(base, pris);
       botsLobbyFoot.push({ nom: nom, niveau: BOT.choixNiveau() });
       majBotsFoot(f);
     };
+    var btn = f.querySelector('#jf-ajouter-bot');
+    if (btn) btn.onclick = function () { ajouterBot('Spark'); };
+    var btnW = f.querySelector('#jf-ajouter-bot-werd');
+    if (btnW) btnW.onclick = function () { ajouterBot('Werd'); };
   }
   function fermer(f) { arreterTimerEtape(); f.classList.remove('ouvert');
     var fond = document.querySelector('#fond'); if (fond) fond.classList.remove('ouvert'); }
@@ -1599,7 +1603,7 @@
       f.innerHTML = '<p class="partie-etape">🤖 ' + esc(joueur.nom) +
         (nBot ? ' ' + nBot.icone + ' ' + nBot.nom : '') + ' · ' +
         esc(p.jeu.nom) + ' · étape ' + (entier(p.index,0,500,0) + 1) +
-        '/' + p.etapes.length + '</p><h2>Spark réfléchit…</h2>' +
+        '/' + p.etapes.length + '</p><h2>' + esc(joueur.nom) + ' réfléchit…</h2>' +
         (message ? '<p role="status">' + esc(message) + '</p>' : '') +
         scoresHtml(p) +
         '<button class="fermer" type="button" id="jf-fermer">Quitter la partie</button>';
@@ -1612,7 +1616,9 @@
         var etapeBot = etapeCourante(p);
         if (!etapeBot || etapeBot.joueur !== e.joueur)
           return ecranEtape(f, p, message);
-        var action = actionSuperIJeuxFoot(p, etapeBot, joueur.botNiveau);
+        var action = BOT && BOT.avecBot ? BOT.avecBot(joueur.nom, function () {
+          return actionSuperIJeuxFoot(p, etapeBot, joueur.botNiveau);
+        }) : actionSuperIJeuxFoot(p, etapeBot, joueur.botNiveau);
         var r = appliquerAction(p, { joueur: etapeBot.joueur,
           valeur: action.valeur, indices: action.indices || 0,
           tempsMs: delaiBot, questions: action.questions || [] });

@@ -1,28 +1,28 @@
 'use strict';
-/* eMovie — Spark, le bot solo. Un seul bot pour tous les jeux :
-   3 niveaux (Normal, Expert, Dieu). Le moteur de décision est
-   réutilisable par les autres modes (choix, estimation, vote,
-   enchère) ; l'arène solo ci-dessous l'oppose au joueur sur les
-   banques réelles du jeu (mini-jeux20), univers par univers. */
+/* eMovie — Spark et Werd, les deux bots potes (v1.0.49).
+   Spark (cerveau Claude : croyances stables, regret borné) et
+   Werd (cerveau GPT renforcé : softmax sur valeur normalisée,
+   solveurs exacts, budget de recherche), 3 niveaux chacun.
+   Le moteur de décision est réutilisable par tous les modes. */
 (function (global) {
   var NIVEAUX = {
     normal: { id: 'normal', nom: 'Normal', icone: '🟢',
       precision: 0.68, delaiMin: 1100, delaiMax: 2400,
       erreurEstimation: 0.30, agressivite: 0.55,
-      desc: 'Déjà fort : il connaît la plupart des réponses.' },
+      desc: 'Il réfléchit, connaît beaucoup de réponses, mais reste battable.' },
     expert: { id: 'expert', nom: 'Expert', icone: '🟠',
-      precision: 0.88, delaiMin: 600, delaiMax: 1300,
+      precision: 0.88, delaiMin: 800, delaiMax: 1700,
       erreurEstimation: 0.10, agressivite: 0.85,
-      desc: 'Très rapide, très rarement pris en défaut.' },
+      desc: 'Il anticipe, calcule et se trompe rarement.' },
     dieu: { id: 'dieu', nom: 'Dieu', icone: '👑',
-      precision: 0.995, delaiMin: 280, delaiMax: 650,
-      erreurEstimation: 0.015, agressivite: 1,
-      desc: 'Quasi parfait et éclair. Bonne chance.' },
+      precision: 0.98, delaiMin: 500, delaiMax: 1200,
+      erreurEstimation: 0.03, agressivite: 1,
+      desc: 'Réflexion quasi parfaite. Bonne chance.' },
   };
   var PHRASES = {
     debut: ['À nous deux. Que le meilleur gagne !',
-      'Je suis Spark. Prêt à perdre ?',
-      'Solo contre moi ? Courage.'],
+      'Belle partie à nous !',
+      'Je vais réfléchir fort, accroche-toi.'],
     bonne: ['Facile.', 'Je savais.', 'Trop simple pour Spark.',
       'Encore un point pour moi.'],
     mauvaise: ['Impossible… je me suis trompé ?',
@@ -30,54 +30,470 @@
     joueurBonne: ['Bien vu !', 'Tu es fort, je reconnais.',
       'OK, tu marques. Pour l’instant.'],
     joueurMauvaise: ['Raté !', 'Ce n’était pas ça…', 'Je prends l’avantage.'],
-    victoire: ['Spark gagne. Revanche ?',
-      'La machine reste la machine.'],
+    victoire: ['Quel duel ! Revanche ?',
+      'Spark gagne cette fois. Revanche ?'],
     defaite: ['Tu m’as battu ! Respect.',
       'Incroyable. Tu mérites ta victoire.'],
     egalite: ['Égalité. On départage ?'],
+    hesite: ['Hmm… pas si simple.', 'Deux options… intéressant.',
+      'Attends, je calcule.'],
   };
+  var PHRASES_WERD = {
+    debut: ['Je t’observe. À toi de jouer.',
+      'Calme. Le plan est prêt.',
+      'Belle partie. Je calcule déjà.'],
+    bonne: ['Prévu.', 'Le plan fonctionne.', 'Noté. Suivant.',
+      'Je l’avais vu venir.'],
+    mauvaise: ['Intéressant. Je corrige.',
+      'Mon modèle avait tort. Bien joué.',
+      'Je note l’erreur. Elle ne se répétera pas.'],
+    joueurBonne: ['Bien joué.', 'Tu lis bien le jeu.',
+      'Noté. Tu es dangereux.'],
+    joueurMauvaise: ['Je prends note.', 'L’ouverture est là.',
+      'Calme… j’en profite.'],
+    victoire: ['Partie propre. Revanche ?',
+      'Le plan a tenu. Revanche ?'],
+    defaite: ['Tu m’as lu. Respect.',
+      'Victoire méritée. Je retiens la leçon.'],
+    egalite: ['Égalité. On départage calmement ?'],
+    hesite: ['Je compare les branches…', 'Deux lignes possibles.',
+      'Un instant, je vérifie.'],
+  };
+  /* Les deux potes : même puissance à niveau égal, cerveaux et
+     personnalités différents. */
+  var BOTS = {
+    spark: { id: 'spark', nom: 'Spark', cerveau: 'claude',
+      desc: 'Complice et taquin, il réfléchit vite.' },
+    werd: { id: 'werd', nom: 'Werd', cerveau: 'gpt',
+      desc: 'Calme et stratège, lunettes cool, il planifie.' },
+  };
+  var botActif = 'spark';
+  function botDepuisNom(nom) {
+    return /^werd(\s|\d|$)/i.test(String(nom || '').trim())
+      ? 'werd' : 'spark';
+  }
+  function avecBot(botOuNom, fn) {
+    var avant = botActif;
+    botActif = BOTS[botOuNom] ? botOuNom : botDepuisNom(botOuNom);
+    try { return fn(); } finally { botActif = avant; }
+  }
+  function nomLibre(base, pris) {
+    var nom = base, k = 2;
+    while (pris.indexOf(nom) >= 0) { nom = base + ' ' + k; k++; }
+    return nom;
+  }
   function hasard(rng) { return (rng || Math.random)(); }
-  function phrase(cle, rng) {
-    var l = PHRASES[cle] || [''];
+  function phrase(cle, rng, botId) {
+    var table = (botId || botActif) === 'werd' ? PHRASES_WERD : PHRASES;
+    var l = table[cle] || PHRASES[cle] || [''];
     return l[Math.floor(hasard(rng) * l.length)];
   }
   function niveau(id) { return NIVEAUX[id] || NIVEAUX.normal; }
-  /* Décision centrale : le bot sait-il la réponse ? */
-  function sait(niveauId, rng) {
+
+  /* ---------- CERVEAU de Spark (v1.0.49) ----------
+     Fusion des versions Claude (noyau testé, croyances stables,
+     erreurs bornées) et GPT (solveurs exacts ciblés, budget de
+     recherche, validation des actions légales).
+     Règle d'or : seul croire()/estimation() reçoivent la vérité
+     (la « connaissance » de Spark, tirée une fois par partie et
+     par item). Tout le reste ne voit que des croyances et la vue
+     publique du joueur bot. Jamais les secrets des autres. */
+  var CERVEAU = (function () {
+    var PROFILS = {
+      normal: { sur: 0.50, hesite: 0.22, pHesite: 0.50, pSur: 0.995,
+        exact: 0.18, sigAnnee: 6, sigPetit: 0.20, sigGrand: 0.28,
+        temp: 0.18, gravite: 1.0, lecture: 30, base: 900, sigT: 0.30,
+        plancher: 1800, oubli: 0.08, empan: 5, budgetMs: 4,
+        maxNoeuds: 60, profondeur: 1, adaptation: 0 },
+      expert: { sur: 0.78, hesite: 0.14, pHesite: 0.62, pSur: 0.995,
+        exact: 0.45, sigAnnee: 2.5, sigPetit: 0.08, sigGrand: 0.13,
+        temp: 0.06, gravite: 0.5, lecture: 24, base: 700, sigT: 0.25,
+        plancher: 1400, oubli: 0.02, empan: 8, budgetMs: 15,
+        maxNoeuds: 400, profondeur: 3, adaptation: 0.5 },
+      dieu: { sur: 0.95, hesite: 0.04, pHesite: 0.75, pSur: 0.997,
+        exact: 0.75, sigAnnee: 1, sigPetit: 0.03, sigGrand: 0.05,
+        temp: 0.015, gravite: 0.12, lecture: 18, base: 550, sigT: 0.20,
+        plancher: 1100, oubli: 0, empan: 64, budgetMs: 50,
+        maxNoeuds: 4000, profondeur: 5, adaptation: 1 },
+    };
+    /* Werd (logique GPT, renforcée pour égaler Spark) :
+       températures softmax GPT 0,22/0,08/0,015 sur valeur
+       normalisée, lecture plus calme, estimation un peu plus
+       dispersée mais plus souvent exacte, recherche plus profonde. */
+    var PROFILS_WERD = {
+      normal: { sur: 0.50, hesite: 0.20, pHesite: 0.60, pSur: 0.995,
+        exact: 0.20, sigAnnee: 7, sigPetit: 0.22, sigGrand: 0.31,
+        temp: 0.22, gravite: 1.0, lecture: 30, base: 930, sigT: 0.24,
+        plancher: 1850, oubli: 0.06, empan: 6, budgetMs: 6,
+        maxNoeuds: 120, profondeur: 2, adaptation: 0.25 },
+      expert: { sur: 0.80, hesite: 0.12, pHesite: 0.60, pSur: 0.995,
+        exact: 0.48, sigAnnee: 3, sigPetit: 0.09, sigGrand: 0.15,
+        temp: 0.08, gravite: 0.5, lecture: 24, base: 730, sigT: 0.20,
+        plancher: 1450, oubli: 0.015, empan: 10, budgetMs: 25,
+        maxNoeuds: 800, profondeur: 4, adaptation: 0.75 },
+      dieu: { sur: 0.96, hesite: 0.03, pHesite: 0.70, pSur: 0.997,
+        exact: 0.78, sigAnnee: 1.2, sigPetit: 0.035, sigGrand: 0.06,
+        temp: 0.015, gravite: 0.12, lecture: 18, base: 580, sigT: 0.16,
+        plancher: 1150, oubli: 0, empan: 64, budgetMs: 80,
+        maxNoeuds: 8000, profondeur: 6, adaptation: 1 },
+    };
+    function profil(n, botId) {
+      var table = (botId || botActif) === 'werd'
+        ? PROFILS_WERD : PROFILS;
+      return table[n] || table.normal;
+    }
+    function borne(v, a, b) { return Math.max(a, Math.min(b, v)); }
+    function hacher(txt) {
+      var h = 2166136261, t = String(txt);
+      for (var i = 0; i < t.length; i++) {
+        h ^= t.charCodeAt(i); h = Math.imul(h, 16777619);
+      }
+      h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b);
+      h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35);
+      return (h ^ (h >>> 16)) >>> 0;
+    }
+    function tirage(graine, cle, sel) {
+      return hacher(graine + '|' + cle + '|' + sel) / 4294967296;
+    }
+    function gauss(u1, u2) {
+      return Math.sqrt(-2 * Math.log(u1 || 1e-9)) *
+        Math.cos(2 * Math.PI * u2);
+    }
+    /* SAVOIR : croyance fixe pour (partie, item). Même tirage aux
+       trois niveaux : ce que Normal sait sûrement, Dieu le sait. */
+    function croire(niveauId, q) {
+      var p = profil(niveauId), n = q.nbOptions, c = q.indexCorrect;
+      var probs = [], i;
+      if (n < 2) return { etat: 'sur', probs: [1] };
+      var ajust = q.difficulte ? (3 - q.difficulte) * 0.06 : 0;
+      var sur = borne(p.sur + ajust + (q.biais || 0), 0.05, 0.97);
+      var u = tirage(q.graine + '|' + botActif, q.cle, 'connait');
+      for (i = 0; i < n; i++) probs.push(0);
+      if (u < sur) {
+        for (i = 0; i < n; i++)
+          probs[i] = i === c ? p.pSur : (1 - p.pSur) / (n - 1);
+        return { etat: 'sur', probs: probs };
+      }
+      if (u < sur + p.hesite) {
+        var autre = Math.floor(tirage(q.graine + '|' + botActif, q.cle, 'piege') * (n - 1));
+        if (autre >= c) autre++;
+        probs[c] = p.pHesite; probs[autre] = 1 - p.pHesite;
+        return { etat: 'hesite', probs: probs };
+      }
+      for (i = 0; i < n; i++) probs[i] = 1 / n;
+      return { etat: 'ignore', probs: probs };
+    }
+    function repondre(croyance, rng) {
+      var r = (rng || Math.random)(), cumul = 0, i;
+      for (i = 0; i < croyance.probs.length; i++) {
+        cumul += croyance.probs[i];
+        if (r < cumul) return { choix: i, confiance: croyance.probs[i] };
+      }
+      i = croyance.probs.length - 1;
+      return { choix: i, confiance: croyance.probs[i] };
+    }
+    /* Estimation stable par (partie, item), erreur selon la nature
+       du nombre : une année ne s'estime pas comme un prix. */
+    function estimation(niveauId, q) {
+      var p = profil(niveauId), v = q.valeur;
+      if (tirage(q.graine + '|' + botActif, q.cle, 'exact') < p.exact) return v;
+      var type = q.type || (Number.isInteger(v) && v >= 1850 && v <= 2035
+        ? 'annee' : Math.abs(v) <= 30 ? 'petit' : 'grand');
+      var z = borne(gauss(tirage(q.graine + '|' + botActif, q.cle, 'g1'),
+        tirage(q.graine + '|' + botActif, q.cle, 'g2')), -2.2, 2.2);
+      var r = type === 'annee' ? v + z * p.sigAnnee
+        : type === 'petit' ? v + z * Math.max(0.6, Math.abs(v) * p.sigPetit)
+        : v * Math.exp(z * p.sigGrand);
+      r = Number.isInteger(v) ? Math.round(r) : Math.round(r * 10) / 10;
+      return v >= 0 ? Math.max(0, r) : r;
+    }
+    /* Sans Dépasser : viser sous la cible selon l'incertitude,
+       oser davantage quand on est mené en fin de partie. */
+    function sansDepasser(niveauId, estimationCible, contexte) {
+      var p = profil(niveauId);
+      var z = niveauId === 'dieu' ? 0.8 : niveauId === 'expert' ? 0.6 : 0.3;
+      if (contexte && contexte.mene && contexte.derniereManche) z /= 2;
+      return estimationCible * (1 - z * p.sigGrand);
+    }
+    /* Délai de réflexion affiché : lecture + hésitation, borné. */
+    function delaiReflexion(niveauId, o) {
+      var p = profil(niveauId), rng = (o && o.rng) || Math.random;
+      var car = (o && o.caracteres) || 60;
+      var ms = p.base + p.lecture * car;
+      if (o && o.etat === 'hesite') ms += 900;
+      if (o && o.etat === 'ignore') ms += 1400;
+      ms *= Math.exp(gauss(rng(), rng()) * p.sigT);
+      var max = (o && o.maxMs) || 12000;
+      return Math.round(borne(ms, Math.min(p.plancher, max), max));
+    }
+    /* Choix d'un coup : softmax sur le regret normalisé, erreurs
+       bornées — Dieu ne joue jamais un coup absurde au sens de
+       l'évaluation, Normal peut se tromper franchement. */
+    function meilleur(niveauId, options, scoreFn, rng) {
+      if (!options.length) return null;
+      var p = profil(niveauId), alea = rng || Math.random, i;
+      var notes = [], max = -Infinity, min = Infinity;
+      for (i = 0; i < options.length; i++) {
+        var sc = 0;
+        try { sc = scoreFn(options[i], i) || 0; } catch (e) { sc = 0; }
+        if (!isFinite(sc)) sc = -1e9;
+        notes.push(sc);
+        if (sc > max) max = sc;
+        if (sc < min && sc > -1e8) min = sc;
+      }
+      /* Étendue robuste (quartile bas) : un coup catastrophique
+         isolé ne doit pas écraser l'échelle des regrets. */
+      var triees = notes.filter(function (x) { return x > -1e8; })
+        .sort(function (a, b) { return a - b; });
+      var q1 = triees.length
+        ? triees[Math.floor((triees.length - 1) * 0.25)] : max;
+      var etendue = max - q1 || max - (min === Infinity ? max : min) || 1;
+      var poids = [], total = 0;
+      for (i = 0; i < notes.length; i++) {
+        var regret = (max - notes[i]) / etendue;
+        var w;
+        if (botActif === 'werd') {
+          /* GPT : Q normalisée dans [0,1], softmax température
+             du niveau, regret borné par la même gravité. */
+          var qn = etendue ? 1 - Math.min(1, regret) : 1;
+          w = regret <= p.gravite ? Math.exp((qn - 1) / p.temp) : 0;
+        } else {
+          w = regret <= p.gravite ? Math.exp(-regret / p.temp) : 0;
+        }
+        if (notes[i] <= -1e8) w = 0;
+        poids.push(w); total += w;
+      }
+      if (!total) return options[notes.indexOf(max)];
+      var r = alea() * total;
+      for (i = 0; i < poids.length; i++) {
+        r -= poids[i];
+        if (r <= 0 && poids[i]) return options[i];
+      }
+      return options[notes.indexOf(max)];
+    }
+    /* Probabilité de gagner la partie selon avance et manches. */
+    function phi(x) {
+      var t = 1 / (1 + 0.2316419 * Math.abs(x));
+      var d = 0.3989423 * Math.exp(-x * x / 2);
+      var q = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 +
+        t * (-1.821256 + t * 1.330274))));
+      return x > 0 ? 1 - q : q;
+    }
+    function pVictoire(avance, restantes, moyenne, ecartType) {
+      if (restantes <= 0) return avance > 0 ? 1 : avance < 0 ? 0 : 0.5;
+      return phi((avance + restantes * (moyenne || 0)) /
+        ((ecartType || 80) * Math.sqrt(restantes)));
+    }
+    /* Tenter (buzz, risque) ou s'abstenir, en espérance de victoire. */
+    function doitTenter(o) {
+      var r = o.restantes || 0, sd = o.ecartType || 80;
+      var tenter = o.p * pVictoire(o.avance + o.gain, r, 0, sd) +
+        (1 - o.p) * pVictoire(o.avance - o.perte, r, 0, sd);
+      var pa = o.pAdverse || 0;
+      var attendre = pa * pVictoire(o.avance - o.gain, r, 0, sd) +
+        (1 - pa) * pVictoire(o.avance, r, 0, sd);
+      return tenter > attendre;
+    }
+    /* Mise maximale : part du budget proportionnelle au gain du
+       poste vs les gains restants, déni adverse selon niveau,
+       réserve pour compléter l'équipe. Jamais au-delà du budget. */
+    function enchereMax(niveauId, o) {
+      var p = profil(niveauId);
+      var cases = (o.gainsRestants || []).length;
+      var reserve = o.reserveParCase == null ? 1 : o.reserveParCase;
+      var dispo = Math.max(0, o.budget - reserve * cases);
+      if (!cases) return Math.floor(dispo);
+      var g = Math.max(0.5, o.gain);
+      var somme = o.gainsRestants.reduce(function (a, b) {
+        return a + Math.max(0.5, b);
+      }, g);
+      var deni = 0.35 * p.adaptation *
+        Math.max(0, o.gainAdverse || 0) / somme;
+      return Math.floor(borne(dispo * (g / somme + deni), 0, dispo));
+    }
+    /* Choix forcé : comparer les deux branches entières. */
+    function choixForce(niveauId, gainA, gainB, advA, advB) {
+      var beta = niveauId === 'dieu' ? 1 : niveauId === 'expert' ? 0.6 : 0;
+      var a = gainA - beta * (advB || 0);
+      var b = gainB - beta * (advA || 0);
+      return a >= b ? 'A' : 'B';
+    }
+    /* Mémoire de partie bornée, oubli gradué par niveau. */
+    function creerMemoire(niveauId, graine) {
+      var p = profil(niveauId), faits = [], tour = 0;
+      return {
+        noter: function (cle, valeur) {
+          faits = faits.filter(function (f) { return f.cle !== cle; });
+          faits.push({ cle: cle, valeur: valeur, tour: tour });
+          if (faits.length > 200) faits.shift();
+        },
+        tourSuivant: function () {
+          tour++;
+          faits = faits.filter(function (f, i) {
+            return faits.length - i <= p.empan ||
+              tirage(graine, f.cle, 'oubli' + tour) >= p.oubli;
+          });
+        },
+        lire: function (cle) {
+          for (var i = faits.length - 1; i >= 0; i--)
+            if (faits[i].cle === cle) return faits[i].valeur;
+          return undefined;
+        },
+      };
+    }
+    /* Modèle de l'adversaire, partie en cours seulement, jamais
+       persisté : précision, vitesse, agressivité aux enchères. */
+    function creerAdversaire() {
+      var j = 2, f = 2, temps = [], domaines = {}, mises = [];
+      function moy(t) {
+        return t.length ? t.reduce(function (a, b) { return a + b; }, 0) /
+          t.length : null;
+      }
+      return {
+        reponse: function (juste, ms, domaine) {
+          if (juste) j++; else f++;
+          if (ms > 0) { temps.push(ms); if (temps.length > 20) temps.shift(); }
+          if (domaine) {
+            var d = domaines[domaine] || (domaines[domaine] = { j: 1, f: 1 });
+            if (juste) d.j++; else d.f++;
+          }
+        },
+        mise: function (prix, valeur) {
+          if (valeur > 0) mises.push(prix / valeur);
+        },
+        precision: function (domaine) {
+          var g = j / (j + f), d = domaines[domaine];
+          if (!d) return g;
+          var n = d.j + d.f - 2, k = n / (n + 4);
+          return k * d.j / (d.j + d.f) + (1 - k) * g;
+        },
+        vitesse: function () {
+          var t = temps.slice().sort(function (a, b) { return a - b; });
+          return t.length ? t[t.length >> 1] : null;
+        },
+        agressivite: function () {
+          var m = moy(mises);
+          return m == null ? 1 : borne(m, 0.4, 1.8);
+        },
+        nb: function () { return j + f - 4; },
+      };
+    }
+    /* Imposteur : suspicion graduée depuis les indices publics.
+       reference = mot + indice connus de Spark civil (vide si
+       imposteur) ; sauf = ids à ne jamais viser (complices, soi). */
+    function mots(t) {
+      return String(t || '').toLowerCase().normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .split(/[^a-z0-9]+/).filter(function (m) { return m.length > 3; })
+        .map(function (m) { return m.slice(0, 5); });
+    }
+    function commun(a, b) {
+      return a.filter(function (x, i) {
+        return a.indexOf(x) === i && b.indexOf(x) >= 0;
+      }).length;
+    }
+    function suspicions(indices, reference, sauf) {
+      var ref = mots(reference), vus = [], scores = {}, n = {};
+      indices.forEach(function (e) {
+        var m = mots(e.texte), x = 0;
+        x -= 1.6 * Math.min(2, commun(m, ref));
+        if (m.length <= 1) x += 0.8;
+        if (m.length && vus.some(function (v) {
+          return commun(m, v) / m.length >= 0.6;
+        })) x += 1.4;
+        vus.push(m);
+        if ((sauf || []).indexOf(e.id) >= 0) return;
+        scores[e.id] = (scores[e.id] || 0) + x;
+        n[e.id] = (n[e.id] || 0) + 1;
+      });
+      var total = 0, out = {};
+      Object.keys(scores).forEach(function (id) {
+        out[id] = Math.exp(scores[id] / n[id]); total += out[id];
+      });
+      Object.keys(out).forEach(function (id) { out[id] /= total; });
+      return out;
+    }
+    function voter(niveauId, probas, rng) {
+      var ids = Object.keys(probas);
+      if (!ids.length) return null;
+      var alea = rng || Math.random;
+      var max = Math.max.apply(null, ids.map(function (i) {
+        return probas[i];
+      }));
+      var tetes = ids.filter(function (i) { return probas[i] >= max - 1e-9; });
+      if (tetes.length === ids.length)
+        return ids[Math.floor(alea() * ids.length)];
+      return meilleur(niveauId, ids, function (i) { return probas[i]; }, alea);
+    }
+    return { PROFILS: PROFILS, profil: profil, hacher: hacher,
+      tirage: tirage, croire: croire, repondre: repondre,
+      estimation: estimation, sansDepasser: sansDepasser,
+      delaiReflexion: delaiReflexion, meilleur: meilleur,
+      pVictoire: pVictoire, doitTenter: doitTenter,
+      enchereMax: enchereMax, choixForce: choixForce,
+      creerMemoire: creerMemoire, creerAdversaire: creerAdversaire,
+      suspicions: suspicions, voter: voter };
+  })();
+
+  /* Décision centrale : le bot sait-il la réponse ?
+     Stable si un contexte {graine, cle} est fourni : même partie,
+     même item, même connaissance. */
+  function sait(niveauId, rng, contexte) {
+    if (contexte && contexte.cle != null)
+      return CERVEAU.tirage(contexte.graine || 'partie', contexte.cle,
+        'sait') < niveau(niveauId).precision;
     return hasard(rng) < niveau(niveauId).precision;
   }
-  function delai(niveauId, rng) {
+  function delai(niveauId, rng, contexte) {
+    if (contexte && contexte.caracteres)
+      return CERVEAU.delaiReflexion(niveauId, {
+        caracteres: contexte.caracteres, etat: contexte.etat,
+        maxMs: contexte.maxMs, rng: rng });
     var n = niveau(niveauId);
     return Math.round(n.delaiMin +
       hasard(rng) * (n.delaiMax - n.delaiMin));
   }
-  /* Choisir parmi des options dont l'index correct est connu.
-     Retourne l'index choisi par Spark. */
-  function choisir(niveauId, nbOptions, indexCorrect, rng) {
+  /* Choisir parmi des options : croyance du cerveau (sûr / hésite
+     entre la bonne réponse et un piège fixe / ignore), stable par
+     partie si le contexte fournit graine + clé de la question. */
+  function choisir(niveauId, nbOptions, indexCorrect, rng, contexte) {
     if (nbOptions <= 1) return 0;
-    if (sait(niveauId, rng)) return indexCorrect;
-    var faux = [];
-    for (var i = 0; i < nbOptions; i++)
-      if (i !== indexCorrect) faux.push(i);
-    return faux[Math.floor(hasard(rng) * faux.length)];
+    var cr = CERVEAU.croire(niveauId, {
+      graine: (contexte && contexte.graine) || ('libre-' + hasard(rng)),
+      cle: (contexte && contexte.cle != null) ? contexte.cle
+        : 'q' + Math.floor(hasard(rng) * 1e9),
+      nbOptions: nbOptions, indexCorrect: indexCorrect,
+      difficulte: contexte && contexte.difficulte,
+      biais: contexte && contexte.biais });
+    return CERVEAU.repondre(cr, rng).choix;
   }
-  /* Estimation numérique : erreur relative selon le niveau. */
-  function estimer(niveauId, vraieValeur, rng) {
+  /* Estimation numérique : erreur selon la nature du nombre,
+     stable par partie avec contexte. */
+  function estimer(niveauId, vraieValeur, rng, contexte) {
+    return CERVEAU.estimation(niveauId, {
+      graine: (contexte && contexte.graine) || ('libre-' + hasard(rng)),
+      cle: (contexte && contexte.cle != null) ? contexte.cle
+        : 'v' + Math.floor(hasard(rng) * 1e9),
+      valeur: vraieValeur, type: contexte && contexte.type });
+  }
+  /* Vote / suspicion : vise la cible selon la croyance du niveau. */
+  function voter(niveauId, nbCandidats, indexCible, rng, contexte) {
+    return choisir(niveauId, nbCandidats, indexCible, rng, contexte);
+  }
+  /* Enchère : avec gainsRestants, mise maximale du cerveau
+     (réserve d'équipe + déni) ; sinon part du budget bornée par
+     la valeur perçue et l'agressivité du niveau. */
+  function encherir(niveauId, budget, valeurPercue, rng, contexte) {
+    if (contexte && contexte.gainsRestants)
+      return CERVEAU.enchereMax(niveauId, {
+        budget: budget, gain: contexte.gain != null ? contexte.gain
+          : Math.max(0.5, (valeurPercue || 0) / 10),
+        gainsRestants: contexte.gainsRestants,
+        gainAdverse: contexte.gainAdverse,
+        reserveParCase: contexte.reserveParCase });
     var n = niveau(niveauId);
-    var ecart = (hasard(rng) * 2 - 1) * n.erreurEstimation;
-    var v = vraieValeur * (1 + ecart);
-    return Math.abs(vraieValeur) >= 100 ? Math.round(v) :
-      Math.round(v * 10) / 10;
-  }
-  /* Vote / suspicion : vise la cible avec la précision du niveau. */
-  function voter(niveauId, nbCandidats, indexCible, rng) {
-    return choisir(niveauId, nbCandidats, indexCible, rng);
-  }
-  /* Enchère : part du budget selon agressivité et valeur perçue. */
-  function encherir(niveauId, budget, valeurPercue, rng) {
-    var n = niveau(niveauId);
-    var part = Math.min(0.6, 0.1 + n.agressivite * 0.35) *
-      (0.7 + hasard(rng) * 0.6);
+    var part = Math.min(0.65, 0.15 + n.agressivite * 0.4) *
+      (0.85 + hasard(rng) * 0.3);
     var plafond = Math.max(0, Math.min(budget, valeurPercue || budget));
     return Math.max(0, Math.round(Math.min(plafond, budget * part)));
   }
@@ -91,14 +507,17 @@
     } catch (e) { /* défaut */ }
     return {};
   }
-  function enregistrer(niveauId, issue) {
+  function enregistrer(botId, niveauId, issue) {
+    if (issue === undefined) { issue = niveauId; niveauId = botId; botId = 'spark'; }
     var s = stats();
-    var e = s[niveauId] || { parties: 0, victoires: 0, defaites: 0, egalites: 0 };
+    var cle = botId + '-' + niveauId;
+    var e = s[cle] || (botId === 'spark' ? s[niveauId] : null) ||
+      { parties: 0, victoires: 0, defaites: 0, egalites: 0 };
     e.parties++;
     if (issue === 'victoire') e.victoires++;
     else if (issue === 'defaite') e.defaites++;
     else e.egalites++;
-    s[niveauId] = e;
+    s[cle] = e;
     try { localStorage.setItem(CLE_STATS, JSON.stringify(s)); } catch (err) {}
     return e;
   }
@@ -107,10 +526,10 @@
   var ecran = null, contenu = null;
   var partie = null; /* {niveau, univers, manches, manche, scoreJ, scoreB,
                          questions, debut, minuteurs[], repondu} */
-  var choix = { niveau: 'normal', univers: 'tous', manches: 10 };
+  var choix = { bot: 'spark', niveau: 'normal', univers: 'tous', manches: 10 };
   try {
     var memo = JSON.parse(localStorage.getItem('emovie-superi-choix') || 'null');
-    if (memo && NIVEAUX[memo.niveau]) choix = memo;
+    if (memo && NIVEAUX[memo.niveau]) { choix = memo; if (!BOTS[choix.bot]) choix.bot = 'spark'; }
   } catch (e) { /* défaut */ }
 
   function esc(s) {
@@ -150,6 +569,14 @@
     if (partie) partie.minuteurs.push(id);
     return id;
   }
+  function nomBot() { return BOTS[(partie && partie.bot) || choix.bot].nom; }
+  function imgBot() {
+    var id = (partie && partie.bot) || choix.bot;
+    if (typeof window !== 'undefined' && window.EMOVIE_PHOTO)
+      return id === 'werd' && EMOVIE_PHOTO.imgWerd
+        ? EMOVIE_PHOTO.imgWerd() : EMOVIE_PHOTO.imgSpark();
+    return '🤖';
+  }
   function pseudoJoueur() {
     try {
       if (global.EMOVIE_ERREURS && global.EMOVIE_ERREURS.pseudoSalon)
@@ -176,7 +603,7 @@
     var s = stats();
     var cartes = Object.keys(NIVEAUX).map(function (id) {
       var n = NIVEAUX[id];
-      var e = s[id];
+      var e = s[choix.bot + '-' + id] || (choix.bot === 'spark' ? s[id] : null);
       var bilan = e ? '<small>Ton bilan : ' + e.victoires + ' V · ' +
         e.defaites + ' D' + (e.egalites ? ' · ' + e.egalites + ' N' : '') +
         ' (' + e.parties + ' partie' + (e.parties > 1 ? 's' : '') + ')</small>' : '';
@@ -199,14 +626,30 @@
         'data-superi-manches="' + m + '" aria-pressed="' +
         (choix.manches === m) + '">' + m + ' manches</button>';
     }).join('');
+    var potes = Object.keys(BOTS).map(function (id) {
+      var b = BOTS[id];
+      var img = typeof window !== 'undefined' && window.EMOVIE_PHOTO
+        ? (id === 'werd' && EMOVIE_PHOTO.imgWerd
+          ? EMOVIE_PHOTO.imgWerd() : EMOVIE_PHOTO.imgSpark()) : '🤖';
+      return '<button class="superi-niveau' +
+        (choix.bot === id ? ' actif' : '') + '" type="button" ' +
+        'data-superi-bot="' + id + '" aria-pressed="' +
+        (choix.bot === id) + '"><span class="superi-niveau-ic">' +
+        img + '</span><b>' + b.nom + '</b><small>' + esc(b.desc) +
+        '</small></button>';
+    }).join('');
     montrer(
-      '<p class="partie-etape">' + (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Solo contre Spark</p>' +
-      '<h2>Affronte Spark</h2>' +
-      '<p class="partie-note">Le même bot pour tous les jeux, ' +
-      'quand tu joues seul. Tu peux aussi l’ajouter dans le lobby ' +
-      'de chaque jeu. Choisis son niveau : plus il est fort, ' +
-      'plus il répond vite et juste.</p>' +
-      '<div class="superi-niveaux" role="group" aria-label="Niveau de Spark">' +
+      '<p class="partie-etape">' + imgBot() + ' Solo contre ' + nomBot() + '</p>' +
+      '<h2>Affronte ' + nomBot() + '</h2>' +
+      '<p class="partie-note">Spark et Werd, les deux potes, jouent ' +
+      'dans tous les jeux. Choisis ton adversaire, puis son niveau : ' +
+      'plus il est fort, plus il répond vite et juste. Tu peux aussi ' +
+      'les ajouter, ensemble, dans le lobby de chaque jeu.</p>' +
+      '<h3 class="superi-titre">Ton adversaire</h3>' +
+      '<div class="superi-niveaux" role="group" aria-label="Choisir le bot">' +
+      potes + '</div>' +
+      '<h3 class="superi-titre">Niveau</h3>' +
+      '<div class="superi-niveaux" role="group" aria-label="Niveau du bot">' +
       cartes + '</div>' +
       '<h3 class="superi-titre">Univers</h3>' +
       '<div class="rech-chips" role="group" aria-label="Univers">' +
@@ -218,6 +661,9 @@
       'id="superi-lancer">▶ Lancer le duel</button>' +
       '<button class="btn btn-local" type="button" id="superi-fermer">' +
       '← Retour</button>');
+    contenu.querySelectorAll('[data-superi-bot]').forEach(function (b) {
+      b.onclick = function () { choix.bot = b.dataset.superiBot; sauverChoix(); ecranChoix(); };
+    });
     contenu.querySelectorAll('[data-superi-niveau]').forEach(function (b) {
       b.onclick = function () { choix.niveau = b.dataset.superiNiveau; sauverChoix(); ecranChoix(); };
     });
@@ -306,18 +752,22 @@
         return;
       }
       partie = {
+        bot: choix.bot,
         niveau: choix.niveau, univers: choix.univers,
         manches: choix.manches, manche: 0, scoreJ: 0, scoreB: 0,
         questions: melanger(banque).slice(0, choix.manches),
         debut: Date.now(), minuteurs: [], repondu: false,
-        phraseBot: phrase('debut'),
+        graine: 'arene-' + Date.now() + '-' +
+          Math.floor(Math.random() * 1e9),
+        adversaire: CERVEAU.creerAdversaire(), croyance: null,
+        phraseBot: phrase('debut', null, choix.bot),
       };
       mancheSuivante();
     };
     if (global.EMOVIE_MINIJEUX20) { demarrer(); return; }
     if (typeof global.chargerScripts === 'function') {
-      montrer('<p class="partie-etape">' + (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Solo contre Spark</p>' +
-        '<h2>Spark se prépare…</h2>');
+      montrer('<p class="partie-etape">' + imgBot() + ' Solo contre ' + nomBot() + '</p>' +
+        '<h2>' + nomBot() + ' se prépare…</h2>');
       global.chargerScripts(
         ['objectif.js', 'sans-depasser.js', 'mini-jeux20.js'], demarrer);
     } else if (global.toast) {
@@ -331,8 +781,8 @@
       '<span><b>' + esc(pseudoJoueur()) + '</b> ' + partie.scoreJ + '</span>' +
       '<span class="superi-manche">Manche ' + (partie.manche + 1) + '/' +
       partie.manches + '</span>' +
-      '<span>' + (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' <b>Spark</b> ' + n.icone + ' ' + partie.scoreB + '</span></div>' +
-      (partie.phraseBot ? '<p class="superi-phrase">' + (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' « ' +
+      '<span>' + imgBot() + ' <b>' + nomBot() + '</b> ' + n.icone + ' ' + partie.scoreB + '</span></div>' +
+      (partie.phraseBot ? '<p class="superi-phrase">' + imgBot() + ' « ' +
         esc(partie.phraseBot) + ' »</p>' : '');
   }
 
@@ -355,16 +805,28 @@
       }).join('') + '</div>';
     }
     montrer('<p class="partie-etape">' + esc(q.etiquette) +
-      ' · ' + (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Spark ' + niveau(partie.niveau).nom + '</p>' + entete() +
+      ' · ' + imgBot() + ' ' + nomBot() + ' ' + niveau(partie.niveau).nom + '</p>' + entete() +
       '<h2 class="superi-question">' + esc(q.question) + '</h2>' + corps +
       '<p class="superi-etat" id="superi-etat" role="status">' +
       (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Spark réfléchit…</p>' +
       '<button class="btn btn-local" type="button" id="superi-quitter">' +
       'Quitter le duel</button>');
     contenu.querySelector('#superi-quitter').onclick = fermer;
-    /* Spark répond après son délai ; si le joueur répond avant,
-       on révèle tout de suite (course de vitesse). */
-    var delaiBot = delai(partie.niveau);
+    /* Spark réfléchit : croyance stable pour cette question,
+       délai de lecture selon longueur et hésitation. Si le joueur
+       répond avant, on révèle tout de suite (course de vitesse). */
+    partie.croyance = q.type === 'estimation' ? null :
+      avecBot(partie.bot, function () {
+        return CERVEAU.croire(partie.niveau, { graine: partie.graine,
+        cle: q.question, nbOptions: q.options.length,
+        indexCorrect: q.correct });
+      });
+    var caracteres = q.question.length + (q.options || []).join(' ').length;
+    var delaiBot = avecBot(partie.bot, function () {
+      return CERVEAU.delaiReflexion(partie.niveau, {
+      caracteres: caracteres,
+      etat: partie.croyance && partie.croyance.etat, maxMs: 9000 });
+    });
     partie.botPretA = Date.now() + delaiBot;
     plusTard(function () {
       if (partie && !partie.repondu) reveler(null);
@@ -398,7 +860,10 @@
     var rapide = Date.now() <= partie.botPretA;
     var pointsJ = 0, pointsB = 0, detail = '';
     if (q.type === 'estimation') {
-      var estBot = estimer(partie.niveau, q.valeur);
+      var estBot = avecBot(partie.bot, function () {
+        return estimer(partie.niveau, q.valeur, null,
+        { graine: partie.graine, cle: q.question });
+      });
       var ecart = function (v) {
         return v == null ? Infinity :
           Math.abs(v - q.valeur) / Math.max(1, Math.abs(q.valeur));
@@ -411,11 +876,13 @@
       detail = 'Bonne valeur : <b>' + q.valeur + '</b><br>' +
         esc(pseudoJoueur()) + ' : ' +
         (reponseJoueur == null ? 'pas de réponse' : reponseJoueur) +
-        ' · ' + (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Spark : ' + estBot;
-      partie.phraseBot = pointsB > pointsJ ? phrase('bonne') :
-        pointsJ > pointsB ? phrase('mauvaise') : phrase('egalite');
+        ' · ' + imgBot() + ' ' + nomBot() + ' : ' + estBot;
+      partie.phraseBot = pointsB > pointsJ ? phrase('bonne', null, partie.bot) :
+        pointsJ > pointsB ? phrase('mauvaise', null, partie.bot) : phrase('egalite', null, partie.bot);
     } else {
-      var choixBot = choisir(partie.niveau, q.options.length, q.correct);
+      var choixBot = partie.croyance
+        ? CERVEAU.repondre(partie.croyance).choix
+        : choisir(partie.niveau, q.options.length, q.correct);
       var joueurJuste = reponseJoueur === q.correct;
       var botJuste = choixBot === q.correct;
       if (joueurJuste) pointsJ = 100 + (rapide ? 30 : 0);
@@ -425,12 +892,12 @@
         esc(pseudoJoueur()) + ' : ' +
         (reponseJoueur == null ? 'pas de réponse' :
           (joueurJuste ? '✓ ' : '✕ ') + esc(q.options[reponseJoueur])) +
-        ' · ' + (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Spark : ' + (botJuste ? '✓ ' : '✕ ') +
+        ' · ' + imgBot() + ' ' + nomBot() + ' : ' + (botJuste ? '✓ ' : '✕ ') +
         esc(q.options[choixBot]);
-      partie.phraseBot = botJuste && !joueurJuste ? phrase('bonne') :
-        joueurJuste && !botJuste ? phrase('joueurBonne') :
-        !joueurJuste && !botJuste ? phrase('mauvaise') :
-        rapide ? phrase('joueurBonne') : phrase('bonne');
+      partie.phraseBot = botJuste && !joueurJuste ? phrase('bonne', null, partie.bot) :
+        joueurJuste && !botJuste ? phrase('joueurBonne', null, partie.bot) :
+        !joueurJuste && !botJuste ? phrase('mauvaise', null, partie.bot) :
+        rapide ? phrase('joueurBonne', null, partie.bot) : phrase('bonne', null, partie.bot);
       /* Marquer les options à l'écran. */
       contenu.querySelectorAll('[data-superi-option]').forEach(function (b) {
         var i = Number(b.dataset.superiOption);
@@ -442,6 +909,8 @@
     }
     partie.scoreJ += pointsJ;
     partie.scoreB += pointsB;
+    if (partie.adversaire)
+      partie.adversaire.reponse(pointsJ >= 100, null, partie.univers);
     try {
       if (global.EMOVIE_AUDIO) global.EMOVIE_AUDIO.evenement(
         pointsJ > pointsB ? 'correct' : pointsB > pointsJ ? 'faux' : 'egalite',
@@ -476,10 +945,10 @@
     var issue = partie.scoreJ > partie.scoreB ? 'victoire' :
       partie.scoreJ < partie.scoreB ? 'defaite' : 'egalite';
     var n = niveau(partie.niveau);
-    enregistrer(partie.niveau, issue);
+    enregistrer(partie.bot, partie.niveau, issue);
     try {
       if (global.QIDUEL_PROG) global.QIDUEL_PROG.finDePartie({
-        id: 'superi-' + partie.debut, jeu: 'super-i-' + partie.niveau,
+        id: 'superi-' + partie.debut, jeu: 'super-i-' + partie.bot + '-' + partie.niveau,
         mode: 'solo', univers: partie.univers === 'stade' ? 'football' :
           partie.univers === 'pop' ? 'culture' : partie.univers,
         resultat: issue, score: partie.scoreJ,
@@ -487,27 +956,27 @@
         difficulte: partie.niveau,
       });
     } catch (e) { /* progression jamais bloquante */ }
-    var titre = issue === 'victoire' ? '🏆 Tu bats Spark !' :
-      issue === 'defaite' ? (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Spark gagne' : '🤝 Égalité';
-    var phraseFin = issue === 'victoire' ? phrase('defaite') :
-      issue === 'defaite' ? phrase('victoire') : phrase('egalite');
+    var titre = issue === 'victoire' ? '🏆 Tu bats ' + nomBot() + ' !' :
+      issue === 'defaite' ? imgBot() + ' ' + nomBot() + ' gagne' : '🤝 Égalité';
+    var phraseFin = issue === 'victoire' ? phrase('defaite', null, partie.bot) :
+      issue === 'defaite' ? phrase('victoire', null, partie.bot) : phrase('egalite', null, partie.bot);
     var niveauSuivant = partie.niveau === 'normal' ? 'expert' :
       partie.niveau === 'expert' ? 'dieu' : null;
-    montrer('<p class="partie-etape">' + (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Solo contre Spark · ' +
+    montrer('<p class="partie-etape">' + imgBot() + ' Solo contre ' + nomBot() + ' · ' +
       n.icone + ' ' + n.nom + '</p>' +
       '<h2>' + titre + '</h2>' +
       '<p class="superi-final">' + esc(pseudoJoueur()) + ' <b>' +
-      partie.scoreJ + '</b> — <b>' + partie.scoreB + '</b> Spark</p>' +
-      '<p class="superi-phrase">' + (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' « ' + esc(phraseFin) + ' »</p>' +
+      partie.scoreJ + '</b> — <b>' + partie.scoreB + '</b> ' + nomBot() + '</p>' +
+      '<p class="superi-phrase">' + imgBot() + ' « ' + esc(phraseFin) + ' »</p>' +
       (issue === 'victoire' && niveauSuivant ?
         '<button class="btn btn-creer superi-lancer" type="button" ' +
-        'id="superi-monter">⬆ Affronter Spark ' +
+        'id="superi-monter">⬆ Affronter ' + nomBot() + ' ' +
         niveau(niveauSuivant).nom + ' ' + niveau(niveauSuivant).icone +
         '</button>' : '') +
       '<button class="btn btn-creer superi-lancer" type="button" ' +
       'id="superi-revanche">🔁 Revanche</button>' +
       '<button class="btn btn-local" type="button" id="superi-reglages">' +
-      'Changer de niveau / univers</button>' +
+      'Changer de bot / niveau / univers</button>' +
       '<button class="btn btn-local" type="button" id="superi-fermer">' +
       '← Retour à l’accueil</button>');
     var monter = contenu.querySelector('#superi-monter');
@@ -538,24 +1007,13 @@
     if (!NIVEAUX[id]) return;
     choix.niveau = id; sauverChoix();
   }
-  /* Choisir le meilleur coup selon scoreFn ; le niveau règle le bruit :
-     Dieu = argmax quasi toujours, Normal = souvent un coup moyen. */
+  /* Choisir le meilleur coup selon scoreFn : softmax sur le
+     regret normalisé, erreurs bornées par niveau (cerveau).
+     Avant v1.0.49, la distribution de rang était inversée :
+     Dieu jouait le meilleur coup ~10 % du temps sur 10 options,
+     moins souvent que Normal. */
   function meilleur(niveauId, options, scoreFn, rng) {
-    if (!options.length) return null;
-    var notes = options.map(function (o, i) {
-      var sc = 0;
-      try { sc = scoreFn(o, i) || 0; } catch (e) { sc = 0; }
-      return { o: o, i: i, sc: sc };
-    });
-    notes.sort(function (a, b) { return b.sc - a.sc; });
-    var p = niveau(niveauId).precision;
-    /* Probabilité de jouer le rang r : décroissante, raide si fort. */
-    var r = hasard(rng), cumul = 0, rang = notes.length - 1;
-    for (var k = 0; k < notes.length; k++) {
-      cumul += Math.pow(p, k) * (1 - p) / (1 - Math.pow(p, notes.length) || 1);
-      if (r <= cumul) { rang = k; break; }
-    }
-    return notes[rang].o;
+    return CERVEAU.meilleur(niveauId, options, scoreFn, rng);
   }
   function auHasard(liste, rng) {
     return liste.length ? liste[Math.floor(hasard(rng) * liste.length)] : null;
@@ -637,32 +1095,62 @@
         if (e.sousPhase === 'code')
           return { code: [0, 1, 2, 3].map(function () {
             return auHasard(SYM, rng); }) };
-        /* Déduction : candidats compatibles avec les essais (noirs/blancs). */
+        /* Déduction : candidats compatibles avec les essais.
+           Normal oublie parfois le dernier essai (erreur humaine). */
+        var essaisF = (e.essais || []).slice();
+        if (niveauId === 'normal' && essaisF.length > 1 &&
+            hasard(rng) < 0.25) essaisF.pop();
+        var feedback = function (cand, prop) {
+          var noirs = 0, resteC = {}, resteP = {};
+          for (var i = 0; i < 4; i++) {
+            if (cand[i] === prop[i]) noirs++;
+            else {
+              resteC[cand[i]] = (resteC[cand[i]] || 0) + 1;
+              resteP[prop[i]] = (resteP[prop[i]] || 0) + 1;
+            }
+          }
+          var blancs = 0;
+          Object.keys(resteP).forEach(function (x) {
+            blancs += Math.min(resteP[x], resteC[x] || 0);
+          });
+          return noirs * 10 + blancs;
+        };
         var candidats = [];
         for (var a = 0; a < 6; a++) for (var b = 0; b < 6; b++)
         for (var c2 = 0; c2 < 6; c2++) for (var d2 = 0; d2 < 6; d2++) {
           var cand = [SYM[a], SYM[b], SYM[c2], SYM[d2]];
-          var ok = (e.essais || []).every(function (x) {
-            var noirs = 0, resteC = {}, resteP = {};
-            for (var i = 0; i < 4; i++) {
-              if (cand[i] === x.prop[i]) noirs++;
-              else {
-                resteC[cand[i]] = (resteC[cand[i]] || 0) + 1;
-                resteP[x.prop[i]] = (resteP[x.prop[i]] || 0) + 1;
-              }
-            }
-            var blancs = 0;
-            Object.keys(resteP).forEach(function (s) {
-              blancs += Math.min(resteP[s], resteC[s] || 0);
-            });
-            return noirs === x.noirs && blancs === x.blancs;
-          });
-          if (ok) candidats.push(cand);
+          if (essaisF.every(function (x) {
+            return feedback(cand, x.prop) === x.noirs * 10 + x.blancs;
+          })) candidats.push(cand);
         }
-        if (candidats.length && (niveauId !== 'normal' || sait2()))
+        if (!candidats.length)
+          return { code: [0, 1, 2, 3].map(function () {
+            return auHasard(SYM, rng); }) };
+        if (niveauId === 'normal' || candidats.length <= 2)
           return { code: auHasard(candidats, rng) };
-        return { code: [0, 1, 2, 3].map(function () {
-          return auHasard(SYM, rng); }) };
+        /* Expert/Dieu : l'essai qui laisse le moins de candidats
+           en moyenne (partition par feedback, budget borné). */
+        var testsF = candidats.length <= 64 ? candidats
+          : melanger(candidats).slice(0, 64);
+        var meilleurEssai = null, meilleurReste = Infinity;
+        testsF.forEach(function (test) {
+          var groupes = {};
+          candidats.forEach(function (cand2) {
+            var cle = feedback(cand2, test);
+            groupes[cle] = (groupes[cle] || 0) + 1;
+          });
+          var reste = 0;
+          Object.keys(groupes).forEach(function (cle) {
+            reste += groupes[cle] * groupes[cle];
+          });
+          reste /= candidats.length;
+          if (reste < meilleurReste) {
+            meilleurReste = reste; meilleurEssai = test;
+          }
+        });
+        if (niveauId === 'expert' && hasard(rng) < 0.2)
+          return { code: auHasard(candidats, rng) };
+        return { code: meilleurEssai || auHasard(candidats, rng) };
       }
       case 'cible-folle': {
         var des = (e.des || []).slice(), cible = e.cible;
@@ -696,7 +1184,14 @@
             }
         }
         cherche(des, des.map(String));
-        if (best && (niveauId !== 'normal' || best.ecart <= 2 || sait2()))
+        if (!best) return { expression: des.join('+') };
+        /* Dieu : solution exacte ; Expert : exacte 85 % du temps ;
+           Normal : seulement si elle est simple, sinon approché. */
+        if (niveauId === 'dieu') return { expression: best.expr };
+        if (niveauId === 'expert')
+          return { expression: hasard(rng) < 0.85 ? best.expr
+            : des.join('+') };
+        if (best.ecart <= 2 && hasard(rng) < 0.6)
           return { expression: best.expr };
         return { expression: des.join('+') };
       }
@@ -721,9 +1216,26 @@
                       grille[ny * 10 + nx] === monIdx) touche = true;
                 });
               }
-            if (libre && touche)
+            if (libre && touche) {
+              /* Mobilité : cases libres touchant le nouveau
+                 territoire = placements futurs possibles. */
+              var mobilite = 0, vusM = {};
+              for (var dy2 = 0; dy2 < h; dy2++)
+                for (var dx2 = 0; dx2 < w; dx2++)
+                  [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+                    var nx2 = x + dx2 + d[0], ny2 = y + dy2 + d[1];
+                    var cell2 = ny2 * 10 + nx2;
+                    if (nx2 >= 0 && nx2 < 10 && ny2 >= 0 && ny2 < 10 &&
+                        grille[cell2] === -1 && !vusM[cell2] &&
+                        !(nx2 >= x && nx2 < x + w &&
+                          ny2 >= y && ny2 < y + h)) {
+                      vusM[cell2] = 1; mobilite++;
+                    }
+                  });
               placements.push({ x: x, y: y, inverse: inverse,
-                sc: w * h + (inverse ? 0 : 0.1) });
+                sc: mobilite * 2 + (x + y) * 0.01 +
+                  (inverse ? 0 : 0.1) });
+            }
           }
         });
         if (!placements.length) return { kind: 'passer' };
@@ -736,7 +1248,9 @@
         if (jetons <= 1) return { nombre: 1 };
         var optimal = (jetons - 1) % 4;
         if (optimal === 0) optimal = 1 + Math.floor(hasard(rng) * 3);
-        var nChoix = sait2() ? optimal
+        var pExact = niveauId === 'dieu' ? 1
+          : niveauId === 'expert' ? 0.9 : 0.6;
+        var nChoix = hasard(rng) < pExact ? optimal
           : 1 + Math.floor(hasard(rng) * Math.min(3, jetons - 1));
         return { nombre: Math.max(1, Math.min(3, nChoix)) };
       }
@@ -755,21 +1269,45 @@
           return x.par === monId; });
         var deja = {};
         essais.forEach(function (x) { deja[x.cell] = 1; });
+        var distT = function (a2, b2) {
+          return Math.abs((a2 % 7) - (b2 % 7)) +
+            Math.abs(((a2 / 7) | 0) - ((b2 / 7) | 0));
+        };
         var possibles = [];
         for (var cell2 = 0; cell2 < 49; cell2++) {
           if (deja[cell2]) continue;
-          var compatible = essais.every(function (x) {
-            var dist = Math.abs((cell2 % 7) - (x.cell % 7)) +
-              Math.abs(((cell2 / 7) | 0) - ((x.cell / 7) | 0));
-            return dist === x.dist;
-          });
-          if (compatible) possibles.push(cell2);
+          if (essais.every(function (x) {
+            return distT(cell2, x.cell) === x.dist;
+          })) possibles.push(cell2);
         }
-        if (possibles.length && sait2())
+        if (!possibles.length) {
+          var libres = [];
+          for (var c3 = 0; c3 < 49; c3++) if (!deja[c3]) libres.push(c3);
+          return { cell: auHasard(libres, rng) || 0 };
+        }
+        if (niveauId === 'normal' || possibles.length <= 2)
           return { cell: auHasard(possibles, rng) };
-        var libres = [];
-        for (var c3 = 0; c3 < 49; c3++) if (!deja[c3]) libres.push(c3);
-        return { cell: auHasard(libres, rng) || 0 };
+        /* Expert/Dieu : la case qui découpe le mieux les candidats
+           (plus petit groupe restant en moyenne). */
+        var meilleurCell = possibles[0], meilleurResteT = Infinity;
+        possibles.forEach(function (test) {
+          var groupes = {};
+          possibles.forEach(function (cand3) {
+            var cle = distT(cand3, test);
+            groupes[cle] = (groupes[cle] || 0) + 1;
+          });
+          var reste = 0;
+          Object.keys(groupes).forEach(function (cle) {
+            reste += groupes[cle] * groupes[cle];
+          });
+          reste /= possibles.length;
+          if (reste < meilleurResteT) {
+            meilleurResteT = reste; meilleurCell = test;
+          }
+        });
+        if (niveauId === 'expert' && hasard(rng) < 0.2)
+          return { cell: auHasard(possibles, rng) };
+        return { cell: meilleurCell };
       }
       case 'contre-exemple':
         if (e.sousPhase === 'definition')
@@ -818,11 +1356,31 @@
         return { lot: choixLot ? choixLot.lot : 0 };
       }
       case 'pacte-poignard': {
-        var hist = e.historique || [];
-        var trahi = hist.some(function (h) {
-          return JSON.stringify(h).indexOf('poignard') >= 0; });
-        var pPoignard = niveauId === 'dieu' ? (trahi ? 0.85 : 0.45)
-          : niveauId === 'expert' ? (trahi ? 0.7 : 0.35) : 0.3;
+        /* Donnant-donnant généreux : coopérer d'abord, répondre à
+           la trahison du partenaire de paire, pardonner parfois.
+           Lit uniquement les événements structurés visibles. */
+        var partenaire = null;
+        (e.paires || []).forEach(function (paire) {
+          if (paire[0] === monId) partenaire = paire[1];
+          if (paire[1] === monId) partenaire = paire[0];
+        });
+        var trahisons = 0, cooperations = 0, derniere = null;
+        (e.historique || []).forEach(function (h) {
+          if (!h || typeof h !== 'object') return;
+          var qui = h.par || h.joueur || h.id;
+          var quoi = h.choix || h.action;
+          if (partenaire && qui !== partenaire) return;
+          if (quoi === 'poignard') { trahisons++; derniere = 'poignard'; }
+          if (quoi === 'pacte') { cooperations++; derniere = 'pacte'; }
+        });
+        var mancheP = vue.manche || e.manche || 1;
+        var pPoignard;
+        if (niveauId === 'normal') pPoignard = 0.3;
+        else if (derniere === 'poignard')
+          pPoignard = niveauId === 'dieu' ? 0.85 : 0.7;
+        else if (mancheP >= 9) /* fin proche : tenter le gros gain */
+          pPoignard = niveauId === 'dieu' ? 0.6 : 0.45;
+        else pPoignard = trahisons > cooperations ? 0.4 : 0.12;
         return { choix: hasard(rng) < pPoignard ? 'poignard' : 'pacte' };
       }
       case 'avocat-absurde':
@@ -835,19 +1393,71 @@
         return { votes: (e.objections || []).map(function () {
           return hasard(rng) < fort * 0.75; }) };
       case 'grand-prix-inertie': {
-        var voiture = (e.voitures || {})[monId] || { x: 0, y: 0, vx: 0, vy: 0 };
+        var voiture = (e.voitures || {})[monId] ||
+          { x: 0, y: 0, vx: 0, vy: 0 };
         var circuit = e.circuit || [];
+        /* Transition exacte du moteur : pas interpolés, crash si
+           un mur est traversé, vitesse conservée sinon. */
+        var avancer = function (etat, dvx, dvy) {
+          var vx = etat.vx + dvx, vy = etat.vy + dvy;
+          var pas = Math.max(Math.abs(vx), Math.abs(vy));
+          var x = etat.x, y = etat.y;
+          if (!pas) return { x: x, y: y, vx: 0, vy: 0, crash: false,
+            fini: false };
+          for (var s2 = 1; s2 <= pas; s2++) {
+            var nx = etat.x + Math.round(vx * s2 / pas);
+            var ny = etat.y + Math.round(vy * s2 / pas);
+            var c = (circuit[ny] || '')[nx];
+            if (!c || c === '#')
+              return { x: x, y: y, vx: 0, vy: 0, crash: true,
+                fini: false };
+            x = nx; y = ny;
+            if (c === 'F')
+              return { x: x, y: y, vx: vx, vy: vy, crash: false,
+                fini: true };
+          }
+          return { x: x, y: y, vx: vx, vy: vy, crash: false,
+            fini: false };
+        };
+        /* BFS bornée : distance (en tours) jusqu'à l'arrivée pour
+           chaque premier coup. Horizon Normal 3, Expert 6, Dieu
+           complet (budget 4000 nœuds). */
+        var horizon = niveauId === 'dieu' ? 30
+          : niveauId === 'expert' ? 6 : 3;
         var coupsGP = [];
         [-1, 0, 1].forEach(function (dvx) {
           [-1, 0, 1].forEach(function (dvy) {
-            var vx = voiture.vx + dvx, vy = voiture.vy + dvy;
-            var nx = voiture.x + vx, ny = voiture.y + vy;
-            var ligne = circuit[ny] || '';
-            var caseC = ligne[nx] || '#';
-            var sc = nx * 3 - Math.abs(vy) * 2;
-            if (caseC === '#') sc -= 100;
-            if (caseC === 'F') sc += 1000;
-            if (vx === 0 && vy === 0) sc -= 20;
+            var depart = avancer(voiture, dvx, dvy);
+            var sc;
+            if (depart.fini) sc = 10000;
+            else if (depart.crash) sc = -1000 + depart.x;
+            else {
+              var vus = {}, file = [{ etat: depart, prof: 1 }];
+              vus[depart.x + ',' + depart.y + ',' + depart.vx + ',' +
+                depart.vy] = 1;
+              var dist = null, noeuds = 0;
+              while (file.length && dist === null && noeuds < 4000) {
+                var noeud = file.shift(); noeuds++;
+                if (noeud.prof >= horizon) continue;
+                for (var ax = -1; ax <= 1 && dist === null; ax++)
+                  for (var ay = -1; ay <= 1; ay++) {
+                    var suiv = avancer(noeud.etat, ax, ay);
+                    if (suiv.fini) { dist = noeud.prof + 1; break; }
+                    if (suiv.crash) continue;
+                    var cle = suiv.x + ',' + suiv.y + ',' + suiv.vx +
+                      ',' + suiv.vy;
+                    if (!vus[cle]) {
+                      vus[cle] = 1;
+                      file.push({ etat: suiv, prof: noeud.prof + 1 });
+                    }
+                  }
+              }
+              sc = dist !== null ? 1000 - dist * 40 + depart.x * 2
+                : depart.x * 3 - Math.abs(depart.vy) * 2 +
+                  Math.min(depart.vx, 3);
+            }
+            if (depart.vx === 0 && depart.vy === 0 && !depart.fini)
+              sc -= 20;
             coupsGP.push({ dvx: dvx, dvy: dvy, sc: sc });
           });
         });
@@ -862,30 +1472,75 @@
           [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5].forEach(function (pos) {
             if ((e.poses || {})[pos]) return;
             var somme = (e.somme || 0) + poids * pos;
+            /* Anticipation : garder des positions sûres pour la
+               suite et ne pas laisser un équilibre parfait à
+               l'adversaire sans coup sûr. */
+            var sures = [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5].filter(
+              function (p2) {
+                return p2 !== pos && !(e.poses || {})[p2] &&
+                  Math.abs(somme + p2) <= 10;
+              }).length;
             coupsB.push({ poids: poids, position: pos,
-              sc: -Math.abs(somme) - (Math.abs(somme) > 10 ? 100 : 0) });
+              sc: -Math.abs(somme) * 2 + sures -
+                (Math.abs(somme) > 10 ? 1000 : 0) });
           });
         });
-        if (!coupsB.length) return { poids: mesPoids[0], position: 1 };
+        if (!coupsB.length) {
+          var libreB = [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5].filter(
+            function (pos) { return !(e.poses || {})[pos]; })[0];
+          return { poids: mesPoids[0], position: libreB || 1 };
+        }
         var coupB = meilleur(niveauId, coupsB,
           function (c) { return c.sc; }, rng);
         return { poids: coupB.poids, position: coupB.position };
       }
       case 'court-circuit': {
         var fils = e.fils || [], barres = e.barres || [];
-        var existe = function (a, b) {
-          var cle = Math.min(a, b) + '-' + Math.max(a, b);
-          return fils.includes(cle) || barres.includes(cle);
+        var camp = (e.camps || {})[monId] || 'electricien';
+        var cleCC = function (a2, b2) {
+          return Math.min(a2, b2) + '-' + Math.max(a2, b2);
         };
+        /* Distance pile->lampe en nombre de fils restants à poser
+           (0-1 BFS : fil posé = 0, arête libre = 1, barrée = ∞). */
+        var distanceCC = function (fils2, barres2) {
+          var dist = {}, file = [];
+          for (var i0 = 0; i0 < 25; i0 += 5) { dist[i0] = 0; file.push(i0); }
+          while (file.length) {
+            var u = file.shift();
+            [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+              var nx = (u % 5) + d[0], ny = ((u / 5) | 0) + d[1];
+              if (nx < 0 || nx >= 5 || ny < 0 || ny >= 5) return;
+              var v = ny * 5 + nx, cle = cleCC(u, v);
+              if (barres2.includes(cle)) return;
+              var cout = fils2.includes(cle) ? 0 : 1;
+              if (dist[v] == null || dist[u] + cout < dist[v]) {
+                dist[v] = dist[u] + cout;
+                if (cout === 0) file.unshift(v); else file.push(v);
+              }
+            });
+          }
+          var best = Infinity;
+          for (var i4 = 4; i4 < 25; i4 += 5)
+            if (dist[i4] != null && dist[i4] < best) best = dist[i4];
+          return best;
+        };
+        var avant = distanceCC(fils, barres);
         var coupsCC = [];
         for (var i2 = 0; i2 < 25; i2++) {
           [1, 5].forEach(function (pas) {
             var j2 = i2 + pas;
             if (j2 >= 25) return;
             if (pas === 1 && i2 % 5 === 4) return;
-            if (existe(i2, j2)) return;
-            var avance = Math.max(i2 % 5, j2 % 5);
-            coupsCC.push({ de: i2, vers: j2, sc: avance * 2 + hasard(rng) });
+            var cle = cleCC(i2, j2);
+            if (fils.includes(cle) || barres.includes(cle)) return;
+            var apres = camp === 'electricien'
+              ? distanceCC(fils.concat([cle]), barres)
+              : distanceCC(fils, barres.concat([cle]));
+            var sc = camp === 'electricien'
+              ? (avant - apres) * 10 + (apres === 0 ? 1000 : 0)
+              : (apres === Infinity ? 1000
+                : (apres - avant) * 10) + Math.max(i2 % 5, j2 % 5) * 0.1;
+            coupsCC.push({ de: i2, vers: j2, sc: sc });
           });
         }
         if (!coupsCC.length) return { de: 0, vers: 1 };
@@ -955,8 +1610,14 @@
           'montre', 'fleur'];
         var libreObj = objets.filter(function (o) {
           return !seq.includes(o); });
-        if (niveauId === 'normal' && seq.length > 3 && hasard(rng) < 0.35)
-          seq.splice(Math.floor(hasard(rng) * seq.length), 1);
+        /* Oubli d'un objet ancien dans la copie interne (jamais
+           l'état du jeu) : Normal souvent, Expert rarement,
+           Dieu jamais. */
+        var pOubli = niveauId === 'normal' ? 0.35
+          : niveauId === 'expert' ? 0.08 : 0;
+        if (seq.length > 3 && hasard(rng) < pOubli)
+          seq.splice(Math.floor(hasard(rng) *
+            Math.max(1, seq.length - 2)), 1);
         seq.push(auHasard(libreObj, rng) || 'objet');
         return { sequence: seq };
       }
@@ -995,10 +1656,13 @@
   }
 
   var api = {
-    NOM: 'Spark', NIVEAUX: NIVEAUX, niveau: niveau, sait: sait,
+    NOM: 'Spark', BOTS: BOTS, avecBot: avecBot,
+    botDepuisNom: botDepuisNom, nomLibre: nomLibre,
+    NIVEAUX: NIVEAUX, niveau: niveau, sait: sait,
     delai: delai, choisir: choisir, estimer: estimer, voter: voter,
     encherir: encherir, phrase: phrase, stats: stats,
     ouvrir: ouvrir, fermer: fermer, meilleur: meilleur,
+    cerveau: CERVEAU,
     choixNiveau: choixNiveau, sauverNiveau: sauverNiveau,
     actionEsprit: actionEsprit, indiceBot: indiceBot,
     _test: { questionsDepuisBanques: questionsDepuisBanques,

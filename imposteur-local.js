@@ -616,7 +616,7 @@
   function botReflechit(id, suite) {
     var BOT = global.EMOVIE_BOT_SUPERI;
     var niveau = niveauBot(id) || 'normal';
-    montrer('<p class="partie-etape">🤖 Spark</p>' +
+    montrer('<p class="partie-etape">🤖 ' + esc(nom(id)) + '</p>' +
       '<h2>' + esc(nom(id)) + ' réfléchit…</h2>' +
       bouton('imp-quitter', 'Quitter la partie', true));
     brancherQuitter();
@@ -642,10 +642,8 @@
         'mais sans en dire plus.';
     }
     if (r && r.indice) return r.indice;
-    if (ecrits && ecrits.length && BOT &&
-        Math.random() < BOT.NIVEAUX[niveauBot(id) || 'normal'].precision)
-      return 'Comme les autres : ' +
-        ecrits[ecrits.length - 1].texte.replace(/[.!?]+$/, '') + ', en gros.';
+    /* Bluff : jamais recopier l'indice d'un autre (ça dénonce).
+       Phrase vague de catégorie, nourrie du thème public. */
     return BOT ? BOT.indiceBot() : 'C’est connu de tout le monde.';
   }
   /* Vote du bot : civil = soupçonne l’indice le moins lié au mot ;
@@ -656,28 +654,33 @@
     if (!choix.length) return candidats[0];
     var BOT = global.EMOVIE_BOT_SUPERI;
     var niveau = niveauBot(id) || 'normal';
-    if (manche.roles[id] === 'imposteur') {
-      var complices = manche.participants.filter(function (a) {
-        return a !== id && manche.roles[a] === 'imposteur'; });
-      var cibles = choix.filter(function (c) {
-        return complices.indexOf(c) < 0; });
-      return (cibles.length ? cibles : choix)[
-        Math.floor(Math.random() * (cibles.length ? cibles : choix).length)];
+    var complices = manche.participants.filter(function (x) {
+      return x !== id && manche.roles[x] === 'imposteur'; });
+    var estImposteur = manche.roles[id] === 'imposteur';
+    if (BOT && BOT.cerveau && ecrits && ecrits.length) {
+      /* Suspicion graduée : lien avec le mot connu (civil),
+         indice creux, copie d'un indice précédent. L'imposteur
+         vote le civil le plus suspect pour se fondre, jamais un
+         complice ; ex æquo départagés au hasard. */
+      var reference = estImposteur ? ''
+        : (manche.mot + ' ' + (manche.indice || ''));
+      var sauf = [id].concat(estImposteur ? complices : []);
+      var probas = BOT.cerveau.suspicions(
+        ecrits.filter(function (e) {
+          return choix.indexOf(e.id) >= 0; }),
+        reference, sauf);
+      var cible = BOT.avecBot ? BOT.avecBot(nom(id), function () {
+        return BOT.cerveau.voter(niveau, probas); })
+        : BOT.cerveau.voter(niveau, probas);
+      if (cible != null && choix.indexOf(Number(cible)) >= 0)
+        return Number(cible);
+      if (cible != null && choix.indexOf(cible) >= 0) return cible;
     }
-    if (!ecrits || !ecrits.length || !BOT ||
-        Math.random() >= BOT.NIVEAUX[niveau].precision)
-      return choix[Math.floor(Math.random() * choix.length)];
-    var motsMot = norm(manche.mot + ' ' + manche.indice).split(' ')
-      .filter(function (m) { return m.length > 3; });
-    var suspect = null, pire = Infinity;
-    choix.forEach(function (c) {
-      var texte = ecrits.filter(function (e) { return e.id === c; })
-        .map(function (e) { return norm(e.texte); }).join(' ');
-      var lien = motsMot.filter(function (m) {
-        return texte.indexOf(m) >= 0; }).length;
-      if (lien < pire) { pire = lien; suspect = c; }
-    });
-    return suspect || choix[0];
+    var cibles = estImposteur
+      ? choix.filter(function (c) { return complices.indexOf(c) < 0; })
+      : choix;
+    return (cibles.length ? cibles : choix)[
+      Math.floor(Math.random() * (cibles.length ? cibles : choix).length)];
   }
   /* Dernière chance : deviner depuis les indices écrits + catégorie. */
   function devineBot(id, ecrits) {
@@ -687,13 +690,17 @@
     var pool = poolMots(manche.categorie);
     var texte = (ecrits || []).map(function (e) {
       return norm(e.texte); }).join(' ');
-    var meilleurMot = null, meilleurScore = -1;
-    pool.forEach(function (m) {
-      var score = norm(m.mot + ' ' + m.indice).split(' ')
-        .filter(function (w) { return w.length > 3 && texte.indexOf(w) >= 0; })
-        .length;
-      if (score > meilleurScore) { meilleurScore = score; meilleurMot = m.mot; }
+    var notes = pool.map(function (m) {
+      return { mot: m.mot, score: norm(m.mot + ' ' + m.indice).split(' ')
+        .filter(function (w) {
+          return w.length > 3 && texte.indexOf(w) >= 0; }).length };
     });
+    var meilleurScore = Math.max.apply(null,
+      notes.map(function (n) { return n.score; }).concat([0]));
+    var meilleurs = notes.filter(function (n) {
+      return n.score === meilleurScore; });
+    var meilleurMot = meilleurs.length
+      ? meilleurs[Math.floor(Math.random() * meilleurs.length)].mot : null;
     if (BOT && Math.random() < BOT.NIVEAUX[niveau].precision &&
         meilleurMot && meilleurScore > 0) return meilleurMot;
     return pool[Math.floor(Math.random() * pool.length)].mot;
@@ -828,7 +835,8 @@
       (global.EMOVIE_BOT_SUPERI && cfg.nbJoueurs < 12
         ? '<div class="superi-ajout">' +
           bouton('imp-ajouter-bot', (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Ajouter Spark (joue tout seul)', true) +
-          '<div class="rech-chips" role="group" aria-label="Niveau de Spark">' +
+          bouton('imp-ajouter-werd', (window.EMOVIE_PHOTO && EMOVIE_PHOTO.imgWerd ? EMOVIE_PHOTO.imgWerd() : '🕶️') + ' Ajouter Werd (joue tout seul)', true) +
+          '<div class="rech-chips" role="group" aria-label="Niveau des bots">' +
           Object.keys(global.EMOVIE_BOT_SUPERI.NIVEAUX).map(function (idN) {
             var n = global.EMOVIE_BOT_SUPERI.NIVEAUX[idN];
             var actif = global.EMOVIE_BOT_SUPERI.choixNiveau() === idN;
@@ -911,16 +919,21 @@
         majCfg({});
       });
     });
-    var btnBot = document.getElementById('imp-ajouter-bot');
-    if (btnBot) btnBot.addEventListener('click', function () {
+    var ajouterBotImp = function (base) {
       lireNoms();
-      var nomBot = 'Spark', k = 2;
-      while (cfg.noms.indexOf(nomBot) >= 0) { nomBot = 'Spark ' + k; k++; }
+      var nomBot = global.EMOVIE_BOT_SUPERI
+        ? global.EMOVIE_BOT_SUPERI.nomLibre(base, cfg.noms) : base;
       cfg.noms[cfg.nbJoueurs] = nomBot;
       botsIndices[cfg.nbJoueurs] = global.EMOVIE_BOT_SUPERI
         ? global.EMOVIE_BOT_SUPERI.choixNiveau() : 'normal';
       majCfg({ nbJoueurs: cfg.nbJoueurs + 1 });
-    });
+    };
+    var btnBot = document.getElementById('imp-ajouter-bot');
+    if (btnBot) btnBot.addEventListener('click', function () {
+      ajouterBotImp('Spark'); });
+    var btnWerd = document.getElementById('imp-ajouter-werd');
+    if (btnWerd) btnWerd.addEventListener('click', function () {
+      ajouterBotImp('Werd'); });
     brancher('imp-lancer', function () {
       lireNoms();
       cfg = normaliserConfig(cfg);

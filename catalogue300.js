@@ -3172,7 +3172,9 @@
     return '<div class="superi-ajout">' +
       '<button class="suggestion" type="button" id="c300-ajouter-bot">' +
       (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Ajouter Spark</button>' +
-      '<div class="rech-chips" role="group" aria-label="Niveau de Spark">' +
+      '<button class="suggestion" type="button" id="c300-ajouter-bot-werd">' +
+      (window.EMOVIE_PHOTO && EMOVIE_PHOTO.imgWerd ? EMOVIE_PHOTO.imgWerd() : '🕶️') + ' Ajouter Werd</button>' +
+      '<div class="rech-chips" role="group" aria-label="Niveau des bots">' +
       Object.keys(BOT.NIVEAUX).map(function (id) {
         var n = BOT.NIVEAUX[id];
         return '<button class="rech-chip' + (niveauBot === id ? ' actif' : '') +
@@ -3192,7 +3194,7 @@
             ' <button class="suggestion" type="button" data-c300-retirer-bot="' +
             i + '" aria-label="Retirer ' + esc(b.nom) + '">✕</button>';
         }).join(' · ')
-      : 'Spark joue tout seul, sans passer le téléphone.';
+      : 'Spark et Werd jouent tout seuls, sans passer le téléphone.';
     zone.querySelectorAll('[data-c300-retirer-bot]').forEach(function (b) {
       b.onclick = function () {
         ui.bots.splice(Number(b.dataset.c300RetirerBot), 1);
@@ -3214,8 +3216,7 @@
         majBotsFiche(f);
       };
     });
-    var btn = f.querySelector('#c300-ajouter-bot');
-    if (btn) btn.onclick = function () {
+    var ajouterBot = function (base) {
       var pris = joueursLocaux().concat(ui.bots.map(function (b) {
         return b.nom; }));
       if (pris.length >= 12) {
@@ -3223,11 +3224,14 @@
           '12 joueurs maximum, Spark compris.';
         return;
       }
-      var nom = 'Spark', k = 2;
-      while (pris.indexOf(nom) >= 0) { nom = 'Spark ' + k; k++; }
+      var nom = BOT.nomLibre(base, pris);
       ui.bots.push({ nom: nom, niveau: BOT.choixNiveau() });
       majBotsFiche(f);
     };
+    var btn = f.querySelector('#c300-ajouter-bot');
+    if (btn) btn.onclick = function () { ajouterBot('Spark'); };
+    var btnW = f.querySelector('#c300-ajouter-bot-werd');
+    if (btnW) btnW.onclick = function () { ajouterBot('Werd'); };
   }
   function badgeStatut(f) {
     return f.statut === 'local'
@@ -3891,10 +3895,10 @@
     var gen = ++ui.botGen;
     var fiche = partie.etat.fiche;
     var n = BOT && BOT.NIVEAUX[niveauBot];
-    var f = montrer('<p class="partie-etape">🤖 Spark' +
+    var f = montrer('<p class="partie-etape">🤖 ' + esc(actuel.participant.nom) +
       (n ? ' ' + n.icone + ' ' + n.nom : '') + ' · Manche ' +
       actuel.manche + '/' + actuel.totalManches + '</p>' +
-      '<h2>Spark réfléchit…</h2>' +
+      '<h2>' + esc(actuel.participant.nom) + ' réfléchit…</h2>' +
       '<p class="partie-note">' + esc(fiche.nom) +
       ' · il joue tout seul, aucun secret affiché.</p>' + scoresHtml() +
       '<button class="suggestion" type="button" id="c300-quitter">' +
@@ -3907,7 +3911,9 @@
       var courant = partie.actuel();
       if (!courant || courant.participant.id !== actuel.participant.id)
         return ecranTour(false);
-      var action = actionSuperICatalogue(courant, fiche, niveauBot);
+      var action = BOT && BOT.avecBot ? BOT.avecBot(courant.participant.nom, function () {
+        return actionSuperICatalogue(courant, fiche, niveauBot);
+      }) : actionSuperICatalogue(courant, fiche, niveauBot);
       for (var i = 0; i < (action.reveler || 0); i++)
         partie.revelerIndice(courant.participant.id);
       if (action.indiceGuide)
