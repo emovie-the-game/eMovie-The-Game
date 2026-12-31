@@ -1759,6 +1759,8 @@ function rejoindre(salon, { id, pseudo, avatar = "", connecte = true }, maintena
       deja.connecte = true;
       salon.seq++;
     }
+    if (!salon.joueurs.some((j) => j.id === salon.hoteId && j.connecte))
+      salon.hoteId = id;
     deja.dernierVu = maintenant;
     return { ok: true, dejaMembre: true };
   }
@@ -1780,7 +1782,8 @@ function rejoindre(salon, { id, pseudo, avatar = "", connecte = true }, maintena
     connecte: !!connecte,
     dernierVu: maintenant
   });
-  if (!salon.hoteId) salon.hoteId = id;
+  if (!salon.joueurs.some((j) => j.id === salon.hoteId && j.connecte))
+    salon.hoteId = id;
   salon.seq++;
   return { ok: true };
 }
@@ -1817,6 +1820,7 @@ function lancer(salon, id) {
   return { ok: true };
 }
 function expulser(salon, hoteId, cibleId) {
+  if (salon.statut !== "lobby") return { erreur: "expulsion_en_partie" };
   if (salon.hoteId !== hoteId) return { erreur: "hote_seul" };
   if (cibleId === hoteId) return { erreur: "auto_expulsion" };
   const avant = salon.joueurs.length;
@@ -1825,7 +1829,7 @@ function expulser(salon, hoteId, cibleId) {
   salon.seq++;
   return { ok: true };
 }
-var nouvelHote = (salon) => (salon.joueurs.find((j) => j.connecte) || salon.joueurs[0] || {}).id || null;
+var nouvelHote = (salon) => (salon.joueurs.find((j) => j.connecte) || {}).id || null;
 function partir(salon, id) {
   if (!salon.joueurs.some((j) => j.id === id)) return { erreur: "pas_membre" };
   salon.joueurs = salon.joueurs.filter((j) => j.id !== id);
@@ -13327,11 +13331,12 @@ async function cleHmac(secret) {
     ["sign", "verify"]
   );
 }
-async function jetonInvite(env, pseudo) {
+async function jetonInvite(env, pseudo, id = "", dureeSec = 2 * 3600, usage = "invite") {
   const charge = {
-    sub: "invite:" + crypto.randomUUID(),
+    sub: id || "invite:" + crypto.randomUUID(),
     pseudo,
-    exp: Math.floor(Date.now() / 1e3) + 2 * 3600
+    usage,
+    exp: Math.floor(Date.now() / 1e3) + dureeSec
   };
   const corps = b64url(new TextEncoder().encode(JSON.stringify(charge)));
   const sig = await crypto.subtle.sign(
@@ -13354,7 +13359,7 @@ async function verifierInvite(env, jeton) {
   try {
     const c = JSON.parse(new TextDecoder().decode(deB64url(corps)));
     if (!c.sub || c.exp * 1e3 < Date.now()) return null;
-    return { id: c.sub, pseudo: c.pseudo || "" };
+    return { id: c.sub, pseudo: c.pseudo || "", invite: true, ticket: c.usage === "ws-ticket" };
   } catch {
     return null;
   }
@@ -13371,24 +13376,92 @@ async function verifierSupabase(env, jeton) {
 }
 async function identifier(env, requete, url) {
   const entete = requete.headers.get("authorization") || "";
-  const jeton = entete.startsWith("Bearer ") ? entete.slice(7) : url.searchParams.get("jeton") || "";
-  if (!jeton) return null;
-  return await verifierInvite(env, jeton) || verifierSupabase(env, jeton);
+  if (entete.startsWith("Bearer ")) {
+    const jeton = entete.slice(7);
+    const invite = await verifierInvite(env, jeton);
+    if (invite && !invite.ticket) return invite;
+    return verifierSupabase(env, jeton);
+  }
+  const ticketWs = url.searchParams.get("ticket");
+  if (ticketWs) {
+    if (!url.pathname.endsWith("/ws")) return null;
+    const invite = await verifierInvite(env, ticketWs);
+    return invite && invite.ticket ? invite : null;
+  }
+  const ancienJeton = url.searchParams.get("jeton") || "";
+  return ancienJeton ? await verifierInvite(env, ancienJeton) || verifierSupabase(env, ancienJeton) : null;
 }
 var ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 var nouveauCode = () => Array.from(
   crypto.getRandomValues(new Uint8Array(6)),
   (n) => ALPHABET[n % ALPHABET.length]
 ).join("");
+async function lireJsonBorne(requete, maxOctets = 8192) {
+  const declare = Number(requete.headers.get("content-length") || 0);
+  if (declare > maxOctets)
+    return { ok: false, erreur: "corps_trop_volumineux", status: 413 };
+  let brut = "";
+  if (!requete.body) return { ok: true, valeur: {} };
+  const lecteur = requete.body.getReader();
+  const morceaux = [];
+  let taille = 0;
+  try {
+    while (true) {
+      const { value, done } = await lecteur.read();
+      if (done) break;
+      taille += value.byteLength;
+      if (taille > maxOctets) {
+        try {
+          await lecteur.cancel();
+        } catch {
+        }
+        return { ok: false, erreur: "corps_trop_volumineux", status: 413 };
+      }
+      morceaux.push(value);
+    }
+  } catch {
+    return { ok: false, erreur: "corps_invalide", status: 400 };
+  }
+  const concatene = new Uint8Array(taille);
+  let offset = 0;
+  for (const morceau of morceaux) {
+    concatene.set(morceau, offset);
+    offset += morceau.byteLength;
+  }
+  brut = new TextDecoder().decode(concatene);
+  try {
+    const valeur = brut ? JSON.parse(brut) : {};
+    return valeur && typeof valeur === "object" && !Array.isArray(valeur) ? { ok: true, valeur } : { ok: false, erreur: "corps_invalide", status: 400 };
+  } catch {
+    return { ok: false, erreur: "corps_invalide", status: 400 };
+  }
+}
+async function empreinteLimite(valeur) {
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(valeur)));
+  return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
+}
 var worker_default = {
   async fetch(requete, env) {
     const url = new URL(requete.url);
+    const registre = () => env.SALONS.get(env.SALONS.idFromName("__REGISTRE__"));
+    const limiter = async (action, identite, maximum, fenetreMs) => {
+      const cle = await empreinteLimite(action + ":" + identite);
+      const rep = await registre().fetch("https://registre/registre/limite", {
+        method: "POST",
+        body: JSON.stringify({ cle, maximum, fenetreMs })
+      });
+      return rep.status !== 429 && rep.ok;
+    };
     if (requete.method === "OPTIONS") return new Response(null, { headers: CORS });
     if (url.pathname === "/sante") return json({ ok: true, service: "emovie-salons" });
     if (url.pathname === "/invite" && requete.method === "POST") {
       if (!env.GUEST_SECRET) return json({ erreur: "invite_indisponible" }, 503);
-      const corps = await requete.json().catch(() => ({}));
-      const pseudo = String(corps.pseudo || "").trim().slice(0, 24);
+      const ip = requete.headers.get("CF-Connecting-IP") || "inconnu";
+      if (!await limiter("invite", ip, 60, 10 * 60 * 1e3))
+        return json({ erreur: "trop_vite" }, 429);
+      const lu = await lireJsonBorne(requete, 1024);
+      if (!lu.ok) return json({ erreur: lu.erreur }, lu.status || 400);
+      const pseudo = String(lu.valeur.pseudo || "").trim().slice(0, 24);
       if (!pseudo) return json({ erreur: "pseudo_requis" }, 400);
       return json(await jetonInvite(env, pseudo));
     }
@@ -13401,7 +13474,9 @@ var worker_default = {
       const quiAvis = await identifier(env, requete, url);
       if (!quiAvis || quiAvis.invite || String(quiAvis.id).startsWith("invite:"))
         return json({ erreur: "compte_requis" }, 401);
-      const corps = await requete.json().catch(() => ({}));
+      const lu = await lireJsonBorne(requete, 4096);
+      if (!lu.ok) return json({ erreur: lu.erreur }, lu.status || 400);
+      const corps = lu.valeur;
       const registreAvis = env.SALONS.get(env.SALONS.idFromName("__REGISTRE__"));
       return registreAvis.fetch("https://registre/registre/avis", {
         method: "POST",
@@ -13410,8 +13485,19 @@ var worker_default = {
     }
     const qui = await identifier(env, requete, url);
     if (!qui) return json({ erreur: "non_connecte" }, 401);
+    if (url.pathname === "/ws-ticket" && requete.method === "POST") {
+      if (!env.GUEST_SECRET) return json({ erreur: "ticket_indisponible" }, 503);
+      if (!await limiter("ws-ticket", qui.id, 60, 60 * 1e3))
+        return json({ erreur: "trop_vite" }, 429);
+      const ticket = await jetonInvite(env, qui.pseudo || "Joueur", qui.id, 90, "ws-ticket");
+      return json({ ticket: ticket.jeton, expireDans: 90 });
+    }
     if (url.pathname === "/salons" && requete.method === "POST") {
-      const corps = await requete.json().catch(() => ({}));
+      if (!await limiter("creation", qui.id, 20, 10 * 60 * 1e3))
+        return json({ erreur: "trop_vite" }, 429);
+      const lu = await lireJsonBorne(requete, 8192);
+      if (!lu.ok) return json({ erreur: lu.erreur }, lu.status || 400);
+      const corps = lu.valeur;
       for (let essai = 0; essai < 5; essai++) {
         const code = nouveauCode();
         const stub = env.SALONS.get(env.SALONS.idFromName(code));
@@ -13438,11 +13524,14 @@ var worker_default = {
       }
       return json({ erreur: "creation_impossible" }, 500);
     }
-    const registre = () => env.SALONS.get(env.SALONS.idFromName("__REGISTRE__"));
     if (url.pathname === "/publics" && requete.method === "GET")
       return registre().fetch("https://registre/registre/publics");
     if (url.pathname === "/matchmaking" && requete.method === "POST") {
-      const corps = await requete.json().catch(() => ({}));
+      if (!await limiter("matchmaking", qui.id, 30, 10 * 60 * 1e3))
+        return json({ erreur: "trop_vite" }, 429);
+      const lu = await lireJsonBorne(requete, 4096);
+      if (!lu.ok) return json({ erreur: lu.erreur }, lu.status || 400);
+      const corps = lu.valeur;
       return registre().fetch("https://registre/registre/matchmaking", {
         method: "POST",
         body: JSON.stringify({
@@ -13501,6 +13590,10 @@ var Salon = class {
       m && m.echeance ? m.echeance(this.salon) : null
     ].filter((x) => x && x > Date.now());
     const cible = echeances.length ? Math.min(...echeances, this.salon.expireA) : this.salon.expireA;
+    if (typeof this.ctx.storage.getAlarm === "function") {
+      const deja = await this.ctx.storage.getAlarm();
+      if (deja === cible) return;
+    }
     await this.ctx.storage.setAlarm(cible);
   }
   // Avance chrono/revelation si l'echeance serveur est passee.
@@ -13550,11 +13643,18 @@ var Salon = class {
   diffuser() {
     for (const ws of this.ctx.getWebSockets()) {
       try {
-        const { uid } = ws.deserializeAttachment() || {};
-        ws.send(JSON.stringify({
-          type: "etat",
-          salon: vuePour(this.salon, uid || "")
-        }));
+        const att = ws.deserializeAttachment() || {};
+        const { uid } = att;
+        if (!uid || !this.salon.joueurs.some((j) => j.id === uid)) {
+          if (!att.connecteA || Date.now() - att.connecteA > 15e3) {
+            try {
+              ws.close(4003, "pas_membre");
+            } catch {
+            }
+          }
+          continue;
+        }
+        ws.send(JSON.stringify({ type: "etat", salon: vuePour(this.salon, uid) }));
       } catch {
       }
     }
@@ -13590,6 +13690,31 @@ var Salon = class {
         JSON.stringify(avis)
       );
       return json(classementAvis(avis, corps.uid));
+    }
+    if (url.pathname === "/registre/limite" && requete.method === "POST") {
+      const lu = await lireJsonBorne(requete, 2048);
+      if (!lu.ok) return json({ erreur: lu.erreur }, lu.status || 400);
+      const cle = String(lu.valeur.cle || "").slice(0, 64);
+      const maximum = Math.max(1, Math.min(100, Math.round(Number(lu.valeur.maximum) || 1)));
+      const fenetreMs = Math.max(1e3, Math.min(36e5, Number(lu.valeur.fenetreMs) || 6e4));
+      if (!cle) return json({ erreur: "cle_requise" }, 400);
+      const ligneLimites = [...this.sql.exec("SELECT valeur FROM etat WHERE cle='limites'")][0];
+      const limites = ligneLimites ? JSON.parse(ligneLimites.valeur) : {};
+      const maintenantMs = Date.now();
+      for (const [k, v] of Object.entries(limites))
+        if (!v || maintenantMs - v.debut >= v.fenetreMs) delete limites[k];
+      let entree = limites[cle];
+      if (!entree || maintenantMs - entree.debut >= fenetreMs)
+        entree = limites[cle] = { debut: maintenantMs, fenetreMs, compte: 0 };
+      if (entree.compte >= maximum) {
+        this.sql.exec("INSERT INTO etat(cle,valeur) VALUES('limites',?) ON CONFLICT(cle) DO UPDATE SET valeur=excluded.valeur", JSON.stringify(limites));
+        return json({ erreur: "trop_vite", reessaieDansMs: Math.max(0, entree.debut + fenetreMs - maintenantMs) }, 429);
+      }
+      entree.compte++;
+      const cles = Object.entries(limites).sort((a, b) => a[1].debut - b[1].debut);
+      for (const [k] of cles.slice(0, Math.max(0, cles.length - 3e3))) delete limites[k];
+      this.sql.exec("INSERT INTO etat(cle,valeur) VALUES('limites',?) ON CONFLICT(cle) DO UPDATE SET valeur=excluded.valeur", JSON.stringify(limites));
+      return json({ ok: true, restant: Math.max(0, maximum - entree.compte) });
     }
     if (url.pathname === "/registre/publics") {
       this.ecrireRegistre(reg);
@@ -13633,7 +13758,7 @@ var Salon = class {
               gameId: entree.gameId,
               variante: entree.variante,
               visibilite: "prive",
-              joueursMin: wanted,
+              joueursMin: Math.min(2, wanted),
               joueursMax: wanted,
               difficulte: entree.difficulte,
               hote: { id: groupe[0].uid, pseudo: groupe[0].pseudo, connecte: false },
@@ -13693,30 +13818,57 @@ var Salon = class {
     if (!this.salon || Date.now() > this.salon.expireA)
       return json({ erreur: "salon_introuvable" }, 404);
     await this.avancerTemps();
-    if (url.pathname === "/etat") return json({ salon: vuePour(this.salon, url.searchParams.get("uid") || "") });
+    if (url.pathname === "/etat") {
+      const uid = url.searchParams.get("uid") || "";
+      if (!uid || !this.salon.joueurs.some((j) => j.id === uid))
+        return json({ erreur: "pas_membre" }, 403);
+      return json({ salon: vuePour(this.salon, uid) });
+    }
     if (url.pathname === "/ws") {
       if (requete.headers.get("upgrade") !== "websocket")
         return json({ erreur: "websocket_requis" }, 426);
+      const uid = url.searchParams.get("uid") || "";
+      if (!uid) return json({ erreur: "non_connecte" }, 401);
       const paire = new WebSocketPair();
       const [client, serveur] = Object.values(paire);
-      const uid = url.searchParams.get("uid");
       this.ctx.acceptWebSocket(serveur, [uid]);
-      serveur.serializeAttachment({ uid, pseudo: url.searchParams.get("pseudo") || "" });
-      serveur.send(JSON.stringify({ type: "etat", salon: vuePour(this.salon, uid || "") }));
+      serveur.serializeAttachment({ uid, pseudo: url.searchParams.get("pseudo") || "", connecteA: Date.now() });
       return new Response(null, { status: 101, webSocket: client });
     }
     return json({ erreur: "introuvable" }, 404);
   }
   async webSocketMessage(ws, brut) {
     const { uid, pseudo } = ws.deserializeAttachment() || {};
+    const texte2 = typeof brut === "string" ? brut : brut instanceof ArrayBuffer ? new TextDecoder().decode(brut) : "";
+    if (!texte2 || new TextEncoder().encode(texte2).byteLength > 8192) {
+      try {
+        ws.send(JSON.stringify({ type: "erreur", erreur: "message_trop_volumineux" }));
+      } catch {
+      }
+      return;
+    }
     let msg;
     try {
-      msg = JSON.parse(brut);
+      msg = JSON.parse(texte2);
     } catch {
       return;
     }
     if (!this.salon || !uid) return;
     await this.avancerTemps();
+    const estMembre = this.salon.joueurs.some((j) => j.id === uid);
+    if (msg.type !== "rejoindre" && !estMembre) {
+      ws.send(JSON.stringify({
+        type: "erreur",
+        erreur: "pas_membre",
+        actionId: msg.actionId || null,
+        seq: this.salon.seq
+      }));
+      try {
+        ws.close(4003, "pas_membre");
+      } catch {
+      }
+      return;
+    }
     if (msg.type === "sync") {
       ws.send(JSON.stringify({ type: "etat", salon: vuePour(this.salon, uid) }));
       return;
@@ -13756,9 +13908,20 @@ var Salon = class {
       case "rejoindre":
         r = rejoindre(this.salon, { id: uid, pseudo: msg.pseudo || pseudo, avatar: msg.avatar });
         break;
-      case "chat":
-        r = ajouterChat(this.salon, uid, msg.texte);
+      case "chat": {
+        const maintenantChat = Date.now();
+        if (!this.salon.limitesChat) this.salon.limitesChat = {};
+        for (const id of Object.keys(this.salon.limitesChat))
+          if (!this.salon.joueurs.some((j) => j.id === id)) delete this.salon.limitesChat[id];
+        const dates = (this.salon.limitesChat[uid] || []).filter((t) => maintenantChat - t < 1e4);
+        if (dates.length >= 5) r = { erreur: "trop_vite" };
+        else {
+          dates.push(maintenantChat);
+          this.salon.limitesChat[uid] = dates;
+          r = ajouterChat(this.salon, uid, msg.texte, maintenantChat);
+        }
         break;
+      }
       case "jeu": {
         const m = moteurDe(this.salon);
         if (m) r = m.action(this.salon, uid, msg);
@@ -13789,11 +13952,28 @@ var Salon = class {
       case "equipe":
         r = changerEquipe(this.salon, uid, msg.equipe);
         break;
-      case "lancer":
-        r = lancer(this.salon, uid);
+      case "lancer": {
+        const candidat = structuredClone(this.salon);
+        r = lancer(candidat, uid);
+        if (!r.erreur) {
+          let depart = { ok: true };
+          if (candidat.jeuId === JEU_ESPRIT)
+            depart = demarrerEsprit(candidat, candidat.config);
+          else if (candidat.jeuId === JEU_CONNAISSANCE)
+            depart = demarrerConnaissance(candidat, candidat.config);
+          else if (candidat.jeuId === JEU_PILOTE) depart = demarrerPartie(candidat);
+          else if (candidat.jeuId === JEU_IMPOSTEUR) depart = demarrerImposteur(candidat);
+          else if (candidat.jeuId === JEU_BRACKET) depart = demarrerBracket(candidat);
+          if (depart && depart.erreur) r = depart;
+          else {
+            this.salon = candidat;
+            r = { ok: true };
+          }
+        }
         break;
+      }
       case "expulser":
-        r = expulser(this.salon, uid, msg.cibleId);
+        r = this.salon.statut !== "lobby" ? { erreur: "expulsion_en_partie" } : expulser(this.salon, uid, msg.cibleId);
         break;
       case "partir":
         r = partir(this.salon, uid);
@@ -13874,15 +14054,6 @@ var Salon = class {
         seq: this.salon.seq
       }));
       return;
-    }
-    if (msg.type === "lancer") {
-      if (this.salon.jeuId === JEU_ESPRIT)
-        demarrerEsprit(this.salon, this.salon.config);
-      else if (this.salon.jeuId === JEU_CONNAISSANCE)
-        demarrerConnaissance(this.salon, this.salon.config);
-      else if (this.salon.jeuId === JEU_PILOTE) demarrerPartie(this.salon);
-      else if (this.salon.jeuId === JEU_IMPOSTEUR) demarrerImposteur(this.salon);
-      else if (this.salon.jeuId === JEU_BRACKET) demarrerBracket(this.salon);
     }
     if (msg.type === "partir" || msg.type === "expulser") this.avanceDepart();
     if (this.salon.seq === seqAvantAction) this.salon.seq++;
