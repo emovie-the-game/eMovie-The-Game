@@ -16,7 +16,7 @@
   }
   function charger() {
     if (L) return Promise.resolve(L);
-    return import('./esprit-logic.js?v=1.0.41').then(function (m) {
+    return import('./esprit-logic.js?v=1.0.42').then(function (m) {
       L = m; return m;
     });
   }

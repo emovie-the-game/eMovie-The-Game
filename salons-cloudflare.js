@@ -1782,9 +1782,16 @@ const EMOVIE_SALONS_CF = (() => {
     }
     if (nom === 'qiduel_join_room') {
       const code = String(args.p_code || '').trim().toUpperCase();
-      const { r } = await appelWorker('/salons/' + encodeURIComponent(code), ctx);
+      const { r, data } = await appelWorker('/salons/' + encodeURIComponent(code), ctx);
       if (r.status === 404) throw repliSupabase(); // ancien code Supabase
-      if (!r.ok) throw repliSupabase();
+      /* Depuis v1.0.41 (salons privés), sonder l'état d'un salon dont
+         on n'est pas encore membre répond 403 pas_membre : c'est la
+         preuve que le salon Cloudflare existe, pas un échec. Le
+         traiter comme un échec envoyait tout le monde en repli
+         Supabase -> « Salon introuvable » pour tous les salons. */
+      const salonExiste = r.ok ||
+        (r.status === 403 && data && data.erreur === 'pas_membre');
+      if (!salonExiste) throw repliSupabase();
       await ouvrirEntree(code, { pseudo: args.p_pseudo,
         jeton: ctx.jeton, id: ctx.uid });
       return { room_id: PREFIXE_CF + code, code };
