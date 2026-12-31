@@ -609,14 +609,14 @@
     nbJoueurs: 4, categorie: 'melange', manches: 3, toursIndices: 2,
     discussion: 60, difficulte: 'normal', secondeChance: true });
   var chronoInt = null, chronoRestant = 0, chronoPause = false;
-  var botsIndices = {}; /* index joueur -> niveau Super i */
+  var botsIndices = {}; /* index joueur -> niveau Spark */
   function niveauBot(id) {
     return (partie && partie.bots && partie.bots[id]) || null;
   }
   function botReflechit(id, suite) {
     var BOT = global.EMOVIE_BOT_SUPERI;
     var niveau = niveauBot(id) || 'normal';
-    montrer('<p class="partie-etape">🤖 Super i</p>' +
+    montrer('<p class="partie-etape">🤖 Spark</p>' +
       '<h2>' + esc(nom(id)) + ' réfléchit…</h2>' +
       bouton('imp-quitter', 'Quitter la partie', true));
     brancherQuitter();
@@ -827,8 +827,8 @@
       '<div style="display:grid;gap:8px">' + nomsHtml + '</div>' +
       (global.EMOVIE_BOT_SUPERI && cfg.nbJoueurs < 12
         ? '<div class="superi-ajout">' +
-          bouton('imp-ajouter-bot', '🤖 Ajouter Super i (joue tout seul)', true) +
-          '<div class="rech-chips" role="group" aria-label="Niveau de Super i">' +
+          bouton('imp-ajouter-bot', '🤖 Ajouter Spark (joue tout seul)', true) +
+          '<div class="rech-chips" role="group" aria-label="Niveau de Spark">' +
           Object.keys(global.EMOVIE_BOT_SUPERI.NIVEAUX).map(function (idN) {
             var n = global.EMOVIE_BOT_SUPERI.NIVEAUX[idN];
             var actif = global.EMOVIE_BOT_SUPERI.choixNiveau() === idN;
@@ -914,8 +914,8 @@
     var btnBot = document.getElementById('imp-ajouter-bot');
     if (btnBot) btnBot.addEventListener('click', function () {
       lireNoms();
-      var nomBot = 'Super i', k = 2;
-      while (cfg.noms.indexOf(nomBot) >= 0) { nomBot = 'Super i ' + k; k++; }
+      var nomBot = 'Spark', k = 2;
+      while (cfg.noms.indexOf(nomBot) >= 0) { nomBot = 'Spark ' + k; k++; }
       cfg.noms[cfg.nbJoueurs] = nomBot;
       botsIndices[cfg.nbJoueurs] = global.EMOVIE_BOT_SUPERI
         ? global.EMOVIE_BOT_SUPERI.choixNiveau() : 'normal';

@@ -46,7 +46,7 @@
       '<p class="code-salon-geant" aria-label="Code du salon ' + esc(code) + '">' +
       esc(code) + '</p>' + partageSalonHtml(code, nomJeu);
   }
-  /* Super i en ligne : seulement dans un vrai salon Cloudflare
+  /* Spark en ligne : seulement dans un vrai salon Cloudflare
      (roomId « cf:… »), jamais dans le repli Supabase, et seulement
      côté hôte. Le bot entre comme invité depuis ce téléphone. */
   function superiOnlineHtml(code, roomId, hote) {
@@ -107,7 +107,7 @@
     { id: 'rapproche-zero', nom: 'Rapproche du Zéro', icone: '🎯', priorite: 1,
       univers: ['culture'], min: 1, max: 2, duree: '2 min', zero: true,
       duel: 'zero', scoring: 'objectif', catalogue: ['F021', 'A021', 'C024'],
-      regle: 'Devine le vrai nombre en secret. Le plus proche marque 1 point de manche (égalité : 1 point chacun) et ton écart s’ajoute au total. Duel même téléphone, solo contre Super i ou duel en ligne.' },
+      regle: 'Devine le vrai nombre en secret. Le plus proche marque 1 point de manche (égalité : 1 point chacun) et ton écart s’ajoute au total. Duel même téléphone, solo contre Spark ou duel en ligne.' },
     { id: 'xi-aveugle', nom: 'XI à l’aveugle', icone: '🧩', priorite: 1,
       univers: ['football'], min: 1, max: 2, duree: '5 min', scoring: 'objectif',
       duel: 'xi', catalogue: ['F091', 'F093'],
@@ -817,7 +817,7 @@
   }
   function joueursLocaux() { try { return JSON.parse(global.localStorage.getItem('qiduel-joueurs-locaux') || '[]')
     .filter(function (n) { return !/^super i( \d+)?$/i.test(String(n || '').trim()); }); } catch (e) { return []; } }
-  /* ---------- Super i dans les formats locaux Soirée ----------
+  /* ---------- Spark dans les formats locaux Soirée ----------
      Le bot natif (bot-superi.js) joue DANS chaque moteur local de ce
      fichier : session générique (tous les kinds), Compose Trio/Five/XI
      (enchères, choix forcé, anciens modes, surenchère, vote), XI à
@@ -880,8 +880,8 @@
   }
   function nomBotSuperiLibre(noms) {
     var pris = (noms || []).map(function (n) { return norm(n); });
-    var nom = 'Super i', k = 2;
-    while (pris.indexOf(norm(nom)) >= 0) { nom = 'Super i ' + k; k++; }
+    var nom = 'Spark', k = 2;
+    while (pris.indexOf(norm(nom)) >= 0) { nom = 'Spark ' + k; k++; }
     return nom;
   }
   /* Ne persiste que les humains : un bot ne devient jamais un
@@ -906,7 +906,7 @@
     });
     return bots;
   }
-  /* Widget lobby commun : « 🤖 Ajouter Super i » + chips
+  /* Widget lobby commun : « 🤖 Ajouter Spark » + chips
      Normal/Expert/Dieu + bots ajoutés retirables. botsListe :
      [{nom, niveau}]. cb : {ajouter, retirer(index), niveau(id)}. */
   function htmlSuperi(botsListe, peutAjouter) {
@@ -916,8 +916,8 @@
     return '<div class="superi-ajout">' +
       (peutAjouter
         ? '<button class="suggestion" type="button" data-superi-ajouter>' +
-          '🤖 Ajouter Super i</button>' : '') +
-      '<div class="rech-chips" role="group" aria-label="Niveau de Super i">' +
+          '🤖 Ajouter Spark</button>' : '') +
+      '<div class="rech-chips" role="group" aria-label="Niveau de Spark">' +
       Object.keys(B.NIVEAUX).map(function (id) {
         var n = B.NIVEAUX[id];
         return '<button class="rech-chip' + (niveau === id ? ' actif' : '') +
@@ -934,7 +934,7 @@
               n.nom + ' ✕</button>';
           }).join('') + '</div>'
         : '') +
-      '<p class="c300-meta">Super i joue tout seul, en local sur ce ' +
+      '<p class="c300-meta">Spark joue tout seul, en local sur ce ' +
       'téléphone. Plusieurs bots possibles quand le format le permet.</p></div>';
   }
   function brancherSuperi(f, cb) {
@@ -961,7 +961,7 @@
   /* Lobbies 2 slots : botsSlots {0|1: {nom, niveau}}, sync()
      reflète les bots dans les champs du lobby (nom, lecture seule,
      nombre de joueurs…). Premier bot en slot 2, second en slot 1 :
-     un humain + Super i, ou Super i contre Super i. */
+     un humain + Spark, ou Spark contre Spark. */
   function majSlotsSuperi(f, zoneId, botsSlots, sync) {
     var liste = Object.keys(botsSlots).sort().map(function (slot) {
       return { slot: Number(slot), nom: botsSlots[slot].nom,
@@ -1010,7 +1010,7 @@
   function ecranBotSuperi(nom, niveau, extra, quitter) {
     var B = botSuperi();
     var n = B && B.NIVEAUX[niveau] ? B.NIVEAUX[niveau] : null;
-    var f = montrer('<p class="c300-meta">🤖 Super i' +
+    var f = montrer('<p class="c300-meta">🤖 Spark' +
       (n ? ' · ' + n.icone + ' ' + n.nom : '') + '</p>' +
       '<h2>' + esc(nom) + ' réfléchit…</h2>' + (extra || '') +
       '<button class="suggestion" type="button" id="superi-quitter">' +
@@ -1643,7 +1643,7 @@
   }
   function appliquerDecisionComposeSuperi(s, d) {
     var C = composeApi();
-    if (!d) throw new Error('Super i : aucune décision Compose');
+    if (!d) throw new Error('Spark : aucune décision Compose');
     if (d.type === 'prix') return C.proposerPrix(s, d.joueur, d.prix);
     if (d.type === 'accepter') return C.accepterEnchere(s, d.joueur);
     if (d.type === 'joker-enchere') return C.utiliserJokerEnchere(s, d.joueur);
@@ -1656,7 +1656,7 @@
     if (d.type === 'vote') return C.voter(s, d.joueur);
     if (d.type === 'joker-compose') return C.utiliserJokerCompose(s, d.joueur);
     if (d.type === 'choisir') return C.choisir(s, d.joueur, d.id);
-    throw new Error('Super i : décision Compose inconnue ' + d.type);
+    throw new Error('Spark : décision Compose inconnue ' + d.type);
   }
   function appliquerComposeBotSuperi(s, niveau, rng) {
     var d = deciderComposeSuperi(s, niveau, rng);
@@ -2215,7 +2215,7 @@
       if (ui.mode === 'online') {
         if (Object.keys(bots).length) {
           f.querySelector('#soiree-erreur').textContent =
-            '⚠️ Super i joue en local : choisis le mode pass-and-play, ou retire le bot pour le salon en ligne.';
+            '⚠️ Spark joue en local : choisis le mode pass-and-play, ou retire le bot pour le salon en ligne.';
           return;
         }
         return ecranOnline(pseudoSalonSoiree(), manches);
@@ -3495,8 +3495,8 @@
       'pour choisir dans tout l’historique du club révélé — le piège reste actif. XI 4-3-3, aucun doublon.</p>' +
       htmlTerrainXI(new Array(11).fill(null), 9, '⚽ Ton XI se remplit sur le terrain') +
       '<div class="compose-modes" role="radiogroup" aria-label="Mode">' +
-      '<button type="button" class="compose-mode actif" data-loto-mode="ia"><strong>🤖 Solo contre Super i</strong>' +
-      '<span>Super i compose son XI et te piège quand tu tombes sur une case piégée. Niveau ci-dessous.</span></button>' +
+      '<button type="button" class="compose-mode actif" data-loto-mode="ia"><strong>🤖 Solo contre Spark</strong>' +
+      '<span>Spark compose son XI et te piège quand tu tombes sur une case piégée. Niveau ci-dessous.</span></button>' +
       '<button type="button" class="compose-mode" data-loto-mode="duel"><strong>⚔️ Duel même téléphone</strong>' +
       '<span>Deux joueurs, grille commune, on se passe le téléphone.</span></button></div>' +
       '<div class="compose-noms"><label>Joueur 1<input class="rech-input" id="loto-nom1" maxlength="20" value="' +
@@ -3515,7 +3515,7 @@
       '<button class="suggestion" type="button" id="loto-retour">Retour</button>');
     var mode = 'ia';
     var botsSlotsLoto = botSuperi()
-      ? { 1: { nom: 'Super i', niveau: niveauSuperiChoisi() } } : {};
+      ? { 1: { nom: 'Spark', niveau: niveauSuperiChoisi() } } : {};
     function syncBotsLoto() {
       [0, 1].forEach(function (slot) {
         var input = f.querySelector('#loto-nom' + (slot + 1));
@@ -3577,7 +3577,7 @@
       var botsLoto = botsDepuisSlotsSuperi(botsSlotsLoto, 2);
       var joueurs = [f.querySelector('#loto-nom1').value.trim() || 'Joueur 1',
         f.querySelector('#loto-nom2').value.trim() || 'Joueur 2'];
-      /* Avec Super i, le moteur tourne en duel et c'est notre
+      /* Avec Spark, le moteur tourne en duel et c'est notre
          conducteur qui joue les tours bot (niveaux, pièges). Sans
          bot-superi.js, repli sur l'ancienne IA du moteur. */
       var modeMoteur = Object.keys(botsLoto).length && botSuperi()
@@ -3632,7 +3632,7 @@
     var acteurLoto = s.phase === 'grille' ? s.actif
       : s.phase === 'revelation' ? L.choisisseur(s) : null;
     if (acteurLoto != null && botsLoto[acteurLoto]) {
-      /* Tour Super i : ouvrir une case inconnue, placer, ou choisir
+      /* Tour Spark : ouvrir une case inconnue, placer, ou choisir
          dans le piège de l'adversaire. */
       var niveauBotLoto = botsLoto[acteurLoto];
       ecranBotSuperi(s.joueurs[acteurLoto], niveauBotLoto,
@@ -3983,11 +3983,11 @@
   }
   function lancerMission3Local(fmt, joueurs, ia, reglages, botsListe) {
     var M = global.EMOVIE_MISSION3, m = fmt.mission3, etat;
-    /* Super i : un ou plusieurs bots après les humains. L'ancien
+    /* Spark : un ou plusieurs bots après les humains. L'ancien
        paramètre ia reste accepté comme un bot unique. */
     var bots = (botsListe || []).slice();
     if (ia && !bots.length)
-      bots = [{ nom: 'Super i', niveau: niveauSuperiChoisi() }];
+      bots = [{ nom: 'Spark', niveau: niveauSuperiChoisi() }];
     var nomsTous = joueurs.concat(bots.map(function (b) { return b.nom; }));
     if (m.jeu === 'culture') {
       var diff = reglages.difficulte === 'progressive' ? 0 : Number(reglages.difficulte);
@@ -4862,7 +4862,7 @@
     var f = montrer(htmlParfait(s, { online: false }), !!preserver);
     if (s.phase === 'vote' &&
         aucunHumainSuperi(s.joueurs, botsParfait)) {
-      /* Vote du groupe sans humain : Super i tranche case par case
+      /* Vote du groupe sans humain : Spark tranche case par case
          à la renommée. Avec un humain, c'est lui le juge. */
       var caseVote = s.votes.findIndex(function (v) { return v === null; });
       if (caseVote >= 0)
@@ -5104,7 +5104,7 @@
       '<li><b>Point de manche :</b> le plus proche du vrai nombre marque <b>1 point</b>. Égalité d’écart : <b>1 point chacun</b>.</li>' +
       '<li><b>Écart total :</b> ton écart s’ajoute aussi à ton total (exact = +0). À égalité de points en fin de partie, le plus petit écart total gagne.</li>' +
       '<li><b>Manches réglables :</b> de 1 à 10, 3 par défaut. Révélation immédiate après les deux réponses, bouton suite pour enchaîner vite.</li>' +
-      '<li><b>Solo contre Super i 🤖 :</b> le bot est étiqueté comme tel, en Normal, Expert ou Dieu. Plus le niveau est haut, plus son estimation est précise et rapide. Ce n’est pas un faux joueur.</li>' +
+      '<li><b>Solo contre Spark 🤖 :</b> le bot est étiqueté comme tel, en Normal, Expert ou Dieu. Plus le niveau est haut, plus son estimation est précise et rapide. Ce n’est pas un faux joueur.</li>' +
       '<li><b>Duel en ligne 🌐 :</b> 2 joueurs, chacun son téléphone, mêmes règles, réponses secrètes côté serveur jusqu’à la révélation.</li>' +
       '</ul></details>';
   }
@@ -5126,7 +5126,7 @@
         '<button type="button" class="compose-mode actif" data-zero-mode="duel">' +
         '<strong>⚔️ Duel simultané</strong><span>2 joueurs, même téléphone. Réponses secrètes sur la même question, révélation immédiate.</span></button>' +
         '<button type="button" class="compose-mode" data-zero-mode="ia">' +
-        '<strong>🤖 Solo contre Super i</strong><span>Tu réponds, Super i répond aussi en secret. Niveau Normal, Expert ou Dieu ci-dessous.</span></button></div>' +
+        '<strong>🤖 Solo contre Spark</strong><span>Tu réponds, Spark répond aussi en secret. Niveau Normal, Expert ou Dieu ci-dessous.</span></button></div>' +
         '<div class="compose-noms">' +
         '<label>Joueur 1<input class="rech-input" id="zero-nom1" maxlength="20" value="' +
         esc(noms[0] || 'Joueur 1') + '"></label>' +
@@ -5215,7 +5215,7 @@
         var botsZero = botsDepuisSlotsSuperi(botsSlotsZero, 2);
         var joueurs = [f.querySelector('#zero-nom1').value.trim() || 'Joueur 1',
           f.querySelector('#zero-nom2').value.trim() || 'Joueur 2'];
-        /* Avec Super i, moteur en duel : notre conducteur fait
+        /* Avec Spark, moteur en duel : notre conducteur fait
            répondre le bot en secret, au niveau choisi. */
         var modeMoteur = Object.keys(botsZero).length && botSuperi()
           ? 'duel' : modeChoisi;
@@ -5303,14 +5303,14 @@
     }
     var f = montrer('<p class="c300-meta">Manche ' + (s.tour + 1) + '/' + s.tours +
       ' · à ' + esc(s.joueurs[j]) +
-      (s.mode === 'ia' ? ' · contre Super i 🤖' : '') + '</p>' + htmlScoresZero(s) +
+      (s.mode === 'ia' ? ' · contre Spark 🤖' : '') + '</p>' + htmlScoresZero(s) +
       '<article class="compose-hero zero-hero"><div><h2>' + esc(texteJoueur(q2.question)) + '</h2>' +
       '<p>Le plus proche du vrai nombre marque 1 point et prend le plus petit écart.</p></div></article>' +
       '<label>Ta réponse en ' + esc(q2.unite || 'nombre') +
       '<input class="rech-input zero-reponse" id="zero-reponse" type="number" min="0" step="any" inputmode="decimal"></label>' +
       '<p class="c300-erreur" id="zero-erreur" role="alert"></p>' +
       '<button class="btn btn-creer" type="button" id="zero-valider">' +
-      (s.mode === 'ia' ? 'Valider — Super i répond aussi' : 'Valider en secret') + '</button>' +
+      (s.mode === 'ia' ? 'Valider — Spark répond aussi' : 'Valider en secret') + '</button>' +
       '<button class="suggestion" type="button" id="zero-quitter">Quitter</button>');
     f.querySelector('#zero-quitter').onclick = ouvrir;
     f.querySelector('#zero-valider').onclick = function () {

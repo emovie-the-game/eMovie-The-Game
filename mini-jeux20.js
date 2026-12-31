@@ -704,14 +704,14 @@
     return S.joueurs.map(function () { return { bonnes: 0, mauvaises: 0, gagnes: 0, perdus: 0 }; });
   }
 
-  /* ---------- Super i : bot natif dans tous les mini-jeux ----------
+  /* ---------- Spark : bot natif dans tous les mini-jeux ----------
      S.bots = { indexJoueur: 'normal'|'expert'|'dieu' }.
      Décisions via global.EMOVIE_BOT_SUPERI (bot-superi.js) quand il
-     est chargé ; secours local identique sinon, pour que Super i
+     est chargé ; secours local identique sinon, pour que Spark
      reste jouable même si le script du bot n'a pas encore chargé.
      Dieu : quasi parfait et éclair · Expert : très fort ·
      Normal : fort mais lent et faillible. Aucun faux bot : chaque
-     moteur ci-dessous fait jouer Super i par ses vraies actions,
+     moteur ci-dessous fait jouer Spark par ses vraies actions,
      et ses choix secrets ne sont jamais affichés à l'écran. */
   var NIVEAUX_BOT_SECOURS = {
     normal: { id:'normal', nom:'Normal', icone:'🟢', precision:0.68,
@@ -812,7 +812,7 @@
     });
   }
   /* Écran d'attente sans aucun secret : remplace le passe-l'appareil
-     et les écrans de choix secret quand c'est Super i qui joue. */
+     et les écrans de choix secret quand c'est Spark qui joue. */
   function botReflechit(i, texte, suite, facteur) {
     var n = infoBot(i);
     montrer('<div class="mj-secret"><div class="mj-gros">🤖</div>' +
@@ -844,7 +844,7 @@
       botApres(i, function () { if (peut(i)) buzz(i); });
     });
   }
-  /* Indices écrits de Super i maître des indices (Mot Interdit) :
+  /* Indices écrits de Spark maître des indices (Mot Interdit) :
      aucun ne contient le mot ni un mot interdit (vérifié par les
      tests) ; du plus vague au plus précis. */
   var INDICES_MOT_BOT = {
@@ -945,7 +945,7 @@
       'Elle monte puis descend, environ deux fois par jour',
       'Les pêcheurs consultent ses horaires']
   };
-  /* Indice d’Undercover de Super i : décrit son mot sans le dire. */
+  /* Indice d’Undercover de Spark : décrit son mot sans le dire. */
   var INDICES_UNDERCOVER_BOT = {
     'Chat': 'Animal domestique qui miaule',
     'Tigre': 'Grand félin rayé, très dangereux',
@@ -1326,12 +1326,12 @@
   function lobby(jeuId, soiree5, filtreSoiree) {
     var jeu = jeuId ? PAR_ID[jeuId] : null;
     var noms = nomsLocaux().filter(function (n) {
-      return !/^Super i( \d+)?$/.test(n); });
+      return !/^Spark( \d+)?$/.test(n); });
     if (!noms.length) noms = ['Joueur 1'];
     var max = jeu ? jeu.max : 4, min = jeu ? jeu.min : 2;
-    /* Entrées du lobby : humains éditables + Super i (plusieurs bots
+    /* Entrées du lobby : humains éditables + Spark (plusieurs bots
        possibles, dans la limite max du jeu). Retirer un humain permet
-       le vrai solo : 1 humain + Super i, même dans les jeux à 2. */
+       le vrai solo : 1 humain + Spark, même dans les jeux à 2. */
     var entrees = noms.slice(0, Math.max(1, Math.min(max, noms.length)))
       .map(function (n) { return { nom: n, bot: null }; });
     var niveauChoisi = choixNiveauBot();
@@ -1358,12 +1358,12 @@
         '<div class="mj-meta"><span>📱 Un téléphone</span><span>👥 ' + min + '–' + max +
         ' joueurs</span>' + (jeu ? '<span>⏱ ' + jeu.duree + '</span>' : '<span>🎮 5 jeux</span>') +
         (entrees.some(function (e) { return e.bot; })
-          ? '<span>🤖 Super i joue tout seul</span>' : '') + '</div>' +
+          ? '<span>🤖 Spark joue tout seul</span>' : '') + '</div>' +
         '<div class="mj-regles">' + regles.map(function (r) {
           return '<p>' + esc(r) + '</p>'; }).join('') + '</div>' +
         '<div id="mj-joueurs">' + entrees.map(function (e, i) {
           return '<div class="mj-joueur-ligne"><label>' +
-            (e.bot ? '🤖 Super i · ' + niv[e.bot].icone + ' ' + niv[e.bot].nom
+            (e.bot ? '🤖 Spark · ' + niv[e.bot].icone + ' ' + niv[e.bot].nom
                    : 'Joueur ' + (i + 1)) +
             '<input class="mj-nom" data-index="' + i + '" maxlength="20" value="' +
             esc(e.nom) + '"' + (e.bot ? ' disabled' : '') + '></label>' +
@@ -1374,10 +1374,10 @@
         }).join('') + '</div>' +
         '<button class="mj-btn alt" id="mj-ajouter"' +
         (entrees.length >= max ? ' disabled' : '') + '>＋ Ajouter un joueur</button>' +
-        '<div class="mj-bot-panel"><b>🤖 Super i, le bot</b>' +
+        '<div class="mj-bot-panel"><b>🤖 Spark, le bot</b>' +
         '<p class="mj-note">Ajoute-le pour jouer en solo ou compléter la partie : ' +
         'il joue vraiment, tout seul, dans ce jeu.</p>' +
-        '<div class="mj-bot-chips" role="group" aria-label="Niveau de Super i">' +
+        '<div class="mj-bot-chips" role="group" aria-label="Niveau de Spark">' +
         Object.keys(niv).map(function (id) {
           return '<button class="rech-chip mj-chip' +
             (niveauChoisi === id ? ' actif' : '') + '" type="button" ' +
@@ -1387,9 +1387,9 @@
         }).join('') + '</div>' +
         '<button class="mj-btn" id="mj-ajouter-bot"' +
         (entrees.length >= max ? ' disabled' : '') +
-        '>🤖 Ajouter Super i</button>' +
+        '>🤖 Ajouter Spark</button>' +
         (entrees.length >= max
-          ? '<p class="mj-note">Partie pleine (' + max + ' max) : retire un joueur pour ajouter Super i.</p>'
+          ? '<p class="mj-note">Partie pleine (' + max + ' max) : retire un joueur pour ajouter Spark.</p>'
           : '') + '</div>' +
         (message ? '<p class="mj-note" role="alert">' + esc(message) + '</p>' : '') +
         (cg || soiree5 ? '' :
@@ -1429,9 +1429,9 @@
       d.querySelector('#mj-ajouter-bot').onclick = function () {
         synchroniser(d);
         if (entrees.length >= max) return;
-        var nom = 'Super i', k = 2;
+        var nom = 'Spark', k = 2;
         while (entrees.some(function (e) { return e.nom === nom; })) {
-          nom = 'Super i ' + k; k++;
+          nom = 'Spark ' + k; k++;
         }
         entrees.push({ nom: nom, bot: niveauChoisi });
         message = ''; dessiner();
@@ -1462,14 +1462,14 @@
         synchroniser(d);
         if (entrees.length < min) {
           message = 'Il faut au moins ' + min +
-            ' joueurs : ajoute un joueur ou 🤖 Super i.';
+            ' joueurs : ajoute un joueur ou 🤖 Spark.';
           return dessiner();
         }
         var joueurs = entrees.map(function (e, i) {
           return (e.nom || '').trim() || ('Joueur ' + (i + 1)); });
         var bots = {};
         entrees.forEach(function (e, i) { if (e.bot) bots[i] = e.bot; });
-        /* Les noms de Super i ne sont jamais sauvegardés comme
+        /* Les noms de Spark ne sont jamais sauvegardés comme
            joueurs locaux : seuls les humains sont mémorisés. */
         try { global.localStorage.setItem('qiduel-joueurs-locaux',
           JSON.stringify(entrees.filter(function (e) { return !e.bot; })
@@ -1507,7 +1507,7 @@
     }
     var scoresAffiches = dernierJeu ? S.soireeScores : S.scores;
     /* Progression XP : un seul événement par jeu terminé. Crédit au
-       joueur du profil, ou à l'unique humain face à Super i. */
+       joueur du profil, ou à l'unique humain face à Spark. */
     if (!S._xpCredite) {
       S._xpCredite = true;
       try {
@@ -1590,7 +1590,7 @@
       ouvrir(S.jeuId && PAR_ID[S.jeuId] ? PAR_ID[S.jeuId].univers : 'tous', dispoCourant); };
   }
   function passeAppareil(joueur, suite, texte) {
-    /* Super i : pas de passe-l'appareil, pas d'écran secret affiché.
+    /* Spark : pas de passe-l'appareil, pas d'écran secret affiché.
        L'écran « réfléchit » ne révèle rien, puis le moteur exécute
        l'action secrète du bot sans la montrer. */
     if (estBot(joueur)) {
@@ -1657,7 +1657,7 @@
     function manche() {
       if (qi >= questions.length) return finPartie(titre);
       var q = questions[qi], debut = Date.now(), bloque = {}, resolue = false;
-      var phase = 'buzz', jetonBuzz = 0; /* course Super i */
+      var phase = 'buzz', jetonBuzz = 0; /* course Spark */
       function programmerBots() {
         var jeton = ++jetonBuzz;
         programmerBuzzBots(S.joueurs.map(function (_, x) { return x; }),
@@ -1697,7 +1697,7 @@
             ' pts. Un autre peut voler la question en buzzant.</p>';
           d.querySelectorAll('[data-buzz]').forEach(function (bb) {
             bb.disabled = !!bloque[Number(bb.dataset.buzz)]; });
-          programmerBots(); /* Super i peut voler la question */
+          programmerBots(); /* Spark peut voler la question */
         }
       }
       function repondre(joueur) {
@@ -1743,7 +1743,7 @@
           b.onclick = function () { choisirChoix(Number(b.dataset.choix)); };
         });
         if (estBot(joueur)) {
-          /* Super i a buzzé : il répond seul, avant la fin des 8 s. */
+          /* Spark a buzzé : il répond seul, avant la fin des 8 s. */
           zone.querySelectorAll('[data-choix]').forEach(function (x) {
             x.disabled = true; });
           botApres(joueur, function () {
@@ -2049,7 +2049,7 @@
           if (j >= S.joueurs.length) return reveler(mises);
           passeAppareil(j, function () {
             if (estBot(j)) {
-              /* Jetons secrets : Super i mise sur l'estimation la
+              /* Jetons secrets : Spark mise sur l'estimation la
                  plus proche de la valeur qu'il croit vraie (exacte
                  s'il sait, estimée sinon). Écran jamais affiché :
                  les estimations des autres restent secrètes. */
@@ -2776,7 +2776,7 @@
         var fautes = 0, fini = false, secondes = savant ? 45 : 60;
         var descBot = estBot(descripteur);
         /* Descripteur bot : la carte et les mots interdits ne sont
-           JAMAIS affichés ; Super i envoie des indices écrits filtrés
+           JAMAIS affichés ; Spark envoie des indices écrits filtrés
            et l'humain devine dans le champ, comme en vrai. */
         var d = montrer(descBot
           ? '<h2>🚫 ' + esc(S.joueurs[descripteur]) + ' fait deviner</h2>' +
@@ -3109,7 +3109,7 @@
       if (S.joueurs.length === 2) {
         /* Duel de déduction : chacun a un mot, questions oui/non à voix haute. */
         var mots = melanger(paire), questions = [0, 0];
-        /* Mot secret de Super i : jamais affiché. */
+        /* Mot secret de Spark : jamais affiché. */
         passeAppareil(0, function () {
           if (estBot(0)) return voirMot1();
           var d = montrer('<div class="mj-secret"><h2>Ton mot secret</h2><div class="mj-gros" style="font-size:44px">' +
@@ -3321,7 +3321,7 @@
         d.querySelector('#mj-rep').addEventListener('keydown', function (e) {
           if (e.key === 'Enter') { e.preventDefault(); valider(); } });
         if (estBot(S.tour)) {
-          /* Bombe chez Super i : l'écran et le minuteur d'explosion
+          /* Bombe chez Spark : l'écran et le minuteur d'explosion
              restent actifs, il répond avant le BOUM (ou pas). */
           verrouillerPourBot(d, S.tour, '#mj-rep,#mj-val');
           var joueurBot = S.tour, tentatives = 0;
@@ -3447,7 +3447,7 @@
             indice++; ecran(''); };
           d3.querySelectorAll('[data-buzz]').forEach(function (b) {
             b.onclick = function () { proposer(Number(b.dataset.buzz), d3); }; });
-          /* Super i buzze quand il sait : probabilité croissante
+          /* Spark buzze quand il sait : probabilité croissante
              avec les indices révélés. Dieu trouve souvent dès le
              1er indice ; Normal attend, et bluffe parfois. */
           phase = 'buzz';
@@ -4503,7 +4503,7 @@
       pointsSoiree: pointsSoiree, voisinsTerritoire: voisinsTerritoire,
       TOP10_VAINQUEURS: TOP10_VAINQUEURS, top10Trouver: top10Trouver,
       ANTIDRAFT: ANTIDRAFT, antidraftValide: antidraftValide, antidraftTrouver: antidraftTrouver, antidraftJackpot: antidraftJackpot,
-      /* Super i : état + décisions, pour les tests navigateur. */
+      /* Spark : état + décisions, pour les tests navigateur. */
       etat: function () { return S; }, estBot: estBot,
       niveauBotDe: niveauBotDe, delaiBot: delaiBot, saitBot: saitBot,
       choixBot: choixBot, meilleurBot: meilleurBot, estimerBot: estimerBot,

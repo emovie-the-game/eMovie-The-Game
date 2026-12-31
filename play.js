@@ -5,7 +5,7 @@
   const ecran = document.getElementById('ecran-partie');
   const contenu = document.getElementById('partie-contenu');
   let partie = null, proto = null, chronoInt = null, chronoGen = 0, resultatsPour = null;
-  /* Super i natif prototypes : bots de session, jamais sauvés
+  /* Spark natif prototypes : bots de session, jamais sauvés
      comme humains locaux. */
   const botsPlay = new Map(); /* joueurId -> niveau */
   let botsMemorises = [], botTimerPlay = null, botGenPlay = 0;
@@ -30,7 +30,7 @@
   const uneFois = fn => { let fait = false;
     return (...args) => { if (fait) return; fait = true; return fn(...args); }; };
 
-  /* --- Décisions Super i prototypes --- */
+  /* --- Décisions Spark prototypes --- */
   function actionQuizSuperI(q, niveau, rng) {
     const hasard = typeof rng === 'function' ? rng : Math.random;
     const bot = BOT();
@@ -128,7 +128,7 @@
       bouton('p-pret', 'Je suis ' + escP(joueur.pseudo) + ', je suis prêt'));
     document.getElementById('p-pret').addEventListener('click', uneFois(suite));
   }
-  /* Tour Super i : aucun secret, aucune question secrète affichée. */
+  /* Tour Spark : aucun secret, aucune question secrète affichée. */
   function ecranBotPlay(joueur, action) {
     arreterChrono();
     const niveau = niveauBotPlay(joueur);
@@ -138,7 +138,7 @@
     const gen = ++botGenPlay;
     montrer('<p class="partie-etape">🤖 ' + escP(joueur.pseudo) +
       (n ? ' ' + n.icone + ' ' + n.nom : '') + '</p>' +
-      '<h2>Super i réfléchit…</h2>' + scoresHtml());
+      '<h2>Spark réfléchit…</h2>' + scoresHtml());
     botTimerPlay = setTimeout(() => {
       if (gen !== botGenPlay || partie !== partieBot) return;
       action();
@@ -178,8 +178,8 @@
     const bots = partie.state.joueurs.filter(j => botsPlay.has(j.id));
     return '<div class="superi-ajout">' +
       (partie.state.joueurs.length < proto.manifest.joueursMax
-        ? bouton('p-ajouter-bot', '🤖 Ajouter Super i', 'secondaire') : '') +
-      '<div class="rech-chips" role="group" aria-label="Niveau de Super i">' +
+        ? bouton('p-ajouter-bot', '🤖 Ajouter Spark', 'secondaire') : '') +
+      '<div class="rech-chips" role="group" aria-label="Niveau de Spark">' +
       Object.keys(bot.NIVEAUX).map(id => {
         const n = bot.NIVEAUX[id];
         return '<button class="rech-chip' + (niveauBot === id ? ' actif' : '') +
@@ -192,7 +192,7 @@
             ' <button class="suggestion" type="button" data-p-retirer-bot="' +
             i + '" aria-label="Retirer ' + escP(j.pseudo) + '">✕</button>';
         }).join(' · ') + '</p>'
-        : '<p class="partie-note">Super i joue tout seul, secrets jamais affichés.</p>') +
+        : '<p class="partie-note">Spark joue tout seul, secrets jamais affichés.</p>') +
       '</div>';
   }
   function ecranRegles(suite) {
@@ -204,7 +204,7 @@
       '<p class="partie-note">Joueurs : ' + partie.state.joueurs.map((j) => escP(j.pseudo)).join(', ') + '</p>' +
       htmlAjoutBotPlay() +
       (manque ? '<p class="partie-note" role="alert">Il faut encore ' +
-        manque + ' joueur(s) : ajoute 🤖 Super i ou des joueurs via Mode local.</p>' : '') +
+        manque + ' joueur(s) : ajoute 🤖 Spark ou des joueurs via Mode local.</p>' : '') +
       bouton('p-commencer', 'Commencer la partie') + bouton('p-quitter', 'Changer de jeu', 'secondaire'));
     const bot = BOT();
     if (bot) {
@@ -220,8 +220,8 @@
       const btnBot = document.getElementById('p-ajouter-bot');
       if (btnBot) btnBot.addEventListener('click', () => {
         const pris = partie.state.joueurs.map(j => j.pseudo);
-        let nom = 'Super i', k = 2;
-        while (pris.includes(nom)) { nom = 'Super i ' + k; k++; }
+        let nom = 'Spark', k = 2;
+        while (pris.includes(nom)) { nom = 'Spark ' + k; k++; }
         const joueurBot = partie.addPlayer({ pseudo: nom });
         botsPlay.set(joueurBot.id, bot.choixNiveau());
         botsMemorises.push(bot.choixNiveau());
@@ -523,8 +523,8 @@
     (niveauxBots || []).forEach(niveau => {
       if (partie.state.joueurs.length >= proto.manifest.joueursMax) return;
       const pris = partie.state.joueurs.map(j => j.pseudo);
-      let nom = 'Super i', k = 2;
-      while (pris.includes(nom)) { nom = 'Super i ' + k; k++; }
+      let nom = 'Spark', k = 2;
+      while (pris.includes(nom)) { nom = 'Spark ' + k; k++; }
       const joueurBot = partie.addPlayer({ pseudo: nom });
       botsPlay.set(joueurBot.id, niveau);
     });

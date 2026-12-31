@@ -1,5 +1,5 @@
 'use strict';
-/* eMovie — Super i, le bot solo. Un seul bot pour tous les jeux :
+/* eMovie — Spark, le bot solo. Un seul bot pour tous les jeux :
    3 niveaux (Normal, Expert, Dieu). Le moteur de décision est
    réutilisable par les autres modes (choix, estimation, vote,
    enchère) ; l'arène solo ci-dessous l'oppose au joueur sur les
@@ -21,16 +21,16 @@
   };
   var PHRASES = {
     debut: ['À nous deux. Que le meilleur gagne !',
-      'Je suis Super i. Prêt à perdre ?',
+      'Je suis Spark. Prêt à perdre ?',
       'Solo contre moi ? Courage.'],
-    bonne: ['Facile.', 'Je savais.', 'Trop simple pour Super i.',
+    bonne: ['Facile.', 'Je savais.', 'Trop simple pour Spark.',
       'Encore un point pour moi.'],
     mauvaise: ['Impossible… je me suis trompé ?',
       'Bien joué, celle-là m’a échappé.', 'Erreur de calcul. Ça arrive.'],
     joueurBonne: ['Bien vu !', 'Tu es fort, je reconnais.',
       'OK, tu marques. Pour l’instant.'],
     joueurMauvaise: ['Raté !', 'Ce n’était pas ça…', 'Je prends l’avantage.'],
-    victoire: ['Super i gagne. Revanche ?',
+    victoire: ['Spark gagne. Revanche ?',
       'La machine reste la machine.'],
     defaite: ['Tu m’as battu ! Respect.',
       'Incroyable. Tu mérites ta victoire.'],
@@ -52,7 +52,7 @@
       hasard(rng) * (n.delaiMax - n.delaiMin));
   }
   /* Choisir parmi des options dont l'index correct est connu.
-     Retourne l'index choisi par Super i. */
+     Retourne l'index choisi par Spark. */
   function choisir(niveauId, nbOptions, indexCorrect, rng) {
     if (nbOptions <= 1) return 0;
     if (sait(niveauId, rng)) return indexCorrect;
@@ -200,13 +200,13 @@
         (choix.manches === m) + '">' + m + ' manches</button>';
     }).join('');
     montrer(
-      '<p class="partie-etape">🤖 Solo contre Super i</p>' +
-      '<h2>Affronte Super i</h2>' +
+      '<p class="partie-etape">🤖 Solo contre Spark</p>' +
+      '<h2>Affronte Spark</h2>' +
       '<p class="partie-note">Le même bot pour tous les jeux, ' +
       'quand tu joues seul. Tu peux aussi l’ajouter dans le lobby ' +
       'de chaque jeu. Choisis son niveau : plus il est fort, ' +
       'plus il répond vite et juste.</p>' +
-      '<div class="superi-niveaux" role="group" aria-label="Niveau de Super i">' +
+      '<div class="superi-niveaux" role="group" aria-label="Niveau de Spark">' +
       cartes + '</div>' +
       '<h3 class="superi-titre">Univers</h3>' +
       '<div class="rech-chips" role="group" aria-label="Univers">' +
@@ -316,8 +316,8 @@
     };
     if (global.EMOVIE_MINIJEUX20) { demarrer(); return; }
     if (typeof global.chargerScripts === 'function') {
-      montrer('<p class="partie-etape">🤖 Solo contre Super i</p>' +
-        '<h2>Super i se prépare…</h2>');
+      montrer('<p class="partie-etape">🤖 Solo contre Spark</p>' +
+        '<h2>Spark se prépare…</h2>');
       global.chargerScripts(
         ['objectif.js', 'sans-depasser.js', 'mini-jeux20.js'], demarrer);
     } else if (global.toast) {
@@ -331,7 +331,7 @@
       '<span><b>' + esc(pseudoJoueur()) + '</b> ' + partie.scoreJ + '</span>' +
       '<span class="superi-manche">Manche ' + (partie.manche + 1) + '/' +
       partie.manches + '</span>' +
-      '<span>🤖 <b>Super i</b> ' + n.icone + ' ' + partie.scoreB + '</span></div>' +
+      '<span>🤖 <b>Spark</b> ' + n.icone + ' ' + partie.scoreB + '</span></div>' +
       (partie.phraseBot ? '<p class="superi-phrase">🤖 « ' +
         esc(partie.phraseBot) + ' »</p>' : '');
   }
@@ -355,14 +355,14 @@
       }).join('') + '</div>';
     }
     montrer('<p class="partie-etape">' + esc(q.etiquette) +
-      ' · 🤖 Super i ' + niveau(partie.niveau).nom + '</p>' + entete() +
+      ' · 🤖 Spark ' + niveau(partie.niveau).nom + '</p>' + entete() +
       '<h2 class="superi-question">' + esc(q.question) + '</h2>' + corps +
       '<p class="superi-etat" id="superi-etat" role="status">' +
-      '🤖 Super i réfléchit…</p>' +
+      '🤖 Spark réfléchit…</p>' +
       '<button class="btn btn-local" type="button" id="superi-quitter">' +
       'Quitter le duel</button>');
     contenu.querySelector('#superi-quitter').onclick = fermer;
-    /* Super i répond après son délai ; si le joueur répond avant,
+    /* Spark répond après son délai ; si le joueur répond avant,
        on révèle tout de suite (course de vitesse). */
     var delaiBot = delai(partie.niveau);
     partie.botPretA = Date.now() + delaiBot;
@@ -411,7 +411,7 @@
       detail = 'Bonne valeur : <b>' + q.valeur + '</b><br>' +
         esc(pseudoJoueur()) + ' : ' +
         (reponseJoueur == null ? 'pas de réponse' : reponseJoueur) +
-        ' · 🤖 Super i : ' + estBot;
+        ' · 🤖 Spark : ' + estBot;
       partie.phraseBot = pointsB > pointsJ ? phrase('bonne') :
         pointsJ > pointsB ? phrase('mauvaise') : phrase('egalite');
     } else {
@@ -425,7 +425,7 @@
         esc(pseudoJoueur()) + ' : ' +
         (reponseJoueur == null ? 'pas de réponse' :
           (joueurJuste ? '✓ ' : '✕ ') + esc(q.options[reponseJoueur])) +
-        ' · 🤖 Super i : ' + (botJuste ? '✓ ' : '✕ ') +
+        ' · 🤖 Spark : ' + (botJuste ? '✓ ' : '✕ ') +
         esc(q.options[choixBot]);
       partie.phraseBot = botJuste && !joueurJuste ? phrase('bonne') :
         joueurJuste && !botJuste ? phrase('joueurBonne') :
@@ -450,7 +450,7 @@
     var etat = contenu.querySelector('#superi-etat');
     if (etat) {
       etat.innerHTML = detail + '<br><b>+' + pointsJ + '</b> pour toi · ' +
-        '<b>+' + pointsB + '</b> pour Super i' +
+        '<b>+' + pointsB + '</b> pour Spark' +
         (rapide && pointsJ ? ' (bonus rapidité !)' : '');
     }
     var phraseEl = contenu.querySelector('.superi-phrase');
@@ -487,21 +487,21 @@
         difficulte: partie.niveau,
       });
     } catch (e) { /* progression jamais bloquante */ }
-    var titre = issue === 'victoire' ? '🏆 Tu bats Super i !' :
-      issue === 'defaite' ? '🤖 Super i gagne' : '🤝 Égalité';
+    var titre = issue === 'victoire' ? '🏆 Tu bats Spark !' :
+      issue === 'defaite' ? '🤖 Spark gagne' : '🤝 Égalité';
     var phraseFin = issue === 'victoire' ? phrase('defaite') :
       issue === 'defaite' ? phrase('victoire') : phrase('egalite');
     var niveauSuivant = partie.niveau === 'normal' ? 'expert' :
       partie.niveau === 'expert' ? 'dieu' : null;
-    montrer('<p class="partie-etape">🤖 Solo contre Super i · ' +
+    montrer('<p class="partie-etape">🤖 Solo contre Spark · ' +
       n.icone + ' ' + n.nom + '</p>' +
       '<h2>' + titre + '</h2>' +
       '<p class="superi-final">' + esc(pseudoJoueur()) + ' <b>' +
-      partie.scoreJ + '</b> — <b>' + partie.scoreB + '</b> Super i</p>' +
+      partie.scoreJ + '</b> — <b>' + partie.scoreB + '</b> Spark</p>' +
       '<p class="superi-phrase">🤖 « ' + esc(phraseFin) + ' »</p>' +
       (issue === 'victoire' && niveauSuivant ?
         '<button class="btn btn-creer superi-lancer" type="button" ' +
-        'id="superi-monter">⬆ Affronter Super i ' +
+        'id="superi-monter">⬆ Affronter Spark ' +
         niveau(niveauSuivant).nom + ' ' + niveau(niveauSuivant).icone +
         '</button>' : '') +
       '<button class="btn btn-creer superi-lancer" type="button" ' +
@@ -521,7 +521,7 @@
   }
 
 
-  /* ---------- Super i dans les jeux natifs ----------
+  /* ---------- Spark dans les jeux natifs ----------
      Le même bot joue DANS les moteurs du jeu (pas seulement l'arène) :
      il reçoit la vue du joueur bot (secrets des autres filtrés, comme
      un vrai joueur) et produit une action valide du moteur.
@@ -995,7 +995,7 @@
   }
 
   var api = {
-    NOM: 'Super i', NIVEAUX: NIVEAUX, niveau: niveau, sait: sait,
+    NOM: 'Spark', NIVEAUX: NIVEAUX, niveau: niveau, sait: sait,
     delai: delai, choisir: choisir, estimer: estimer, voter: voter,
     encherir: encherir, phrase: phrase, stats: stats,
     ouvrir: ouvrir, fermer: fermer, meilleur: meilleur,

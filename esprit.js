@@ -16,7 +16,7 @@
   }
   function charger() {
     if (L) return Promise.resolve(L);
-    return import('./esprit-logic.js?v=1.0.45').then(function (m) {
+    return import('./esprit-logic.js?v=1.0.46').then(function (m) {
       L = m; return m;
     });
   }
@@ -137,7 +137,7 @@
   }
 
   /* ---------- Local ---------- */
-  var botsLobby = {}; // nom -> niveau Super i (local seulement)
+  var botsLobby = {}; // nom -> niveau Spark (local seulement)
   function lobbyLocal(jeuId, noms) {
     var j = L.JEU_PAR_ID[jeuId];
     noms = noms || nomsLocaux();
@@ -160,8 +160,8 @@
         : '') +
       (BOT && noms.length < j.max
         ? '<div class="superi-ajout"><button class="btn-partie secondaire" ' +
-          'type="button" id="esprit-ajouter-bot">🤖 Ajouter Super i</button>' +
-          '<div class="rech-chips" role="group" aria-label="Niveau de Super i">' +
+          'type="button" id="esprit-ajouter-bot">🤖 Ajouter Spark</button>' +
+          '<div class="rech-chips" role="group" aria-label="Niveau de Spark">' +
           Object.keys(BOT.NIVEAUX).map(function (id) {
             var n = BOT.NIVEAUX[id];
             return '<button class="rech-chip' +
@@ -202,8 +202,8 @@
     });
     var btnBot = document.getElementById('esprit-ajouter-bot');
     if (btnBot) btnBot.onclick = function () {
-      var nom = 'Super i', k = 2;
-      while (noms.includes(nom)) { nom = 'Super i ' + k; k++; }
+      var nom = 'Spark', k = 2;
+      while (noms.includes(nom)) { nom = 'Spark ' + k; k++; }
       noms.push(nom);
       botsLobby[nom] = BOT ? BOT.choixNiveau() : 'normal';
       lobbyLocal(jeuId, noms);
@@ -272,13 +272,13 @@
   function rendreLocal() {
     var salon = local.salon, p = salon.jeu;
     var acteur = acteurDe(salon);
-    /* Super i joue tout seul dans le moteur natif. */
+    /* Spark joue tout seul dans le moteur natif. */
     var niveauBot = local.bots && local.bots[acteur];
     if (niveauBot && p.phase === 'jeu' && global.EMOVIE_BOT_SUPERI) {
       var BOT = global.EMOVIE_BOT_SUPERI;
-      montrer('<p class="partie-etape">🤖 Super i ' +
+      montrer('<p class="partie-etape">🤖 Spark ' +
         BOT.NIVEAUX[niveauBot].icone + ' ' + BOT.NIVEAUX[niveauBot].nom +
-        '</p><h2>Super i réfléchit…</h2>' +
+        '</p><h2>Spark réfléchit…</h2>' +
         '<p class="partie-note">' + esc(p.message || '') + '</p>' +
         '<button class="btn-partie secondaire" type="button" ' +
         'id="esprit-quitter">Quitter la partie</button>');

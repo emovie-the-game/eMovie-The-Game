@@ -352,7 +352,7 @@
       corps += '<button class="btn btn-local btn-pret-geant" type="button" id="io-pret" aria-pressed="' +
         (moi && moi.pret ? 'true' : 'false') + '">' +
         (moi && moi.pret ? '✅ Prêt' : 'Je suis prêt') + '</button>';
-      /* Super i en ligne : vrai invité du salon Cloudflare,
+      /* Spark en ligne : vrai invité du salon Cloudflare,
          ajouté depuis le téléphone de l'hôte (un seul bot). */
       if (hote && roomId && String(roomId).indexOf('cf:') === 0 &&
           global.EMOVIE_SUPERI_ONLINE)

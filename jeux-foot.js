@@ -610,7 +610,7 @@
     return etapes;
   };
 
-  /* ---------- Super i natif : action valide pour chaque type d'étape
+  /* ---------- Spark natif : action valide pour chaque type d'étape
      des 43 jeux (réponse, secret, texte, vote, classement, blind,
      estimation, sélection/draft, enchère, chaîne, détective). ---------- */
   function actionSuperIJeuxFoot(p, e, niveauBot, rng) {
@@ -1418,8 +1418,8 @@
     var niveauBot = BOT.choixNiveau();
     return '<div class="superi-ajout">' +
       '<button class="suggestion" type="button" id="jf-ajouter-bot">' +
-      '🤖 Ajouter Super i</button>' +
-      '<div class="rech-chips" role="group" aria-label="Niveau de Super i">' +
+      '🤖 Ajouter Spark</button>' +
+      '<div class="rech-chips" role="group" aria-label="Niveau de Spark">' +
       Object.keys(BOT.NIVEAUX).map(function (id) {
         var n = BOT.NIVEAUX[id];
         return '<button class="rech-chip' + (niveauBot === id ? ' actif' : '') +
@@ -1439,7 +1439,7 @@
             ' <button class="suggestion" type="button" data-jf-retirer-bot="' +
             i + '" aria-label="Retirer ' + esc(b.nom) + '">✕</button>';
         }).join(' · ')
-      : 'Super i joue tout seul, secrets jamais affichés.';
+      : 'Spark joue tout seul, secrets jamais affichés.';
     zone.querySelectorAll('[data-jf-retirer-bot]').forEach(function (b) {
       b.onclick = function () {
         botsLobbyFoot.splice(Number(b.dataset.jfRetirerBot), 1);
@@ -1470,8 +1470,8 @@
           jeu.joueursMax + ' joueurs maximum dans ce jeu.';
         return;
       }
-      var nom = 'Super i', k = 2;
-      while (pris.indexOf(nom) >= 0) { nom = 'Super i ' + k; k++; }
+      var nom = 'Spark', k = 2;
+      while (pris.indexOf(nom) >= 0) { nom = 'Spark ' + k; k++; }
       botsLobbyFoot.push({ nom: nom, niveau: BOT.choixNiveau() });
       majBotsFoot(f);
     };
@@ -1533,7 +1533,7 @@
       '<p><b>Règles.</b> ' + esc(jeu.regles) + '</p><p><b>Victoire.</b> ' + esc(jeu.victoire) + '</p><p><b>Points.</b> ' + esc(jeu.points) + '</p>' +
       '<p>👥 ' + entier(jeu.joueursMin,0,100,0) + '–' + entier(jeu.joueursMax,0,100,0) + ' joueurs · ⏱ ' + nombre(jeu.dureeMin) + ' min · local jouable, online à brancher' +
       (jeu.compatibilites.rolesSecrets ? ' · rôles secrets' : '') + (jeu.compatibilites.equipes ? ' · équipes possibles' : '') + '</p>' +
-      '<p>Joueurs locaux : ' + (noms.length ? noms.map(esc).join(', ') : 'aucun, ajoute-les via Mode local ou ajoute Super i') + '</p>' +
+      '<p>Joueurs locaux : ' + (noms.length ? noms.map(esc).join(', ') : 'aucun, ajoute-les via Mode local ou ajoute Spark') + '</p>' +
       htmlAjoutBotFoot() +
       '<div class="filtres"><label>Variante<select id="jf-variante">' + tableau(jeu.variantes).map(function (v) { return '<option value="' + esc(v) + '">' + esc(v) + '</option>'; }).join('') + '</select></label>' +
       '<label>Difficulté<select id="jf-diff"><option value="">Auto</option><option value="1">1 Débutant</option><option value="2">2 Facile</option><option value="3">3 Intermédiaire</option><option value="4">4 Difficile</option><option value="5">5 Expert</option></select></label></div>' +
@@ -1573,7 +1573,7 @@
       var p = creerPartie(jeu.id, humains.concat(Object.keys(botsPartie)),
         { variante: f.querySelector('#jf-variante').value, bots: botsPartie,
           difficulte: f.querySelector('#jf-diff').value ? +f.querySelector('#jf-diff').value : null });
-      if (p.erreur) { f.querySelector('#jf-erreur').textContent = p.erreur + ' Ajoute des joueurs via Mode local ou 🤖 Super i ci-dessus.'; return; }
+      if (p.erreur) { f.querySelector('#jf-erreur').textContent = p.erreur + ' Ajoute des joueurs via Mode local ou 🤖 Spark ci-dessus.'; return; }
       ecranEtape(f, p, null);
     };
     f.scrollTop = 0;
@@ -1593,13 +1593,13 @@
     if (!e || p.termine) return ecranFin(f, p);
     var joueur = e.joueur >= 0 ? p.joueurs[e.joueur] : null;
     if (joueur && joueur.botNiveau) {
-      /* Super i joue seul : aucun secret/question secrète affichée. */
+      /* Spark joue seul : aucun secret/question secrète affichée. */
       var BOT = global.EMOVIE_BOT_SUPERI;
       var nBot = BOT && BOT.NIVEAUX[joueur.botNiveau];
       f.innerHTML = '<p class="partie-etape">🤖 ' + esc(joueur.nom) +
         (nBot ? ' ' + nBot.icone + ' ' + nBot.nom : '') + ' · ' +
         esc(p.jeu.nom) + ' · étape ' + (entier(p.index,0,500,0) + 1) +
-        '/' + p.etapes.length + '</p><h2>Super i réfléchit…</h2>' +
+        '/' + p.etapes.length + '</p><h2>Spark réfléchit…</h2>' +
         (message ? '<p role="status">' + esc(message) + '</p>' : '') +
         scoresHtml(p) +
         '<button class="fermer" type="button" id="jf-fermer">Quitter la partie</button>';
@@ -1636,7 +1636,7 @@
             : etapeBot.type === 'enchere' ? 0 : null;
           r = appliquerAction(p, { joueur: etapeBot.joueur, valeur: secours });
         }
-        ecranEtape(f, p, r.ok ? r.message : 'Super i passe son tour.');
+        ecranEtape(f, p, r.ok ? r.message : 'Spark passe son tour.');
       }, delaiBot);
       return;
     }
@@ -1690,7 +1690,7 @@
           return j.botNiveau ? '' :
             '<label>' + esc(j.nom) + '<input class="rech-input" data-est="' + ji + '" type="number" placeholder="Estimation"></label>'; }).join('') +
           (p.joueurs.some(function (j) { return j.botNiveau; })
-            ? '<p class="partie-note">🤖 Super i a estimé en secret.</p>' : '') +
+            ? '<p class="partie-note">🤖 Spark a estimé en secret.</p>' : '') +
           '<button class="btn-partie" type="button" id="jf-ok">Révéler la valeur</button>';
       } else if (e.type === 'detective') {
         corps = '<div class="choix-partie">' + tableau(e.questions).map(function (q, qi) { q = objet(q);

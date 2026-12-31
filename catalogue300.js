@@ -2197,7 +2197,7 @@
     var mode = MODES.indexOf(config.mode) >= 0 ? config.mode : 'tour';
     var chronoSec = bornerChrono(config.chronoSec, 0);
     var joueurs = (config.joueurs || []).map(function (n) { return String(n).trim().slice(0, 20); }).filter(Boolean);
-    /* Super i natif : bots éphémères (jamais sauvés comme humains
+    /* Spark natif : bots éphémères (jamais sauvés comme humains
        locaux), config.bots = { nom: niveau } ou [{nom, niveau}]. */
     var botsConfig = {};
     (Array.isArray(config.bots) ? config.bots
@@ -2215,12 +2215,12 @@
          manche, 3 joueurs minimum (PDF) ; solo/équipes/simultané sans objet. */
       mode = 'tour';
       if (joueurs.length < 3)
-        throw new Error('Rôles secrets : il faut au moins 3 joueurs (ajoute-les dans le Mode local ou ajoute 🤖 Super i sur la fiche), chacun reçoit son rôle secret sur le même téléphone.');
+        throw new Error('Rôles secrets : il faut au moins 3 joueurs (ajoute-les dans le Mode local ou ajoute 🤖 Spark sur la fiche), chacun reçoit son rôle secret sur le même téléphone.');
       if (joueurs.length > 12) joueurs = joueurs.slice(0, 12);
     }
     if (mode === 'solo' && !joueurs.length) joueurs = ['Solo'];
     if (mode !== 'solo' && joueurs.length < 2)
-      throw new Error('Il faut au moins 2 joueurs pour ce mode (ajoute-les dans le Mode local ou ajoute 🤖 Super i sur la fiche).');
+      throw new Error('Il faut au moins 2 joueurs pour ce mode (ajoute-les dans le Mode local ou ajoute 🤖 Spark sur la fiche).');
     var participants;
     if (mode === 'solo') participants = [{ id: 'p0', nom: joueurs[0], membres: [joueurs[0]] }];
     else if (mode === 'equipes') {
@@ -2913,7 +2913,7 @@
     return api;
   }
 
-  /* ---------- Super i natif catalogue (M01–M20, Stade + Pop) ----------
+  /* ---------- Spark natif catalogue (M01–M20, Stade + Pop) ----------
      Produit une action valide du moteur local pour le participant bot.
      Précision/délai viennent de bot-superi.js ; sans lui, repli sobre
      (le bot ne doit jamais bloquer la partie). */
@@ -3163,7 +3163,7 @@
   function sauverJoueursLocaux(noms) {
     try { global.localStorage.setItem('qiduel-joueurs-locaux', JSON.stringify(noms.slice(0, 12))); } catch (e) {}
   }
-  /* Lobby Super i catalogue : bots de session seulement, jamais
+  /* Lobby Spark catalogue : bots de session seulement, jamais
      écrits dans qiduel-joueurs-locaux. */
   function htmlAjoutBotCatalogue() {
     var BOT = botSuperI();
@@ -3171,8 +3171,8 @@
     var niveauBot = BOT.choixNiveau();
     return '<div class="superi-ajout">' +
       '<button class="suggestion" type="button" id="c300-ajouter-bot">' +
-      '🤖 Ajouter Super i</button>' +
-      '<div class="rech-chips" role="group" aria-label="Niveau de Super i">' +
+      '🤖 Ajouter Spark</button>' +
+      '<div class="rech-chips" role="group" aria-label="Niveau de Spark">' +
       Object.keys(BOT.NIVEAUX).map(function (id) {
         var n = BOT.NIVEAUX[id];
         return '<button class="rech-chip' + (niveauBot === id ? ' actif' : '') +
@@ -3192,7 +3192,7 @@
             ' <button class="suggestion" type="button" data-c300-retirer-bot="' +
             i + '" aria-label="Retirer ' + esc(b.nom) + '">✕</button>';
         }).join(' · ')
-      : 'Super i joue tout seul, sans passer le téléphone.';
+      : 'Spark joue tout seul, sans passer le téléphone.';
     zone.querySelectorAll('[data-c300-retirer-bot]').forEach(function (b) {
       b.onclick = function () {
         ui.bots.splice(Number(b.dataset.c300RetirerBot), 1);
@@ -3220,11 +3220,11 @@
         return b.nom; }));
       if (pris.length >= 12) {
         f.querySelector('#c300-erreur').textContent =
-          '12 joueurs maximum, Super i compris.';
+          '12 joueurs maximum, Spark compris.';
         return;
       }
-      var nom = 'Super i', k = 2;
-      while (pris.indexOf(nom) >= 0) { nom = 'Super i ' + k; k++; }
+      var nom = 'Spark', k = 2;
+      while (pris.indexOf(nom) >= 0) { nom = 'Spark ' + k; k++; }
       ui.bots.push({ nom: nom, niveau: BOT.choixNiveau() });
       majBotsFiche(f);
     };
@@ -3674,7 +3674,7 @@
     var script = document.createElement('script');
     script.src = (lettre === 'A' ? 'data-anime.js'
       : lettre === 'C' ? 'data-cinema.js'
-      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js') + '?v=1.0.45';
+      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js') + '?v=1.0.46';
     var scriptFini = false;
     script.onload = function () {
       if (scriptFini) return; scriptFini = true;
@@ -3683,7 +3683,7 @@
       var imgCle = lettre === 'A' ? 'EMOVIE_ANIME_IMAGES_V48' : 'EMOVIE_IMAGES_CINEMA_V48';
       if (imgSrc && !global[imgCle]) { var si = document.createElement('script');
         var imgFini = false;
-        si.src = imgSrc + '?v=1.0.45';
+        si.src = imgSrc + '?v=1.0.46';
         si.onload = function () { if (!imgFini) { imgFini = true; finir(!!packAC(lettre)); } };
         si.onerror = function () { if (!imgFini) { imgFini = true; finir(!!packAC(lettre)); } };
         document.body.appendChild(si); return; }
@@ -3872,7 +3872,7 @@
     }).join('') + '</div>';
   }
   /* Niveau du bot qui doit agir sur ce tour, ou null si humain.
-     Équipe mixte : Super i prend un tour d'équipe sur deux. */
+     Équipe mixte : Spark prend un tour d'équipe sur deux. */
   function niveauBotActeur(actuel) {
     var p = actuel && actuel.participant;
     if (!p || !p.botNiveau) return null;
@@ -3891,10 +3891,10 @@
     var gen = ++ui.botGen;
     var fiche = partie.etat.fiche;
     var n = BOT && BOT.NIVEAUX[niveauBot];
-    var f = montrer('<p class="partie-etape">🤖 Super i' +
+    var f = montrer('<p class="partie-etape">🤖 Spark' +
       (n ? ' ' + n.icone + ' ' + n.nom : '') + ' · Manche ' +
       actuel.manche + '/' + actuel.totalManches + '</p>' +
-      '<h2>Super i réfléchit…</h2>' +
+      '<h2>Spark réfléchit…</h2>' +
       '<p class="partie-note">' + esc(fiche.nom) +
       ' · il joue tout seul, aucun secret affiché.</p>' + scoresHtml() +
       '<button class="suggestion" type="button" id="c300-quitter">' +
@@ -3929,7 +3929,7 @@
     if (!actuel) return ecranResultats();
     var niveauBot = niveauBotActeur(actuel);
     if (niveauBot) return ecranTourBot(actuel, niveauBot);
-    /* Guide Super i (rôles 100) : indice public dès le début de la
+    /* Guide Spark (rôles 100) : indice public dès le début de la
        manche, même si les humains votent avant lui. */
     if (actuel.format === 'roles' &&
         ui.partie.etat.fiche.code.slice(1) === '100' &&
@@ -4087,7 +4087,7 @@
       actuel.totalManches + ' · Au tour de <b>' + esc(actuel.participant.nom) + '</b></p>' +
       (fiche.moteur === 'M03' ? '' : '<h2>' + esc(texteJoueur(actuel.question)) + '</h2>') +
       (ui.indiceGuide && ui.indiceGuide.manche === actuel.manche
-        ? '<p class="c300-indice">🤖 Indice du guide Super i : ' +
+        ? '<p class="c300-indice">🤖 Indice du guide Spark : ' +
           esc(ui.indiceGuide.texte) + '</p>' : '') +
       (chronoSec ? '<div class="chrono"><div class="chrono-barre" id="c300-chrono-barre"></div></div>' +
         '<p class="partie-note" id="c300-chrono-texte"></p>' : '') +
@@ -4393,7 +4393,7 @@
     };
     f.querySelector('#c300-suite').onclick = suite;
     if (niveauBot) {
-      /* Après Super i, on enchaîne tout seul (bots consécutifs,
+      /* Après Spark, on enchaîne tout seul (bots consécutifs,
          partie 100 % bots) sans jamais bloquer sur un clic. */
       var genFeedback = ++ui.botGen, partieFeedback = ui.partie;
       ui.botTimer = setTimeout(function () {
@@ -4995,7 +4995,7 @@
       '<p class="code-salon-geant" aria-label="Code du salon ' + esc(code) + '">' +
       esc(code) + '</p>' + partageSalonHtml(code, nomJeu);
   }
-  /* Super i en ligne : seulement dans un vrai salon Cloudflare
+  /* Spark en ligne : seulement dans un vrai salon Cloudflare
      (roomId « cf:… »), jamais dans le repli Supabase, et seulement
      côté hôte. Le bot entre comme invité depuis ce téléphone. */
   function superiOnlineHtml(code, roomId, hote) {

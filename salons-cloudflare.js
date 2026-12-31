@@ -81,7 +81,7 @@ const EMOVIE_SALONS_CF = (() => {
   }
 
   /* Identité invitée forcée : jamais la session du compte connecté.
-     C'est elle qui donne à Super i sa propre place dans le salon
+     C'est elle qui donne à Spark sa propre place dans le salon
      (id distinct de l'hôte, vue filtrée par le serveur comme tout
      invité), même quand l'hôte est connecté avec Google. */
   async function identiteInvite(pseudo) {
@@ -320,7 +320,7 @@ const EMOVIE_SALONS_CF = (() => {
             if (msg.salon.seq < dernierSeq) return; // etat perime ignore
             dernierSeq = msg.salon.seq;
           }
-          /* Super i partage le téléphone de l'hôte : sa connexion ne
+          /* Spark partage le téléphone de l'hôte : sa connexion ne
              doit pas rejouer les sons de la partie en double. */
           if (!sansAudio) audioTransition(msg.salon);
           if (onEtat) onEtat(msg.salon);
@@ -896,7 +896,7 @@ const EMOVIE_SALONS_CF = (() => {
           /* Hook optionnel (Imposteur) : config du salon dans le lobby. */
           (cfg.configLobbyHtml ? cfg.configLobbyHtml(salon, jeSuisHote) : '') +
           joueursLobbyHtml(salon, monId, jeSuisHote) +
-          /* Super i en ligne : l'hôte ajoute le bot comme vrai
+          /* Spark en ligne : l'hôte ajoute le bot comme vrai
              invité du salon (voir EMOVIE_SUPERI_ONLINE plus bas).
              Couvre Imposteur, Bracket, Esprit, Connaissance. */
           (jeSuisHote ? boutonSuperiHtml(salon.code) : '') +
@@ -1951,9 +1951,9 @@ const EMOVIE_SALONS_CF = (() => {
 
 
   /* ============================================================
-     Super i EN LIGNE : le bot comme vrai invité du salon.
+     Spark EN LIGNE : le bot comme vrai invité du salon.
      ------------------------------------------------------------
-     Principe : depuis le téléphone de l'hôte, Super i ouvre SA
+     Principe : depuis le téléphone de l'hôte, Spark ouvre SA
      propre connexion au salon (identité invitée forcée via
      /invite, jamais le compte de l'hôte, son propre WebSocket,
      reconnexion héritée de connecter()). Le serveur le traite
@@ -3351,7 +3351,7 @@ const EMOVIE_SALONS_CF = (() => {
           : 'À nous deux !';
         try {
           bot.connexion.envoyer({ type: 'chat',
-            texte: '🤖 Super i ' +
+            texte: '🤖 Spark ' +
               niveauSuperi(bot.niveau).icone + ' ' +
               niveauSuperi(bot.niveau).nom + ' — ' + phrase });
         } catch (e) { /* chat jamais bloquant */ }
@@ -3440,7 +3440,7 @@ const EMOVIE_SALONS_CF = (() => {
     else evaluerBot(bot);
     return bot;
   }
-  /* Ajouter Super i au salon `code` comme invité. Un seul bot
+  /* Ajouter Spark au salon `code` comme invité. Un seul bot
      par salon (quota) : un second appel rend le bot existant. */
   async function ajouterSuperi(code, meta = {}) {
     const codePropre = String(code || '').trim().toUpperCase();
@@ -3454,7 +3454,7 @@ const EMOVIE_SALONS_CF = (() => {
     const niveau = NIVEAUX_REPLI[meta.niveau]
       ? meta.niveau : niveauChoisi();
     const bot = {
-      code: codePropre, niveau, pseudo: meta.pseudo || 'Super i',
+      code: codePropre, niveau, pseudo: meta.pseudo || 'Spark',
       id: '', connexion: null, salon: null, memo: {},
       rng: meta.rng || Math.random,
       delaiScale: meta.delaiScale != null ? meta.delaiScale : 1,
@@ -3481,7 +3481,7 @@ const EMOVIE_SALONS_CF = (() => {
     } catch (e) { /* précision seule, jamais bloquant */ }
     bot.pret = (async () => {
       const pseudos = meta.pseudo ? [meta.pseudo]
-        : ['Super i', 'Super i 🤖', 'Super i 2'];
+        : ['Spark', 'Spark 🤖', 'Spark 2'];
       let derniereErreur = null;
       for (const pseudo of pseudos) {
         try {
@@ -3543,7 +3543,7 @@ const EMOVIE_SALONS_CF = (() => {
     return '<div class="superi-online" style="display:flex;' +
       'gap:8px;align-items:stretch;margin:8px 0">' +
       '<label class="sr" for="superi-niveau-' + esc(codePropre) +
-      '">Niveau de Super i</label>' +
+      '">Niveau de Spark</label>' +
       '<select id="superi-niveau-' + esc(codePropre) +
       '" class="rech-input" data-superi-niveau="' +
       esc(codePropre) + '" style="width:auto;flex:0 0 auto">' +
@@ -3552,8 +3552,8 @@ const EMOVIE_SALONS_CF = (() => {
       'data-superi-ajouter="' + esc(codePropre) +
       '" aria-pressed="' + (bot ? 'true' : 'false') +
       '" style="flex:1">' +
-      (bot ? '🤖 Retirer Super i'
-        : '🤖 Ajouter Super i au salon') + '</button></div>';
+      (bot ? '🤖 Retirer Spark'
+        : '🤖 Ajouter Spark au salon') + '</button></div>';
   }
   if (typeof document !== 'undefined' &&
       !document.__emovieSuperiBranche) {
@@ -3570,17 +3570,17 @@ const EMOVIE_SALONS_CF = (() => {
       try {
         if (botsSuperi.has(code)) {
           retirerSuperi(code);
-          bouton.textContent = '🤖 Ajouter Super i au salon';
+          bouton.textContent = '🤖 Ajouter Spark au salon';
           bouton.setAttribute('aria-pressed', 'false');
         } else {
-          bouton.textContent = '🤖 Super i arrive…';
+          bouton.textContent = '🤖 Spark arrive…';
           await ajouterSuperi(code,
             { niveau: select && select.value });
-          bouton.textContent = '🤖 Retirer Super i';
+          bouton.textContent = '🤖 Retirer Spark';
           bouton.setAttribute('aria-pressed', 'true');
         }
       } catch (e) {
-        bouton.textContent = '🤖 Super i indisponible, réessaie';
+        bouton.textContent = '🤖 Spark indisponible, réessaie';
       } finally {
         bouton.disabled = false;
       }

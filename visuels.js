@@ -297,7 +297,7 @@
   function annulerBotVisuels() {
     botGenVisuels++; clearTimeout(botTimerVisuels); botTimerVisuels = null;
   }
-  /* Super i natif visuel : choix selon précision, révélations payées
+  /* Spark natif visuel : choix selon précision, révélations payées
      seulement quand il hésite (Dieu répond sur l'image floue). */
   function actionSuperIVisuels(m, niveauBot, rng) {
     var BOT = global.EMOVIE_BOT_SUPERI || null;
@@ -318,8 +318,8 @@
     var niveauBot = BOT.choixNiveau();
     return '<div class="superi-ajout">' +
       '<button class="suggestion" type="button" id="vis-ajouter-bot">' +
-      '🤖 Ajouter Super i</button>' +
-      '<div class="rech-chips" role="group" aria-label="Niveau de Super i">' +
+      '🤖 Ajouter Spark</button>' +
+      '<div class="rech-chips" role="group" aria-label="Niveau de Spark">' +
       Object.keys(BOT.NIVEAUX).map(function (id) {
         var n = BOT.NIVEAUX[id];
         return '<button class="rech-chip' + (niveauBot === id ? ' actif' : '') +
@@ -339,7 +339,7 @@
             ' <button class="suggestion" type="button" data-vis-retirer-bot="' +
             i + '" aria-label="Retirer ' + esc(b.nom) + '">✕</button>';
         }).join(' · ')
-      : 'Super i joue tout seul à son tour.';
+      : 'Spark joue tout seul à son tour.';
     zone.querySelectorAll('[data-vis-retirer-bot]').forEach(function (b) {
       b.onclick = function () {
         botsLobbyVisuels.splice(Number(b.dataset.visRetirerBot), 1);
@@ -366,8 +366,8 @@
       var pris = joueursLocaux().concat(botsLobbyVisuels.map(function (b) {
         return b.nom; }));
       if (pris.length >= 12) return;
-      var nom = 'Super i', k = 2;
-      while (pris.indexOf(nom) >= 0) { nom = 'Super i ' + k; k++; }
+      var nom = 'Spark', k = 2;
+      while (pris.indexOf(nom) >= 0) { nom = 'Spark ' + k; k++; }
       botsLobbyVisuels.push({ nom: nom, niveau: BOT.choixNiveau() });
       majBotsVisuels(f);
     };
@@ -519,7 +519,7 @@
         partie.manches.length + ' · 🤖 ' + esc(joueur.nom) +
         (nBot ? ' ' + nBot.icone + ' ' + nBot.nom : '') + ' · ' +
         esc(objet(MODES[m.mode]).label || m.mode) + '</p>' +
-        '<h3>Super i regarde l’image…</h3>' +
+        '<h3>Spark regarde l’image…</h3>' +
         '<div class="scores-partie">' + partie.joueurs.map(function (j) {
           return '<span>' + esc(j.nom) + ' · ' + nombre(j.score) +
             ' pts</span>'; }).join('') + '</div>' +

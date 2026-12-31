@@ -606,7 +606,7 @@
     stats: statsPerformances
   };
 
-  /* Super i natif défis : réponse valide selon précision, indices
+  /* Spark natif défis : réponse valide selon précision, indices
      payés seulement quand il ne sait pas (Dieu répond direct). */
   function actionSuperIDefis(d, niveauBot, rng) {
     var BOT = global.EMOVIE_BOT_SUPERI || null;
@@ -642,8 +642,8 @@
     var niveauBot = BOT.choixNiveau();
     return '<div class="superi-ajout">' +
       '<button class="suggestion" type="button" id="df-ajouter-bot">' +
-      '🤖 Ajouter Super i</button>' +
-      '<div class="rech-chips" role="group" aria-label="Niveau de Super i">' +
+      '🤖 Ajouter Spark</button>' +
+      '<div class="rech-chips" role="group" aria-label="Niveau de Spark">' +
       Object.keys(BOT.NIVEAUX).map(function (id) {
         var n = BOT.NIVEAUX[id];
         return '<button class="rech-chip' + (niveauBot === id ? ' actif' : '') +
@@ -663,7 +663,7 @@
             ' <button class="suggestion" type="button" data-df-retirer-bot="' +
             i + '" aria-label="Retirer ' + esc(b.nom) + '">✕</button>';
         }).join(' · ')
-      : 'Super i joue tout seul à son tour.';
+      : 'Spark joue tout seul à son tour.';
     zone.querySelectorAll('[data-df-retirer-bot]').forEach(function (b) {
       b.onclick = function () {
         botsLobbyDefis.splice(Number(b.dataset.dfRetirerBot), 1);
@@ -690,8 +690,8 @@
       var pris = joueursLocaux().concat(botsLobbyDefis.map(function (b) {
         return b.nom; }));
       if (pris.length >= 12) return;
-      var nom = 'Super i', k = 2;
-      while (pris.indexOf(nom) >= 0) { nom = 'Super i ' + k; k++; }
+      var nom = 'Spark', k = 2;
+      while (pris.indexOf(nom) >= 0) { nom = 'Spark ' + k; k++; }
       botsLobbyDefis.push({ nom: nom, niveau: BOT.choixNiveau() });
       majBotsDefis(f);
     };
@@ -825,7 +825,7 @@
       f.innerHTML = '<p>Manche ' + (partie.manche + 1) + '/' +
         partie.defis.length + ' · 🤖 ' + esc(joueur.nom) +
         (nBot ? ' ' + nBot.icone + ' ' + nBot.nom : '') + '</p>' +
-        '<h3>Super i réfléchit…</h3>' +
+        '<h3>Spark réfléchit…</h3>' +
         '<div class="scores-partie">' + partie.joueurs.map(function (j) {
           return '<span>' + esc(j.nom) + ' · ' + nombre(j.score) +
             ' pts</span>'; }).join('') + '</div>' +
