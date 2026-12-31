@@ -13434,6 +13434,90 @@ function classementAvis(avis, uid = "") {
 }
 __name(classementAvis, "classementAvis");
 
+// src/photo-logic.js
+var PHOTO_MAX_OCTETS = 90 * 1024;
+var PHOTO_MAX_DIM = 256;
+var deB64 = /* @__PURE__ */ __name((s) => {
+  const bin = atob(s);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}, "deB64");
+function dimensionsJpeg(o) {
+  let i = 2;
+  while (i + 9 < o.length) {
+    if (o[i] !== 255) return null;
+    const marqueur = o[i + 1];
+    if (marqueur >= 192 && marqueur <= 207 && marqueur !== 196 && marqueur !== 200 && marqueur !== 204) {
+      const h = o[i + 5] << 8 | o[i + 6];
+      const w = o[i + 7] << 8 | o[i + 8];
+      return { w, h };
+    }
+    const taille = o[i + 2] << 8 | o[i + 3];
+    if (taille < 2) return null;
+    i += 2 + taille;
+  }
+  return null;
+}
+__name(dimensionsJpeg, "dimensionsJpeg");
+function dimensionsWebp(o) {
+  const txt = /* @__PURE__ */ __name((a, b) => String.fromCharCode(...o.slice(a, b)), "txt");
+  if (o.length < 30 || txt(0, 4) !== "RIFF" || txt(8, 12) !== "WEBP") return null;
+  const type = txt(12, 16);
+  if (type === "VP8X") {
+    const w = 1 + (o[24] | o[25] << 8 | o[26] << 16);
+    const h = 1 + (o[27] | o[28] << 8 | o[29] << 16);
+    return { w, h };
+  }
+  if (type === "VP8L") {
+    if (o[20] !== 47) return null;
+    const bits = o[21] | o[22] << 8 | o[23] << 16 | o[24] << 24;
+    return { w: 1 + (bits & 16383), h: 1 + (bits >> 14 & 16383) };
+  }
+  if (type === "VP8 ") {
+    if (o[23] !== 157 || o[24] !== 1 || o[25] !== 42) return null;
+    const w = (o[26] | o[27] << 8) & 16383;
+    const h = (o[28] | o[29] << 8) & 16383;
+    return { w, h };
+  }
+  return null;
+}
+__name(dimensionsWebp, "dimensionsWebp");
+function validerPhoto(dataUrl) {
+  const brut = String(dataUrl || "");
+  const m = brut.match(/^data:image\/(jpeg|webp);base64,([A-Za-z0-9+/=]+)$/);
+  if (!m) return { erreur: "photo_format" };
+  let octets;
+  try {
+    octets = deB64(m[2]);
+  } catch {
+    return { erreur: "photo_format" };
+  }
+  if (!octets.length || octets.length > PHOTO_MAX_OCTETS)
+    return { erreur: "photo_trop_grosse" };
+  let dims = null;
+  if (m[1] === "jpeg") {
+    if (octets[0] !== 255 || octets[1] !== 216 || octets[2] !== 255)
+      return { erreur: "photo_format" };
+    dims = dimensionsJpeg(octets);
+  } else {
+    dims = dimensionsWebp(octets);
+  }
+  if (!dims || !dims.w || !dims.h) return { erreur: "photo_format" };
+  if (dims.w > PHOTO_MAX_DIM || dims.h > PHOTO_MAX_DIM)
+    return { erreur: "photo_trop_grande" };
+  return {
+    ok: true,
+    type: "image/" + m[1],
+    octets,
+    w: dims.w,
+    h: dims.h,
+    base64: m[2]
+  };
+}
+__name(validerPhoto, "validerPhoto");
+var uidPhotoValide = /* @__PURE__ */ __name((uid) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(uid || "")), "uidPhotoValide");
+
 // src/worker.js
 var actionStandard = /* @__PURE__ */ __name((agir) => (salon, uid, msg) => agir(salon, uid, {
   type: msg.action,
@@ -13537,7 +13621,7 @@ __name(vuePour, "vuePour");
 var CORS = {
   "Access-Control-Allow-Origin": "https://emovie-the-game.github.io",
   "Access-Control-Allow-Headers": "authorization, content-type",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS"
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS"
 };
 var json = /* @__PURE__ */ __name((obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { ...CORS, "content-type": "application/json" } }), "json");
 var b64url = /* @__PURE__ */ __name((buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""), "b64url");
@@ -13713,6 +13797,39 @@ var worker_default = {
         body: JSON.stringify({ ...corps, uid: quiAvis.id })
       });
     }
+    if (url.pathname === "/photo" && requete.method === "GET") {
+      const uid = url.searchParams.get("uid") || "";
+      if (!uidPhotoValide(uid)) return json({ erreur: "photo_introuvable" }, 404);
+      return registre().fetch("https://registre/registre/photo?uid=" + encodeURIComponent(uid));
+    }
+    if (url.pathname === "/photos" && requete.method === "GET") {
+      const uids = (url.searchParams.get("uids") || "").split(",").filter(uidPhotoValide).slice(0, 100);
+      return registre().fetch("https://registre/registre/photos?uids=" + encodeURIComponent(uids.join(",")));
+    }
+    if (url.pathname === "/photo" && (requete.method === "POST" || requete.method === "DELETE")) {
+      const quiPhoto = await identifier(env, requete, url);
+      if (!quiPhoto || String(quiPhoto.id).startsWith("invite:") || !uidPhotoValide(quiPhoto.id))
+        return json({ erreur: "compte_requis" }, 401);
+      if (!await limiter("photo", quiPhoto.id, 30, 60 * 60 * 1e3))
+        return json({ erreur: "trop_vite" }, 429);
+      if (requete.method === "DELETE")
+        return registre().fetch("https://registre/registre/photo", {
+          method: "DELETE",
+          body: JSON.stringify({ uid: quiPhoto.id })
+        });
+      const lu = await lireJsonBorne(requete, 140 * 1024);
+      if (!lu.ok) return json({ erreur: lu.erreur }, lu.status || 400);
+      const v = validerPhoto(lu.valeur.photo);
+      if (!v.ok) return json({ erreur: v.erreur }, 400);
+      return registre().fetch("https://registre/registre/photo", {
+        method: "POST",
+        body: JSON.stringify({
+          uid: quiPhoto.id,
+          type: v.type,
+          base64: v.base64
+        })
+      });
+    }
     const qui = await identifier(env, requete, url);
     if (!qui) return json({ erreur: "non_connecte" }, 401);
     if (url.pathname === "/ws-ticket" && requete.method === "POST") {
@@ -13805,6 +13922,7 @@ var Salon = class {
     }
     this.sql = ctx.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS etat (cle TEXT PRIMARY KEY, valeur TEXT)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS photos (uid TEXT PRIMARY KEY, type TEXT, base64 TEXT, maj INTEGER)`);
     this.salon = this.lire();
   }
   lire() {
@@ -13923,6 +14041,56 @@ var Salon = class {
         JSON.stringify(avis)
       );
       return json(classementAvis(avis, corps.uid));
+    }
+    if (url.pathname === "/registre/photo" && requete.method === "GET") {
+      const uid = url.searchParams.get("uid") || "";
+      const ligne = [...this.sql.exec(
+        "SELECT type, base64, maj FROM photos WHERE uid=?",
+        uid
+      )][0];
+      if (!ligne) return json({ erreur: "photo_introuvable" }, 404);
+      const bin = atob(ligne.base64);
+      const octets = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) octets[i] = bin.charCodeAt(i);
+      return new Response(octets, { headers: {
+        ...CORS,
+        "content-type": ligne.type,
+        "cache-control": "public, max-age=300",
+        etag: '"photo-' + ligne.maj + '"'
+      } });
+    }
+    if (url.pathname === "/registre/photos" && requete.method === "GET") {
+      const uids = (url.searchParams.get("uids") || "").split(",").filter(Boolean).slice(0, 100);
+      const photos = {};
+      for (const uid of uids) {
+        const ligne = [...this.sql.exec(
+          "SELECT maj FROM photos WHERE uid=?",
+          uid
+        )][0];
+        if (ligne) photos[uid] = ligne.maj;
+      }
+      return json({ photos });
+    }
+    if (url.pathname === "/registre/photo" && requete.method === "POST") {
+      const corps = await requete.json().catch(() => ({}));
+      if (!uidPhotoValide(corps.uid) || !corps.base64 || !["image/jpeg", "image/webp"].includes(corps.type))
+        return json({ erreur: "photo_format" }, 400);
+      const maj = Date.now();
+      this.sql.exec(
+        "INSERT INTO photos(uid,type,base64,maj) VALUES(?,?,?,?) ON CONFLICT(uid) DO UPDATE SET type=excluded.type, base64=excluded.base64, maj=excluded.maj",
+        corps.uid,
+        corps.type,
+        corps.base64,
+        maj
+      );
+      return json({ ok: true, maj });
+    }
+    if (url.pathname === "/registre/photo" && requete.method === "DELETE") {
+      const corps = await requete.json().catch(() => ({}));
+      if (!uidPhotoValide(corps.uid))
+        return json({ erreur: "photo_format" }, 400);
+      this.sql.exec("DELETE FROM photos WHERE uid=?", corps.uid);
+      return json({ ok: true });
     }
     if (url.pathname === "/registre/limite" && requete.method === "POST") {
       const lu = await lireJsonBorne(requete, 2048);
