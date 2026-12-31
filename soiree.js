@@ -4031,9 +4031,9 @@
     return authEnCours;
   }
   function rpc(nom, args) {
-    var A = global.EMOVIE_AUTH;
-    if (A && typeof A.rpc === 'function')
-      return Promise.resolve(A.rpc(nom, args || {}))
+    var C = global.EMOVIE_COMPTE;
+    if (C && typeof C.rpc === 'function')
+      return Promise.resolve(C.rpc(nom, args || {}))
         .catch(function (e) { throw new Error(erreurJoueur(e)); });
     return authOnline().then(function (s) {
       return fetch(QIDUEL_ONLINE.supabaseUrl + '/rest/v1/rpc/' + nom, { method: 'POST',

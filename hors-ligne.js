@@ -112,6 +112,7 @@
       if (navigator.storage && navigator.storage.persist) { try { await navigator.storage.persist(); } catch (e) {} }
       var cache = await caches.open(CACHE_PACKS);
       var faits = 0, octets = 0, echecs = 0, index = 0;
+      var versionCible = estMaj && majDisponible ? majDisponible : versionActuelle();
       async function ouvrier() {
         while (index < PACK.length) {
           var fichier = PACK[index++];
@@ -122,6 +123,12 @@
             }
             var reponse = await fetch(fichier + '?v=' + versionActuelle().replace(/^v/, ''), { cache: 'reload' });
             if (!reponse.ok) throw new Error(fichier);
+            if (fichier === 'index.html') {
+              var htmlPack = await reponse.clone().text();
+              var versionHtml = htmlPack.match(/<meta\b[^>]*name=["']emovie-version["'][^>]*content=["'](v\d+(?:\.\d+){0,2})["'][^>]*>/i);
+              if (!versionHtml || versionHtml[1] !== versionCible)
+                throw new Error('Version du pack différente de la version demandée');
+            }
             var copie = reponse.clone();
             octets += (await copie.blob()).size;
             await cache.put(fichier, reponse);
@@ -131,7 +138,7 @@
       }
       await Promise.all([ouvrier(), ouvrier(), ouvrier(), ouvrier()]);
       if (echecs > 0) throw new Error(echecs + ' fichier(s) manquant(s)');
-      sauver({ version: estMaj && majDisponible ? majDisponible : versionActuelle(), date: new Date().toISOString(), fichiers: PACK.length - echecs, octets: octets });
+      sauver({ version: versionCible, date: new Date().toISOString(), fichiers: PACK.length - echecs, octets: octets });
       els.statut.textContent = '✅ Prêt ! Tu peux jouer hors ligne.';
       if (window.toast) window.toast('📥 Hors ligne prêt');
       if (estMaj) {
@@ -159,7 +166,7 @@
       var r = await fetch('index.html?maj=' + Date.now(), { cache: 'no-store' });
       if (!r.ok) return;
       var texte = await r.text();
-      var m = texte.match(/emovie-version"\s+content="(v\d+)"/);
+      var m = texte.match(/<meta\b[^>]*name=["']emovie-version["'][^>]*content=["'](v\d+(?:\.\d+){0,2})["'][^>]*>/i);
       if (m && numVersion(m[1]) > numVersion(versionActuelle())) { majDisponible = m[1]; rendre(); }
     } catch (e) { /* hors ligne : rien à signaler */ }
   }

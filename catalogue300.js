@@ -3405,7 +3405,7 @@
     var script = document.createElement('script');
     script.src = (lettre === 'A' ? 'data-anime.js'
       : lettre === 'C' ? 'data-cinema.js'
-      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js') + '?v=1.0.40';
+      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js') + '?v=1.0.41';
     var scriptFini = false;
     script.onload = function () {
       if (scriptFini) return; scriptFini = true;
@@ -3414,7 +3414,7 @@
       var imgCle = lettre === 'A' ? 'EMOVIE_ANIME_IMAGES_V48' : 'EMOVIE_IMAGES_CINEMA_V48';
       if (imgSrc && !global[imgCle]) { var si = document.createElement('script');
         var imgFini = false;
-        si.src = imgSrc + '?v=1.0.40';
+        si.src = imgSrc + '?v=1.0.41';
         si.onload = function () { if (!imgFini) { imgFini = true; finir(!!packAC(lettre)); } };
         si.onerror = function () { if (!imgFini) { imgFini = true; finir(!!packAC(lettre)); } };
         document.body.appendChild(si); return; }
@@ -4211,9 +4211,9 @@
     return authEnCours;
   }
   async function rpcOnline(nom, args) {
-    var A = global.EMOVIE_AUTH;
-    if (A && typeof A.rpc === 'function') {
-      try { return await A.rpc(nom, args || {}); }
+    var C = global.EMOVIE_COMPTE;
+    if (C && typeof C.rpc === 'function') {
+      try { return await C.rpc(nom, args || {}); }
       catch (e) { throw new Error(erreurJoueur(e)); }
     }
     var s = await authOnline();

@@ -553,7 +553,8 @@
     var compT = composition(s, j), restantsT = slotsRestants(compT, s.config);
     var preT = { comp: compT, cible: restantsT[0] || null, restants: restantsT };
     var valides = s.pool.filter(function (e) {
-      return s.pris[e.id] == null && compatiblePoste(preT.cible, e) &&
+      return s.pris[e.id] == null &&
+        (s.config.univers !== 'football' || compatiblePoste(preT.cible, e)) &&
         !raisonRefus(s, j, e, null, preT); });
     s.candidats = melanger(valides, s.rng).slice(0, 3).map(function (e) { return e.id; });
     if (!s.candidats.length) throw new Error('Aucun profil valide pour ce slot : recommence avec des contraintes plus larges');

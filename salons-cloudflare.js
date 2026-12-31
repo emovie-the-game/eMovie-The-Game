@@ -130,6 +130,7 @@ const EMOVIE_SALONS_CF = (() => {
     if (!t) { const ident = await identite(pseudo); t = ident.jeton; id = ident.id; }
     let ws = null, dernierSeq = -1, tentatives = 0;
     let volontaire = false, fatal = false, timer = null, pingInt = null;
+    let sequenceOuverture = 0;
     let dernierRecu = 0, veille = null, ouvertureT = null;
     let precedentAudio = null;
     let premierReglement = null;
@@ -239,10 +240,46 @@ const EMOVIE_SALONS_CF = (() => {
         }
       } catch (e) { /* audio jamais bloquant */ }
     };
-    function ouvrir() {
-      ws = new WebSocket(base().replace(/^http/, 'ws') +
-        '/salons/' + encodeURIComponent(code) + '/ws?jeton=' +
-        encodeURIComponent(t));
+    async function ouvrir() {
+      const numero = ++sequenceOuverture;
+      clearTimeout(ouvertureT);
+      try {
+        // Rafraîchir la session Supabase à chaque ouverture/reconnexion.
+        // Les jetons d'invité eMovie (format HMAC, un seul point) ne sont
+        // pas des JWT Supabase et restent validés par le Worker.
+        if (t && t.split('.').length === 3 && typeof window !== 'undefined') {
+          const A = window.EMOVIE_AUTH;
+          if (A && typeof A.auth === 'function') {
+            const session = await A.auth();
+            if (session && session.access_token) t = session.access_token;
+          }
+        }
+        const ticketRep = await fetch(base() + '/ws-ticket', {
+          method: 'POST', headers: { authorization: 'Bearer ' + t }
+        });
+        if (!ticketRep.ok) {
+          const erreur = new Error(ticketRep.status === 401 ? 'non_connecte' : 'ticket_indisponible');
+          erreur.statut = ticketRep.status; throw erreur;
+        }
+        const donneesTicket = await ticketRep.json();
+        if (!donneesTicket || !donneesTicket.ticket) throw new Error('ticket_indisponible');
+        if (volontaire || fatal || numero !== sequenceOuverture) return;
+        // Seul le ticket éphémère (90 s), jamais le jeton de session, passe
+        // dans l'URL du handshake WebSocket.
+        ws = new WebSocket(base().replace(/^http/, 'ws') +
+          '/salons/' + encodeURIComponent(code) + '/ws?ticket=' +
+          encodeURIComponent(donneesTicket.ticket));
+      } catch (e) {
+        if (numero !== sequenceOuverture || volontaire || fatal) return;
+        if (e && (e.statut === 401 || e.statut === 403)) {
+          fatal = true;
+          if (premierReglement) { premierReglement.rej(e); premierReglement = null; }
+          else { statut('ferme', { erreur: e.message }); if (onErreur) onErreur(e.message); }
+        } else if (premierReglement) {
+          premierReglement.rej(e); premierReglement = null;
+        } else programmerReconnexion();
+        return;
+      }
       const s = ws;
       clearTimeout(ouvertureT);
       ouvertureT = setTimeout(() => {
@@ -314,6 +351,7 @@ const EMOVIE_SALONS_CF = (() => {
       id, jeton: t, envoyer, reconnecterMaintenant,
       fermer: () => {
         volontaire = true;
+        sequenceOuverture++;
         clearTimeout(timer); clearInterval(pingInt);
         clearTimeout(veille); clearTimeout(ouvertureT);
         if (typeof document !== 'undefined')
@@ -336,6 +374,7 @@ const EMOVIE_SALONS_CF = (() => {
     deja_repondu: 'Réponse déjà envoyée.',
     trop_tard: 'Trop tard, le chrono est fini.',
     hote_seul: "Seul l'hôte peut faire ça.",
+    expulsion_en_partie: "Un joueur ne peut plus être expulsé une fois la partie commencée.",
   };
 
   function ouvrirPilote(codeInvitation) {
@@ -1465,6 +1504,7 @@ const EMOVIE_SALONS_CF = (() => {
     pas_tous_prets: 'Tous les joueurs doivent être prêts avant de lancer.',
     pas_assez_de_joueurs: 'Pas assez de joueurs dans le salon pour lancer.',
     hote_seul: "Seul l'hôte peut faire ça.",
+    expulsion_en_partie: "Un joueur ne peut plus être expulsé une fois la partie commencée.",
     deja_repondu: 'Réponse déjà envoyée pour cette manche.',
     trop_tard: 'Trop tard, le chrono est fini.',
     phase_incorrecte: "Ce n'est pas le moment pour cette action.",
@@ -1525,7 +1565,17 @@ const EMOVIE_SALONS_CF = (() => {
           if (w) { entree.waiters.delete(msg.actionId); w.rej(erreurCF(codeErreur)); }
           if (ERREURS_FATALES.includes(codeErreur)) {
             clearTimeout(delaiEntree); rejeterEntree(erreurCF(codeErreur));
-            salonsCF.delete(code);
+            if (salonsCF.get(code) === entree) salonsCF.delete(code);
+          }
+        },
+        onStatut: (etat, info) => {
+          if (etat !== 'ferme') return;
+          clearTimeout(delaiEntree);
+          if (salonsCF.get(code) === entree) salonsCF.delete(code);
+          const erreur = erreurCF(info && info.erreur || 'salon_introuvable');
+          rejeterEntree(erreur);
+          for (const [aid, attente] of entree.waiters) {
+            entree.waiters.delete(aid); attente.rej(erreur);
           }
         },
       });

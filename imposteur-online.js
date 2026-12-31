@@ -148,9 +148,9 @@
     return authEnCours;
   }
   async function rpc(nom, args) {
-    var A = global.EMOVIE_AUTH;
-    if (A && typeof A.rpc === 'function') {
-      try { return await A.rpc(nom, args || {}); }
+    var C = global.EMOVIE_COMPTE;
+    if (C && typeof C.rpc === 'function') {
+      try { return await C.rpc(nom, args || {}); }
       catch (e) { throw new Error(erreurJoueur(e)); }
     }
     var s = await auth();
