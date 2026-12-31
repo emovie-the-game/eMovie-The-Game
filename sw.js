@@ -6,7 +6,7 @@
      conservés d'une version à l'autre pour rester jouable hors ligne.
    Réseau d'abord partout : en ligne, on sert toujours la version fraîche
    et on met le cache à jour ; hors ligne, on sert la copie gardée. */
-const CACHE = 'qiduel-v1.0.48';
+const CACHE = 'qiduel-v1.0.49';
 const PACKS = 'qiduel-packs-v1';
 const CACHES_GARDES = [CACHE, PACKS];
 
@@ -15,12 +15,12 @@ const CACHES_GARDES = [CACHE, PACKS];
    paresseux (catalogue, soirée, football, packs de données et visuels) :
    ceux-là entrent dans PACKS à leur premier usage réel. */
 const SHELL = [
-  'index.html', 'styles.css?v=1.0.48', 'manifest.webmanifest', 'icon-192.svg', 'icon-512.svg', 'icon-maskable-512.svg',
-  'audio.js?v=1.0.48', 'favoris.js?v=1.0.48', 'avis-jeux.js?v=1.0.48', 'erreurs-joueur.js?v=1.0.48', 'texte-joueur.js?v=1.0.48', 'compteurs-catalogue.js?v=1.0.48', 'logo-assets.js?v=1.0.48', 'config.js?v=1.0.48',
-  'photo-profil.js?v=1.0.48', 'catalogue.js?v=1.0.48', 'notifications.js?v=1.0.48', 'lobbies.js?v=1.0.48', 'engine.js?v=1.0.48',
-  'prototypes.js?v=1.0.48', 'app.js?v=1.0.48', 'play.js?v=1.0.48', 'salons.js?v=1.0.48', 'salons-cloudflare.js?v=1.0.48', 'imposteur-online.js?v=1.0.48', 'imposteur-local.js?v=1.0.48',
-  'progression.js?v=1.0.48', 'social.js?v=1.0.48', 'compte-online.js?v=1.0.48', 'porte-profil.js?v=1.0.48', 'competitif.js?v=1.0.48',
-  'guide.js?v=1.0.48', 'partage-resultat.js?v=1.0.48', 'hors-ligne.js?v=1.0.48', 'bot-superi.js?v=1.0.48',
+  'index.html', 'styles.css?v=1.0.49', 'manifest.webmanifest', 'icon-192.svg', 'icon-512.svg', 'icon-maskable-512.svg',
+  'audio.js?v=1.0.49', 'favoris.js?v=1.0.49', 'avis-jeux.js?v=1.0.49', 'erreurs-joueur.js?v=1.0.49', 'texte-joueur.js?v=1.0.49', 'compteurs-catalogue.js?v=1.0.49', 'logo-assets.js?v=1.0.49', 'config.js?v=1.0.49',
+  'photo-profil.js?v=1.0.49', 'catalogue.js?v=1.0.49', 'notifications.js?v=1.0.49', 'lobbies.js?v=1.0.49', 'engine.js?v=1.0.49',
+  'prototypes.js?v=1.0.49', 'app.js?v=1.0.49', 'play.js?v=1.0.49', 'salons.js?v=1.0.49', 'salons-cloudflare.js?v=1.0.49', 'imposteur-online.js?v=1.0.49', 'imposteur-local.js?v=1.0.49',
+  'progression.js?v=1.0.49', 'social.js?v=1.0.49', 'compte-online.js?v=1.0.49', 'porte-profil.js?v=1.0.49', 'competitif.js?v=1.0.49',
+  'guide.js?v=1.0.49', 'partage-resultat.js?v=1.0.49', 'hors-ligne.js?v=1.0.49', 'bot-superi.js?v=1.0.49',
 ];
 const SHELL_FICHIERS = new Set(SHELL.map((p) => p.split('?')[0].replace(/^\.\//, '') || 'index.html'));
 
