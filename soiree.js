@@ -792,9 +792,13 @@
     } else f.scrollTop = 0;
     return f;
   }
+  // Coup recu par le serveur : on rafraichit tout de suite.
+  if (global.addEventListener) global.addEventListener('emovie:salon-etat', function () {
+    if (ui.timer && ui.tick) ui.tick();
+  });
   function arreterPollOnline() {
     if (ui.timer) clearInterval(ui.timer);
-    ui.timer = null; ui.pollEchecs = 0; ui.pollProchain = 0; ui.onlineGen++;
+    ui.timer = null; ui.tick = null; ui.pollEchecs = 0; ui.pollProchain = 0; ui.onlineGen++;
   }
   function fermer() { if (ui.cxTimer) { clearInterval(ui.cxTimer); ui.cxTimer = null; } arreterPollOnline();
     if (ui.feuille) ui.feuille.classList.remove('ouvert');
@@ -3441,7 +3445,7 @@
         snap.joueurs.map(function (j) { return [j.pseudo, j.pret, j.role, j.connexion]; }),
         snap.chat.map(function (m) { return m.body; })]);
       function poll() {
-        ui.timer = setInterval(function () {
+        ui.timer = setInterval(ui.tick = function () {
           if (!ui.online || !ui.online.parfait) return;
           pollTickOnline(function () {
             return rpc('qiduel_room_snapshot', { p_room: o.roomId }).then(function (r) {
@@ -4868,7 +4872,7 @@
         var signature = signatureComposeOnline(snap, etat);
         if (!ui.composeSilence || ui.composeSilence.cle !== signature)
           ui.composeSilence = { cle: signature, depuis: Date.now() };
-        ui.timer = setInterval(function () {
+        ui.timer = setInterval(ui.tick = function () {
           if (!ui.online || !ui.online.compose) return;
           pollTickOnline(function () {
             return Promise.all([rpc('qiduel_room_snapshot', { p_room: o.roomId }),
@@ -5406,7 +5410,7 @@
       var signature = signatureDuelOnline(snap, etat);
       if (!ui.duelSilence || ui.duelSilence.cle !== signature)
         ui.duelSilence = { cle: signature, depuis: Date.now() };
-      ui.timer = setInterval(function () {
+      ui.timer = setInterval(ui.tick = function () {
         if (!ui.online || !ui.online.duel) return;
         pollTickOnline(function () {
           return Promise.all([rpc('qiduel_room_snapshot', { p_room: o.roomId }),
@@ -6078,7 +6082,7 @@
       var signature = signatureMission3Online(snap, etat);
       if (!ui.m3Silence || ui.m3Silence.cle !== signature)
         ui.m3Silence = { cle: signature, depuis: Date.now() };
-      ui.timer = setInterval(function () {
+      ui.timer = setInterval(ui.tick = function () {
         if (!ui.online || !ui.online.mission3) return;
         pollTickOnline(function () {
           return Promise.all([rpc('qiduel_room_snapshot', { p_room: o.roomId }),
@@ -6380,7 +6384,7 @@
         etat.revelation, (etat.joueurs || []).map(function (j) {
           return [j.id, j.a_repondu, j.score]; }),
         joueursSnap.map(function (j) { return [j.pseudo, j.ready || j.pret, j.role]; })]);
-      ui.timer = setInterval(function () {
+      ui.timer = setInterval(ui.tick = function () {
         if (!ui.online || ui.online.compose || ui.online.duel) return;
         pollTickOnline(function () {
           return Promise.all([rpc('qiduel_room_snapshot', { p_room: o.roomId }),

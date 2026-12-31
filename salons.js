@@ -490,6 +490,8 @@
       fermerFeuille(); toast('Tu as quitté le salon');
     });
   }
+  if (typeof window !== 'undefined' && window.addEventListener)
+    window.addEventListener('emovie:salon-etat', () => { if (pollTimer && !document.hidden) rafraichirLobby(); });
   async function rafraichirLobby() {
     if (document.hidden || !salonOnline || pollEnCours || Date.now() < pollProchain) return;
     pollEnCours = true;

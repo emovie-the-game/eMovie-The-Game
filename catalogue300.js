@@ -3405,7 +3405,7 @@
     var script = document.createElement('script');
     script.src = (lettre === 'A' ? 'data-anime.js'
       : lettre === 'C' ? 'data-cinema.js'
-      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js') + '?v=1.0.38';
+      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js') + '?v=1.0.39';
     var scriptFini = false;
     script.onload = function () {
       if (scriptFini) return; scriptFini = true;
@@ -3414,7 +3414,7 @@
       var imgCle = lettre === 'A' ? 'EMOVIE_ANIME_IMAGES_V48' : 'EMOVIE_IMAGES_CINEMA_V48';
       if (imgSrc && !global[imgCle]) { var si = document.createElement('script');
         var imgFini = false;
-        si.src = imgSrc + '?v=1.0.38';
+        si.src = imgSrc + '?v=1.0.39';
         si.onload = function () { if (!imgFini) { imgFini = true; finir(!!packAC(lettre)); } };
         si.onerror = function () { if (!imgFini) { imgFini = true; finir(!!packAC(lettre)); } };
         document.body.appendChild(si); return; }
@@ -4558,6 +4558,12 @@
     if (global.EMOVIE_PRESENCE && online.roomId)
       global.EMOVIE_PRESENCE.demarrer(online.roomId, rpcOnline);
     if (online.timer) clearInterval(online.timer);
+    if (online.etatHandler) global.removeEventListener('emovie:salon-etat', online.etatHandler);
+    online.etatHandler = function () {
+      if (online.timer && !document.hidden && ui.feuille &&
+          ui.feuille.classList.contains('ouvert')) rendreOnline(true);
+    };
+    global.addEventListener('emovie:salon-etat', online.etatHandler);
     online.timer = setInterval(function () {
       if (!document.hidden && ui.feuille && ui.feuille.classList.contains('ouvert') &&
           !online.pollEnCours && Date.now() >= online.pollProchain)

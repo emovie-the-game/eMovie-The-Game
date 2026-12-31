@@ -236,6 +236,11 @@
   function demarrerPoll(f) {
     if (global.EMOVIE_PRESENCE && roomId) global.EMOVIE_PRESENCE.demarrer(roomId, rpc);
     clearInterval(timer);
+    if (global.__emovieImposteurEtat) global.removeEventListener('emovie:salon-etat', global.__emovieImposteurEtat);
+    global.__emovieImposteurEtat = function () {
+      if (roomId && !document.hidden && f.classList.contains('ouvert')) rendreSalon(f, true);
+    };
+    global.addEventListener('emovie:salon-etat', global.__emovieImposteurEtat);
     timer = setInterval(function () {
       if (!document.hidden && f.classList.contains('ouvert') && !pollEnCours && Date.now() >= pollProchain)
         rendreSalon(f, true);

@@ -131,6 +131,7 @@ const EMOVIE_SALONS_CF = (() => {
     if (!t) { const ident = await identite(pseudo); t = ident.jeton; id = ident.id; }
     let ws = null, dernierSeq = -1, tentatives = 0;
     let volontaire = false, fatal = false, timer = null, pingInt = null;
+    let dernierRecu = 0, veille = null, ouvertureT = null;
     let precedentAudio = null;
     let premierReglement = null;
     const enAttente = new Map(); // actionId -> message non accuse
@@ -147,7 +148,7 @@ const EMOVIE_SALONS_CF = (() => {
         if (enAttente.size > 20)
           enAttente.delete(enAttente.keys().next().value);
       }
-      envoyerBrut(complet); // sinon renvoye a la reconnexion
+      if (envoyerBrut(complet)) surveiller(6000); // sinon renvoye a la reconnexion
       return complet.actionId;
     };
 
@@ -159,19 +160,38 @@ const EMOVIE_SALONS_CF = (() => {
       statut('reconnexion', { delai, tentatives });
       timer = setTimeout(() => { timer = null; ouvrir(); }, delai);
     }
+    // Connexion « fantome » (changement Wi-Fi/4G, veille) : le socket
+    // parait ouvert mais plus rien n'arrive. Sans reponse : on rouvre.
+    function surveiller(delai) {
+      if (veille) return;
+      const depuis = Date.now();
+      veille = setTimeout(() => {
+        veille = null;
+        if (volontaire || fatal || dernierRecu >= depuis) return;
+        if (!ws || ws.readyState !== 1) return;
+        const ancien = ws; ws = null;
+        clearInterval(pingInt); pingInt = null;
+        try { ancien.close(); } catch { /* deja mort */ }
+        statut('reconnexion', { delai: 0, tentatives: 1 });
+        ouvrir();
+      }, delai);
+    }
     function reconnecterMaintenant() {
       if (volontaire || fatal) return;
       if (ws && (ws.readyState === 0 || ws.readyState === 1)) {
-        envoyerBrut({ type: 'sync' }); // etat complet, sans seq consomme
-        return;
+        return; // deja ouvert : le serveur pousse l'etat tout seul
       }
       clearTimeout(timer); timer = null; ouvrir();
     }
     const surVisible = () => {
       if (typeof document === 'undefined' || !document.hidden)
-        reconnecterMaintenant();
+        sonder();
     };
-    const surReseau = () => reconnecterMaintenant();
+    function sonder() { // retour au premier plan / reseau : on verifie
+      if (envoyerBrut({ type: 'sync' })) surveiller(4000);
+      else reconnecterMaintenant();
+    }
+    const surReseau = () => sonder();
     if (typeof document !== 'undefined')
       document.addEventListener('visibilitychange', surVisible);
     if (typeof window !== 'undefined')
@@ -224,7 +244,15 @@ const EMOVIE_SALONS_CF = (() => {
       ws = new WebSocket(base().replace(/^http/, 'ws') +
         '/salons/' + encodeURIComponent(code) + '/ws?jeton=' +
         encodeURIComponent(t));
+      const s = ws;
+      clearTimeout(ouvertureT);
+      ouvertureT = setTimeout(() => {
+        if (s === ws && s.readyState === 0) try { s.close(); } catch {}
+      }, 10000);
       ws.addEventListener('open', () => {
+        if (s !== ws) return;
+        clearTimeout(ouvertureT);
+        dernierRecu = Date.now();
         tentatives = 0;
         statut('connecte');
         envoyer({ type: 'rejoindre', pseudo, avatar });
@@ -233,11 +261,13 @@ const EMOVIE_SALONS_CF = (() => {
         pingInt = setInterval(() => {
           if (ws && ws.readyState === 1 &&
               (typeof document === 'undefined' || !document.hidden))
-            try { ws.send('ping'); } catch { /* coupure en cours */ }
-        }, 25000);
+            try { ws.send('ping'); surveiller(6000); } catch { /* coupure en cours */ }
+        }, 8000);
         if (premierReglement) { premierReglement.res(); premierReglement = null; }
       });
       ws.addEventListener('message', (e) => {
+        if (s !== ws) return;
+        dernierRecu = Date.now();
         if (e.data === 'pong') return;
         let msg; try { msg = JSON.parse(e.data); } catch { return; }
         if (msg.type === 'etat' && msg.salon) {
@@ -260,6 +290,8 @@ const EMOVIE_SALONS_CF = (() => {
         }
       });
       ws.addEventListener('close', (e) => {
+        if (s !== ws) return;
+        clearTimeout(ouvertureT);
         clearInterval(pingInt); pingInt = null;
         if (e.code === 4001 || e.code === 4002 || e.code === 4003)
           fatal = true; // expulse / expire / refuse : pas de boucle
@@ -284,6 +316,7 @@ const EMOVIE_SALONS_CF = (() => {
       fermer: () => {
         volontaire = true;
         clearTimeout(timer); clearInterval(pingInt);
+        clearTimeout(veille); clearTimeout(ouvertureT);
         if (typeof document !== 'undefined')
           document.removeEventListener('visibilitychange', surVisible);
         if (typeof window !== 'undefined')
@@ -1438,6 +1471,16 @@ const EMOVIE_SALONS_CF = (() => {
       window.EMOVIE_ERREURS.pseudoSalon && window.EMOVIE_ERREURS.pseudoSalon()) || 'Joueur';
   }
 
+  let annonce = null;
+  function annoncerEtat() {
+    if (annonce || typeof window === 'undefined' || !window.dispatchEvent ||
+        typeof Event === 'undefined') return;
+    annonce = setTimeout(() => {
+      annonce = null;
+      window.dispatchEvent(new Event('emovie:salon-etat'));
+    }, 30);
+  }
+
   async function ouvrirEntree(code, { pseudo, jeton, id }) {
     const existante = salonsCF.get(code);
     if (existante) return existante;
@@ -1455,6 +1498,7 @@ const EMOVIE_SALONS_CF = (() => {
         pseudo, jeton, id,
         onEtat: (salon) => {
           entree.salon = salon;
+          annoncerEtat(); // l'ecran se met a jour sans attendre son minuteur
           if (salon.joueurs.some((j) => j.id === entree.uid)) {
             clearTimeout(delaiEntree); resoudreEntree(entree);
           }
