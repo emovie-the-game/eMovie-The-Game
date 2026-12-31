@@ -3171,7 +3171,7 @@
     var niveauBot = BOT.choixNiveau();
     return '<div class="superi-ajout">' +
       '<button class="suggestion" type="button" id="c300-ajouter-bot">' +
-      '🤖 Ajouter Spark</button>' +
+      (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Ajouter Spark</button>' +
       '<div class="rech-chips" role="group" aria-label="Niveau de Spark">' +
       Object.keys(BOT.NIVEAUX).map(function (id) {
         var n = BOT.NIVEAUX[id];
@@ -3674,7 +3674,7 @@
     var script = document.createElement('script');
     script.src = (lettre === 'A' ? 'data-anime.js'
       : lettre === 'C' ? 'data-cinema.js'
-      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js') + '?v=1.0.47';
+      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js') + '?v=1.0.48';
     var scriptFini = false;
     script.onload = function () {
       if (scriptFini) return; scriptFini = true;
@@ -3683,7 +3683,7 @@
       var imgCle = lettre === 'A' ? 'EMOVIE_ANIME_IMAGES_V48' : 'EMOVIE_IMAGES_CINEMA_V48';
       if (imgSrc && !global[imgCle]) { var si = document.createElement('script');
         var imgFini = false;
-        si.src = imgSrc + '?v=1.0.47';
+        si.src = imgSrc + '?v=1.0.48';
         si.onload = function () { if (!imgFini) { imgFini = true; finir(!!packAC(lettre)); } };
         si.onerror = function () { if (!imgFini) { imgFini = true; finir(!!packAC(lettre)); } };
         document.body.appendChild(si); return; }
@@ -5015,7 +5015,7 @@
     });
     return '<ul class="liste-joueurs">' + joueurs.map(function (j) {
       var deconnecte = j.connexion && j.connexion !== 'connecte';
-      return '<li><span class="pastille-joueur">' + esc(j.avatar || (j.pseudo || '?')[0]) + '</span><span>' +
+      return '<li>' + (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.pastille(j, j.avatar || (j.pseudo || '?')[0]) : '<span class="pastille-joueur">' + esc(j.avatar || (j.pseudo || '?')[0]) + '</span>') + '<span>' +
         esc(j.pseudo) + (j.role === 'hote' && j.pseudo === couronne ? ' 👑 hôte' : '') + (j.moi ? ' (toi)' : '') +
         (j.pret ? ' · prêt' : '') + (deconnecte ? ' · 📴 déconnecté' : '') +
         (avecRepondu ? (j.a_repondu ? ' · ✅ a répondu' : ' · ⏳ réfléchit') : '') +

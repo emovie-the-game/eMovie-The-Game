@@ -916,7 +916,7 @@
     return '<div class="superi-ajout">' +
       (peutAjouter
         ? '<button class="suggestion" type="button" data-superi-ajouter>' +
-          '🤖 Ajouter Spark</button>' : '') +
+          (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Ajouter Spark</button>' : '') +
       '<div class="rech-chips" role="group" aria-label="Niveau de Spark">' +
       Object.keys(B.NIVEAUX).map(function (id) {
         var n = B.NIVEAUX[id];

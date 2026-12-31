@@ -343,7 +343,7 @@
       '<ul class="liste-joueurs">' + snap.joueurs.map(function (j, idx) {
         var premierHote = snap.joueurs.findIndex(function (x) {
           return x.role === 'hote' && x.connexion === 'connecte'; });
-        return '<li><span class="pastille-joueur">' + esc(j.avatar || '?') + '</span><span>' + esc(j.pseudo) +
+        return '<li>' + (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.pastille(j, j.avatar || '?') : '<span class="pastille-joueur">' + esc(j.avatar || '?') + '</span>') + '<span>' + esc(j.pseudo) +
           (j.role === 'hote' && idx === premierHote ? ' 👑 hôte' : '') + (j.moi ? ' (toi)' : '') +
           (j.pret ? ' · prêt' : '') +
           (j.connexion !== 'connecte' ? ' · 📴 déconnecté' : '') + '</span></li>'; }).join('') + '</ul>';

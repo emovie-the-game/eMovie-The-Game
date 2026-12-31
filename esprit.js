@@ -16,7 +16,7 @@
   }
   function charger() {
     if (L) return Promise.resolve(L);
-    return import('./esprit-logic.js?v=1.0.47').then(function (m) {
+    return import('./esprit-logic.js?v=1.0.48').then(function (m) {
       L = m; return m;
     });
   }
@@ -160,7 +160,7 @@
         : '') +
       (BOT && noms.length < j.max
         ? '<div class="superi-ajout"><button class="btn-partie secondaire" ' +
-          'type="button" id="esprit-ajouter-bot">🤖 Ajouter Spark</button>' +
+          'type="button" id="esprit-ajouter-bot">' + (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Ajouter Spark</button>' +
           '<div class="rech-chips" role="group" aria-label="Niveau de Spark">' +
           Object.keys(BOT.NIVEAUX).map(function (id) {
             var n = BOT.NIVEAUX[id];

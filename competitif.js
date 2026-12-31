@@ -524,7 +524,7 @@ const QIDUEL_COMP = (() => {
   function tableHtml(liste,vide){
     if(!liste.length)return '<p class="salon-note">'+esc(vide)+'</p>';
     return '<div class="comp-table" role="table">'+liste.map(x=>`<div class="comp-ligne ${norm(x.pseudo)===norm(profil().pseudo)?'moi':''}">
-      <b>${entier(x.position,1,1000000,1)}</b><span class="comp-ava">${avatarIcone(x.pseudo)}</span>
+      <b>${entier(x.position,1,1000000,1)}</b>${window.EMOVIE_PHOTO?EMOVIE_PHOTO.pastille({pseudo:x.pseudo,id:norm(x.pseudo)===norm(profil().pseudo)?(window.EMOVIE_COMPTE?.etat().uid||''):''},avatarIcone(x.pseudo).replace(/&[^;]+;/g,'⚔️'),'comp-ava'):'<span class="comp-ava">'+avatarIcone(x.pseudo)+'</span>'}
       <span class="comp-nom"><b>${esc(x.pseudo)}</b><small>${x.division.icone} ${x.division.nom} ${x.division.palier} · niv. ${entier(x.niveau,1,999,1)}</small></span>
       <span class="comp-pts"><b>${nombre(x.points)}</b><small>${entier(x.victoires,0,1000000,0)} V · ${entier(x.parties,0,1000000,0)} parties</small></span>
       <span class="comp-evo ${nombre(x.evolution)>=0?'plus':'moins'}">${nombre(x.evolution)>=0?'▲ +':'▼ '}${nombre(x.evolution)}</span></div>`).join('')+'</div>';
@@ -537,7 +537,7 @@ const QIDUEL_COMP = (() => {
       const moi=norm(x.pseudo)===norm(profil().pseudo)||(monId&&x.idPublic===monId);
       const ava=(window.QIDUEL_SOCIAL?.AVATARS||[]).find(a=>a.id===x.avatar);
       return `<div class="comp-ligne ${moi?'moi':''}">
-      <b>${entier(x.position,1,1000000,1)}</b><span class="comp-ava">${ava?ava.icone:'⚔️'}</span>
+      <b>${entier(x.position,1,1000000,1)}</b>${window.EMOVIE_PHOTO?EMOVIE_PHOTO.pastille(x,ava?ava.icone:'⚔️','comp-ava'):'<span class="comp-ava">'+(ava?ava.icone:'⚔️')+'</span>'}
       <span class="comp-nom"><b>${esc(x.pseudo)}${moi?' · toi':''}</b><small>${div.icone} ${div.nom} ${div.palier}${x.niveau?' · niv. '+entier(x.niveau,1,999,1):''}</small></span>
       <span class="comp-pts"><b>${nombre(x.points)}</b><small>${entier(x.victoires,0,1000000,0)} V · ${entier(x.parties,0,1000000,0)} parties</small></span></div>`;}).join('')+'</div>';
   }

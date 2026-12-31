@@ -1387,7 +1387,7 @@
         }).join('') + '</div>' +
         '<button class="mj-btn" id="mj-ajouter-bot"' +
         (entrees.length >= max ? ' disabled' : '') +
-        '>🤖 Ajouter Spark</button>' +
+        '>' + (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Ajouter Spark</button>' +
         (entrees.length >= max
           ? '<p class="mj-note">Partie pleine (' + max + ' max) : retire un joueur pour ajouter Spark.</p>'
           : '') + '</div>' +

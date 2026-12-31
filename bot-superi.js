@@ -200,7 +200,7 @@
         (choix.manches === m) + '">' + m + ' manches</button>';
     }).join('');
     montrer(
-      '<p class="partie-etape">🤖 Solo contre Spark</p>' +
+      '<p class="partie-etape">' + (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Solo contre Spark</p>' +
       '<h2>Affronte Spark</h2>' +
       '<p class="partie-note">Le même bot pour tous les jeux, ' +
       'quand tu joues seul. Tu peux aussi l’ajouter dans le lobby ' +
@@ -316,7 +316,7 @@
     };
     if (global.EMOVIE_MINIJEUX20) { demarrer(); return; }
     if (typeof global.chargerScripts === 'function') {
-      montrer('<p class="partie-etape">🤖 Solo contre Spark</p>' +
+      montrer('<p class="partie-etape">' + (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Solo contre Spark</p>' +
         '<h2>Spark se prépare…</h2>');
       global.chargerScripts(
         ['objectif.js', 'sans-depasser.js', 'mini-jeux20.js'], demarrer);
@@ -331,8 +331,8 @@
       '<span><b>' + esc(pseudoJoueur()) + '</b> ' + partie.scoreJ + '</span>' +
       '<span class="superi-manche">Manche ' + (partie.manche + 1) + '/' +
       partie.manches + '</span>' +
-      '<span>🤖 <b>Spark</b> ' + n.icone + ' ' + partie.scoreB + '</span></div>' +
-      (partie.phraseBot ? '<p class="superi-phrase">🤖 « ' +
+      '<span>' + (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' <b>Spark</b> ' + n.icone + ' ' + partie.scoreB + '</span></div>' +
+      (partie.phraseBot ? '<p class="superi-phrase">' + (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' « ' +
         esc(partie.phraseBot) + ' »</p>' : '');
   }
 
@@ -355,10 +355,10 @@
       }).join('') + '</div>';
     }
     montrer('<p class="partie-etape">' + esc(q.etiquette) +
-      ' · 🤖 Spark ' + niveau(partie.niveau).nom + '</p>' + entete() +
+      ' · ' + (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Spark ' + niveau(partie.niveau).nom + '</p>' + entete() +
       '<h2 class="superi-question">' + esc(q.question) + '</h2>' + corps +
       '<p class="superi-etat" id="superi-etat" role="status">' +
-      '🤖 Spark réfléchit…</p>' +
+      (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Spark réfléchit…</p>' +
       '<button class="btn btn-local" type="button" id="superi-quitter">' +
       'Quitter le duel</button>');
     contenu.querySelector('#superi-quitter').onclick = fermer;
@@ -411,7 +411,7 @@
       detail = 'Bonne valeur : <b>' + q.valeur + '</b><br>' +
         esc(pseudoJoueur()) + ' : ' +
         (reponseJoueur == null ? 'pas de réponse' : reponseJoueur) +
-        ' · 🤖 Spark : ' + estBot;
+        ' · ' + (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Spark : ' + estBot;
       partie.phraseBot = pointsB > pointsJ ? phrase('bonne') :
         pointsJ > pointsB ? phrase('mauvaise') : phrase('egalite');
     } else {
@@ -425,7 +425,7 @@
         esc(pseudoJoueur()) + ' : ' +
         (reponseJoueur == null ? 'pas de réponse' :
           (joueurJuste ? '✓ ' : '✕ ') + esc(q.options[reponseJoueur])) +
-        ' · 🤖 Spark : ' + (botJuste ? '✓ ' : '✕ ') +
+        ' · ' + (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Spark : ' + (botJuste ? '✓ ' : '✕ ') +
         esc(q.options[choixBot]);
       partie.phraseBot = botJuste && !joueurJuste ? phrase('bonne') :
         joueurJuste && !botJuste ? phrase('joueurBonne') :
@@ -454,7 +454,7 @@
         (rapide && pointsJ ? ' (bonus rapidité !)' : '');
     }
     var phraseEl = contenu.querySelector('.superi-phrase');
-    if (phraseEl) phraseEl.textContent = '🤖 « ' + partie.phraseBot + ' »';
+    if (phraseEl) phraseEl.innerHTML = (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' « ' + esc(partie.phraseBot) + ' »';
     var scoreEl = contenu.querySelector('.superi-score');
     if (scoreEl) {
       var tmp = document.createElement('div');
@@ -488,17 +488,17 @@
       });
     } catch (e) { /* progression jamais bloquante */ }
     var titre = issue === 'victoire' ? '🏆 Tu bats Spark !' :
-      issue === 'defaite' ? '🤖 Spark gagne' : '🤝 Égalité';
+      issue === 'defaite' ? (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Spark gagne' : '🤝 Égalité';
     var phraseFin = issue === 'victoire' ? phrase('defaite') :
       issue === 'defaite' ? phrase('victoire') : phrase('egalite');
     var niveauSuivant = partie.niveau === 'normal' ? 'expert' :
       partie.niveau === 'expert' ? 'dieu' : null;
-    montrer('<p class="partie-etape">🤖 Solo contre Spark · ' +
+    montrer('<p class="partie-etape">' + (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Solo contre Spark · ' +
       n.icone + ' ' + n.nom + '</p>' +
       '<h2>' + titre + '</h2>' +
       '<p class="superi-final">' + esc(pseudoJoueur()) + ' <b>' +
       partie.scoreJ + '</b> — <b>' + partie.scoreB + '</b> Spark</p>' +
-      '<p class="superi-phrase">🤖 « ' + esc(phraseFin) + ' »</p>' +
+      '<p class="superi-phrase">' + (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' « ' + esc(phraseFin) + ' »</p>' +
       (issue === 'victoire' && niveauSuivant ?
         '<button class="btn btn-creer superi-lancer" type="button" ' +
         'id="superi-monter">⬆ Affronter Spark ' +

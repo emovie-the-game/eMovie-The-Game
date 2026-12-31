@@ -827,7 +827,7 @@
       '<div style="display:grid;gap:8px">' + nomsHtml + '</div>' +
       (global.EMOVIE_BOT_SUPERI && cfg.nbJoueurs < 12
         ? '<div class="superi-ajout">' +
-          bouton('imp-ajouter-bot', '🤖 Ajouter Spark (joue tout seul)', true) +
+          bouton('imp-ajouter-bot', (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Ajouter Spark (joue tout seul)', true) +
           '<div class="rech-chips" role="group" aria-label="Niveau de Spark">' +
           Object.keys(global.EMOVIE_BOT_SUPERI.NIVEAUX).map(function (idN) {
             var n = global.EMOVIE_BOT_SUPERI.NIVEAUX[idN];

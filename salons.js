@@ -469,7 +469,7 @@
     const selChat = chatFocus ? [ancienChat.selectionStart, ancienChat.selectionEnd] : null;
     const ligneJoueur = (j, dansEquipe) => {
       const idx = snap.joueurs.indexOf(j);
-      return '<span class="pastille-joueur">' + esc(j.avatar || (j.pseudo || '?')[0]) + '</span>' +
+      return (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.pastille(j, j.avatar || (j.pseudo || '?')[0]) : '<span class="pastille-joueur">' + esc(j.avatar || (j.pseudo || '?')[0]) + '</span>') +
         '<span class="pseudo-joueur">' + esc(j.pseudo) +
         (j.role === 'hote' && snap.joueurs.findIndex((x) => x.role === 'hote' && x.connexion === 'connecte') === idx ? ' 👑 hôte' : '') +
         (!dansEquipe && j.equipe ? ' · ' + esc(j.equipe) : '') +
@@ -487,7 +487,7 @@
         '<ul class="liste-joueurs">' + snap.joueurs.map((j) =>
           '<li>' + ligneJoueur(j, false) + '</li>').join('') + '</ul>') +
       '<div class="chat-salon">' + snap.chat.map((m) => '<p>' + (m.type === 'systeme'
-        ? '<i>' + esc(m.texte) + '</i>' : '<b>' + esc(m.pseudo) + '</b> ' + esc(m.texte)) + '</p>').join('') + '</div>' +
+        ? '<i>' + esc(m.texte) + '</i>' : (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.pastille(m, (m.pseudo || '?')[0], 'pastille-joueur chat-pastille') + ' ' : '') + '<b>' + esc(m.pseudo) + '</b> ' + esc(m.texte)) + '</p>').join('') + '</div>' +
       '<form id="form-chat" class="joueur-ligne"><input id="chat-texte" maxlength="280" placeholder="Message au salon… 😀" value="' + esc(chatBrouillon) + '"><button type="submit">Envoyer</button></form>' +
       '<p class="salon-note" id="s-poll-erreur" role="status">' + esc(pollErreur) + '</p>' +
       '<p class="salon-alerte">Ce salon ancien n’a pas de moteur de partie en ligne. ' +
@@ -543,7 +543,7 @@
             config: r.config || null },
           joueurs: (snap.players || []).map((j) => ({ id: j.user_id, pseudo: j.pseudo, avatar: j.avatar,
             role: j.role, equipe: j.team, pret: j.ready, connexion: j.connection, moi: j.user_id === snap.me })),
-          chat: (snap.chat || []).map((m) => ({ type: m.kind, pseudo: m.pseudo, texte: m.body })) };
+          chat: (snap.chat || []).map((m) => ({ type: m.kind, pseudo: m.pseudo, texte: m.body, id: m.user_id || '' })) };
       }
       pollEchecs = 0; pollProchain = 0;
       if (pollErreur) { pollErreur = '';
@@ -1004,7 +1004,7 @@
     const s = local.salon; if (!s) return;
     const snap = s.instantane();
     const ligneLocale = (j, dansEquipe) =>
-      '<span class="pastille-joueur">' + esc(j.avatar || (j.pseudo || '?')[0]) + '</span>' +
+      (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.pastille(j, j.avatar || (j.pseudo || '?')[0]) : '<span class="pastille-joueur">' + esc(j.avatar || (j.pseudo || '?')[0]) + '</span>') +
       '<span class="pseudo-joueur">' + esc(j.pseudo) +
       (j.role === 'hote' ? ' 👑' : '') +
       (!dansEquipe && j.equipe ? ' · ' + esc(j.equipe) : '') + '</span>' +

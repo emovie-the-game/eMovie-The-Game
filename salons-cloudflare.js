@@ -3390,7 +3390,7 @@ const EMOVIE_SALONS_CF = (() => {
   async function connecterBot(bot, pseudo) {
     bot.pseudo = pseudo;
     const callbacks = {
-      pseudo, avatar: '🤖', sansAudio: true,
+      pseudo, avatar: 'spark', sansAudio: true,
       onEtat: (salon) => surEtatBot(bot, salon),
       onErreur: (err) => surErreurBot(bot, err),
       onStatut: (etat, info) => {

@@ -1418,7 +1418,7 @@
     var niveauBot = BOT.choixNiveau();
     return '<div class="superi-ajout">' +
       '<button class="suggestion" type="button" id="jf-ajouter-bot">' +
-      '🤖 Ajouter Spark</button>' +
+      (window.EMOVIE_PHOTO ? EMOVIE_PHOTO.imgSpark() : '🤖') + ' Ajouter Spark</button>' +
       '<div class="rech-chips" role="group" aria-label="Niveau de Spark">' +
       Object.keys(BOT.NIVEAUX).map(function (id) {
         var n = BOT.NIVEAUX[id];
