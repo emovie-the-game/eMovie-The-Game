@@ -486,7 +486,7 @@ const EMOVIE_MISSIONS = (() => {
       evaluees: toutes.map(m => evaluerMission(m, c.historique, etat, maintenant)) };
   }
   function texteRecompense(r){ return Object.entries(reparerRecompense(r)).map(([k,v]) =>
-    k === 'xp' ? '+' + v + ' XP' : k === 'points' ? '+' + v + ' points collection'
+    k === 'xp' ? '+' + v + ' points collection' : k === 'points' ? '+' + v + ' points collection'
     : k === 'pack' ? 'Pack ' + v : k + ' : ' + v).join(' · '); }
   function carteMission(m){
     const statutTexte = { 'disponible':'Disponible', 'en-cours':'En cours', 'terminee':'Terminée ✅',
@@ -503,14 +503,10 @@ const EMOVIE_MISSIONS = (() => {
   }
   function appliquerRecompense(rBrut, source){
     const r = reparerRecompense(rBrut);
-    if (r.xp && window.QIDUEL_PROG){
-      try { const prog = objet(window.QIDUEL_PROG.etat());
-        prog.journalXP = tableau(prog.journalXP);
-        prog.journalXP.unshift({ date:new Date().toISOString(), xp:r.xp,
-          raison:'mission ' + chaine(source,120) });
-        localStorage.setItem('qiduel-progression-v1', JSON.stringify(prog));
-      } catch {}
-    }
+    /* XP v3 : les missions ne donnent plus d'XP. Leur ancienne valeur
+       devient des points de collection, sans objectif quotidien lié
+       à la progression. */
+    if (r.xp) etat.points = Math.max(0, nombre(etat.points)) + r.xp;
     if (r.pack){
       try { const lu = JSON.parse(localStorage.getItem('emovie-cartes-v1') || 'null');
         const cartes = lu && typeof lu === 'object' && !Array.isArray(lu) ? lu : {};
@@ -682,16 +678,10 @@ const EMOVIE_MISSIONS = (() => {
         sauver(); }
       ouvrir(); });
   }
-  /* Accueil : missions du jour réelles, affichage seulement. */
+  /* XP v3 : aucun objectif quotidien sur l'accueil. */
   function rendreAccueil(){
-    const zone = $('#missions-accueil'), liste = $('#missions-accueil-liste');
-    if (!zone || !liste) return;
-    try {
-      const jour = missionsActuelles().evaluees.filter(m => m.type === 'quotidienne');
-      if (!jour.length) { zone.hidden = true; return; }
-      liste.innerHTML = jour.map(m => `<div class="mission-accueil"><div><b>${esc(m.titre)}</b><span>${esc(texteRecompense(m.recompense))}</span></div><div class="prog-barre" role="progressbar" aria-valuenow="${entier(m.pct,0,100,0)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${entier(m.pct,0,100,0)}%"></i></div><span>${Math.max(0,nombre(m.progres))}/${Math.max(1,nombre(m.objectif,1))}${m.statut==='terminee'?' · Terminée ✅':m.statut==='recompense-recuperee'?' · Récompense récupérée':''}</span></div>`).join('');
-      zone.hidden = false;
-    } catch { zone.hidden = true; }
+    const zone = $('#missions-accueil');
+    if (zone) zone.hidden = true;
   }
   rendreAccueil();
   api.ouvrir = ouvrir; api.etat = () => etat; api.rendreAccueil = rendreAccueil;

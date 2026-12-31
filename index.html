@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="emovie-version" content="v1.0.44">
+<meta name="emovie-version" content="v1.0.45">
 <title>eMovie : The Game — Football et culture pop entre amis</title>
 <meta name="description" content="eMovie : The Game : mini-jeux multijoueurs football, films, séries, animés et musique cultes, en ligne chacun son téléphone ou en local.">
 <meta name="theme-color" content="#0B0B0B">
@@ -19,7 +19,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="eMovie">
-<link rel="stylesheet" href="styles.css?v=1.0.44">
+<link rel="stylesheet" href="styles.css?v=1.0.45">
 </head>
 <body>
 
@@ -54,12 +54,6 @@
   <section class="mieux-notes" aria-labelledby="t-mieux-notes">
     <div class="sec-head"><span class="slash" aria-hidden="true"><i class="a"></i><i class="b"></i></span><h2 id="t-mieux-notes">⭐ Mieux notés par les joueurs</h2></div>
     <div id="mieux-notes-liste"></div>
-  </section>
-
-  <section class="missions-accueil" id="missions-accueil" aria-labelledby="t-missions-accueil" hidden>
-    <div class="sec-head"><span class="slash" aria-hidden="true"><i class="a"></i><i class="b"></i></span><h2 id="t-missions-accueil">🎯 Missions du jour</h2></div>
-    <div id="missions-accueil-liste"></div>
-    <button class="btn btn-local" type="button" id="btn-missions-accueil">Toutes les missions</button>
   </section>
 
   <section class="rech-accueil" aria-labelledby="t-recherche">
@@ -160,7 +154,7 @@
     <button class="btn btn-local" type="button" id="btn-jeux-foot">🎮 Mini-jeux football</button>
     <button class="btn btn-local" type="button" id="btn-competitions">🏆 Tournois &amp; championnats</button>
     <button class="btn btn-local" type="button" id="btn-cartes">🃏 Cartes &amp; collection</button>
-    <button class="btn btn-local" type="button" id="btn-missions">🎯 Missions &amp; événements</button>
+    <button class="btn btn-local" type="button" id="btn-missions">🎯 Défis &amp; événements</button>
     <button class="btn btn-local" type="button" id="btn-carriere">🏅 Ma carrière &amp; Hall of Fame</button>
     <button class="btn btn-local" type="button" id="btn-pilote-cf">⚡ Duel Éclair en ligne</button>
     <button class="btn btn-local" type="button" id="btn-imposteur-cf">🕵️ Imposteur en ligne · 3 joueurs et +</button>
@@ -206,7 +200,7 @@
   <button class="btn btn-local" type="button" data-audio="validation">Tester le son</button>
   <details class="credits-audio"><summary>Crédits sons</summary><p>Effets sonores Kenney (Interface Sounds, Music Jingles, Digital Audio, Casino Audio), licence CC0 1.0. Theme song fourni par Dawells.</p></details>
   <div class="reglage"><div><label for="reg-guide"><b>Guide intégré</b></label><span id="desc-guide">Parcours complet sur les vrais boutons : soirée, catalogue, local, en ligne, partage. Passable, reprenable, relançable quand tu veux.</span></div><input type="checkbox" id="reg-guide" aria-describedby="desc-guide" checked></div>
-  <button class="btn btn-local" type="button" data-ouvrir="feuille-plus">••• Plus : bibliothèque, cartes, missions…</button>
+  <button class="btn btn-local" type="button" data-ouvrir="feuille-plus">••• Plus : bibliothèque, cartes, défis…</button>
   <button class="btn btn-local" type="button" id="btn-relancer-guide">🧭 Revoir le guide</button>
   <p>eMovie : The Game — Le stade, Pop Culture, Connaissance générale, L’Esprit et La soirée, entre amis, en ligne ou en local.</p>
   <button class="fermer" type="button" data-fermer>Fermer</button>
@@ -218,34 +212,34 @@
 </section>
 <section class="ecran-partie" id="ecran-partie" aria-label="Partie en cours"><div id="partie-contenu"></div></section>
 <p class="toast" id="toast" role="status" aria-live="polite"></p>
-<script src="audio.js?v=1.0.44" defer></script>
-<script src="favoris.js?v=1.0.44" defer></script>
-<script src="avis-jeux.js?v=1.0.44" defer></script>
-<script src="erreurs-joueur.js?v=1.0.44" defer></script>
-<script src="texte-joueur.js?v=1.0.44" defer></script>
-<script src="compteurs-catalogue.js?v=1.0.44" defer></script>
-<script src="logo-assets.js?v=1.0.44" defer></script>
-<script src="config.js?v=1.0.44" defer></script>
-<script src="catalogue.js?v=1.0.44" defer></script>
-<script src="notifications.js?v=1.0.44" defer></script>
-<script src="lobbies.js?v=1.0.44" defer></script>
-<script src="engine.js?v=1.0.44" defer></script>
-<script src="prototypes.js?v=1.0.44" defer></script>
-<script src="app.js?v=1.0.44" defer></script>
-<script src="play.js?v=1.0.44" defer></script>
-<script src="salons.js?v=1.0.44" defer></script>
-<script src="salons-cloudflare.js?v=1.0.44" defer></script>
-<script src="imposteur-online.js?v=1.0.44" defer></script>
-<script src="imposteur-local.js?v=1.0.44" defer></script>
-<script src="progression.js?v=1.0.44" defer></script>
-<script src="social.js?v=1.0.44" defer></script>
-<script src="compte-online.js?v=1.0.44" defer></script>
-<script src="porte-profil.js?v=1.0.44" defer></script>
-<script src="competitif.js?v=1.0.44" defer></script>
-<script src="partage-resultat.js?v=1.0.44" defer></script>
-<script src="guide.js?v=1.0.44" defer></script>
-<script src="hors-ligne.js?v=1.0.44" defer></script>
-<script src="bot-superi.js?v=1.0.44" defer></script>
+<script src="audio.js?v=1.0.45" defer></script>
+<script src="favoris.js?v=1.0.45" defer></script>
+<script src="avis-jeux.js?v=1.0.45" defer></script>
+<script src="erreurs-joueur.js?v=1.0.45" defer></script>
+<script src="texte-joueur.js?v=1.0.45" defer></script>
+<script src="compteurs-catalogue.js?v=1.0.45" defer></script>
+<script src="logo-assets.js?v=1.0.45" defer></script>
+<script src="config.js?v=1.0.45" defer></script>
+<script src="catalogue.js?v=1.0.45" defer></script>
+<script src="notifications.js?v=1.0.45" defer></script>
+<script src="lobbies.js?v=1.0.45" defer></script>
+<script src="engine.js?v=1.0.45" defer></script>
+<script src="prototypes.js?v=1.0.45" defer></script>
+<script src="app.js?v=1.0.45" defer></script>
+<script src="play.js?v=1.0.45" defer></script>
+<script src="salons.js?v=1.0.45" defer></script>
+<script src="salons-cloudflare.js?v=1.0.45" defer></script>
+<script src="imposteur-online.js?v=1.0.45" defer></script>
+<script src="imposteur-local.js?v=1.0.45" defer></script>
+<script src="progression.js?v=1.0.45" defer></script>
+<script src="social.js?v=1.0.45" defer></script>
+<script src="compte-online.js?v=1.0.45" defer></script>
+<script src="porte-profil.js?v=1.0.45" defer></script>
+<script src="competitif.js?v=1.0.45" defer></script>
+<script src="partage-resultat.js?v=1.0.45" defer></script>
+<script src="guide.js?v=1.0.45" defer></script>
+<script src="hors-ligne.js?v=1.0.45" defer></script>
+<script src="bot-superi.js?v=1.0.45" defer></script>
 <script>
 /* Chargeurs de modules à la demande : un seul téléchargement par fichier
    même en cas de double tap, erreur réseau dite au joueur (toast) et
@@ -264,7 +258,7 @@ function chargerScript(src) {
     var s = document.createElement('script');
     /* Version dans l'URL : jamais de JS neuf avec un CSS ancien
        (cache HTTP GitHub Pages ~10 min) ni l'inverse. */
-    s.src = src + (src.indexOf('?') >= 0 ? '&' : '?') + 'v=1.0.44';
+    s.src = src + (src.indexOf('?') >= 0 ? '&' : '?') + 'v=1.0.45';
     s.dataset.emovieSrc = src;
     s.onload = function () { resolve(); };
     s.onerror = function () {
@@ -281,7 +275,7 @@ function chargerScripts(liste, suite) {
     if (scriptsEnCours[src]) return;
     var l = document.createElement('link');
     l.rel = 'preload'; l.as = 'script';
-    l.href = src + (src.indexOf('?') >= 0 ? '&' : '?') + 'v=1.0.44';
+    l.href = src + (src.indexOf('?') >= 0 ? '&' : '?') + 'v=1.0.45';
     document.head.appendChild(l);
   });
   var chaine = Promise.resolve();
@@ -500,7 +494,7 @@ document.getElementById('btn-visuels-foot').addEventListener('click', function (
 document.getElementById('btn-carriere').addEventListener('click', function () {
   ouvrirModule('carriere', 'EMOVIE_CARRIERE', ['carriere.js']);
 });
-['btn-missions','btn-missions-accueil'].forEach(function (id) {
+['btn-missions'].forEach(function (id) {
   var b = document.getElementById(id);
   if (b) b.addEventListener('click', function () {
   ouvrirModule('missions', 'EMOVIE_MISSIONS', ['missions.js']);
@@ -518,8 +512,6 @@ document.querySelectorAll('#feuille-plus .btn:not([data-ouvrir])').forEach(funct
     }
   });
 });
-(function(){var charger=function(){if(!window.EMOVIE_MISSIONS)chargerScripts(['missions.js'],function(){});};
-if(window.requestIdleCallback)requestIdleCallback(charger,{timeout:3000});else setTimeout(charger,1200);})();
 </script>
 </body>
 </html>

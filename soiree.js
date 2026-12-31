@@ -5560,6 +5560,30 @@
   }
   function ecranScore() {
     var s = ui.session, cl = classement(s);
+    if (!s._xpCredite) {
+      s._xpCredite = true;
+      try {
+        var pseudoProfil = global.QIDUEL_SOCIAL && global.QIDUEL_SOCIAL.etat
+          ? global.QIDUEL_SOCIAL.etat().profil.pseudo : '';
+        var humains = s.joueurs.filter(function (nom, i) {
+          return !(s._superi && s._superi[i]); });
+        var moiNom = s.joueurs.find(function (nom) {
+          return String(nom).toLowerCase() === String(pseudoProfil).toLowerCase(); }) ||
+          (humains.length === 1 ? humains[0] : null);
+        var moi = cl.find(function (x) { return x.pseudo === moiNom; });
+        if (moi && global.QIDUEL_PROG) {
+          var egalXp = cl.length > 1 && cl[0].score === cl[1].score;
+          global.QIDUEL_PROG.finDePartie({
+            id: 'soiree-' + (s._debutXp || (s._debutXp = Date.now())) + '-' + s.format.id,
+            jeu: 'soiree-' + s.format.id, mode: 'local',
+            univers: s.univers || 'soiree',
+            resultat: egalXp && moi.score === cl[0].score ? 'egalite'
+              : moi.score === cl[0].score ? 'victoire' : 'defaite',
+            score: moi.score, joueurs: s.joueurs.length,
+            difficulte: s._superi ? Object.values(s._superi)[0] : undefined });
+        }
+      } catch (e) { /* progression jamais bloquante */ }
+    }
     var egalite = cl.length > 1 && cl[0].score === cl[1].score;
     var f = montrer('<h2>' + (egalite ? '🤝 Égalité officielle : ' + cl.filter(function(x){return x.score===cl[0].score;}).map(function(x){return esc(x.pseudo);}).join(' et ') : '🏆 ' + esc(cl[0].pseudo) + ' remporte la soirée !') + '</h2>' + htmlClassement(s) +
       '<p>Revanche immédiate, même groupe, nouveau tirage.</p>' +

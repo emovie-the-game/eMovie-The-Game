@@ -25,7 +25,7 @@ const QIDUEL_SOCIAL = (() => {
   const esc=s=>String(s??'').replace(/[&<>"'`]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
   const idPublic=(rand=Math.random)=>'QD-'+Array.from({length:6},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(rand()*31)]).join('');
   function profilInitial(pseudo='Invité',rand){return{version:1,pseudo:String(pseudo).slice(0,20)||'Invité',idPublic:idPublic(rand),avatar:'q-duel',cadre:'corail',couleur:'#FF5A5F',banniere:'duel',presentation:'',creeLe:new Date().toISOString(),statut:'disponible',visibilite:'public',masquerStats:false,invitations:'tous',presenceVisible:true,compte:'invite'};}
-  function niveau(xp){if(typeof QIDUEL_PROG!=='undefined')return QIDUEL_PROG.niveau(xp);const x=Math.max(0,xp);return Math.max(1,Math.floor((-75+Math.sqrt(5625+100*x))/50)+1);}
+  function niveau(xp){if(typeof QIDUEL_PROG!=='undefined')return QIDUEL_PROG.niveau(xp);const x=Math.max(0,xp);return Math.max(1,Math.floor((-87.5+Math.sqrt(7656.25+50*x))/25)+1);}
   function stats(historique=[]){
     const s={parties:historique.length,victoires:0,defaites:0,egalites:0,tempsMs:0,xp:0,serieActuelle:0,meilleureSerie:0,meilleurScore:0,parJeu:{},parUnivers:{}};
     let serie=0;
@@ -33,7 +33,10 @@ const QIDUEL_SOCIAL = (() => {
       if(h.issue==='victoire'){s.victoires++;serie++;}else if(h.issue==='defaite'){s.defaites++;serie=0;}else{s.egalites++;}
       s.meilleureSerie=Math.max(s.meilleureSerie,serie);
       s.parJeu[h.jeuId]=(s.parJeu[h.jeuId]||0)+1;const u=(h.univers==='anime'||h.univers==='cinema')?'culture':h.univers;s.parUnivers[u]=(s.parUnivers[u]||0)+1;});
-    s.serieActuelle=serie;s.tauxVictoire=s.parties?Math.round(100*s.victoires/s.parties):0;s.niveau=niveau(s.xp);
+    s.serieActuelle=serie;s.tauxVictoire=s.parties?Math.round(100*s.victoires/s.parties):0;
+    /* XP totale : le module progression fait foi (migration v3 incluse). */
+    try{if(typeof QIDUEL_PROG!=='undefined'&&QIDUEL_PROG.xpTotal)s.xp=Math.max(s.xp,QIDUEL_PROG.xpTotal());}catch(e){}
+    s.niveau=niveau(s.xp);
     s.jeuxPreferes=Object.entries(s.parJeu).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([jeuId,parties])=>({jeuId,parties}));
     return s;
   }
@@ -49,12 +52,13 @@ const QIDUEL_SOCIAL = (() => {
     etat.recents=etat.recents.slice(0,20);
     if(!moi)return{enregistre:false,raison:'profil absent de la partie'};
     const issue=r.egalite&&moi.rang===1?'egalite':(moi.rang===1?'victoire':'defaite');
-    const jour=new Date().toISOString().slice(0,10);
     const compteurs=(typeof QIDUEL_PROG!=='undefined'&&QIDUEL_PROG.compteurs)?QIDUEL_PROG.compteurs():null;
-    const xpJourHist=etat.historique.filter(h=>String(h.date).slice(0,10)===jour).reduce((a,h)=>a+(h.xp||0),0);
-    const xpJour=Math.max(xpJourHist,(compteurs&&compteurs.xpJour.date===jour)?compteurs.xpJour.xp:0);
     const decouverte=!etat.historique.some(h=>h.jeuId===r.jeuId)&&!(compteurs&&compteurs.parJeu[r.jeuId]);
-    const xp=(typeof QIDUEL_PROG!=='undefined')?QIDUEL_PROG.calculerXP({issue,decouverte,xpJour}):(issue==='victoire'?35:20);
+    const details=r.details||{};
+    /* Aperçu seulement : finDePartie décidera du gain réel et
+       l'historique sera corrigé avec ce montant exact. Aucun plafond. */
+    const xp=(typeof QIDUEL_PROG!=='undefined')?QIDUEL_PROG.calculerXP({issue,decouverte,
+      sansFaute:!!details.sansFaute,combo:details.combo,difficulte:details.difficulte}):(issue==='victoire'?35:20);
     const entree={id:r.id||('partie-'+Date.now()),jeuId:r.jeuId,jeuNom:r.jeuNom,univers:r.univers||'football',date:r.date||new Date().toISOString(),dureeMs:r.dureeMs||0,score:moi.score||0,rang:moi.rang,joueurs:r.classement.length,issue,xp,adversaires:r.classement.filter(c=>norm(c.pseudo)!==norm(etat.profil.pseudo)).map(c=>c.pseudo),mode:r.mode||'local',competition:r.competition||null,source:r.source||'local',details:r.details||{}};
     if(etat.historique.some(h=>h.id===entree.id))return{enregistre:false,raison:'déjà enregistré'};
     etat.historique.unshift(entree);etat.historique=etat.historique.slice(0,100);
@@ -201,8 +205,8 @@ const QIDUEL_SOCIAL = (() => {
       <div class="perso-bannieres">${BANNIERES.map(b=>`<button type="button" data-banniere="${b.id}" class="${b.id===p.banniere?'choisi':''}" style="background:${b.css}" title="${esc(b.nom)}" aria-label="Bannière ${esc(b.nom)}"></button>`).join('')}</div>
     </section>
     <div class="profil-stats">${[['Parties',st.parties],['Victoires',st.victoires],['Défaites',st.defaites],['Égalités',st.egalites],['Taux victoire',st.tauxVictoire+' %'],['Temps',mins+' min'],['Meilleure série',st.meilleureSerie],['Meilleur score',st.meilleurScore]].map(x=>`<div><b>${x[1]}</b><span>${x[0]}</span></div>`).join('')}</div>
-    <button class="btn-partie" type="button" data-ouvrir-progression>⭐ Progression, missions & collection</button>
-    <button class="btn-partie" type="button" data-ouvrir-plus>••• Plus : bibliothèque, cartes, missions…</button>
+    <button class="btn-partie" type="button" data-ouvrir-progression>⭐ Progression, succès & collection</button>
+    <button class="btn-partie" type="button" data-ouvrir-plus>••• Plus : bibliothèque, cartes, défis…</button>
     <div id="compte-zone" aria-live="polite"></div><h3>Badges</h3><div class="chips">${bd.length?bd.map(b=>`<span class="chip">${b.icone} ${esc(b.nom)}</span>`).join(''):'<span class="chip">Joue une partie pour débloquer ton premier badge</span>'}</div>
     <h3>Jeux préférés · progression</h3><p class="salon-note">${st.jeuxPreferes.length?st.jeuxPreferes.map(j=>esc(j.jeuId)+' ('+j.parties+')').join(' · '):'Aucune partie validée pour l’instant.'}<br>Univers : ${Object.entries(st.parUnivers).map(([u,n])=>esc(u)+' '+n).join(' · ')||'—'}</p>
     <h3>Historique récent</h3>${etat.historique.length?etat.historique.slice(0,5).map(h=>`<p class="salon-note">${h.issue==='victoire'?'🏆':h.issue==='egalite'?'🤝':'⚔️'} ${esc(h.jeuNom)} · rang ${Number(h.rang)||0}/${Number(h.joueurs)||0} · ${Number(h.score)||0} pts</p>`).join(''):'<p class="salon-note">Termine un prototype local avec ton pseudo pour alimenter ton profil.</p>'}
@@ -398,11 +402,14 @@ const QIDUEL_SOCIAL = (() => {
   function marquerIdPublicEnAttente(){etat.idPublicEnAttenteServeur=true;sauver();}
   api.enregistrerResultatLocal=r=>{const avant=stats(etat.historique),badgesAvant=new Set(badges(avant).map(b=>b.id));
     const res=enregistrerResultat(etat,r);sauver();
-    if(res.enregistre){try{window.EMOVIE_AUDIO?.evenement(res.entree.issue==='victoire'?'grandeVictoire':res.entree.issue==='egalite'?'egalite':'grandeDefaite',{id:res.entree.id});}catch(e){} try{window.QIDUEL_PROG?.finDePartie({id:res.entree.id,jeu:res.entree.jeuId,mode:res.entree.mode,univers:res.entree.univers,resultat:res.entree.issue,score:res.entree.score,dureeMs:res.entree.dureeMs,joueurs:res.entree.joueurs,xpFourni:res.entree.xp,sansFaute:!!(r.details&&r.details.sansFaute)});}catch(e){}
+    let progRes=null;
+    if(res.enregistre){try{progRes=window.QIDUEL_PROG?.finDePartie({id:res.entree.id,jeu:res.entree.jeuId,mode:res.entree.mode,univers:res.entree.univers,resultat:res.entree.issue,score:res.entree.score,dureeMs:res.entree.dureeMs,joueurs:res.entree.joueurs,sansFaute:!!(r.details&&r.details.sansFaute),combo:r.details&&r.details.combo,difficulte:r.details&&r.details.difficulte});}catch(e){}
+      if(progRes&&progRes.compte){res.entree.xp=progRes.xp;sauver();}
       window.QIDUEL_PROG?.apresResultat();
       window.EMOVIE_COMPTE?.noterProgression({id:res.entree.id,type:res.entree.issue,univers:res.entree.univers});}
     if(res.enregistre&&window.QIDUEL_NOTIFS){const apres=stats(etat.historique),N=window.QIDUEL_NOTIFS;
-      if(apres.niveau>avant.niveau){try{window.EMOVIE_AUDIO?.evenement('recompense',{id:'niveau-'+apres.niveau});}catch(e){} N.recevoir({type:'niveau',cle:'niveau|'+apres.niveau,titre:'Niveau '+apres.niveau+' atteint !',texte:apres.xp+' XP au total.',action:{kind:'ouvrir-profil'}});}
+      if(progRes&&progRes.niveauApres>progRes.niveauAvant){N.recevoir({type:'niveau',cle:'niveau|'+progRes.niveauApres,titre:'Niveau '+progRes.niveauApres+' atteint !',texte:progRes.xpApres+' XP au total.',action:{kind:'ouvrir-profil'}});}
+      (progRes&&progRes.succes||[]).forEach(s=>N.recevoir({type:'badge',cle:'succes|'+s.id,titre:'Succès '+s.palier+' : '+s.nom,texte:s.icone+' +'+s.xp+' XP.',action:{kind:'voir-badge',cible:s.id}}));
       badges(apres).filter(b=>!badgesAvant.has(b.id)).forEach(b=>{try{window.EMOVIE_AUDIO?.evenement('recompense',{id:'badge-'+b.id});}catch(e){} N.recevoir({type:'badge',cle:'badge|'+b.id,titre:'Badge débloqué : '+b.nom,texte:b.icone+' Continue comme ça.',action:{kind:'voir-badge',cible:b.id}})});
       if(res.entree.score>avant.meilleurScore&&avant.parties>0)N.recevoir({type:'record',cle:'record|'+res.entree.id,titre:'Nouveau record : '+res.entree.score+' pts',jeuId:res.entree.jeuId,jeuNom:res.entree.jeuNom,action:{kind:'ouvrir-profil'}});
       if(apres.serieActuelle>=3&&apres.serieActuelle>avant.serieActuelle)N.recevoir({type:'serie',cle:'serie|'+res.entree.id,titre:'Série de '+apres.serieActuelle+' victoires !',action:{kind:'ouvrir-profil'}});}

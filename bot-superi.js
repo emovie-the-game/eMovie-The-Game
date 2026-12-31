@@ -484,6 +484,7 @@
           partie.univers === 'pop' ? 'culture' : partie.univers,
         resultat: issue, score: partie.scoreJ,
         dureeMs: Date.now() - partie.debut, joueurs: 2,
+        difficulte: partie.niveau,
       });
     } catch (e) { /* progression jamais bloquante */ }
     var titre = issue === 'victoire' ? '🏆 Tu bats Super i !' :

@@ -1506,6 +1506,36 @@
       ptsClassement.forEach(function (v, i) { S.soireeScores[i] += v; });
     }
     var scoresAffiches = dernierJeu ? S.soireeScores : S.scores;
+    /* Progression XP : un seul événement par jeu terminé. Crédit au
+       joueur du profil, ou à l'unique humain face à Super i. */
+    if (!S._xpCredite) {
+      S._xpCredite = true;
+      try {
+        var pseudoProfil = global.QIDUEL_SOCIAL && global.QIDUEL_SOCIAL.etat
+          ? global.QIDUEL_SOCIAL.etat().profil.pseudo : '';
+        var humains = S.joueurs.map(function (_, i) { return i; })
+          .filter(function (i) { return !estBot(i); });
+        var moi = S.joueurs.findIndex(function (nom) {
+          return norm(nom) === norm(pseudoProfil); });
+        if (moi < 0 && humains.length === 1) moi = humains[0];
+        if (moi >= 0 && global.QIDUEL_PROG) {
+          var clXp = classement(scoresAffiches);
+          var egalXp = clXp.length > 1 && clXp[0].score === clXp[1].score;
+          var stXp = S.stats && S.stats[moi] ? S.stats[moi] : {};
+          var botNiveau = Object.values(S.bots || {})[0];
+          global.QIDUEL_PROG.finDePartie({
+            id: 'mj20-' + (S._debutXp || (S._debutXp = Date.now())) + '-' +
+              (S.jeuId || 'jeu') + '-' + (S.soireeIdx || 0),
+            jeu: 'mini-' + (S.jeuId || 'jeu'), mode: enSoiree ? 'soiree' : 'local',
+            univers: (PAR_ID[S.jeuId] && PAR_ID[S.jeuId].univers) || 'connaissance',
+            resultat: egalXp && scoresAffiches[moi] === clXp[0].score ? 'egalite'
+              : scoresAffiches[moi] === clXp[0].score ? 'victoire' : 'defaite',
+            score: scoresAffiches[moi], joueurs: S.joueurs.length,
+            sansFaute: stXp.bonnes > 0 && !stXp.mauvaises,
+            combo: stXp.bonnes || 0, difficulte: botNiveau });
+        }
+      } catch (e) { /* progression jamais bloquante */ }
+    }
     if (!S._audioFin) { S._audioFin = true; try { var cl0 = classement(scoresAffiches); global.EMOVIE_AUDIO?.evenement(cl0.length > 1 && cl0[0].score === cl0[1].score ? 'egalite' : dernierJeu || !enSoiree ? 'grandeVictoire' : 'victoire', { id: 'mj-' + (S.jeuId || titre) + '-' + (S.soireeIdx || 0) + '-' + scoresAffiches.join('-') }); } catch (e) {} }
     var cl = classement(scoresAffiches);
     var egalite = cl.length > 1 && cl[0].score === cl[1].score;
@@ -1573,7 +1603,7 @@
     d.querySelector('#mj-pret').onclick = suite;
   }
   function lancerJeu(id, garderScores) {
-    S.jeuId = id; S._audioFin = false;
+    S.jeuId = id; S._audioFin = false; S._xpCredite = false; S._debutXp = Date.now();
     if (!garderScores) { S.scores = S.joueurs.map(function () { return 0; }); S.stats = nouvellesStats(); }
     var moteurs = {
       'duel-savoirs': function () { quizBuzzer(QUIZ_CG, '🧠 Le Duel des Savoirs', { nb: 10, bonusMax: 30, penalite: 20 }); },

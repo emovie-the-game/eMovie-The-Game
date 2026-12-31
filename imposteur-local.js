@@ -329,7 +329,7 @@
       joueurs: config.noms.map(function (nom, i) {
         return { id: 'j' + (i + 1), nom: nom, score: 0 };
       }),
-      mancheNumero: 0, motsUtilises: [], eliminesDefinitifs: [],
+      mancheNumero: 0, motsUtilises: [], eliminesDefinitifs: [], _debutXp: Date.now(),
       manche: null, terminee: false
     };
   }
@@ -1329,6 +1329,28 @@
   }
   function finPartie() {
     var rang = classement(partie);
+    if (!partie._xpCredite) {
+      partie._xpCredite = true;
+      try {
+        var pseudoProfil = global.QIDUEL_SOCIAL && global.QIDUEL_SOCIAL.etat
+          ? global.QIDUEL_SOCIAL.etat().profil.pseudo : '';
+        var humains = partie.joueurs.filter(function (j) {
+          return !(partie.bots && partie.bots[j.id]); });
+        var moi = partie.joueurs.find(function (j) {
+          return norm(j.nom) === norm(pseudoProfil); }) ||
+          (humains.length === 1 ? humains[0] : null);
+        if (moi && global.QIDUEL_PROG) {
+          var egal = rang.length > 1 && rang[0].score === rang[1].score;
+          global.QIDUEL_PROG.finDePartie({
+            id: 'imposteur-local-' + (partie._debutXp || Date.now()),
+            jeu: 'imposteur', mode: 'local', univers: 'soiree',
+            resultat: egal && moi.score === rang[0].score ? 'egalite'
+              : moi.score === rang[0].score ? 'victoire' : 'defaite',
+            score: moi.score, joueurs: partie.joueurs.length,
+            difficulte: Object.values(partie.bots || {})[0] });
+        }
+      } catch (e) { /* progression jamais bloquante */ }
+    }
     var vainqueurs = rang.filter(function (j) { return j.score === rang[0].score; });
     montrer('<p class="partie-etape">🏆 Fin de la partie</p>' +
       '<h2>' + (vainqueurs.length > 1 ? 'Égalité en tête !'
