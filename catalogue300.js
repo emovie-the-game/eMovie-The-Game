@@ -2197,17 +2197,30 @@
     var mode = MODES.indexOf(config.mode) >= 0 ? config.mode : 'tour';
     var chronoSec = bornerChrono(config.chronoSec, 0);
     var joueurs = (config.joueurs || []).map(function (n) { return String(n).trim().slice(0, 20); }).filter(Boolean);
+    /* Super i natif : bots éphémères (jamais sauvés comme humains
+       locaux), config.bots = { nom: niveau } ou [{nom, niveau}]. */
+    var botsConfig = {};
+    (Array.isArray(config.bots) ? config.bots
+      : Object.keys(config.bots || {}).map(function (n) {
+          return { nom: n, niveau: config.bots[n] }; })
+    ).forEach(function (b) {
+      if (b && b.nom && ['normal', 'expert', 'dieu'].indexOf(b.niveau) >= 0)
+        botsConfig[String(b.nom).trim().slice(0, 20)] = b.niveau;
+    });
+    var aDesBots = Object.keys(botsConfig).some(function (n) {
+      return joueurs.indexOf(n) >= 0; });
+    if (mode === 'solo' && aDesBots && joueurs.length > 1) mode = 'tour';
     if (fiche.moteur === 'M20') {
       /* Rôles secrets : participants individuels, vote de tous à chaque
          manche, 3 joueurs minimum (PDF) ; solo/équipes/simultané sans objet. */
       mode = 'tour';
       if (joueurs.length < 3)
-        throw new Error('Rôles secrets : il faut au moins 3 joueurs locaux (ajoute-les dans le Mode local), chacun reçoit son rôle secret sur le même téléphone.');
+        throw new Error('Rôles secrets : il faut au moins 3 joueurs (ajoute-les dans le Mode local ou ajoute 🤖 Super i sur la fiche), chacun reçoit son rôle secret sur le même téléphone.');
       if (joueurs.length > 12) joueurs = joueurs.slice(0, 12);
     }
     if (mode === 'solo' && !joueurs.length) joueurs = ['Solo'];
     if (mode !== 'solo' && joueurs.length < 2)
-      throw new Error('Il faut au moins 2 joueurs locaux pour ce mode (ajoute-les dans le Mode local).');
+      throw new Error('Il faut au moins 2 joueurs pour ce mode (ajoute-les dans le Mode local ou ajoute 🤖 Super i sur la fiche).');
     var participants;
     if (mode === 'solo') participants = [{ id: 'p0', nom: joueurs[0], membres: [joueurs[0]] }];
     else if (mode === 'equipes') {
@@ -2219,6 +2232,10 @@
     } else participants = joueurs.map(function (n, i) { return { id: 'p' + i, nom: n, membres: [n] }; });
     participants.forEach(function (p) {
       p.score = 0; p.bonnes = 0; p.mauvaises = 0; p.serie = 0; p.meilleureSerie = 0;
+      var membresBot = p.membres.filter(function (n) { return botsConfig[n]; });
+      p.estBot = membresBot.length > 0 && membresBot.length === p.membres.length;
+      p.botMixte = membresBot.length > 0 && !p.estBot;
+      p.botNiveau = membresBot.length ? botsConfig[membresBot[0]] : null;
     });
 
     var rng = rngSeed(config.seed);
@@ -2242,7 +2259,8 @@
     }
     var etat = {
       fiche: fiche, config: { code: fiche.code, manches: manches, niveau: niveau, mode: mode,
-        chronoSec: chronoSec, joueurs: joueurs.slice(), seed: config.seed },
+        chronoSec: chronoSec, joueurs: joueurs.slice(), seed: config.seed,
+        bots: botsConfig },
       participants: participants, questions: questions, tours: tours,
       tourIdx: 0, indicesReveles: 1, fini: false, historique: [], debut: Date.now(),
       utilisesParManche: {}, chaineParManche: {}, votesParManche: {}, elimines: {},
@@ -2761,7 +2779,7 @@
           imageRevelation: q.imageAC || null,
           secret: format === 'roles' ? secretPour(q, t.manche, p) : null,
           voteOptions: format === 'roles'
-            ? (fiche.code === 'F100' ? q.choixMots.slice()
+            ? (q.choixMots && q.choixMots.length ? q.choixMots.slice()
               : participants.filter(function (x) { return x.id !== p.id; })
                   .map(function (x) { return x.nom; }))
             : null,
@@ -2872,6 +2890,7 @@
           if (precedent === null || p.score !== precedent) rang = i + 1;
           precedent = p.score;
           return { rang: rang, id: p.id, pseudo: p.nom, membres: p.membres.slice(),
+            estBot: !!p.estBot, botNiveau: p.botNiveau || null,
             score: p.score, bonnes: p.bonnes, mauvaises: p.mauvaises, meilleureSerie: p.meilleureSerie };
         });
       },
@@ -2887,15 +2906,192 @@
       },
       revanche: function (seed) {
         return creerPartie({ code: fiche.code, manches: manches, niveau: niveau, mode: mode,
-          chronoSec: chronoSec, joueurs: joueurs.slice(),
+          chronoSec: chronoSec, joueurs: joueurs.slice(), bots: botsConfig,
           seed: seed == null ? String(Date.now()) + '-' + Math.random() : seed });
       },
     };
     return api;
   }
 
+  /* ---------- Super i natif catalogue (M01–M20, Stade + Pop) ----------
+     Produit une action valide du moteur local pour le participant bot.
+     Précision/délai viennent de bot-superi.js ; sans lui, repli sobre
+     (le bot ne doit jamais bloquer la partie). */
+  function botSuperI() { return global.EMOVIE_BOT_SUPERI || null; }
+  function actionSuperICatalogue(actuel, fiche, niveauBot, rng) {
+    var BOT = botSuperI();
+    var hasard = typeof rng === 'function' ? rng : Math.random;
+    var sait = BOT ? BOT.sait(niveauBot, hasard) : hasard() < 0.68;
+    var q = actuel._question || {};
+    var exemple = actuel._exempleValide;
+    var format = actuel.format;
+    var reveler = 0;
+    if (fiche.moteur === 'M01' || fiche.moteur === 'M14') {
+      var restants = actuel.indicesRestants || 0;
+      reveler = sait
+        ? (niveauBot === 'normal' && hasard() < 0.3 ? 1 : 0)
+        : (niveauBot === 'dieu' ? 0 : niveauBot === 'expert' ? 1 : 2);
+      reveler = Math.min(restants, reveler);
+    }
+    function auHasard(liste) {
+      return liste && liste.length
+        ? liste[Math.floor(hasard() * liste.length)] : null;
+    }
+    function mauvaisNom() {
+      var valides = {};
+      (q.valides || []).concat([q.reponse]).forEach(function (v) {
+        if (v != null) valides[norm(v)] = 1; });
+      var pool = nomsPool(fiche.code).filter(function (n) {
+        return !valides[norm(n)]; });
+      return auHasard(pool);
+    }
+    function permuter(ordre, nb) {
+      var out = ordre.slice();
+      for (var i = 0; i < nb && out.length > 1; i++) {
+        var k = Math.floor(hasard() * (out.length - 1));
+        var x = out[k]; out[k] = out[k + 1]; out[k + 1] = x;
+      }
+      return out;
+    }
+    var valeur;
+    if (format === 'roles') {
+      var options = actuel.voteOptions || [];
+      var role = actuel.secret && actuel.secret.role;
+      if (role === 'guide') {
+        var mot = q.motSecret || exemple || '';
+        return { valeur: mot, reveler: 0,
+          indiceGuide: 'Ça commence par « ' +
+            String(mot).charAt(0).toUpperCase() + ' »' +
+            (q.categorieMot ? ' (' + q.categorieMot + ')' : '') + '.' };
+      }
+      if (role === 'imposteur' || role === 'fantome' || role === 'undercover') {
+        /* Le bot spécial ne connaît pas la cible : bluff, vote plausible. */
+        valeur = auHasard(options);
+      } else if (sait && options.indexOf(exemple) >= 0) valeur = exemple;
+      else valeur = auHasard(options.filter(function (o) {
+        return norm(o) !== norm(exemple); })) || auHasard(options);
+      return { valeur: valeur, reveler: 0 };
+    }
+    if (format === 'choix' || format === 'audio' || format === 'image' ||
+        fiche.moteur === 'M02' || fiche.moteur === 'M03') {
+      var choixListe = actuel.choix && actuel.choix.length
+        ? actuel.choix : ['vrai', 'faux'];
+      var idxBon = choixListe.findIndex(function (c) {
+        return norm(c) === norm(exemple); });
+      if (idxBon < 0) idxBon = 0;
+      var idx = BOT ? BOT.choisir(niveauBot, choixListe.length, idxBon, hasard)
+        : (sait ? idxBon : Math.floor(hasard() * choixListe.length));
+      return { valeur: choixListe[idx], reveler: reveler };
+    }
+    switch (format) {
+      case 'nombre':
+        valeur = BOT ? BOT.estimer(niveauBot, Number(exemple), hasard)
+          : Number(exemple);
+        break;
+      case 'nom': case 'chaine':
+        valeur = sait ? exemple : (mauvaisNom() || null);
+        if (!valeur && sait) valeur = exemple;
+        break;
+      case 'ordre': case 'blind': {
+        var ordre = Array.isArray(exemple) ? exemple : (actuel.elements || []);
+        valeur = sait ? ordre.slice()
+          : permuter(ordre, niveauBot === 'normal' ? 2 : 1);
+        break;
+      }
+      case 'liste': {
+        var tous = Array.isArray(exemple) ? exemple : [];
+        var cible = actuel.cible || tous.length;
+        var part = sait ? 1 : niveauBot === 'expert' ? 0.8
+          : niveauBot === 'dieu' ? 0.95 : 0.55;
+        var nb = Math.max(1, Math.min(cible, Math.round(cible * part)));
+        valeur = melanger(tous, hasard).slice(0, nb);
+        break;
+      }
+      case 'paires': {
+        var paires = Array.isArray(exemple) ? exemple : [];
+        var gardees = sait ? paires.length
+          : Math.max(1, Math.round(paires.length *
+              (niveauBot === 'expert' ? 0.85 : 0.6)));
+        valeur = { paires: melanger(paires, hasard).slice(0, gardees),
+          erreurs: sait ? 0 : (niveauBot === 'normal' ? 2 : 1) };
+        break;
+      }
+      case 'petit-bac': {
+        var champs = Array.isArray(exemple) ? exemple : [];
+        valeur = champs.map(function (v) {
+          return (BOT ? BOT.sait(niveauBot, hasard) : hasard() < 0.68)
+            ? v : ''; });
+        break;
+      }
+      case 'draft': {
+        var props = actuel.propositions || q.propositions || [];
+        var candidats = [];
+        var lignesReq = q.lignesRequises && q.lignesRequises.length
+          ? q.lignesRequises
+          : (props.some(function (x) { return x.ligne === 'Gardiens'; })
+            ? ['Gardiens', 'Défense', 'Milieu', 'Attaque'] : []);
+        var combine = function (debut, choisis) {
+          if (choisis.length === 5) {
+            var lignes = {}, cout = 0, force = 0;
+            choisis.forEach(function (x) {
+              lignes[x.ligne] = 1; cout += x.cout || 0; force += x.force || 0; });
+            if (lignesReq.some(function (l) { return !lignes[l]; })) return;
+            if (q.budget && cout > q.budget) return;
+            if (q.regleRoles && Object.keys(q.regleRoles).some(function (r) {
+              return choisis.filter(function (x) {
+                return x.role === r; }).length < q.regleRoles[r]; })) return;
+            var liens = 0;
+            for (var a = 0; a < 5; a++) for (var b = a + 1; b < 5; b++)
+              if ((choisis[a].club && choisis[a].club === choisis[b].club) ||
+                  (choisis[a].nationalite &&
+                   choisis[a].nationalite === choisis[b].nationalite) ||
+                  (choisis[a].sagas || []).some(function (s) {
+                    return (choisis[b].sagas || []).indexOf(s) >= 0; })) liens++;
+            if (q.liensRequis) {
+              var groupes = {};
+              choisis.forEach(function (x) {
+                [x.club, x.nationalite].concat(x.sagas || []).forEach(
+                  function (g) { if (g) groupes[g] = (groupes[g] || 0) + 1; });
+              });
+              if (Math.max.apply(null, [0].concat(
+                  Object.values(groupes))) < 3) return;
+            }
+            candidats.push({ noms: choisis.map(function (x) { return x.nom; }),
+              score: force * 10 + liens * 5 - cout * 0.02 });
+            return;
+          }
+          for (var i = debut; i < props.length; i++) {
+            if (props.length - i < 5 - choisis.length) break;
+            choisis.push(props[i]); combine(i + 1, choisis); choisis.pop();
+          }
+        };
+        if (props.length >= 5 && props.length <= 18) combine(0, []);
+        var meilleurDraft = candidats.length && BOT
+          ? BOT.meilleur(niveauBot, candidats, function (c) {
+              return c.score; }, hasard)
+          : candidats.sort(function (a, b) {
+              return b.score - a.score; })[0];
+        valeur = meilleurDraft ? meilleurDraft.noms : exemple;
+        break;
+      }
+      case 'encheres': {
+        var seuil = q.seuil != null ? q.seuil : actuel.miseMax;
+        var mise = sait ? seuil
+          : (BOT ? BOT.estimer(niveauBot, seuil, hasard) : seuil);
+        valeur = Math.max(0, Math.min(actuel.miseMax || 60, Math.round(mise)));
+        break;
+      }
+      default:
+        /* M01 nom et formats futurs : exemple valide si sait, sinon
+           nom plausible ou passe — jamais de blocage. */
+        valeur = sait ? exemple : (mauvaisNom() || null);
+    }
+    return { valeur: valeur, reveler: reveler };
+  }
+
   /* ---------- interface catalogue + partie locale ---------- */
   var ui = { feuille: null, partie: null, chronoInt: null, deadline: 0, affiches: 30,
+    bots: [], botTimer: null, botGen: 0, indiceGuide: null,
     filtres: { q: '', univers: '', moteur: '', statut: '' }, experienceId: null };
   function feuille() {
     if (!ui.feuille) {
@@ -2946,7 +3142,13 @@
     } else f.scrollTop = 0;
     return f;
   }
+  function annulerBotCatalogue() {
+    ui.botGen++;
+    if (ui.botTimer) clearTimeout(ui.botTimer);
+    ui.botTimer = null;
+  }
   function fermer() {
+    annulerBotCatalogue();
     arreterChrono();
     if (typeof arreterOnline === 'function') arreterOnline();
     if (ui.feuille) ui.feuille.classList.remove('ouvert');
@@ -2960,6 +3162,72 @@
   }
   function sauverJoueursLocaux(noms) {
     try { global.localStorage.setItem('qiduel-joueurs-locaux', JSON.stringify(noms.slice(0, 12))); } catch (e) {}
+  }
+  /* Lobby Super i catalogue : bots de session seulement, jamais
+     écrits dans qiduel-joueurs-locaux. */
+  function htmlAjoutBotCatalogue() {
+    var BOT = botSuperI();
+    if (!BOT) return '';
+    var niveauBot = BOT.choixNiveau();
+    return '<div class="superi-ajout">' +
+      '<button class="suggestion" type="button" id="c300-ajouter-bot">' +
+      '🤖 Ajouter Super i</button>' +
+      '<div class="rech-chips" role="group" aria-label="Niveau de Super i">' +
+      Object.keys(BOT.NIVEAUX).map(function (id) {
+        var n = BOT.NIVEAUX[id];
+        return '<button class="rech-chip' + (niveauBot === id ? ' actif' : '') +
+          '" type="button" data-c300-niveau-bot="' + id + '">' +
+          n.icone + ' ' + n.nom + '</button>';
+      }).join('') + '</div>' +
+      '<p class="c300-meta" id="c300-bots-liste"></p></div>';
+  }
+  function majBotsFiche(f) {
+    var zone = f.querySelector('#c300-bots-liste');
+    if (!zone) return;
+    var BOT = botSuperI();
+    zone.innerHTML = ui.bots.length
+      ? ui.bots.map(function (b, i) {
+          var n = BOT && BOT.NIVEAUX[b.niveau];
+          return '🤖 ' + esc(b.nom) + (n ? ' ' + n.icone + ' ' + n.nom : '') +
+            ' <button class="suggestion" type="button" data-c300-retirer-bot="' +
+            i + '" aria-label="Retirer ' + esc(b.nom) + '">✕</button>';
+        }).join(' · ')
+      : 'Super i joue tout seul, sans passer le téléphone.';
+    zone.querySelectorAll('[data-c300-retirer-bot]').forEach(function (b) {
+      b.onclick = function () {
+        ui.bots.splice(Number(b.dataset.c300RetirerBot), 1);
+        majBotsFiche(f);
+      };
+    });
+  }
+  function brancherBotsFiche(f) {
+    var BOT = botSuperI();
+    if (!BOT) return;
+    majBotsFiche(f);
+    f.querySelectorAll('[data-c300-niveau-bot]').forEach(function (b) {
+      b.onclick = function () {
+        BOT.sauverNiveau(b.dataset.c300NiveauBot);
+        ui.bots.forEach(function (bot) {
+          bot.niveau = b.dataset.c300NiveauBot; });
+        f.querySelectorAll('[data-c300-niveau-bot]').forEach(function (x) {
+          x.classList.toggle('actif', x === b); });
+        majBotsFiche(f);
+      };
+    });
+    var btn = f.querySelector('#c300-ajouter-bot');
+    if (btn) btn.onclick = function () {
+      var pris = joueursLocaux().concat(ui.bots.map(function (b) {
+        return b.nom; }));
+      if (pris.length >= 12) {
+        f.querySelector('#c300-erreur').textContent =
+          '12 joueurs maximum, Super i compris.';
+        return;
+      }
+      var nom = 'Super i', k = 2;
+      while (pris.indexOf(nom) >= 0) { nom = 'Super i ' + k; k++; }
+      ui.bots.push({ nom: nom, niveau: BOT.choixNiveau() });
+      majBotsFiche(f);
+    };
   }
   function badgeStatut(f) {
     return f.statut === 'local'
@@ -3180,6 +3448,7 @@
     });
   }
   function ouvrirCatalogue(filtresInit) {
+    annulerBotCatalogue();
     if (typeof arreterOnline === 'function') arreterOnline();
     if (filtresInit) {
       ui.filtres = { q: filtresInit.q || '',
@@ -3405,7 +3674,7 @@
     var script = document.createElement('script');
     script.src = (lettre === 'A' ? 'data-anime.js'
       : lettre === 'C' ? 'data-cinema.js'
-      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js') + '?v=1.0.43';
+      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js') + '?v=1.0.44';
     var scriptFini = false;
     script.onload = function () {
       if (scriptFini) return; scriptFini = true;
@@ -3414,7 +3683,7 @@
       var imgCle = lettre === 'A' ? 'EMOVIE_ANIME_IMAGES_V48' : 'EMOVIE_IMAGES_CINEMA_V48';
       if (imgSrc && !global[imgCle]) { var si = document.createElement('script');
         var imgFini = false;
-        si.src = imgSrc + '?v=1.0.43';
+        si.src = imgSrc + '?v=1.0.44';
         si.onload = function () { if (!imgFini) { imgFini = true; finir(!!packAC(lettre)); } };
         si.onerror = function () { if (!imgFini) { imgFini = true; finir(!!packAC(lettre)); } };
         document.body.appendChild(si); return; }
@@ -3491,6 +3760,7 @@
       '<form class="joueur-ligne" id="c300-form-joueur"><label class="sr" for="c300-nom-joueur">Pseudo du joueur</label>' +
       '<input id="c300-nom-joueur" maxlength="20" autocomplete="off" placeholder="Ajouter un joueur">' +
       '<button type="submit">Ajouter</button></form>' +
+      htmlAjoutBotCatalogue() +
       '<p class="c300-erreur" id="c300-erreur" role="alert"></p>' +
       '<button class="btn btn-local" type="button" id="c300-commencer">▶ Commencer</button> ' +
       (peutSalonOnline(fiche)
@@ -3502,6 +3772,7 @@
     f.querySelector('#c300-retour').onclick = function () { if(fiche.experienceId) ouvrirExperience(fiche.experienceId, ui.experienceStatut || '', ui.experienceStatutRetour); else ouvrirCatalogue(); };
     f.querySelector('#c300-fermer').onclick = fermer;
     peindreImageFiche(fiche);
+    brancherBotsFiche(f);
     var boutonOnline = f.querySelector('#c300-online');
     if (boutonOnline) boutonOnline.onclick = function () { ouvrirOnline(fiche.code); };
     f.querySelector('#c300-form-joueur').addEventListener('submit', function (e) {
@@ -3509,7 +3780,9 @@
       var champ = f.querySelector('#c300-nom-joueur');
       var nom = champ.value.trim().slice(0, 20);
       var liste = joueursLocaux();
-      if (!nom || liste.length >= 12 || liste.some(function (n) { return n.toLowerCase() === nom.toLowerCase(); })) return;
+      if (!nom || liste.length + ui.bots.length >= 12 ||
+          liste.some(function (n) { return n.toLowerCase() === nom.toLowerCase(); }) ||
+          ui.bots.some(function (b) { return b.nom.toLowerCase() === nom.toLowerCase(); })) return;
       liste.push(nom); sauverJoueursLocaux(liste);
       f.querySelector('#c300-joueurs').textContent = liste.join(', ');
       champ.value = '';
@@ -3530,12 +3803,25 @@
       var chronoChoisi = Number(champChrono.value);
       var demarrer = function () {
       try {
+        var humains = joueursLocaux();
+        if (!humains.length && ui.bots.length) humains = ['Toi'];
+        var botsPartie = {};
+        ui.bots.slice(0, Math.max(0, 12 - humains.length))
+          .forEach(function (b) {
+            var nomBot = b.nom;
+            while (humains.indexOf(nomBot) >= 0 || botsPartie[nomBot])
+              nomBot = nomBot + ' 🤖';
+            b.nom = nomBot;
+            botsPartie[nomBot] = b.niveau;
+          });
+        ui.indiceGuide = null;
         ui.partie = creerPartie({ code: fiche.code,
           manches: manchesChoisies,
           chronoSec: chronoChoisi,
           niveau: f.querySelector('#c300-niveau').value,
           mode: f.querySelector('#c300-mode').value,
-          joueurs: joueursLocaux() });
+          joueurs: humains.concat(Object.keys(botsPartie)),
+          bots: botsPartie });
       } catch (err) {
         f.querySelector('#c300-erreur').textContent = err.message;
         return;
@@ -3585,9 +3871,80 @@
       return '<span><b>' + esc(c.pseudo) + '</b> ' + c.score + ' pts</span>';
     }).join('') + '</div>';
   }
+  /* Niveau du bot qui doit agir sur ce tour, ou null si humain.
+     Équipe mixte : Super i prend un tour d'équipe sur deux. */
+  function niveauBotActeur(actuel) {
+    var p = actuel && actuel.participant;
+    if (!p || !p.botNiveau) return null;
+    if (p.estBot) return p.botNiveau;
+    if (p.botMixte) {
+      var tours = ui.partie.etat.tours, idx = ui.partie.etat.tourIdx;
+      var deja = tours.slice(0, idx).filter(function (t) {
+        return t.participantId === p.id; }).length;
+      return deja % 2 === 0 ? p.botNiveau : null;
+    }
+    return null;
+  }
+  function ecranTourBot(actuel, niveauBot) {
+    var BOT = botSuperI();
+    var partie = ui.partie;
+    var gen = ++ui.botGen;
+    var fiche = partie.etat.fiche;
+    var n = BOT && BOT.NIVEAUX[niveauBot];
+    var f = montrer('<p class="partie-etape">🤖 Super i' +
+      (n ? ' ' + n.icone + ' ' + n.nom : '') + ' · Manche ' +
+      actuel.manche + '/' + actuel.totalManches + '</p>' +
+      '<h2>Super i réfléchit…</h2>' +
+      '<p class="partie-note">' + esc(fiche.nom) +
+      ' · il joue tout seul, aucun secret affiché.</p>' + scoresHtml() +
+      '<button class="suggestion" type="button" id="c300-quitter">' +
+      'Quitter la partie</button>');
+    f.querySelector('#c300-quitter').onclick = function () {
+      annulerBotCatalogue(); ouvrirCatalogue(); };
+    var delai = BOT ? BOT.delai(niveauBot) : 900;
+    ui.botTimer = setTimeout(function () {
+      if (gen !== ui.botGen || ui.partie !== partie) return;
+      var courant = partie.actuel();
+      if (!courant || courant.participant.id !== actuel.participant.id)
+        return ecranTour(false);
+      var action = actionSuperICatalogue(courant, fiche, niveauBot);
+      for (var i = 0; i < (action.reveler || 0); i++)
+        partie.revelerIndice(courant.participant.id);
+      if (action.indiceGuide)
+        ui.indiceGuide = { manche: courant.manche,
+          texte: action.indiceGuide };
+      var chronoSec = partie.etat.config.chronoSec;
+      var res = partie.repondre(courant.participant.id, action.valeur, {
+        tempsRestantMs: chronoSec
+          ? Math.max(0, chronoSec * 1000 - delai) : null });
+      if (!res.ok) {
+        /* Filet anti-blocage : passe valide plutôt que tour figé. */
+        res = partie.repondre(courant.participant.id, null, {});
+      }
+      ecranFeedback(res, courant, niveauBot);
+    }, delai);
+  }
   function ecranTour(premier) {
     var actuel = ui.partie.actuel();
     if (!actuel) return ecranResultats();
+    var niveauBot = niveauBotActeur(actuel);
+    if (niveauBot) return ecranTourBot(actuel, niveauBot);
+    /* Guide Super i (rôles 100) : indice public dès le début de la
+       manche, même si les humains votent avant lui. */
+    if (actuel.format === 'roles' &&
+        ui.partie.etat.fiche.code.slice(1) === '100' &&
+        (!ui.indiceGuide || ui.indiceGuide.manche !== actuel.manche)) {
+      var roleManche = ui.partie.etat.roleParManche[actuel.manche - 1];
+      var guide = roleManche && ui.partie.etat.participants.filter(
+        function (x) { return x.id === roleManche.specialId; })[0];
+      if (guide && guide.estBot && actuel._question.motSecret) {
+        ui.indiceGuide = { manche: actuel.manche,
+          texte: 'Ça commence par « ' +
+            String(actuel._question.motSecret).charAt(0).toUpperCase() +
+            ' »' + (actuel._question.categorieMot
+              ? ' (' + actuel._question.categorieMot + ')' : '') + '.' };
+      }
+    }
     var multi = ui.partie.etat.participants.length > 1;
     if (multi) {
       var f = montrer('<p class="partie-etape">📱 Passe le téléphone à</p>' +
@@ -3718,8 +4075,8 @@
         '<button class="suggestion" type="button" id="c300-passer">Passer</button>';
     } else if (format === 'roles') {
       corps = '<p class="c300-indice">🤫 ' + esc(actuel.secret.texte) + '</p>' +
-        '<p class="c300-meta">' + (fiche.code === 'F100'
-          ? 'Vote pour le joueur secret :' : 'Vote pour le suspect :') + '</p>' +
+        '<p class="c300-meta">' + (fiche.code.slice(1) === '100'
+          ? 'Vote pour le mot secret :' : 'Vote pour le suspect :') + '</p>' +
         '<div class="choix-partie">' + actuel.voteOptions.map(function (c) {
           return '<button type="button" data-c300-choix="' + esc(c) + '">' + esc(c) + '</button>';
         }).join('') + '</div>' +
@@ -3729,6 +4086,9 @@
       '<p class="partie-etape">' + esc(fiche.nom) + ' · Manche ' + actuel.manche + '/' +
       actuel.totalManches + ' · Au tour de <b>' + esc(actuel.participant.nom) + '</b></p>' +
       (fiche.moteur === 'M03' ? '' : '<h2>' + esc(texteJoueur(actuel.question)) + '</h2>') +
+      (ui.indiceGuide && ui.indiceGuide.manche === actuel.manche
+        ? '<p class="c300-indice">🤖 Indice du guide Super i : ' +
+          esc(ui.indiceGuide.texte) + '</p>' : '') +
       (chronoSec ? '<div class="chrono"><div class="chrono-barre" id="c300-chrono-barre"></div></div>' +
         '<p class="partie-note" id="c300-chrono-texte"></p>' : '') +
       corps + scoresHtml() +
@@ -3999,7 +4359,7 @@
     }
     demarrerChrono(chronoSec, function () { repondre(null); });
   }
-  function ecranFeedback(res, actuel) {
+  function ecranFeedback(res, actuel, niveauBot) {
     try { if (global.EMOVIE_AUDIO && !res.voteEnregistre) global.EMOVIE_AUDIO.evenement(res.correct ? 'correct' : res.points > 0 ? 'partiel' : 'faux', { id: 'c300-' + (ui.partie.etat.fiche.code || '') + '-' + ui.partie.etat.tour + '-' + (actuel && actuel.pseudo || '') }); } catch (e) {}
     var f = montrer(
       '<div class="c300-verdict ' + (res.correct ? 'ok' : res.points > 0 ? 'partiel' : 'rate') + '" role="status">' +
@@ -4025,9 +4385,22 @@
       scoresHtml() +
       '<button class="btn btn-local" type="button" id="c300-suite">' +
       (res.fini ? 'Voir les résultats' : 'Tour suivant →') + '</button>');
-    f.querySelector('#c300-suite').onclick = function () {
+    var suiteFaite = false;
+    var suite = function () {
+      if (suiteFaite) return; suiteFaite = true;
+      annulerBotCatalogue();
       if (res.fini) ecranResultats(); else ecranTour(false);
     };
+    f.querySelector('#c300-suite').onclick = suite;
+    if (niveauBot) {
+      /* Après Super i, on enchaîne tout seul (bots consécutifs,
+         partie 100 % bots) sans jamais bloquer sur un clic. */
+      var genFeedback = ++ui.botGen, partieFeedback = ui.partie;
+      ui.botTimer = setTimeout(function () {
+        if (genFeedback === ui.botGen && ui.partie === partieFeedback)
+          suite();
+      }, 1400);
+    }
   }
   function enregistrerHistorique(resultat) {
     try {
@@ -4622,6 +4995,14 @@
       '<p class="code-salon-geant" aria-label="Code du salon ' + esc(code) + '">' +
       esc(code) + '</p>' + partageSalonHtml(code, nomJeu);
   }
+  /* Super i en ligne : seulement dans un vrai salon Cloudflare
+     (roomId « cf:… »), jamais dans le repli Supabase, et seulement
+     côté hôte. Le bot entre comme invité depuis ce téléphone. */
+  function superiOnlineHtml(code, roomId, hote) {
+    if (!hote || !code || String(roomId || '').indexOf('cf:') !== 0 ||
+        !global.EMOVIE_SUPERI_ONLINE) return '';
+    return global.EMOVIE_SUPERI_ONLINE.boutonHtml(code);
+  }
   function joueursOnlineHtml(joueurs, avecRepondu) {
     /* Une seule couronne : si le serveur renvoie deux rôles hôte
        (transfert en cours), seul le premier connecté la garde. */
@@ -4780,7 +5161,8 @@
       corps += joueursOnlineHtml(snap.joueurs, false) +
         '<button class="btn btn-local btn-pret-geant" type="button" id="c300-on-pret" aria-pressed="' +
         (moiSnap && moiSnap.pret ? 'true' : 'false') + '">' +
-        (moiSnap && moiSnap.pret ? '✅ Prêt' : 'Je suis prêt') + '</button>';
+        (moiSnap && moiSnap.pret ? '✅ Prêt' : 'Je suis prêt') + '</button>' +
+        superiOnlineHtml(snap.code, online.roomId, hote || secours);
       if (hote || secours) {
         corps += '<div class="filtres c300-filtres-compact">' +
           '<label>Manches<input id="c300-on-manches" type="number" inputmode="numeric" ' +
@@ -5188,6 +5570,7 @@
   var api = { MOTEURS: MOTEURS, UNIVERS: UNIVERS, SUJETS: SUJETS, FICHES: FICHES, PAR_CODE: PAR_CODE,
     rechercher: rechercher, compteursUnivers: compteursUnivers, validerCatalogue: validerCatalogue, verifierDonnees: verifierDonnees,
     creerPartie: creerPartie, genererManche: genererManche, pointsM01: pointsM01, pointsM02: pointsM02,
+    actionSuperI: actionSuperICatalogue,
     pointsM03: pointsM03, pointsChoix: pointsChoix, pointsNombre: pointsNombre,
     pointsImage: pointsImage, multiplicateurSerie: multiplicateurSerie, bonusRapidite: bonusRapidite,
     correspondNom: correspondNom, suggererNoms: suggererNoms, normaliser: norm,

@@ -352,6 +352,11 @@
       corps += '<button class="btn btn-local btn-pret-geant" type="button" id="io-pret" aria-pressed="' +
         (moi && moi.pret ? 'true' : 'false') + '">' +
         (moi && moi.pret ? '✅ Prêt' : 'Je suis prêt') + '</button>';
+      /* Super i en ligne : vrai invité du salon Cloudflare,
+         ajouté depuis le téléphone de l'hôte (un seul bot). */
+      if (hote && roomId && String(roomId).indexOf('cf:') === 0 &&
+          global.EMOVIE_SUPERI_ONLINE)
+        corps += global.EMOVIE_SUPERI_ONLINE.boutonHtml(snap.code);
       if (hote) corps += '<button class="btn btn-creer btn-pret-geant" type="button" id="io-lancer">▶ Lancer la manche (4 joueurs minimum, tous prêts)</button>';
       else corps += (moi && moi.pret)
         ? '<p>✅ Tu es prêt. En attente du lancement par l’hôte…</p>'
@@ -422,6 +427,8 @@
     f.querySelector('#io-fermer').onclick = function () { fermer(f); };
     f.querySelector('#io-quitter').onclick = async function () {
       if (envoiEnCours) return; envoiEnCours = true; arreterPoll();
+      if (global.EMOVIE_SUPERI_ONLINE && codeSalon)
+        global.EMOVIE_SUPERI_ONLINE.retirer(codeSalon);
       if (global.EMOVIE_PRESENCE) global.EMOVIE_PRESENCE.arreter(roomId);
       try { await verrouiller(f, rpc('qiduel_leave_room', { p_room: roomId })); } catch (e) {}
       envoiEnCours = false;

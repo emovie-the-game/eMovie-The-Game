@@ -609,6 +609,95 @@
     nbJoueurs: 4, categorie: 'melange', manches: 3, toursIndices: 2,
     discussion: 60, difficulte: 'normal', secondeChance: true });
   var chronoInt = null, chronoRestant = 0, chronoPause = false;
+  var botsIndices = {}; /* index joueur -> niveau Super i */
+  function niveauBot(id) {
+    return (partie && partie.bots && partie.bots[id]) || null;
+  }
+  function botReflechit(id, suite) {
+    var BOT = global.EMOVIE_BOT_SUPERI;
+    var niveau = niveauBot(id) || 'normal';
+    montrer('<p class="partie-etape">🤖 Super i</p>' +
+      '<h2>' + esc(nom(id)) + ' réfléchit…</h2>' +
+      bouton('imp-quitter', 'Quitter la partie', true));
+    brancherQuitter();
+    setTimeout(function () { if (partie) suite(); },
+      BOT ? BOT.delai(niveau) : 900);
+  }
+  /* Indice du bot : civil = indice vague de la banque (jamais le mot) ;
+     imposteur = bluff vague nourri des indices déjà écrits. */
+  function indiceBot(id, ecrits) {
+    var manche = partie.manche;
+    var r = revelationPour(partie, manche, id);
+    var BOT = global.EMOVIE_BOT_SUPERI;
+    if (r && r.mot) {
+      var pool = poolMots(manche.categorie);
+      var entree = pool.filter(function (m) { return m.mot === r.mot; })[0];
+      var dejaDit = (ecrits || []).some(function (e) {
+        return e.id === id && entree && e.texte === entree.indice;
+      });
+      if (entree && entree.indice && !dejaDit &&
+          norm(entree.indice).indexOf(norm(manche.mot)) < 0)
+        return entree.indice;
+      if (dejaDit) return 'Je reste sur la même idée, ' +
+        'mais sans en dire plus.';
+    }
+    if (r && r.indice) return r.indice;
+    if (ecrits && ecrits.length && BOT &&
+        Math.random() < BOT.NIVEAUX[niveauBot(id) || 'normal'].precision)
+      return 'Comme les autres : ' +
+        ecrits[ecrits.length - 1].texte.replace(/[.!?]+$/, '') + ', en gros.';
+    return BOT ? BOT.indiceBot() : 'C’est connu de tout le monde.';
+  }
+  /* Vote du bot : civil = soupçonne l’indice le moins lié au mot ;
+     imposteur = vote un civil au hasard (jamais un complice connu). */
+  function voteBot(id, candidats, ecrits) {
+    var manche = partie.manche;
+    var choix = candidats.filter(function (c) { return c !== id; });
+    if (!choix.length) return candidats[0];
+    var BOT = global.EMOVIE_BOT_SUPERI;
+    var niveau = niveauBot(id) || 'normal';
+    if (manche.roles[id] === 'imposteur') {
+      var complices = manche.participants.filter(function (a) {
+        return a !== id && manche.roles[a] === 'imposteur'; });
+      var cibles = choix.filter(function (c) {
+        return complices.indexOf(c) < 0; });
+      return (cibles.length ? cibles : choix)[
+        Math.floor(Math.random() * (cibles.length ? cibles : choix).length)];
+    }
+    if (!ecrits || !ecrits.length || !BOT ||
+        Math.random() >= BOT.NIVEAUX[niveau].precision)
+      return choix[Math.floor(Math.random() * choix.length)];
+    var motsMot = norm(manche.mot + ' ' + manche.indice).split(' ')
+      .filter(function (m) { return m.length > 3; });
+    var suspect = null, pire = Infinity;
+    choix.forEach(function (c) {
+      var texte = ecrits.filter(function (e) { return e.id === c; })
+        .map(function (e) { return norm(e.texte); }).join(' ');
+      var lien = motsMot.filter(function (m) {
+        return texte.indexOf(m) >= 0; }).length;
+      if (lien < pire) { pire = lien; suspect = c; }
+    });
+    return suspect || choix[0];
+  }
+  /* Dernière chance : deviner depuis les indices écrits + catégorie. */
+  function devineBot(id, ecrits) {
+    var manche = partie.manche;
+    var BOT = global.EMOVIE_BOT_SUPERI;
+    var niveau = niveauBot(id) || 'normal';
+    var pool = poolMots(manche.categorie);
+    var texte = (ecrits || []).map(function (e) {
+      return norm(e.texte); }).join(' ');
+    var meilleurMot = null, meilleurScore = -1;
+    pool.forEach(function (m) {
+      var score = norm(m.mot + ' ' + m.indice).split(' ')
+        .filter(function (w) { return w.length > 3 && texte.indexOf(w) >= 0; })
+        .length;
+      if (score > meilleurScore) { meilleurScore = score; meilleurMot = m.mot; }
+    });
+    if (BOT && Math.random() < BOT.NIVEAUX[niveau].precision &&
+        meilleurMot && meilleurScore > 0) return meilleurMot;
+    return pool[Math.floor(Math.random() * pool.length)].mot;
+  }
   var ecranSecret = null; /* { reprendre: fn } si un secret est affiché */
   try {
     var sauve = JSON.parse(localStorage.getItem('emovie-imposteur-local') || 'null');
@@ -736,6 +825,18 @@
       'parmi vous. Indices, discussion, vote secret : démasquez-le !</p>' +
       stepper('nbJoueurs', '👥 Joueurs', cfg.nbJoueurs, minJoueurs, 12) +
       '<div style="display:grid;gap:8px">' + nomsHtml + '</div>' +
+      (global.EMOVIE_BOT_SUPERI && cfg.nbJoueurs < 12
+        ? '<div class="superi-ajout">' +
+          bouton('imp-ajouter-bot', '🤖 Ajouter Super i (joue tout seul)', true) +
+          '<div class="rech-chips" role="group" aria-label="Niveau de Super i">' +
+          Object.keys(global.EMOVIE_BOT_SUPERI.NIVEAUX).map(function (idN) {
+            var n = global.EMOVIE_BOT_SUPERI.NIVEAUX[idN];
+            var actif = global.EMOVIE_BOT_SUPERI.choixNiveau() === idN;
+            return '<button class="rech-chip' + (actif ? ' actif' : '') +
+              '" type="button" data-imp-niveau-bot="' + idN + '">' +
+              n.icone + ' ' + n.nom + '</button>';
+          }).join('') + '</div></div>'
+        : '') +
       stepper('nbImposteurs', '🕵️ Imposteurs', cfg.nbImposteurs,
         cfg.mode === 'double-agent' ? 2 : 1, maxImp) +
       '<p class="partie-note">Maximum ' + maxImp + ' imposteur' +
@@ -799,12 +900,38 @@
         majCfg(patch);
       });
     });
+    contenu.querySelectorAll('[data-imp-niveau-bot]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var niveau = b.getAttribute('data-imp-niveau-bot');
+        if (global.EMOVIE_BOT_SUPERI)
+          global.EMOVIE_BOT_SUPERI.sauverNiveau(niveau);
+        Object.keys(botsIndices).forEach(function (i) {
+          botsIndices[i] = niveau;
+        });
+        majCfg({});
+      });
+    });
+    var btnBot = document.getElementById('imp-ajouter-bot');
+    if (btnBot) btnBot.addEventListener('click', function () {
+      lireNoms();
+      var nomBot = 'Super i', k = 2;
+      while (cfg.noms.indexOf(nomBot) >= 0) { nomBot = 'Super i ' + k; k++; }
+      cfg.noms[cfg.nbJoueurs] = nomBot;
+      botsIndices[cfg.nbJoueurs] = global.EMOVIE_BOT_SUPERI
+        ? global.EMOVIE_BOT_SUPERI.choixNiveau() : 'normal';
+      majCfg({ nbJoueurs: cfg.nbJoueurs + 1 });
+    });
     brancher('imp-lancer', function () {
       lireNoms();
       cfg = normaliserConfig(cfg);
       try { localStorage.setItem('emovie-imposteur-local', JSON.stringify(cfg)); }
       catch (e) { /* session seule */ }
       partie = creerPartie(cfg);
+      partie.bots = {};
+      Object.keys(botsIndices).forEach(function (i) {
+        if (partie.joueurs[i]) partie.bots[partie.joueurs[i].id] =
+          botsIndices[i];
+      });
       mancheSuivante();
     });
     brancherQuitter();
@@ -844,6 +971,10 @@
     var manche = partie.manche;
     if (index >= manche.participants.length) { indices(true, []); return; }
     var id = manche.participants[index];
+    if (niveauBot(id)) {
+      botReflechit(id, function () { distribution(index + 1); });
+      return;
+    }
     ecranPasse(id, 'Regarde ton rôle en secret.', function () {
       var r = revelationPour(partie, manche, id);
       var html;
@@ -908,6 +1039,13 @@
         ? '<p class="partie-note">🌀 ' + esc(manche.regleChaos.nom) + ' : ' +
           esc(manche.regleChaos.desc) + '</p>' : '';
       if (partie.config.indicesEcrits) {
+        if (niveauBot(id)) {
+          botReflechit(id, function () {
+            ecrits.push({ id: id, texte: indiceBot(id, ecrits) });
+            pas(i + 1, t);
+          });
+          return;
+        }
         ecranPasse(id, 'Écris ton indice en secret.', function () {
           montrer('<p class="partie-etape">💬 Tour ' + t + ' / ' + totalTours +
             ' · ' + esc(nom(id)) + '</p>' +
@@ -940,6 +1078,20 @@
           var btnIndice = document.getElementById('imp-indice-ok');
           if (btnIndice) btnIndice.addEventListener('click', validerIndice);
         });
+        return;
+      }
+      if (niveauBot(id)) {
+        var texteBot = indiceBot(id, ecrits);
+        ecrits.push({ id: id, texte: texteBot });
+        montrer('<p class="partie-etape">💬 Indices · tour ' + t + ' / ' +
+          totalTours + '</p><h2>🤖 ' + esc(nom(id)) + ' dit :</h2>' +
+          '<p class="partie-note" style="font-size:22px">« ' +
+          esc(texteBot) + ' »</p>' + indicesEcritsHtml(ecrits) +
+          bouton('imp-suivant', i + 1 < ordre.length || t < totalTours
+            ? '➡️ Indice suivant' : '🗣️ Place à la discussion') +
+          bouton('imp-quitter', 'Quitter la partie', true));
+        brancher('imp-suivant', function () { pas(i + 1, t); });
+        brancherQuitter();
         return;
       }
       montrer('<p class="partie-etape">💬 Indices · tour ' + t + ' / ' + totalTours + '</p>' +
@@ -1037,6 +1189,13 @@
         return;
       }
       var id = votants[i];
+      if (niveauBot(id)) {
+        botReflechit(id, function () {
+          votes[id] = voteBot(id, candidats, ecrits);
+          pas(i + 1);
+        });
+        return;
+      }
       ecranPasse(id, 'Vote en secret pour le joueur que tu soupçonnes.',
         function () {
           var choix = candidats.filter(function (c) { return c !== id; });
@@ -1088,6 +1247,23 @@
   }
   function derniereChance(id, ecrits) {
     var manche = partie.manche;
+    if (niveauBot(id)) {
+      botReflechit(id, function () {
+        var out = appliquerDerniereChance(partie, manche, id,
+          devineBot(id, ecrits));
+        montrer('<p class="partie-etape">🎲 Dernière chance</p>' +
+          '<h2>' + (out.correct
+            ? '🎉 ' + esc(nom(id)) + ' a trouvé le mot !'
+            : '❌ Raté, ce n’était pas ça.') + '</h2>' +
+          pointsHtml(out.points) +
+          bouton('imp-suite', out.fin
+            ? '🏁 Résultat de la manche' : '💬 Continuer : tour d’indices'));
+        brancher('imp-suite', function () {
+          if (out.fin) finManche(); else indices(false, ecrits);
+        });
+      });
+      return;
+    }
     ecranPasse(id, 'Dernière chance : devine le mot secret pour voler la manche.',
       function () {
         montrer('<p class="partie-etape">🎲 Dernière chance · ' + esc(nom(id)) + '</p>' +
@@ -1162,7 +1338,9 @@
       bouton('imp-reglages', '⚙️ Modifier les réglages', true) +
       bouton('imp-quitter', 'Quitter', true));
     brancher('imp-recommencer', function () {
+      var bots = partie.bots;
       partie = creerPartie(partie.config);
+      partie.bots = bots;
       mancheSuivante();
     });
     brancher('imp-reglages', function () { partie = null; ecranConfig(); });

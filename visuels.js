@@ -293,6 +293,85 @@
     } catch (e) { return ['Joueur 1', 'Joueur 2']; }
   }
   var partie = null;
+  var botsLobbyVisuels = [], botTimerVisuels = null, botGenVisuels = 0;
+  function annulerBotVisuels() {
+    botGenVisuels++; clearTimeout(botTimerVisuels); botTimerVisuels = null;
+  }
+  /* Super i natif visuel : choix selon précision, révélations payées
+     seulement quand il hésite (Dieu répond sur l'image floue). */
+  function actionSuperIVisuels(m, niveauBot, rng) {
+    var BOT = global.EMOVIE_BOT_SUPERI || null;
+    var hasard = typeof rng === 'function' ? rng : Math.random;
+    var sait = BOT ? BOT.sait(niveauBot, hasard) : hasard() < 0.68;
+    var propositions = tableau(m && m.propositions);
+    var idxBon = propositions.indexOf(m && m.reponse);
+    if (idxBon < 0) idxBon = 0;
+    var idx = BOT ? BOT.choisir(niveauBot, propositions.length, idxBon, hasard)
+      : (sait ? idxBon : Math.floor(hasard() * propositions.length));
+    return { valeur: propositions[idx],
+      revelations: sait ? 0
+        : niveauBot === 'normal' ? 2 : niveauBot === 'expert' ? 1 : 0 };
+  }
+  function htmlAjoutBotVisuels() {
+    var BOT = global.EMOVIE_BOT_SUPERI;
+    if (!BOT) return '';
+    var niveauBot = BOT.choixNiveau();
+    return '<div class="superi-ajout">' +
+      '<button class="suggestion" type="button" id="vis-ajouter-bot">' +
+      '🤖 Ajouter Super i</button>' +
+      '<div class="rech-chips" role="group" aria-label="Niveau de Super i">' +
+      Object.keys(BOT.NIVEAUX).map(function (id) {
+        var n = BOT.NIVEAUX[id];
+        return '<button class="rech-chip' + (niveauBot === id ? ' actif' : '') +
+          '" type="button" data-vis-niveau-bot="' + id + '">' +
+          n.icone + ' ' + n.nom + '</button>';
+      }).join('') + '</div>' +
+      '<p class="partie-note" id="vis-bots-liste"></p></div>';
+  }
+  function majBotsVisuels(f) {
+    var zone = f.querySelector('#vis-bots-liste');
+    if (!zone) return;
+    var BOT = global.EMOVIE_BOT_SUPERI;
+    zone.innerHTML = botsLobbyVisuels.length
+      ? botsLobbyVisuels.map(function (b, i) {
+          var n = BOT && BOT.NIVEAUX[b.niveau];
+          return '🤖 ' + esc(b.nom) + (n ? ' ' + n.icone + ' ' + n.nom : '') +
+            ' <button class="suggestion" type="button" data-vis-retirer-bot="' +
+            i + '" aria-label="Retirer ' + esc(b.nom) + '">✕</button>';
+        }).join(' · ')
+      : 'Super i joue tout seul à son tour.';
+    zone.querySelectorAll('[data-vis-retirer-bot]').forEach(function (b) {
+      b.onclick = function () {
+        botsLobbyVisuels.splice(Number(b.dataset.visRetirerBot), 1);
+        majBotsVisuels(f);
+      };
+    });
+  }
+  function brancherBotsVisuels(f) {
+    var BOT = global.EMOVIE_BOT_SUPERI;
+    if (!BOT) return;
+    majBotsVisuels(f);
+    f.querySelectorAll('[data-vis-niveau-bot]').forEach(function (b) {
+      b.onclick = function () {
+        BOT.sauverNiveau(b.dataset.visNiveauBot);
+        botsLobbyVisuels.forEach(function (bot) {
+          bot.niveau = b.dataset.visNiveauBot; });
+        f.querySelectorAll('[data-vis-niveau-bot]').forEach(function (x) {
+          x.classList.toggle('actif', x === b); });
+        majBotsVisuels(f);
+      };
+    });
+    var btn = f.querySelector('#vis-ajouter-bot');
+    if (btn) btn.onclick = function () {
+      var pris = joueursLocaux().concat(botsLobbyVisuels.map(function (b) {
+        return b.nom; }));
+      if (pris.length >= 12) return;
+      var nom = 'Super i', k = 2;
+      while (pris.indexOf(nom) >= 0) { nom = 'Super i ' + k; k++; }
+      botsLobbyVisuels.push({ nom: nom, niveau: BOT.choixNiveau() });
+      majBotsVisuels(f);
+    };
+  }
   function ouvrir() {
     var f = document.querySelector('#feuille-visuels');
     if (!f) { f = document.createElement('section');
@@ -302,9 +381,10 @@
     var fond = document.querySelector('#fond'); if (fond) fond.classList.add('ouvert');
     ecranConfig(f);
   }
-  function fermer(f) { f.classList.remove('ouvert');
+  function fermer(f) { annulerBotVisuels(); f.classList.remove('ouvert');
     var fond = document.querySelector('#fond'); if (fond) fond.classList.remove('ouvert'); }
   function ecranConfig(f) {
+    annulerBotVisuels();
     var nbLogos = utilisables('club').length, nbPort = utilisables('joueur').length;
     f.innerHTML = '<h2>👁️ Reconnaissance visuelle foot</h2>' +
       '<p>' + RESSOURCES.length + ' ressources référencées : ' + nbLogos +
@@ -317,15 +397,25 @@
       '<p>Joueurs : ' + joueursLocaux().map(esc).join(', ') +
       ' (modifiables via Mode local). 5 manches : club, joueur, maillot, ' +
       'mémoire, club. Révélation progressive payée en points.</p>' +
+      htmlAjoutBotVisuels() +
       '<button class="btn btn-local" type="button" id="vis-jouer">Jouer 5 manches visuelles</button> ' +
       '<button class="suggestion" type="button" id="vis-galerie">Galerie</button> ' +
       '<button class="suggestion" type="button" id="vis-admin">Administration</button>' +
       '<div id="vis-zone"></div><button class="fermer" type="button" id="vis-fermer">Fermer</button>';
     f.querySelector('#vis-fermer').onclick = function () { fermer(f); };
+    brancherBotsVisuels(f);
     f.querySelector('#vis-jouer').onclick = function () {
+      var joueursPartie = joueursLocaux().map(function (n) {
+        return { nom: n, score: 0 }; });
+      botsLobbyVisuels.forEach(function (b) {
+        var nomBot = b.nom;
+        while (joueursPartie.some(function (j) { return j.nom === nomBot; }))
+          nomBot = nomBot + ' 🤖';
+        b.nom = nomBot;
+        joueursPartie.push({ nom: nomBot, score: 0, botNiveau: b.niveau });
+      });
       partie = { manches: genererPartie(5, +f.querySelector('#vis-diff').value),
-        manche: 0, joueurs: joueursLocaux().map(function (n) {
-          return { nom: n, score: 0 }; }) };
+        manche: 0, joueurs: joueursPartie };
       ecranManche(f);
     };
     f.querySelector('#vis-galerie').onclick = function () { ecranGalerie(f); };
@@ -411,9 +501,39 @@
       f.querySelector('#vis-fermer').onclick = function () { fermer(f); };
       peindre(f);
       var suiteFaite = false;
-      f.querySelector('#vis-suite').onclick = function () {
+      var suite = function () {
         if (suiteFaite) return; suiteFaite = true;
-        partie.manche++; ecranManche(f); };
+        annulerBotVisuels(); partie.manche++; ecranManche(f); };
+      f.querySelector('#vis-suite').onclick = suite;
+      if (joueur.botNiveau) {
+        var genSuite = ++botGenVisuels;
+        botTimerVisuels = setTimeout(function () {
+          if (genSuite === botGenVisuels) suite();
+        }, 1400);
+      }
+    }
+    if (joueur.botNiveau) {
+      var BOT = global.EMOVIE_BOT_SUPERI;
+      var nBot = BOT && BOT.NIVEAUX[joueur.botNiveau];
+      f.innerHTML = '<p>Manche ' + (partie.manche + 1) + '/' +
+        partie.manches.length + ' · 🤖 ' + esc(joueur.nom) +
+        (nBot ? ' ' + nBot.icone + ' ' + nBot.nom : '') + ' · ' +
+        esc(objet(MODES[m.mode]).label || m.mode) + '</p>' +
+        '<h3>Super i regarde l’image…</h3>' +
+        '<div class="scores-partie">' + partie.joueurs.map(function (j) {
+          return '<span>' + esc(j.nom) + ' · ' + nombre(j.score) +
+            ' pts</span>'; }).join('') + '</div>' +
+        '<button class="fermer" type="button" id="vis-fermer">Quitter la partie</button>';
+      f.querySelector('#vis-fermer').onclick = function () { fermer(f); };
+      var genBot = ++botGenVisuels, mancheBot = partie.manche;
+      botTimerVisuels = setTimeout(function () {
+        if (genBot !== botGenVisuels || !partie ||
+            partie.manche !== mancheBot) return;
+        var action = actionSuperIVisuels(m, joueur.botNiveau);
+        revelations = action.revelations || 0;
+        repondre(action.valeur);
+      }, BOT ? BOT.delai(joueur.botNiveau) : 900);
+      return;
     }
     rendre();
   }
@@ -436,7 +556,8 @@
     parEntite: parEntite, utilisables: utilisables, admin: admin,
     styleTransformation: styleTransformation, genererManche: genererManche,
     genererPartie: genererPartie, pointsManche: pointsManche,
-    htmlRessource: htmlRessource, ouvrir: ouvrir, _reparerEtats: reparerEtats };
+    htmlRessource: htmlRessource, ouvrir: ouvrir, _reparerEtats: reparerEtats,
+    actionSuperI: actionSuperIVisuels };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.EMOVIE_VISUELS = api;
 })(typeof window !== 'undefined' ? window : globalThis);

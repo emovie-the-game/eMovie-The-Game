@@ -1813,7 +1813,7 @@ body.ecran-plein{overflow:hidden;overscroll-behavior:none}
 
 .feuille.ouvert{animation:none}
 
-/* v1.0.43 : Super i, le bot solo (Normal / Expert / Dieu) */
+/* v1.0.44 : Super i, le bot solo (Normal / Expert / Dieu) */
 .superi-niveaux{display:flex;flex-direction:column;gap:10px;margin:14px 0}
 .superi-niveau{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:64px;padding:14px 16px;border-radius:20px;border:1px solid var(--bord,#333);background:#171717;color:#fff;font:inherit;text-align:left;cursor:pointer;box-shadow:0 4px 0 #000}
 .superi-niveau b{font-size:20px}
@@ -1838,3 +1838,5 @@ body.ecran-plein{overflow:hidden;overscroll-behavior:none}
 .superi-estimation input{min-height:56px;padding:12px 16px;border-radius:16px;border:1px solid var(--bord,#333);background:#171717;color:#fff;font:inherit;font-size:20px;font-weight:800}
 .superi-etat{margin:16px 2px;line-height:1.55;font-size:16px}
 .superi-final{font-size:30px;text-align:center;margin:18px 0}
+.superi-ajout{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.superi-ajout .rech-chips{flex-wrap:wrap}

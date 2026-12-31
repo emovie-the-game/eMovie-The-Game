@@ -16,7 +16,7 @@
   }
   function charger() {
     if (L) return Promise.resolve(L);
-    return import('./esprit-logic.js?v=1.0.43').then(function (m) {
+    return import('./esprit-logic.js?v=1.0.44').then(function (m) {
       L = m; return m;
     });
   }
@@ -137,9 +137,12 @@
   }
 
   /* ---------- Local ---------- */
+  var botsLobby = {}; // nom -> niveau Super i (local seulement)
   function lobbyLocal(jeuId, noms) {
     var j = L.JEU_PAR_ID[jeuId];
     noms = noms || nomsLocaux();
+    var BOT = global.EMOVIE_BOT_SUPERI;
+    var niveauBot = BOT ? BOT.choixNiveau() : 'normal';
     montrer('<p class="partie-etape">' + j.icone + ' ' + esc(j.nom) +
       ' · local</p><h2>Qui joue ?</h2>' +
       '<p class="partie-note">' + j.min + ' à ' + j.max +
@@ -154,6 +157,18 @@
           '<label class="sr" for="esprit-nom">Pseudo du joueur</label>' +
           '<input id="esprit-nom" maxlength="20" autocomplete="off" ' +
           'placeholder="Pseudo du joueur"><button type="submit">Ajouter</button></form>'
+        : '') +
+      (BOT && noms.length < j.max
+        ? '<div class="superi-ajout"><button class="btn-partie secondaire" ' +
+          'type="button" id="esprit-ajouter-bot">🤖 Ajouter Super i</button>' +
+          '<div class="rech-chips" role="group" aria-label="Niveau de Super i">' +
+          Object.keys(BOT.NIVEAUX).map(function (id) {
+            var n = BOT.NIVEAUX[id];
+            return '<button class="rech-chip' +
+              (niveauBot === id ? ' actif' : '') + '" type="button" ' +
+              'data-esprit-niveau-bot="' + id + '">' + n.icone + ' ' +
+              n.nom + '</button>';
+          }).join('') + '</div></div>'
         : '') +
       '<p class="partie-note" id="esprit-message" role="alert"></p>' +
       '<button class="btn-partie btn-pret-geant" type="button" ' +
@@ -176,6 +191,23 @@
       if (v && !noms.includes(v)) { noms.push(v); sauverNoms(noms); }
       lobbyLocal(jeuId, noms);
     };
+    contenu.querySelectorAll('[data-esprit-niveau-bot]').forEach(function (b) {
+      b.onclick = function () {
+        if (BOT) BOT.sauverNiveau(b.dataset.espritNiveauBot);
+        Object.keys(botsLobby).forEach(function (nom) {
+          botsLobby[nom] = b.dataset.espritNiveauBot;
+        });
+        lobbyLocal(jeuId, noms);
+      };
+    });
+    var btnBot = document.getElementById('esprit-ajouter-bot');
+    if (btnBot) btnBot.onclick = function () {
+      var nom = 'Super i', k = 2;
+      while (noms.includes(nom)) { nom = 'Super i ' + k; k++; }
+      noms.push(nom);
+      botsLobby[nom] = BOT ? BOT.choixNiveau() : 'normal';
+      lobbyLocal(jeuId, noms);
+    };
     document.getElementById('esprit-lancer').onclick = function () {
       if (noms.length < j.min) {
         document.getElementById('esprit-message').textContent =
@@ -195,8 +227,13 @@
           'Impossible de lancer : ' + r.erreur;
         return;
       }
+      var bots = {};
+      noms.forEach(function (n, i) {
+        if (botsLobby[n]) bots['local' + i] = botsLobby[n];
+      });
+      sauverNoms(noms.filter(function (n) { return !botsLobby[n]; }));
       local = { salon: salon, jeuId: jeuId, dernierActeur: null,
-        gate: true, credite: false, debut: Date.now() };
+        gate: true, credite: false, debut: Date.now(), bots: bots };
       rendreLocal();
     };
   }
@@ -235,6 +272,35 @@
   function rendreLocal() {
     var salon = local.salon, p = salon.jeu;
     var acteur = acteurDe(salon);
+    /* Super i joue tout seul dans le moteur natif. */
+    var niveauBot = local.bots && local.bots[acteur];
+    if (niveauBot && p.phase === 'jeu' && global.EMOVIE_BOT_SUPERI) {
+      var BOT = global.EMOVIE_BOT_SUPERI;
+      montrer('<p class="partie-etape">🤖 Super i ' +
+        BOT.NIVEAUX[niveauBot].icone + ' ' + BOT.NIVEAUX[niveauBot].nom +
+        '</p><h2>Super i réfléchit…</h2>' +
+        '<p class="partie-note">' + esc(p.message || '') + '</p>' +
+        '<button class="btn-partie secondaire" type="button" ' +
+        'id="esprit-quitter">Quitter la partie</button>');
+      document.getElementById('esprit-quitter').onclick = fermer;
+      var salonRef = salon, acteurRef = acteur;
+      setTimeout(function () {
+        if (!local || local.salon !== salonRef) return;
+        var vueBot = L.vueEsprit(salonRef, acteurRef);
+        vueBot.joueurs = salonRef.joueurs;
+        var action = BOT.actionEsprit(niveauBot, vueBot, acteurRef);
+        var r = action
+          ? L.agirEsprit(salonRef, acteurRef,
+              { type: 'action', action: action })
+          : { erreur: 'bot_sans_action' };
+        if (r.erreur) L.forcerEsprit(salonRef);
+        local.dernierActeur = acteurRef;
+        local.gate = true;
+        if (salonRef.jeu.phase === 'fin') crediterLocal();
+        rendreLocal();
+      }, BOT.delai(niveauBot));
+      return;
+    }
     // Passe le téléphone quand l'acteur change (secrets protégés).
     if (p.phase === 'jeu' && acteur !== local.dernierActeur && local.gate) {
       montrer('<p class="partie-etape">📱 Passe le téléphone</p>' +

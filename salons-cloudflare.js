@@ -80,18 +80,27 @@ const EMOVIE_SALONS_CF = (() => {
     });
   }
 
-  async function identite(pseudo) {
-    const A = typeof window !== 'undefined' ? window.EMOVIE_AUTH : null;
-    const session = A && A.sessionActuelle ? A.sessionActuelle() : null;
-    if (session && session.access_token)
-      return { jeton: session.access_token, id: (A.uidActuel && A.uidActuel()) || '' };
+  /* Identité invitée forcée : jamais la session du compte connecté.
+     C'est elle qui donne à Super i sa propre place dans le salon
+     (id distinct de l'hôte, vue filtrée par le serveur comme tout
+     invité), même quand l'hôte est connecté avec Google. */
+  async function identiteInvite(pseudo) {
     const r = await fetch(base() + '/invite', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ pseudo }),
     });
     if (!r.ok) throw new Error('invite_indisponible');
     const data = await r.json();
+    if (!data || !data.jeton) throw new Error('invite_indisponible');
     return { jeton: data.jeton, id: data.id || '' };
+  }
+
+  async function identite(pseudo) {
+    const A = typeof window !== 'undefined' ? window.EMOVIE_AUTH : null;
+    const session = A && A.sessionActuelle ? A.sessionActuelle() : null;
+    if (session && session.access_token)
+      return { jeton: session.access_token, id: (A.uidActuel && A.uidActuel()) || '' };
+    return identiteInvite(pseudo);
   }
 
   async function creer({ format = '1v1', jeuId = '', pseudo, avatar = '', ...meta }) {
@@ -124,7 +133,7 @@ const EMOVIE_SALONS_CF = (() => {
   // onEtat(salon) seq strictement croissant, onErreur(code),
   // onAccuse(msg), onStatut('connecte'|'reconnexion'|'ferme', info).
   async function connecter(code, { pseudo, avatar = '', jeton: t0, id: id0,
-      onEtat, onErreur, onAccuse, onStatut }) {
+      onEtat, onErreur, onAccuse, onStatut, sansAudio = false }) {
     if (!disponible()) throw new Error('salons_indisponibles');
     let t = t0, id = id0 || '';
     if (!t) { const ident = await identite(pseudo); t = ident.jeton; id = ident.id; }
@@ -311,7 +320,9 @@ const EMOVIE_SALONS_CF = (() => {
             if (msg.salon.seq < dernierSeq) return; // etat perime ignore
             dernierSeq = msg.salon.seq;
           }
-          audioTransition(msg.salon);
+          /* Super i partage le téléphone de l'hôte : sa connexion ne
+             doit pas rejouer les sons de la partie en double. */
+          if (!sansAudio) audioTransition(msg.salon);
           if (onEtat) onEtat(msg.salon);
         }
         if (msg.type === 'accuse') {
@@ -421,6 +432,7 @@ const EMOVIE_SALONS_CF = (() => {
     const quitter = () => {
       arreterChrono();
       effacerSession();
+      retirerSuperi(code); // le bot vit sur ce téléphone : il part aussi
       document.removeEventListener('visibilitychange', surVisibilite);
       if (connexion) { connexion.envoyer({ type: 'partir' }); connexion.fermer(); }
       connexion = null; salon = null; statutReseau = '';
@@ -565,6 +577,7 @@ const EMOVIE_SALONS_CF = (() => {
              WhatsApp = code + chemin Plus > Duel Éclair + base. */
           partageSalonHtml(salon.code, 'Duel Éclair') +
           joueursLobbyHtml(salon, monId, jeSuisHote) +
+          (jeSuisHote ? boutonSuperiHtml(salon.code) : '') +
           '<p class="partie-note" id="pilote-message" role="alert"></p>' +
           (!jeSuisHote
             ? '<button class="btn-partie btn-pret-geant" type="button" id="pilote-pret" aria-pressed="' +
@@ -759,6 +772,7 @@ const EMOVIE_SALONS_CF = (() => {
     };
     const quitter = () => {
       effacerSession();
+      retirerSuperi(code); // le bot vit sur ce téléphone : il part aussi
       if (connexion) { connexion.envoyer({ type: 'partir' }); connexion.fermer(); }
       connexion = null; salon = null; statutReseau = ''; brouillon = '';
       ecran.classList.remove('ouvert');
@@ -882,6 +896,10 @@ const EMOVIE_SALONS_CF = (() => {
           /* Hook optionnel (Imposteur) : config du salon dans le lobby. */
           (cfg.configLobbyHtml ? cfg.configLobbyHtml(salon, jeSuisHote) : '') +
           joueursLobbyHtml(salon, monId, jeSuisHote) +
+          /* Super i en ligne : l'hôte ajoute le bot comme vrai
+             invité du salon (voir EMOVIE_SUPERI_ONLINE plus bas).
+             Couvre Imposteur, Bracket, Esprit, Connaissance. */
+          (jeSuisHote ? boutonSuperiHtml(salon.code) : '') +
           '<p class="partie-note" id="cf5-message" role="alert"></p>' +
           (!jeSuisHote
             ? '<button class="btn-partie btn-pret-geant" type="button" id="cf5-pret" aria-pressed="' +
@@ -1931,8 +1949,1679 @@ const EMOVIE_SALONS_CF = (() => {
     }
   }
 
+
+  /* ============================================================
+     Super i EN LIGNE : le bot comme vrai invité du salon.
+     ------------------------------------------------------------
+     Principe : depuis le téléphone de l'hôte, Super i ouvre SA
+     propre connexion au salon (identité invitée forcée via
+     /invite, jamais le compte de l'hôte, son propre WebSocket,
+     reconnexion héritée de connecter()). Le serveur le traite
+     comme n'importe quel joueur : il ne reçoit que SA vue
+     filtrée (secrets des autres jamais exposés) et envoie les
+     mêmes actions valides qu'un humain. Aucune triche : quand
+     la bonne réponse n'est pas dans sa vue, il répond depuis
+     les banques publiques du jeu déjà chargées côté client
+     (mini-jeux20) ou avec la précision de son niveau
+     (Dieu quasi parfait et éclair, Normal plus lent et fautif).
+
+     API publique : window.EMOVIE_SUPERI_ONLINE
+       ajouterAuSalon(code, { niveau, pseudo }) -> Promise<bot>
+       retirer(code) / actif(code) / niveauDe(code)
+       changerNiveau(code, niveau)
+       boutonHtml(code) : bouton + choix de niveau à coller
+         dans n'importe quel lobby (délégation de clic globale,
+         rien d'autre à brancher). Un seul bot par salon.
+     Déjà branché dans les lobbies pilote Duel Éclair et
+     ouvrirJeuCF (Imposteur, Bracket, Esprit, Connaissance) et
+     dans imposteur-online.js. Les autres lobbies (catalogue,
+     soirée Compose/Duel/Mission3/Parfait/générique, salons
+     génériques) n'ont qu'à insérer boutonHtml(code) côté hôte.
+     ============================================================ */
+  const botsSuperi = new Map(); // code -> bot (un seul par salon)
+
+  const botApi = () => (typeof window !== 'undefined'
+    ? window.EMOVIE_BOT_SUPERI
+    : (typeof globalThis !== 'undefined'
+      ? globalThis.EMOVIE_BOT_SUPERI : null)) || null;
+  /* Repli si bot-superi.js n'est pas encore chargé : mêmes ordres
+     de grandeur que ses niveaux, le bot reste jouable. */
+  const NIVEAUX_REPLI = {
+    normal: { id: 'normal', nom: 'Normal', icone: '🟢', precision: 0.68,
+      delaiMin: 1100, delaiMax: 2400, erreurEstimation: 0.30 },
+    expert: { id: 'expert', nom: 'Expert', icone: '🟠', precision: 0.88,
+      delaiMin: 600, delaiMax: 1300, erreurEstimation: 0.10 },
+    dieu: { id: 'dieu', nom: 'Dieu', icone: '👑', precision: 0.995,
+      delaiMin: 280, delaiMax: 650, erreurEstimation: 0.015 },
+  };
+  const niveauSuperi = (id) => {
+    const B = botApi();
+    return (B && B.NIVEAUX && B.NIVEAUX[id]) || NIVEAUX_REPLI[id] ||
+      NIVEAUX_REPLI.normal;
+  };
+  const niveauChoisi = () => {
+    const B = botApi();
+    try {
+      const n = B && B.choixNiveau && B.choixNiveau();
+      if (n && NIVEAUX_REPLI[n]) return n;
+    } catch (e) { /* défaut */ }
+    return 'normal';
+  };
+  const saitSuperi = (niveau, rng) => {
+    const B = botApi();
+    if (B && B.sait) return B.sait(niveau, rng);
+    return rng() < niveauSuperi(niveau).precision;
+  };
+  const delaiSuperi = (niveau, rng) => {
+    const B = botApi();
+    if (B && B.delai) return B.delai(niveau, rng);
+    const n = niveauSuperi(niveau);
+    return Math.round(n.delaiMin + rng() * (n.delaiMax - n.delaiMin));
+  };
+  const estimerSuperi = (niveau, valeur, rng) => {
+    const B = botApi();
+    if (B && B.estimer) return B.estimer(niveau, valeur, rng);
+    const ecart = (rng() * 2 - 1) * niveauSuperi(niveau).erreurEstimation;
+    const v = valeur * (1 + ecart);
+    return Math.abs(valeur) >= 100 ? Math.round(v)
+      : Math.round(v * 10) / 10;
+  };
+  const meilleurSuperi = (niveau, options, scoreFn, rng) => {
+    const B = botApi();
+    if (B && B.meilleur) return B.meilleur(niveau, options, scoreFn, rng);
+    if (!options.length) return null;
+    const notes = options.map((o, i) => ({ o, sc: scoreFn(o, i) || 0 }))
+      .sort((a, b) => b.sc - a.sc);
+    return saitSuperi(niveau, rng) ? notes[0].o
+      : notes[Math.floor(rng() * notes.length)].o;
+  };
+  const auHasard = (liste, rng) => (liste && liste.length
+    ? liste[Math.floor(rng() * liste.length)] : null);
+
+  /* ---------- Connaissance publique côté client ----------
+     Banques déjà chargées pour les jeux locaux (mini-jeux20) :
+     questions/réponses, capitales, estimations, événements,
+     lieux, cibles à indices, familles, catégories de bombe.
+     Rien n'est inventé : sans correspondance, le bot joue à sa
+     précision (choix plausible), comme un joueur qui hésite. */
+  const normSuperi = (s) => String(s ?? '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ').trim();
+  let banqueSuperi = null;
+  function banquesSuperi() {
+    const T = (typeof window !== 'undefined'
+      ? window.EMOVIE_MINIJEUX20
+      : (typeof globalThis !== 'undefined'
+        ? globalThis.EMOVIE_MINIJEUX20 : null));
+    const test = T && T._test;
+    if (!test) return null;
+    if (banqueSuperi && banqueSuperi.source === test)
+      return banqueSuperi;
+    const b = { source: test, quiz: new Map(), capitales: new Map(),
+      estimations: [], evenements: new Map(), lieux: new Map(),
+      faitsVrais: new Set(), cibles: [], familles: new Map(),
+      bombes: [], duelsChiffres: test.DUELS_CHIFFRES || [],
+      motsInterdits: new Map() };
+    for (const nom of ['QUIZ_CG', 'QUIZ_FOOT', 'QUIZ_LABO'])
+      for (const e of test[nom] || [])
+        if (e && e[1] && e[1][e[2]] != null)
+          b.quiz.set(normSuperi(e[0]), e[1][e[2]]);
+    for (const e of test.CAPITALES || []) {
+      b.capitales.set(normSuperi(e[0]), e[1]);
+      b.capitales.set(normSuperi(e[1]), e[0]);
+    }
+    b.estimations = (test.ESTIMATIONS || [])
+      .map((e) => ({ cle: normSuperi(e[0]), valeur: e[1] }));
+    for (const e of test.EVENEMENTS || [])
+      b.evenements.set(normSuperi(e[0]), e[1]);
+    for (const e of test.LIEUX || [])
+      b.lieux.set(normSuperi(e[0]), { lat: e[1], lon: e[2] });
+    for (const e of test.FAITS || []) b.faitsVrais.add(normSuperi(e[0]));
+    for (const nom of ['CIBLE_ACTUELS', 'CIBLE_LEGENDES', 'CIBLE_ANIME',
+        'CIBLE_FILM', 'PERSONNAGES', 'MOTS_MYSTERE', 'LIEUX_MYSTERE'])
+      for (const e of test[nom] || [])
+        if (e && e[1]) b.cibles.push({ nom: e[0],
+          indices: e[1].map(normSuperi), indicesOrig: e[1] });
+    for (const e of test.ANIMAUX || [])
+      b.familles.set(normSuperi(e[0]), e[1]);
+    for (const jeu of [...(test.INTRUS || []),
+        ...(test.INTRUS_SAVANT || [])])
+      for (const famille of jeu || [])
+        for (const x of famille || [])
+          if (!b.familles.has(normSuperi(x)))
+            b.familles.set(normSuperi(x), famille.join('|'));
+    for (const nom of ['BOMBES', 'BOMBES_CG'])
+      for (const e of test[nom] || [])
+        b.bombes.push({ categorie: normSuperi(e[0]), mots: e[1] || [] });
+    for (const nom of ['MOTS_INTERDITS', 'MOTS_INTERDITS_SAVANT'])
+      for (const e of test[nom] || [])
+        if (e) b.motsInterdits.set(normSuperi(e[0]), e[1] || []);
+    banqueSuperi = b;
+    return b;
+  }
+  /* Réponse connue pour une question texte, ou null. */
+  function reponseConnue(question) {
+    const b = banquesSuperi();
+    if (!b || !question) return null;
+    const q = normSuperi(question);
+    if (b.quiz.has(q)) return b.quiz.get(q);
+    for (const [cle, rep] of b.quiz)
+      if (cle.length > 12 && (q.includes(cle) || cle.includes(q)))
+        return rep;
+    const cap = q.match(/capitale (?:de|du|des|d) ?(.+?)(?: \?|$)/);
+    if (cap) {
+      const pays = cap[1].trim()
+        .replace(/^(la|le|les|l) /, '');
+      if (b.capitales.has(pays)) return b.capitales.get(pays);
+    }
+    return null;
+  }
+  function estimationConnue(question) {
+    const b = banquesSuperi();
+    if (!b || !question) return null;
+    const q = normSuperi(question);
+    let best = null, bestScore = 0;
+    for (const e of b.estimations) {
+      const mots = e.cle.split(' ').filter((m) => m.length > 3);
+      const score = mots.filter((m) => q.includes(m)).length;
+      if (score > bestScore && score >= Math.min(2, mots.length)) {
+        best = e.valeur; bestScore = score;
+      }
+    }
+    if (best != null) return best;
+    for (const [cle, annee] of b.evenements)
+      if (q.includes(cle)) return annee;
+    return null;
+  }
+  /* Cible à indices : meilleur recouvrement d'indices connus. */
+  function cibleConnue(indices) {
+    const b = banquesSuperi();
+    if (!b || !indices || !indices.length) return null;
+    const vus = indices.map(normSuperi);
+    let best = null, bestScore = 0;
+    for (const c of b.cibles) {
+      const score = vus.filter((v) => c.indices.includes(v)).length;
+      if (score > bestScore) { best = c.nom; bestScore = score; }
+    }
+    return bestScore >= 1 ? best : null;
+  }
+  function motBombe(categorie, dejaDits) {
+    const b = banquesSuperi();
+    const dits = new Set((dejaDits || []).map(normSuperi));
+    if (b && categorie) {
+      const c = normSuperi(categorie);
+      const entree = b.bombes.find((x) => x.categorie === c ||
+        c.includes(x.categorie) || x.categorie.includes(c));
+      if (entree) {
+        const libre = entree.mots.find((m) => !dits.has(normSuperi(m)));
+        if (libre) return libre;
+      }
+    }
+    const secours = ['lion', 'paris', 'rouge', 'pomme', 'chien',
+      'football', 'guitare', 'soleil', 'maison', 'voiture'];
+    return secours.find((m) => !dits.has(m)) || 'lion';
+  }
+  /* Choisir un index de QCM : réponse connue si elle est dans les
+     choix (avec fautes selon le niveau), sinon choix plausible
+     pondéré par la précision — jamais la réponse serveur. */
+  function choixQcm(niveau, question, choix, rng) {
+    const labels = (choix || []).map((c) => String(
+      c && typeof c === 'object' ? (c.label ?? c.nom ?? c.id ?? '') : c));
+    if (!labels.length) return 0;
+    const connue = reponseConnue(question);
+    let bon = -1;
+    if (connue != null)
+      bon = labels.findIndex((l) => normSuperi(l) === normSuperi(connue));
+    if (bon < 0) {
+      /* Affirmation vraie/fausse connue (banque FAITS). */
+      const b = banquesSuperi();
+      if (b) bon = labels.findIndex((l) =>
+        b.faitsVrais.has(normSuperi(l)));
+    }
+    if (bon >= 0) {
+      if (saitSuperi(niveau, rng)) return bon;
+      const faux = labels.map((_, i) => i).filter((i) => i !== bon);
+      return auHasard(faux, rng) ?? bon;
+    }
+    /* Inconnu : Dieu « sait » presque toujours — on simule cette
+       connaissance par un choix uniforme mais biaisé par des
+       indices de surface (longueur médiane, ni extrême), avec la
+       précision du niveau comme probabilité de viser juste. Le
+       tirage reste honnête : sans banque, pas de certitude. */
+    if (!saitSuperi(niveau, rng))
+      return Math.floor(rng() * labels.length);
+    const longueurs = labels.map((l) => l.length);
+    const mediane = [...longueurs].sort((x, y) => x - y)
+      [Math.floor(longueurs.length / 2)];
+    const plausibles = labels.map((l, i) => ({ i,
+      sc: -Math.abs(l.length - mediane) + rng() * 4 }));
+    plausibles.sort((x, y) => y.sc - x.sc);
+    return plausibles[0].i;
+  }
+  /* Estimation numérique : valeur connue ± erreur du niveau,
+     sinon ordre de grandeur déduit de la question/bornes. */
+  function choixNombre(niveau, question, bornes, rng) {
+    const connue = estimationConnue(question);
+    if (connue != null) return estimerSuperi(niveau, connue, rng);
+    const min = bornes && bornes.min != null ? Number(bornes.min) : null;
+    const max = bornes && bornes.max != null ? Number(bornes.max) : null;
+    if (min != null && max != null && max > min) {
+      const centre = min + (max - min) * (0.35 + rng() * 0.3);
+      return Math.round(estimerSuperi(niveau, centre, rng));
+    }
+    const q = normSuperi(question || '');
+    if (/annee|en quel|quand/.test(q))
+      return Math.round(estimerSuperi(niveau, 1950 + rng() * 60, rng));
+    if (/pourcentage|pour cent|%/.test(q))
+      return Math.max(0, Math.min(100,
+        Math.round(estimerSuperi(niveau, 50, rng))));
+    return Math.max(0, Math.round(estimerSuperi(niveau, 100, rng)));
+  }
+
+  /* ---------- Décision : un état filtré -> une action valide ----------
+     Fonction pure (testable sans réseau) : salon = vue du bot,
+     monId = id du bot, memo = mémoire du bot entre états.
+     Retourne { msg, cle, delaiMs } ou null si ce n'est pas au
+     bot d'agir. `cle` identifie le contexte de décision : tant
+     qu'elle ne change pas, le bot n'agit qu'une fois. */
+  const empreinte = (x) => {
+    const s = JSON.stringify(x ?? null);
+    let h = 5381;
+    for (let i = 0; i < s.length; i++)
+      h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36) + ':' + s.length;
+  };
+  const nombreDe = (x) => {
+    if (typeof x === 'number' && Number.isFinite(x)) return x;
+    const m = String(x ?? '').replace(',', '.').match(/-?\d+(\.\d+)?/);
+    return m ? Number(m[0]) : null;
+  };
+  /* Notoriété approximative pour les votes de goût (Bracket,
+     Parfait culture) : noms très connus d'abord, sinon longueur. */
+  const STARS_SUPERI = ['messi', 'ronaldo', 'mbappe', 'haaland',
+    'neymar', 'zidane', 'pele', 'maradona', 'ronaldinho', 'salah',
+    'kane', 'bellingham', 'yamal', 'vinicius', 'lewandowski',
+    'batman', 'spider-man', 'harry potter', 'goku', 'naruto',
+    'luffy', 'titanic', 'avatar', 'joker', 'iron man', 'superman',
+    'beyonce', 'shakira', 'michael jackson', 'bob marley',
+    'real madrid', 'barca', 'barcelone', 'psg', 'liverpool',
+    'manchester', 'france', 'bresil', 'argentine', 'haiti'];
+  const notoriete = (nom) => {
+    const n = normSuperi(nom);
+    const i = STARS_SUPERI.findIndex((s) => n.includes(s));
+    return (i >= 0 ? 100 - i : 30) + Math.min(10, n.length / 3);
+  };
+
+  function deciderSuperi(salon, monId, niveau, rng, memo) {
+    if (!salon || !monId) return null;
+    memo = memo || {};
+    const joueurs = salon.joueurs || [];
+    const moi = joueurs.find((j) => j.id === monId);
+    if (!moi) return null;
+    const p = salon.partie || salon.jeu || null;
+    const jeuId = salon.jeuId || salon.gameId || '';
+    const delai = () => delaiSuperi(niveau, rng);
+    const sait = () => saitSuperi(niveau, rng);
+    const action = (msg, cle, delaiMs) =>
+      ({ msg, cle, delaiMs: delaiMs ?? delai() });
+
+    /* Lobby / configuration : prêt, et lancement si le bot a
+       hérité du rôle d'hôte dans un moteur sans config à part. */
+    const phase = p && p.phase;
+    if (salon.statut === 'lobby' || !p ||
+        ['attente', 'configuration', 'aucune'].includes(phase)) {
+      if (!moi.pret && salon.hoteId !== monId)
+        return action({ type: 'pret', pret: true },
+          'pret|' + salon.code, 250 + rng() * 350);
+      if (salon.hoteId === monId &&
+          ['pilote-quiz', 'foot-imposteur', 'bracket-debat',
+            'esprit', 'connaissance'].includes(jeuId)) {
+        const presents = joueurs.filter((j) => j.connecte !== false);
+        const min = jeuId === 'foot-imposteur' ? 3 : 2;
+        if (presents.length >= min &&
+            presents.every((j) => j.pret || j.id === monId))
+          return action({ type: 'lancer' },
+            'lancer|' + salon.code + '|' + presents.length, 700);
+      }
+      if (!p || salon.statut === 'lobby') return null;
+    }
+    if (!p) return null;
+
+    /* --- Duel Éclair (pilote) --- */
+    if (p.phase === 'question' && p.question &&
+        Array.isArray(p.question.choix) && Array.isArray(p.aRepondu)) {
+      if (p.aRepondu.includes(monId)) return null;
+      const choix = choixQcm(niveau, p.question.texte,
+        p.question.choix, rng);
+      let d = delai();
+      if (p.finA) d = Math.min(d,
+        Math.max(150, p.finA - Date.now() - 700));
+      return action({ type: 'repondre', choix },
+        'pilote|' + p.manche + '|' + normSuperi(p.question.texte), d);
+    }
+
+    /* --- Bracket débat --- */
+    if (p.phase === 'duel' && Array.isArray(p.noms) && p.noms.length) {
+      if (p.monVote !== null && p.monVote !== undefined) return null;
+      if ((p.aVote || []).includes(monId)) return null;
+      const gagnant = meilleurSuperi(niveau,
+        p.noms.map((nom, i) => ({ i, nom })),
+        (x) => notoriete(x.nom), rng);
+      return action({ type: 'voter-bracket', choix: gagnant.i },
+        'bracket|' + p.niveau + '|' + p.duel + '|' +
+        p.noms.join('/'));
+    }
+
+    /* --- Imposteur (CF direct et via adaptateur) --- */
+    if (jeuId === 'foot-imposteur' || p.monSecret !== undefined) {
+      const secret = p.monSecret || {};
+      const vivants = (p.vivants || []).map((x) =>
+        x && typeof x === 'object' ? x.id : x);
+      const jeVis = !vivants.length || vivants.includes(monId);
+      const base = 'imposteur|' + p.manche + '|' + (p.tour || 1) + '|';
+      if (p.phase === 'secret' && !(p.aVu || []).includes(monId))
+        return action({ type: 'vu' }, base + 'secret',
+          400 + rng() * 600);
+      if (p.phase === 'indices' && jeVis &&
+          !(p.aIndice || []).includes(monId)) {
+        let texte;
+        if (!secret.imposteur && secret.sujet) {
+          const b = banquesSuperi();
+          const cible = b && b.cibles.find((c) =>
+            normSuperi(c.nom) === normSuperi(secret.sujet));
+          const indices = cible
+            ? (cible.indicesOrig || cible.indices).filter((i) =>
+              !normSuperi(i).includes(
+                normSuperi(secret.sujet).split(' ')[0]))
+            : [];
+          /* Indice progressif comme un humain : vague au premier
+             tour, plus précis ensuite ; Dieu vise juste plus tôt. */
+          const rang = Math.max(0, Math.min(indices.length - 1,
+            (p.tour || 1) - 1 + (niveau === 'dieu' ? 1 : 0)));
+          texte = indices.length && sait()
+            ? indices[rang]
+            : indiceImposteur(secret.categorie, secret.club, rng);
+        } else {
+          texte = indiceImposteur(secret.categorie, null, rng);
+        }
+        if (secret.sujet &&
+            normSuperi(texte).includes(normSuperi(secret.sujet)))
+          texte = indiceImposteur(secret.categorie, null, rng);
+        return action({ type: 'indice', texte: texte.slice(0, 80) },
+          base + 'indices');
+      }
+      if ((p.phase === 'vote' || p.phase === 'egalite') && jeVis &&
+          !(p.aVote || []).includes(monId)) {
+        const candidats = (p.phase === 'egalite' &&
+            (p.candidatsEgalite || []).length
+          ? p.candidatsEgalite.map((x) =>
+              x && typeof x === 'object' ? x : { id: x })
+          : joueurs).filter((j) => j.id !== monId &&
+            (!vivants.length || vivants.includes(j.id)));
+        const complices = new Set((secret.coImposteurs || [])
+          .map((x) => normSuperi(
+            x && typeof x === 'object' ? x.pseudo : x)));
+        const cibles = candidats.filter((j) =>
+          !complices.has(normSuperi(j.pseudo)));
+        if (!cibles.length) return null;
+        const indiceDe = (j) => (p.indices || [])
+          .filter((i) => i.pseudo === j.pseudo)
+          .map((i) => normSuperi(i.texte)).join(' ');
+        const suspect = meilleurSuperi(niveau, cibles, (j) => {
+          const txt = indiceDe(j);
+          let sc = rng() * 2;
+          if (!txt) sc += 3; // aucun indice : louche
+          else if (txt.length < 12) sc += 2; // trop vague
+          if (!secret.imposteur && secret.sujet) {
+            const mots = [secret.sujet, secret.club || '']
+              .flatMap((s) => normSuperi(s).split(' '))
+              .filter((m) => m.length > 3);
+            /* Indice sans aucun rapport avec le secret = suspect ;
+               indice trop précis = civil qui sait. */
+            sc += mots.some((m) => txt.includes(m)) ? -2 : 2;
+          }
+          return sc;
+        }, rng);
+        return action({ type: 'vote', cibleId: suspect.id },
+          base + p.phase);
+      }
+      if (p.phase === 'derniere-chance' && secret.imposteur) {
+        const elimines = (p.elimines || []).map((x) =>
+          x && typeof x === 'object' ? x.id : x);
+        const concerne = elimines.includes(monId) ||
+          (p.dernierElimine &&
+            p.dernierElimine.pseudo === moi.pseudo);
+        if (!concerne) return null;
+        const texte = devinetteImposteur(p, secret, niveau, rng);
+        return action({ type: 'deviner', texte },
+          base + 'derniere-chance');
+      }
+      if (salon.hoteId === monId &&
+          ['discussion', 'elimination', 'revelation']
+            .includes(p.phase))
+        return action(p.phase === 'discussion'
+          ? { type: 'ouvrir-vote' } : { type: 'continuer' },
+          base + p.phase + '|hote', 1200);
+      return null;
+    }
+
+    /* --- Le Joueur Parfait (état reconstructible seed+actions) --- */
+    if (p.seed && Array.isArray(p.actions) &&
+        Array.isArray(p.joueurs) && p.config) {
+      return deciderParfait(p, moi, niveau, rng);
+    }
+
+    /* --- Esprit / Connaissance (partie.etat) --- */
+    if (p.etat && (jeuId === 'esprit' || jeuId === 'connaissance' ||
+        p.jeu)) {
+      if (p.phase === 'revelation' || p.phase === 'fin') {
+        if (p.phase === 'revelation' && salon.hoteId === monId)
+          return action({ type: 'jeu', action: 'suivante' },
+            jeuId + '|suivante|' + p.manche, 1500);
+        return null;
+      }
+      if (p.phase !== 'jeu') return null;
+      if (jeuId === 'connaissance')
+        return deciderConnaissance(salon, p, monId, niveau, rng, memo);
+      const B = botApi();
+      const e = p.etat;
+      const attendus = e.attendus || p.attendus || [];
+      const fait = e.fait || {};
+      const acteur = acteurEsprit(salon, p);
+      const aMoi = (attendus.length
+        ? attendus.includes(monId) && !fait[monId]
+        : acteur === monId);
+      if (!aMoi || fait[monId]) return null;
+      if (!B || !B.actionEsprit) return null;
+      const vue = { ...p, joueurs };
+      const act = B.actionEsprit(niveau, vue, monId, rng);
+      if (!act) return null;
+      return action({ type: 'jeu', action: 'action',
+        actionClient: act },
+        'esprit|' + p.jeu + '|' + p.manche + '|' +
+        empreinte(e));
+    }
+
+    /* --- Catalogue 300 (moteur générique questions) --- */
+    if (p.type_reponse || p.donnees_publiques) {
+      return deciderCatalogue(salon, p, monId, niveau, rng, memo);
+    }
+
+    /* --- Compose (enchères / choix forcé) --- */
+    if (p.enchere || p.paire ||
+        (p.config && p.config.taille && p.joueurs)) {
+      return deciderCompose(salon, p, monId, niveau, rng);
+    }
+
+    /* --- Mission3 (culture / XI) avant Duel (xi.cartes) --- */
+    if (p.culture || (p.xi && (p.xi.propositions ||
+        p.xi.mon_tour !== undefined))) {
+      return deciderMission3(salon, p, monId, niveau, rng);
+    }
+
+    /* --- Duels XI aveugle / Rapproche-Zéro --- */
+    if (p.zero || (p.xi && p.xi.cartes)) {
+      return deciderDuel(salon, p, monId, niveau, rng);
+    }
+
+    /* --- Soirée générique (prompt) --- */
+    if (p.prompt) {
+      return deciderSoiree(salon, p, monId, niveau, rng, memo);
+    }
+
+    return null;
+  }
+
+  function indiceImposteur(categorie, club, rng) {
+    const parCategorie = {
+      football: ['Il joue au ballon rond au plus haut niveau.',
+        'On le voit sur les terrains le week-end.',
+        'Les supporters chantent son nom.'],
+      films: ['On le voit sur grand écran.',
+        'Son visage est connu des cinéphiles.'],
+      anime: ['Il vit dans un monde dessiné.',
+        'Les fans d’animés le connaissent bien.'],
+      musique: ['On entend sa voix partout.',
+        'Ses chansons passent à la radio.'],
+      animaux: ['Il vit dans la nature, pas dans un salon.',
+        'On le croise rarement en ville.'],
+      nourriture: ['On le trouve dans une assiette.',
+        'Il a un goût que tout le monde reconnaît.'],
+      lieux: ['On peut y aller en voyage.',
+        'C’est un endroit connu dans le monde entier.'],
+      objets: ['On s’en sert dans la vie de tous les jours.',
+        'Il tient dans une main, ou presque.'],
+    };
+    const liste = parCategorie[categorie] ||
+      ['C’est très connu, presque évident.',
+       'Pense à ce que tout le monde connaît.'];
+    if (club && rng() < 0.5)
+      return 'Son club actuel en dit long sur son niveau.';
+    return auHasard(liste, rng);
+  }
+  function devinetteImposteur(p, secret, niveau, rng) {
+    const b = banquesSuperi();
+    const textes = (p.indices || []).map((i) => normSuperi(i.texte));
+    if (b && textes.length) {
+      let best = null, bestScore = 0;
+      for (const c of b.cibles) {
+        let score = 0;
+        for (const t of textes)
+          for (const mot of t.split(' ').filter((m) => m.length > 3))
+            if (c.indices.some((i) => i.includes(mot))) score++;
+        if (score > bestScore) { best = c.nom; bestScore = score; }
+      }
+      if (best && bestScore >= 2 && saitSuperi(niveau, rng))
+        return best;
+    }
+    const fameux = {
+      football: 'Kylian Mbappé', films: 'Batman',
+      anime: 'Naruto', musique: 'Beyoncé', animaux: 'Lion',
+      nourriture: 'Pizza', lieux: 'Paris', objets: 'Téléphone',
+    };
+    return fameux[secret.categorie] || 'Kylian Mbappé';
+  }
+  /* Qui doit agir dans l'Esprit (miroir du client esprit.js). */
+  function acteurEsprit(salon, p) {
+    const e = p.etat || {};
+    const ids = (salon.joueurs || []).map((j) => j.id);
+    if (e.attendus && e.attendus.length) {
+      const restant = e.attendus.find((id) => !(e.fait || {})[id]);
+      if (restant) return restant;
+    }
+    const role = (e.codeur && e.sousPhase === 'code') ? e.codeur
+      : (e.decodeur && e.sousPhase === 'devine') ? e.decodeur
+      : (e.defenseur && ['definition', 'defense']
+          .includes(e.sousPhase)) ? e.defenseur
+      : e.transformateur ? e.transformateur
+      : (e.partageur && e.sousPhase === 'lots') ? e.partageur
+      : (e.partageur && e.sousPhase === 'choix' && e.ordreChoix)
+        ? e.ordreChoix.find((id) => (e.pris || {})[id] === undefined)
+      : (e.avocat && e.sousPhase === 'reponses') ? e.avocat
+      : e.passageDe ? e.passageDe
+      : (e.acteur && e.sousPhase === 'jeu') ? e.acteur
+      : (e.presentateur && e.sousPhase === 'ancre') ? e.presentateur
+      : (e.cible && e.sousPhase === 'choix') ? e.cible
+      : null;
+    return role || ids[p.tour || 0];
+  }
+
+  /* --- Catalogue : type_reponse choix/nombre/nom/ordre/liste/
+         paires/draft, réponse via jeu repondre {valeur, reponse}. */
+  function deciderCatalogue(salon, p, monId, niveau, rng, memo) {
+    const delai = () => delaiSuperi(niveau, rng);
+    if (p.phase === 'revelation' && p.moi && p.moi.hote_ou_secours)
+      return { msg: { type: 'jeu', action: 'suivante' },
+        cle: 'catalogue|suivante|' + p.manche, delaiMs: 3000 };
+    if (p.phase !== 'question') return null;
+    if (p.moi && (p.moi.a_repondu || p.moi.participant === false))
+      return null;
+    const d = p.donnees_publiques || {};
+    const cleBase = 'catalogue|' + (p.partie_no || 1) + '|' +
+      p.manche + '|' + (p.indices_reveles || 0);
+    /* M01 indices progressifs : Normal demande parfois un indice
+       avant de répondre (moins de points, plus de chances). */
+    if (p.moteur === 'M01' && p.indices_restants > 0 &&
+        niveau === 'normal' && !reponseConnue(p.question) &&
+        !cibleConnue(p.indices) && rng() < 0.6)
+      return { msg: { type: 'jeu', action: 'indice' },
+        cle: cleBase + '|indice', delaiMs: delai() };
+    let valeur = null, reponse = null;
+    const type = p.type_reponse;
+    if (type === 'choix' || (!type && (p.choix || []).length)) {
+      const elements = (d.elements && d.elements.length)
+        ? d.elements
+        : (p.choix || []).map((c) => ({ id: c, label: c }));
+      if (!elements.length) return null;
+      if (p.moteur === 'M03' ||
+          elements.every((e) => ['vrai', 'faux']
+            .includes(normSuperi(e.label)))) {
+        const b = banquesSuperi();
+        const vraiConnu = b &&
+          b.faitsVrais.has(normSuperi(p.question));
+        const idx = vraiConnu !== null && vraiConnu !== undefined &&
+          b && [...b.faitsVrais].length
+          ? elements.findIndex((e) =>
+              normSuperi(e.label) === (vraiConnu ? 'vrai' : 'faux'))
+          : choixQcm(niveau, p.question, elements, rng);
+        valeur = String(elements[Math.max(0, idx)].id);
+      } else {
+        const idx = choixQcm(niveau, p.question, elements, rng);
+        valeur = String(elements[idx].id);
+      }
+    } else if (type === 'nombre') {
+      valeur = String(choixNombre(niveau, p.question,
+        { min: d.min, max: d.max }, rng));
+    } else if (type === 'nom') {
+      valeur = reponseConnue(p.question) ||
+        cibleConnue(p.indices || []) ||
+        (d.categorie ? motBombe(d.categorie, []) : null) ||
+        'Lionel Messi';
+      if (!saitSuperi(niveau, rng) && niveau === 'normal' &&
+          rng() < 0.3)
+        valeur = motBombe(d.categorie || 'Des footballeurs', [valeur]);
+    } else if (type === 'ordre') {
+      const elements = d.elements || [];
+      if (!elements.length) return null;
+      const b = banquesSuperi();
+      const cleTri = (e) => {
+        const detail = nombreDe(e.detail);
+        if (detail != null) return detail;
+        if (b && b.evenements.has(normSuperi(e.label)))
+          return b.evenements.get(normSuperi(e.label));
+        return null;
+      };
+      const tries = [...elements].sort((x, y) => {
+        const cx = cleTri(x), cy = cleTri(y);
+        if (cx != null && cy != null) return cx - cy;
+        return rng() - 0.5;
+      });
+      if (!saitSuperi(niveau, rng) && tries.length > 2) {
+        const i = Math.floor(rng() * (tries.length - 1));
+        [tries[i], tries[i + 1]] = [tries[i + 1], tries[i]];
+      }
+      reponse = tries.map((e) => e.id);
+    } else if (type === 'liste') {
+      const cible = d.taille || d.max_compte || 5;
+      if (d.a_memoriser && d.a_memoriser.length)
+        memo.listeCatalogue = d.a_memoriser.slice();
+      let liste = (memo.listeCatalogue || []).slice(0, cible);
+      if (!liste.length) {
+        const b = banquesSuperi();
+        const entree = b && d.categorie && b.bombes.find((x) =>
+          normSuperi(d.categorie).includes(x.categorie) ||
+          x.categorie.includes(normSuperi(d.categorie)));
+        liste = entree ? entree.mots.slice(0, cible)
+          : ['lion', 'paris', 'rouge', 'pomme', 'chien']
+            .slice(0, cible);
+      }
+      if (niveau === 'normal')
+        liste = liste.filter(() => rng() > 0.15);
+      reponse = liste;
+    } else if (type === 'paires') {
+      const gauche = d.gauche || [], droite = [...(d.droite || [])];
+      if (!gauche.length || !droite.length) return null;
+      const b = banquesSuperi();
+      const paires = {};
+      for (const g of gauche) {
+        const attendu = b && (b.capitales.get(normSuperi(g.label)) ||
+          b.familles.get(normSuperi(g.label)));
+        let idx = attendu != null
+          ? droite.findIndex((x) =>
+              normSuperi(x) === normSuperi(attendu))
+          : -1;
+        if (idx < 0 || !saitSuperi(niveau, rng))
+          idx = Math.floor(rng() * droite.length);
+        if (droite[idx] != null) {
+          paires[g.id] = droite[idx];
+          droite.splice(idx, 1);
+        }
+      }
+      reponse = { paires };
+    } else if (type === 'draft') {
+      const pool = d.pool || [], taille = d.taille || 3;
+      const budget = d.budget;
+      if (!pool.length) return null;
+      const notes = pool.map((e) => ({ e,
+        sc: (nombreDe(e.valeur_jeu) ?? nombreDe(e.note) ??
+          nombreDe(e.detail) ?? notoriete(e.label)) -
+          (e.cout || 0) * 0.4 +
+          rng() * (niveau === 'dieu' ? 2 : niveau === 'expert'
+            ? 8 : 18) })).sort((x, y) => y.sc - x.sc);
+      const choix = [];
+      let cout = 0;
+      for (const { e } of notes) {
+        if (choix.length >= taille) break;
+        const placesApres = taille - choix.length - 1;
+        const moinsChers = pool.filter((x) =>
+          x.id !== e.id && !choix.includes(x.id))
+          .map((x) => x.cout || 0).sort((x, y) => x - y)
+          .slice(0, placesApres)
+          .reduce((s, c) => s + c, 0);
+        if (budget != null &&
+            cout + (e.cout || 0) + moinsChers > budget) continue;
+        choix.push(e.id); cout += e.cout || 0;
+      }
+      if (choix.length < taille) {
+        for (const e of [...pool].sort((x, y) =>
+            (x.cout || 0) - (y.cout || 0))) {
+          if (choix.length >= taille) break;
+          if (!choix.includes(e.id)) choix.push(e.id);
+        }
+      }
+      reponse = { choix };
+    } else {
+      return null;
+    }
+    let dms = delai();
+    if (p.deadline_ms)
+      dms = Math.min(dms, Math.max(150,
+        p.deadline_ms - Date.now() - 700));
+    return { msg: { type: 'jeu', action: 'repondre',
+        valeur, reponse },
+      cle: cleBase + '|' + type, delaiMs: dms };
+  }
+
+  /* --- Compose : enchères libres / choix forcé. --- */
+  function indexMoiPartie(salon, p, monId) {
+    const joueurs = p.joueurs || [];
+    const parId = joueurs.findIndex((j) =>
+      String(j.id || j.user_id) === String(monId) || j.moi === true);
+    if (parId >= 0)
+      return joueurs[parId].index != null
+        ? joueurs[parId].index : parId;
+    return (salon.joueurs || []).findIndex((j) => j.id === monId);
+  }
+  const indexRef = (ref, joueurs) => {
+    if (ref == null) return null;
+    if (typeof ref === 'number') return ref;
+    const j = (joueurs || []).find((x) =>
+      String(x.id || x.user_id) === String(ref));
+    if (j) return j.index != null ? j.index : joueurs.indexOf(j);
+    const n = Number(ref);
+    return Number.isFinite(n) ? n : null;
+  };
+  function envieEntite(entite, posteCible) {
+    if (!entite) return 0.5;
+    const note = nombreDe(entite.valeur) ?? nombreDe(entite.noteJeu) ??
+      nombreDe(entite.note_jeu) ?? nombreDe(entite.niveau) ??
+      nombreDe(entite.detail);
+    let envie = note != null
+      ? Math.max(0.1, Math.min(1, note > 20 ? note / 100 : note / 10))
+      : 0.35 + notoriete(entite.label || entite.nom || '') / 200;
+    const poste = normSuperi(entite.poste || entite.posteLabel ||
+      entite.poste_label || '');
+    const cible = normSuperi(
+      posteCible && typeof posteCible === 'object'
+        ? (posteCible.label || posteCible.poste || '') : posteCible);
+    if (cible && poste)
+      envie += poste.includes(cible) || cible.includes(poste)
+        ? 0.15 : -0.1;
+    return Math.max(0.05, Math.min(1, envie));
+  }
+  function deciderCompose(salon, p, monId, niveau, rng) {
+    const cfg = p.config || {};
+    const taille = cfg.taille || 5;
+    const budget = cfg.budget || 500;
+    const monIndex = indexMoiPartie(salon, p, monId);
+    const joueursP = p.joueurs || [];
+    const moiP = joueursP.find((j) =>
+      (j.index != null ? j.index : joueursP.indexOf(j)) === monIndex) ||
+      {};
+    const compMoi = (moiP.composition || []).length;
+    const depense = moiP.depense || 0;
+    const restant = budget - depense;
+    const jokers = moiP.jokers_restants != null
+      ? moiP.jokers_restants : 1;
+    const agir = (actionClient, cle, delaiMs) => ({
+      msg: { type: 'jeu', action: 'agir',
+        actionClient: { action_id: nouvelActionId(),
+          ...actionClient } },
+      cle, delaiMs: delaiMs ?? delaiSuperi(niveau, rng) });
+    if (p.phase === 'vente' || p.phase === 'revelation' ||
+        p.phase === 'revelation-force') {
+      const ref = p.vente || p.revelation || {};
+      return agir({ type: 'continuer' },
+        'compose|continuer|' + p.phase + '|' + (p.tour || 0) + '|' +
+        empreinte(ref), 3800 + rng() * 1200);
+    }
+    if (p.phase === 'choix-force' && p.paire) {
+      if (indexRef(p.paire.designe, joueursP) !== monIndex)
+        return null;
+      const envie = envieEntite(p.paire.premier, p.paire.poste_cible);
+      const cle = 'compose|choix-force|' + (p.tour || 0) + '|' +
+        empreinte(p.paire.premier);
+      if (envie < 0.3 && jokers > 0 && compMoi < taille - 1 &&
+          saitSuperi(niveau, rng))
+        return agir({ type: 'joker' }, cle);
+      const prendrePremier = envie >= 0.55 ||
+        (envie >= 0.4 && saitSuperi(niveau, rng));
+      return agir({ type: 'choix',
+        choix: prendrePremier ? 'premier' : 'mystere' }, cle);
+    }
+    if (p.phase !== 'enchere' || !p.enchere) return null;
+    const c = p.enchere;
+    if (indexRef(c.repondant, joueursP) !== monIndex) return null;
+    const envie = envieEntite(c.entite, c.poste_cible);
+    const places = Math.max(1, taille - compMoi);
+    const reserve = (places - 1) * Math.max(5, budget / taille * 0.1);
+    const plafond = Math.max(0, restant - reserve);
+    const prixCible = Math.round(plafond *
+      (0.1 + 0.6 * envie) *
+      (niveau === 'dieu' ? 1 : niveau === 'expert' ? 0.9 : 0.75));
+    const cle = 'compose|enchere|' + (p.tour || 0) + '|' +
+      empreinte(c.entite) + '|' + c.prix + '|' + c.meneur;
+    const plein = compMoi >= taille;
+    if (c.prix != null && c.prix < 0) {
+      /* Offre négative : on me paie pour prendre. J'accepte sauf
+         entité vraiment faible et joker disponible. */
+      if (envie < 0.25 && jokers > 0 && !plein &&
+          saitSuperi(niveau, rng))
+        return agir({ type: 'joker' }, cle);
+      if (envie < 0.35 && !plein && c.prix > -25 &&
+          rng() < 0.5)
+        return agir({ type: 'prix', prix: c.prix - 5 }, cle);
+      return agir({ type: 'accepter' }, cle);
+    }
+    if (plein) {
+      if (c.prix != null) return agir({ type: 'accepter' }, cle);
+      return agir({ type: jokers > 0 ? 'joker' : 'prix',
+        ...(jokers > 0 ? {} : { prix: 0 }) }, cle);
+    }
+    if (c.prix == null) {
+      if (envie < 0.28 && jokers > 0 && places > 1 &&
+          saitSuperi(niveau, rng))
+        return agir({ type: 'joker' }, cle);
+      const ouverture = Math.max(-Math.round(restant * 0.2),
+        Math.min(plafond, Math.round(prixCible * 0.45)));
+      return agir({ type: 'prix', prix: ouverture }, cle);
+    }
+    if (indexRef(c.meneur, joueursP) === monIndex)
+      return agir({ type: 'accepter' }, cle);
+    if (c.prix < prixCible) {
+      const pas = niveau === 'dieu' ? 1
+        : Math.max(1, Math.round((prixCible - c.prix) / 4));
+      return agir({ type: 'prix',
+        prix: Math.min(prixCible, c.prix + pas,
+          Math.max(c.prix + 1, plafond)) }, cle);
+    }
+    return agir({ type: 'accepter' }, cle);
+  }
+
+  /* --- Duels XI / Zéro --- */
+  function deciderDuel(salon, p, monId, niveau, rng) {
+    const agir = (actionClient, cle, delaiMs) => ({
+      msg: { type: 'jeu', action: 'agir',
+        actionClient: { action_id: nouvelActionId(),
+          ...actionClient } },
+      cle, delaiMs: delaiMs ?? delaiSuperi(niveau, rng) });
+    if (p.phase === 'revelation')
+      return agir({ type: 'continuer' },
+        'duel|continuer|' + (p.tour || 0) + '|' + (p.manche || 0),
+        3500 + rng() * 1000);
+    if (p.phase === 'choix' && p.xi) {
+      const xi = p.xi;
+      if (xi.j_ai_choisi) return null;
+      const cartes = (xi.cartes || []).map((c, i) => ({ c, i }))
+        .filter(({ i }) => i !== xi.carte_prise);
+      if (!cartes.length) return null;
+      const budgetRestant = xi.budget_restant != null
+        ? Number(xi.budget_restant) : null;
+      const reserve = xi.reserve || 0;
+      const choix = meilleurSuperi(niveau, cartes, ({ c }) => {
+        const valeur = nombreDe(c.valeur) || 0;
+        let sc = valeur;
+        if (c.abordable === false) sc -= 1000;
+        if (budgetRestant != null &&
+            valeur > budgetRestant - reserve) sc -= 500;
+        return sc;
+      }, rng);
+      return agir({ type: 'choix', choix: choix.i },
+        'duel|xi|' + (p.tour || 0) + '|' + (p.manche || 0));
+    }
+    if (p.phase === 'reponse' && p.zero) {
+      if (p.zero.j_ai_repondu) return null;
+      return agir({ type: 'reponse',
+        valeur: Math.max(0, choixNombre(niveau,
+          p.zero.question, null, rng)) },
+        'duel|zero|' + (p.tour || 0) + '|' + (p.manche || 0));
+    }
+    return null;
+  }
+
+  /* --- Mission3 culture / XI --- */
+  function deciderMission3(salon, p, monId, niveau, rng) {
+    const agir = (actionClient, cle, delaiMs) => ({
+      msg: { type: 'jeu', action: 'agir',
+        actionClient: { action_id: nouvelActionId(),
+          ...actionClient } },
+      cle, delaiMs: delaiMs ?? delaiSuperi(niveau, rng) });
+    const culture = p.culture || {};
+    if (p.phase === 'question') {
+      if (culture.j_ai_repondu) return null;
+      const cle = 'mission3|question|' + (p.tour || 0) + '|' +
+        (culture.indices_vus || 0);
+      if ((culture.indices_total || 0) > (culture.indices_vus || 0) &&
+          niveau === 'normal' && !reponseConnue(culture.question) &&
+          rng() < 0.5)
+        return agir({ type: 'indice' }, cle + '|indice');
+      if (culture.type === 'qcm' || culture.type === 'vrai-faux')
+        return agir({ type: 'reponse',
+          choix: choixQcm(niveau, culture.question,
+            culture.choix || [], rng) }, cle);
+      if (culture.type === 'nombre')
+        return agir({ type: 'reponse',
+          valeur: choixNombre(niveau, culture.question, null, rng) },
+          cle);
+      return agir({ type: 'reponse',
+        texte: reponseConnue(culture.question) ||
+          cibleConnue(culture.indices || []) || 'Real Madrid' }, cle);
+    }
+    if (p.phase === 'revelation') {
+      const prets = culture.prets || {};
+      if (prets[monId]) return null;
+      return agir({ type: 'continuer' },
+        'mission3|continuer|' + (p.tour || 0),
+        2200 + rng() * 800);
+    }
+    if (p.phase === 'tour' && p.xi) {
+      const xi = p.xi;
+      if (!xi.mon_tour &&
+          String(xi.actif || '') !== String(monId)) return null;
+      const props = (xi.propositions || [])
+        .map((x, i) => ({ x, i }))
+        .filter(({ x }) => x.abordable !== false);
+      const cle = 'mission3|xi|' + (p.tour || 0);
+      if (!props.length)
+        return xi.secours_possible
+          ? agir({ type: 'choix', choix: 0 }, cle) : null;
+      const choix = meilleurSuperi(niveau, props, ({ x }) =>
+        (nombreDe(x.note_jeu) || 0) * 3 +
+        (nombreDe(x.valeur_jeu) || 0) +
+        (nombreDe(x.titres) || 0) * 2 +
+        (nombreDe(x.buts) || 0) * 0.05 -
+        (nombreDe(x.prix) || 0) * 0.6 +
+        notoriete(x.nom || '') * 0.2, rng);
+      return agir({ type: 'choix',
+        choix: choix.x.carte != null ? choix.x.carte : choix.i }, cle);
+    }
+    return null;
+  }
+
+  /* --- Joueur Parfait : reconstruction locale (seed + actions
+         validées par le serveur, aucune info cachée : le pool
+         est public et déterministe, comme pour l'écran humain). */
+  function deciderParfait(p, moi, niveau, rng) {
+    const P = (typeof window !== 'undefined'
+      ? window.EMOVIE_PARFAIT
+      : (typeof globalThis !== 'undefined'
+        ? globalThis.EMOVIE_PARFAIT : null));
+    if (!P || !P.creer) return null;
+    const monIndex = p.joueurs.indexOf(moi.pseudo);
+    if (monIndex < 0) return null;
+    let s;
+    try {
+      s = P.creer({ joueurs: p.joueurs,
+        variante: p.config.variante, univers: p.config.univers,
+        seed: p.seed });
+      for (const a of p.actions) {
+        if (a.k === 'assign') P.assigner(s, a.joueur, a.c, a.e);
+        else if (a.k === 'joker') P.joker(s, a.joueur);
+        else if (a.k === 'vote')
+          P.voterJoueur(s, a.joueur, a.c, a.g);
+      }
+    } catch (e) { return null; }
+    const agir = (actionClient, cle) => ({
+      msg: { type: 'jeu', action: 'agir', actionClient },
+      cle, delaiMs: delaiSuperi(niveau, rng) });
+    const cleBase = 'parfait|' + p.seed + '|' + p.actions.length;
+    if (s.phase === 'vote') {
+      const caseIdx = s.votesJoueurs[monIndex]
+        .findIndex((v) => v === null);
+      if (caseIdx < 0) return null;
+      const a = s.cases[0][caseIdx], b = s.cases[1][caseIdx];
+      const score = (e) => e
+        ? (e.gen || notoriete(e.nom)) : 0;
+      const ecart = score(a) - score(b);
+      let gagnant = Math.abs(ecart) < 3 ? -1 : (ecart > 0 ? 0 : 1);
+      if (!saitSuperi(niveau, rng) && gagnant >= 0)
+        gagnant = 1 - gagnant;
+      return agir({ k: 'vote', c: caseIdx, g: gagnant },
+        cleBase + '|vote|' + caseIdx);
+    }
+    if (s.phase !== 'choix' || s.tour !== monIndex) return null;
+    const entites = s.variante === 'duel'
+      ? (s.choix3 || []) : [s.proposition].filter(Boolean);
+    if (!entites.length) return null;
+    const libres = s.categories.map((cat, i) => ({ cat, i }))
+      .filter(({ i }) => !s.cases[monIndex][i]);
+    if (!libres.length) return null;
+    const coups = [];
+    for (const e of entites)
+      for (const { cat, i } of libres) {
+        if (s.variante === 'stats' && P.peutPayer &&
+            !P.peutPayer(s, monIndex, e)) continue;
+        const note = e.notes ? (e.notes[cat.id] || 0)
+          : notoriete(e.nom);
+        coups.push({ e, i, sc: note - (e.cout || 0) * 1.5 });
+      }
+    if (!coups.length) {
+      return s.jokers[monIndex]
+        ? agir({ k: 'joker' }, cleBase + '|joker') : null;
+    }
+    const meilleurCoup = [...coups].sort((x, y) => y.sc - x.sc)[0];
+    if (s.jokers[monIndex] && libres.length > 2 &&
+        meilleurCoup.sc < (s.variante === 'stats' ? 72 : 55) &&
+        saitSuperi(niveau, rng))
+      return agir({ k: 'joker' }, cleBase + '|joker');
+    const coup = meilleurSuperi(niveau, coups, (c) => c.sc, rng);
+    return agir({ k: 'assign', c: coup.i, e: coup.e.id }, cleBase);
+  }
+
+  /* --- Connaissance générale : sous-phases du client
+         connaissance-online.js, action jeu/action. --- */
+  function deciderConnaissance(salon, p, monId, niveau, rng, memo) {
+    const e = p.etat || {};
+    if (e.fait && e.fait[monId]) return null;
+    if (e.tourId && e.tourId !== monId) return null;
+    const agir = (actionClient, delaiMs) => ({
+      msg: { type: 'jeu', action: 'action', actionClient },
+      cle: 'connaissance|' + p.jeu + '|' + p.manche + '|' +
+        e.sousPhase + '|' + empreinte(e),
+      delaiMs: delaiMs ?? delaiSuperi(niveau, rng) });
+    const b = banquesSuperi();
+    switch (e.sousPhase) {
+      case 'qcm':
+        return agir({ valeur: choixQcm(niveau, e.question,
+          e.choix || [], rng) });
+      case 'avant': {
+        const idx = choixQcm(niveau, e.question, e.choix || [], rng);
+        return agir({ valeur: idx,
+          ecart: Math.round(10 + rng() * 60) });
+      }
+      case 'annonce': {
+        if (!e.prive) return null;
+        const bluffer = rng() < (niveau === 'dieu' ? 0.6 : 0.4);
+        return agir({ valeur: bluffer ? 1 : 0 });
+      }
+      case 'vote-bluff': {
+        const annonce = normSuperi(e.annonce || '');
+        const estVrai = b && b.faitsVrais.has(annonce);
+        let valeur = estVrai ? 0 : 1;
+        if (!saitSuperi(niveau, rng)) valeur = 1 - valeur;
+        return agir({ valeur });
+      }
+      case 'ordre': {
+        const elements = e.elements || [];
+        if (elements.length < 2) return null;
+        const annee = (x) => b && b.evenements.get(normSuperi(x));
+        const tries = [...elements].sort((x, y) => {
+          const ax = annee(x), ay = annee(y);
+          if (ax != null && ay != null) return ax - ay;
+          return rng() - 0.5;
+        });
+        return agir({ valeur: tries.slice(0, 4) });
+      }
+      case 'grille': {
+        const elements = e.elements || [];
+        if (elements.length < 4) return null;
+        const familles = new Map();
+        for (const x of elements) {
+          const f = (b && b.familles.get(normSuperi(x))) ||
+            'inconnue-' + x;
+          if (!familles.has(f)) familles.set(f, []);
+          familles.get(f).push(x);
+        }
+        const groupes = [...familles.values()]
+          .sort((x, y) => y.length - x.length);
+        let selection = (groupes[0] || []).slice(0, 4);
+        for (const g of groupes.slice(1)) {
+          if (selection.length >= 4) break;
+          selection.push(...g.slice(0, 4 - selection.length));
+        }
+        if (!saitSuperi(niveau, rng) && selection.length === 4 &&
+            elements.length > 4)
+          selection[3] = auHasard(
+            elements.filter((x) => !selection.includes(x)), rng) ||
+            selection[3];
+        return agir({ valeur: selection });
+      }
+      case 'carte': {
+        let lieu = null;
+        if (b && e.question) {
+          const q = normSuperi(e.question);
+          for (const [nom, coords] of b.lieux)
+            if (q.includes(nom)) { lieu = coords; break; }
+        }
+        const centre = lieu || { lat: 20, lon: 10 };
+        const erreur = niveau === 'dieu' ? 2
+          : niveau === 'expert' ? 6 : 14;
+        return agir({
+          lat: Math.round((centre.lat +
+            (rng() * 2 - 1) * erreur) * 100) / 100,
+          lon: Math.round((centre.lon +
+            (rng() * 2 - 1) * erreur) * 100) / 100 });
+      }
+      case 'estimation':
+      case 'estimation-finale':
+        return agir({ valeur: choixNombre(niveau, e.question,
+          null, rng) });
+      case 'mise': {
+        const estimations = e.estimations || {};
+        const cibles = Object.keys(estimations)
+          .filter((id) => estimations[id] != null);
+        if (!cibles.length) return null;
+        const connue = estimationConnue(e.question);
+        const cible = connue != null
+          ? cibles.sort((x, y) =>
+              Math.abs(estimations[x] - connue) -
+              Math.abs(estimations[y] - connue))[0]
+          : auHasard(cibles, rng);
+        return agir({ cible, jetons: 3 });
+      }
+      case 'cible':
+        return agir({ texte: cibleConnue(e.indices || []) ||
+          'Marie Curie' });
+      case 'description': {
+        if (!e.prive) return null;
+        const interdits = (e.prive.interdits || [])
+          .map(normSuperi);
+        const mot = normSuperi(e.prive.mot || '');
+        const indices = [
+          'C’est quelque chose que tout le monde connaît.',
+          'Pense à un moment de la journée.',
+          'On le croise plus souvent qu’on le croit.',
+          'Cherche du côté des habitudes.',
+        ].filter((t) => !normSuperi(t).includes(mot) &&
+          !interdits.some((i) => i &&
+            normSuperi(t).includes(i)));
+        return agir({ texte: auHasard(indices, rng) ||
+          'C’est très connu.' });
+      }
+      case 'devinette': {
+        const desc = normSuperi(e.description || '');
+        let texte = null;
+        if (b) {
+          for (const [mot, interdits] of b.motsInterdits)
+            if (interdits.some((i) =>
+                desc.includes(normSuperi(i)))) {
+              texte = mot; break;
+            }
+        }
+        return agir({ texte: texte || cibleConnue([e.description]) ||
+          'soleil' });
+      }
+      case 'territoire': {
+        const libres = (e.territoires || [])
+          .map((t, i) => ({ t, i })).filter(({ t }) => !t);
+        const choix = libres.length
+          ? auHasard(libres, rng).i
+          : Math.floor(rng() * Math.max(1,
+              (e.territoires || []).length));
+        return agir({ valeur: choix });
+      }
+      case 'bombe': {
+        const dits = (e.historique || [])
+          .map((h) => h.texte || '');
+        return agir({ texte: motBombe(e.categorie, dits) },
+          Math.min(delaiSuperi(niveau, rng), 900));
+      }
+      case 'antidraft': {
+        const dits = (e.historique || [])
+          .map((h) => h.texte || '');
+        const mots = ['lion', 'paris', 'rouge', 'pomme', 'chien',
+          'soleil', 'maison', 'guitare', 'football', 'voiture',
+          'livre', 'chat', 'mer', 'montagne', 'étoile'];
+        const libre = mots.find((m) =>
+          !dits.map(normSuperi).includes(normSuperi(m)));
+        return agir({ texte: libre || 'lion' });
+      }
+      case 'sans-depasser': {
+        const elements = e.elements || [];
+        if (!elements.length) return null;
+        const valeurDe = (x) => nombreDe(x.meta) ??
+          nombreDe(x.valeur) ?? null;
+        const sous = elements.filter((x) =>
+          valeurDe(x) != null && valeurDe(x) <= e.cible);
+        const choix = sous.length
+          ? [...sous].sort((x, y) => valeurDe(y) - valeurDe(x))[0]
+          : [...elements].sort((x, y) =>
+              (valeurDe(x) ?? 1e9) - (valeurDe(y) ?? 1e9))[0];
+        const retenu = saitSuperi(niveau, rng) ? choix
+          : auHasard(elements, rng);
+        return agir({ texte: retenu.nom });
+      }
+      case 'texte':
+        return agir({ texte: reponseConnue(e.question) ||
+          cibleConnue(e.indices || []) || 'Paris' });
+      default:
+        return null;
+    }
+  }
+
+  /* --- Soirée générique : prompt {kind, options, items, slots}.
+         Action au format des autres moteurs soirée (jeu/agir). */
+  function deciderSoiree(salon, p, monId, niveau, rng, memo) {
+    const prompt = p.prompt;
+    if (p.phase && p.phase !== 'prompt') return null;
+    if (prompt.joueur_id &&
+        String(prompt.joueur_id) !== String(monId)) return null;
+    const moiP = (p.joueurs || []).find((j) =>
+      String(j.id) === String(monId));
+    if (moiP && moiP.a_repondu && !prompt.joueur_id) return null;
+    const agir = (actionClient) => ({
+      msg: { type: 'jeu', action: 'agir',
+        actionClient: { prompt_id: prompt.id,
+          type: prompt.kind, ...actionClient } },
+      cle: 'soiree|' + prompt.id + '|' +
+        (prompt.joueur_id || '') + '|' +
+        ((memo.slotsSoiree || {})[prompt.id] || []).length,
+      delaiMs: delaiSuperi(niveau, rng) });
+    const question = (prompt.titre || '') + ' ' +
+      (prompt.corps || '');
+    if ((prompt.items || []).length && (prompt.slots || []).length) {
+      memo.slotsSoiree = memo.slotsSoiree || {};
+      const pris = memo.slotsSoiree[prompt.id] ||
+        (memo.slotsSoiree[prompt.id] = []);
+      const slot = prompt.slots.find((s) => !pris.includes(s));
+      if (!slot) return null;
+      const item = meilleurSuperi(niveau, prompt.items,
+        (x) => (nombreDe(x.valeur_jeu) ??
+          notoriete(x.label || x.id)), rng);
+      const decision = agir({ choix: item.id, slot });
+      /* Slot réservé seulement après envoi (decider est pur et
+         peut être réévalué avant l'envoi). */
+      decision.memoriser = () => { pris.push(slot); };
+      return decision;
+    }
+    switch (prompt.kind) {
+      case 'choix':
+      case 'vote': {
+        const options = prompt.options || [];
+        if (!options.length) return null;
+        const idx = choixQcm(niveau, question, options, rng);
+        const actionClient = { choix: options[idx].valeur };
+        if (p.format === 'plus-titres-risque')
+          actionClient.valeur = niveau === 'dieu' ? 40
+            : niveau === 'expert' ? 25 : 10;
+        return agir(actionClient);
+      }
+      case 'nombre':
+        return agir({ valeur: choixNombre(niveau, question,
+          null, rng) });
+      case 'bid': {
+        const budget = prompt.budget || 100;
+        const B = botApi();
+        const mise = B && B.encherir
+          ? B.encherir(niveau, budget, budget * 0.6, rng)
+          : Math.round(budget * 0.3);
+        return agir({ bid: Math.max(0, Math.min(budget, mise)) });
+      }
+      case 'texte': {
+        if (prompt.secret_pour != null) {
+          const secret = normSuperi(prompt.secret_pour);
+          const indices = ['C’est très connu.',
+            'Pense à un moment de la journée.',
+            'On s’en sert souvent.']
+            .filter((t) => !normSuperi(t).includes(secret));
+          return agir({ texte: auHasard(indices, rng) ||
+            'C’est connu.' });
+        }
+        return agir({ texte: reponseConnue(question) || 'Paris' });
+      }
+      case 'select':
+      case 'assign': {
+        const items = prompt.items || [];
+        if (!items.length) return null;
+        const nb = Math.min(items.length,
+          (prompt.slots || []).length || 4);
+        const selection = [...items]
+          .sort((x, y) => (nombreDe(y.valeur_jeu) ??
+            notoriete(y.label)) - (nombreDe(x.valeur_jeu) ??
+            notoriete(x.label)))
+          .slice(0, nb).map((x) => x.id);
+        return agir({ selection });
+      }
+      default:
+        return null;
+    }
+  }
+
+  /* ---------- Cycle de vie du bot ---------- */
+  function evaluerBot(bot) {
+    if (bot.ferme || !bot.connexion || !bot.salon) return;
+    let decision = null;
+    try {
+      decision = deciderSuperi(bot.salon, bot.id, bot.niveau,
+        bot.rng, bot.memo);
+    } catch (e) { decision = null; }
+    if (!decision) {
+      if (bot.timer) { clearTimeout(bot.timer); bot.timer = null; }
+      bot.cleEnAttente = null;
+      return;
+    }
+    /* Ère de partie : une revanche rejoue les mêmes manches/
+       questions, les clés doivent repartir de zéro. */
+    decision.cle = (bot.memo.ere || 0) + '|' + decision.cle;
+    if (decision.cle === bot.cleEnAttente ||
+        decision.cle === bot.derniereCle) return;
+    if (bot.timer) clearTimeout(bot.timer);
+    bot.cleEnAttente = decision.cle;
+    const delaiMs = Math.max(0,
+      Math.round(decision.delaiMs * bot.delaiScale));
+    bot.timer = setTimeout(() => {
+      bot.timer = null;
+      if (bot.ferme || !bot.connexion || !bot.salon) return;
+      /* Re-décider sur l'état frais : si le contexte a changé,
+         on repart sur la nouvelle décision au lieu d'envoyer
+         une action périmée. */
+      let fraiche = null;
+      try {
+        fraiche = deciderSuperi(bot.salon, bot.id, bot.niveau,
+          bot.rng, bot.memo);
+      } catch (e) { fraiche = null; }
+      bot.cleEnAttente = null;
+      if (!fraiche) return;
+      fraiche.cle = (bot.memo.ere || 0) + '|' + fraiche.cle;
+      if (fraiche.cle !== decision.cle) { evaluerBot(bot); return; }
+      bot.derniereCle = fraiche.cle;
+      bot.dernierActionId = bot.connexion.envoyer(fraiche.msg);
+      if (fraiche.memoriser) fraiche.memoriser();
+      if (bot.onAction) bot.onAction(fraiche.msg, bot);
+    }, delaiMs);
+  }
+  function surEtatBot(bot, salon) {
+    const precedent = bot.salon;
+    bot.salon = salon;
+    const phasePrec = precedent && precedent.partie &&
+      precedent.partie.phase;
+    const phase = salon.partie && salon.partie.phase;
+    if (precedent &&
+        ((precedent.statut === 'en_cours' &&
+          salon.statut === 'lobby') ||
+         (['fin', 'fini', 'termine'].includes(phase) &&
+          !['fin', 'fini', 'termine'].includes(phasePrec)))) {
+      bot.memo.ere = (bot.memo.ere || 0) + 1;
+      bot.derniereCle = null;
+      bot.essais = {};
+    }
+    if (!bot.id) {
+      const moi = (salon.joueurs || [])
+        .find((j) => j.pseudo === bot.pseudo);
+      if (moi) bot.id = moi.id;
+    }
+    const joueurs = salon.joueurs || [];
+    if (joueurs.length >= 2) bot.vuPlusieurs = true;
+    /* Salon déserté (hôte parti, revanche abandonnée) : le bot
+       quitte tout seul au lieu de garder une connexion ouverte. */
+    if (bot.vuPlusieurs && joueurs.length <= 1 &&
+        joueurs.some((j) => j.id === bot.id)) {
+      if (!bot.timerSeul)
+        bot.timerSeul = setTimeout(() => retirerSuperi(bot.code),
+          6000);
+    } else if (bot.timerSeul) {
+      clearTimeout(bot.timerSeul); bot.timerSeul = null;
+    }
+    if (!bot.salut && bot.connexion &&
+        joueurs.some((j) => j.id === bot.id)) {
+      bot.salut = true;
+      if (bot.saluer && salon.statut === 'lobby') {
+        const B = botApi();
+        const phrase = B && B.phrase ? B.phrase('debut', bot.rng)
+          : 'À nous deux !';
+        try {
+          bot.connexion.envoyer({ type: 'chat',
+            texte: '🤖 Super i ' +
+              niveauSuperi(bot.niveau).icone + ' ' +
+              niveauSuperi(bot.niveau).nom + ' — ' + phrase });
+        } catch (e) { /* chat jamais bloquant */ }
+      }
+    }
+    if (bot.onEtat) bot.onEtat(salon, bot);
+    evaluerBot(bot);
+  }
+  function surErreurBot(bot, codeErreur) {
+    bot.derniereErreur = codeErreur;
+    if (bot.attenteEntree &&
+        (ERREURS_FATALES.includes(codeErreur) ||
+          codeErreur === 'expulse')) {
+      bot.attenteEntree.rej(new Error(codeErreur));
+      bot.attenteEntree = null;
+      return;
+    }
+    if (codeErreur === 'expulse' ||
+        ERREURS_FATALES.includes(codeErreur)) {
+      retirerSuperi(bot.code, { silencieux: true });
+      return;
+    }
+    /* Action refusée (phase passée, doublon…) : on réessaie au
+       plus deux fois le même contexte, puis on laisse l'hôte
+       avancer avec son bouton « forcer » plutôt que boucler. */
+    if (bot.derniereCle) {
+      bot.essais[bot.derniereCle] =
+        (bot.essais[bot.derniereCle] || 0) + 1;
+      if (bot.essais[bot.derniereCle] <= 2) {
+        bot.derniereCle = null;
+        setTimeout(() => evaluerBot(bot), 700);
+      }
+    }
+    if (bot.onErreur) bot.onErreur(codeErreur, bot);
+  }
+  async function connecterBot(bot, pseudo) {
+    bot.pseudo = pseudo;
+    const callbacks = {
+      pseudo, avatar: '🤖', sansAudio: true,
+      onEtat: (salon) => surEtatBot(bot, salon),
+      onErreur: (err) => surErreurBot(bot, err),
+      onStatut: (etat, info) => {
+        if (etat === 'ferme' && !bot.ferme && !bot.attenteEntree)
+          retirerSuperi(bot.code, { silencieux: true });
+        if (bot.onStatut) bot.onStatut(etat, info, bot);
+      },
+    };
+    if (bot.transport) {
+      bot.connexion = await bot.transport(bot.code, callbacks);
+      if (bot.connexion && bot.connexion.id)
+        bot.id = bot.connexion.id;
+    } else {
+      const ident = await identiteInvite(pseudo);
+      bot.id = ident.id;
+      bot.connexion = await connecter(bot.code, {
+        ...callbacks, jeton: ident.jeton, id: ident.id });
+      if (bot.connexion.id) bot.id = bot.connexion.id;
+    }
+    /* Entrée confirmée quand le serveur nous montre dans le
+       salon (rejoint), ou refus fatal (plein, pseudo pris…). */
+    await new Promise((res, rej) => {
+      const deja = bot.salon && (bot.salon.joueurs || [])
+        .some((j) => j.id === bot.id || j.pseudo === pseudo);
+      if (deja) { res(); return; }
+      const timer = setTimeout(() => {
+        bot.attenteEntree = null;
+        rej(new Error('salon_introuvable'));
+      }, 12000);
+      bot.attenteEntree = {
+        res: () => { clearTimeout(timer); res(); },
+        rej: (e) => { clearTimeout(timer); rej(e); },
+      };
+      const verifier = setInterval(() => {
+        if (bot.ferme) { clearInterval(verifier); return; }
+        if (bot.salon && (bot.salon.joueurs || [])
+            .some((j) => j.id === bot.id ||
+              j.pseudo === pseudo)) {
+          clearInterval(verifier);
+          if (bot.attenteEntree) {
+            bot.attenteEntree.res(); bot.attenteEntree = null;
+          }
+        }
+      }, 150);
+    });
+    if (bot.salon) surEtatBot(bot, bot.salon);
+    else evaluerBot(bot);
+    return bot;
+  }
+  /* Ajouter Super i au salon `code` comme invité. Un seul bot
+     par salon (quota) : un second appel rend le bot existant. */
+  async function ajouterSuperi(code, meta = {}) {
+    const codePropre = String(code || '').trim().toUpperCase();
+    if (!/^[A-Z0-9]{6}$/.test(codePropre))
+      throw new Error('code_invalide');
+    const existant = botsSuperi.get(codePropre);
+    if (existant && !existant.ferme) {
+      if (meta.niveau) changerNiveauSuperi(codePropre, meta.niveau);
+      return existant.pret;
+    }
+    const niveau = NIVEAUX_REPLI[meta.niveau]
+      ? meta.niveau : niveauChoisi();
+    const bot = {
+      code: codePropre, niveau, pseudo: meta.pseudo || 'Super i',
+      id: '', connexion: null, salon: null, memo: {},
+      rng: meta.rng || Math.random,
+      delaiScale: meta.delaiScale != null ? meta.delaiScale : 1,
+      transport: meta.transport || null,
+      saluer: meta.saluer !== false,
+      onEtat: meta.onEtat || null, onErreur: meta.onErreur || null,
+      onStatut: meta.onStatut || null,
+      onAction: meta.onAction || null,
+      timer: null, timerSeul: null, cleEnAttente: null,
+      derniereCle: null, dernierActionId: null, essais: {},
+      vuPlusieurs: false, salut: false, ferme: false,
+      attenteEntree: null, derniereErreur: null, pret: null,
+    };
+    botsSuperi.set(codePropre, bot);
+    /* Banques publiques de questions : chargées si absentes
+       (même trio que l'arène solo), sans bloquer l'entrée. */
+    try {
+      if (typeof window !== 'undefined' &&
+          !window.EMOVIE_MINIJEUX20 &&
+          typeof window.chargerScripts === 'function')
+        window.chargerScripts(
+          ['objectif.js', 'sans-depasser.js', 'mini-jeux20.js'],
+          () => {});
+    } catch (e) { /* précision seule, jamais bloquant */ }
+    bot.pret = (async () => {
+      const pseudos = meta.pseudo ? [meta.pseudo]
+        : ['Super i', 'Super i 🤖', 'Super i 2'];
+      let derniereErreur = null;
+      for (const pseudo of pseudos) {
+        try {
+          return await connecterBot(bot, pseudo);
+        } catch (e) {
+          derniereErreur = e;
+          if (bot.connexion) {
+            try { bot.connexion.fermer(); } catch (err) {}
+            bot.connexion = null;
+          }
+          bot.salon = null; bot.id = ''; bot.salut = false;
+          if (!e || e.message !== 'pseudo_pris') break;
+        }
+      }
+      botsSuperi.delete(codePropre);
+      bot.ferme = true;
+      throw derniereErreur || new Error('bot_indisponible');
+    })();
+    return bot.pret;
+  }
+  function retirerSuperi(code, options = {}) {
+    const codePropre = String(code || '').trim().toUpperCase();
+    const bot = botsSuperi.get(codePropre);
+    if (!bot) return false;
+    botsSuperi.delete(codePropre);
+    bot.ferme = true;
+    if (bot.timer) clearTimeout(bot.timer);
+    if (bot.timerSeul) clearTimeout(bot.timerSeul);
+    if (bot.connexion) {
+      if (!options.silencieux) {
+        try { bot.connexion.envoyer({ type: 'partir' }); }
+        catch (e) { /* déjà fermé */ }
+      }
+      try { bot.connexion.fermer(); } catch (e) { /* déjà fermé */ }
+      bot.connexion = null;
+    }
+    return true;
+  }
+  function changerNiveauSuperi(code, niveau) {
+    if (!NIVEAUX_REPLI[niveau]) return false;
+    const B = botApi();
+    if (B && B.sauverNiveau) B.sauverNiveau(niveau);
+    const bot = botsSuperi.get(
+      String(code || '').trim().toUpperCase());
+    if (bot) bot.niveau = niveau;
+    return true;
+  }
+  /* Bouton prêt à coller dans un lobby hôte : choix du niveau +
+     ajouter/retirer. Délégation globale ci-dessous, aucun autre
+     branchement nécessaire dans l'écran qui l'insère. */
+  function boutonSuperiHtml(code) {
+    const codePropre = String(code || '').trim().toUpperCase();
+    const bot = botsSuperi.get(codePropre);
+    const niveau = bot ? bot.niveau : niveauChoisi();
+    const options = Object.values(NIVEAUX_REPLI).map((n) =>
+      '<option value="' + n.id + '"' +
+      (n.id === niveau ? ' selected' : '') + '>' +
+      n.icone + ' ' + n.nom + '</option>').join('');
+    return '<div class="superi-online" style="display:flex;' +
+      'gap:8px;align-items:stretch;margin:8px 0">' +
+      '<label class="sr" for="superi-niveau-' + esc(codePropre) +
+      '">Niveau de Super i</label>' +
+      '<select id="superi-niveau-' + esc(codePropre) +
+      '" class="rech-input" data-superi-niveau="' +
+      esc(codePropre) + '" style="width:auto;flex:0 0 auto">' +
+      options + '</select>' +
+      '<button class="btn-partie secondaire" type="button" ' +
+      'data-superi-ajouter="' + esc(codePropre) +
+      '" aria-pressed="' + (bot ? 'true' : 'false') +
+      '" style="flex:1">' +
+      (bot ? '🤖 Retirer Super i'
+        : '🤖 Ajouter Super i au salon') + '</button></div>';
+  }
+  if (typeof document !== 'undefined' &&
+      !document.__emovieSuperiBranche) {
+    document.__emovieSuperiBranche = true;
+    document.addEventListener('click', async (ev) => {
+      const bouton = ev.target &&
+        ev.target.closest &&
+        ev.target.closest('[data-superi-ajouter]');
+      if (!bouton || bouton.disabled) return;
+      const code = bouton.dataset.superiAjouter;
+      const select = document.querySelector(
+        '[data-superi-niveau="' + code + '"]');
+      bouton.disabled = true;
+      try {
+        if (botsSuperi.has(code)) {
+          retirerSuperi(code);
+          bouton.textContent = '🤖 Ajouter Super i au salon';
+          bouton.setAttribute('aria-pressed', 'false');
+        } else {
+          bouton.textContent = '🤖 Super i arrive…';
+          await ajouterSuperi(code,
+            { niveau: select && select.value });
+          bouton.textContent = '🤖 Retirer Super i';
+          bouton.setAttribute('aria-pressed', 'true');
+        }
+      } catch (e) {
+        bouton.textContent = '🤖 Super i indisponible, réessaie';
+      } finally {
+        bouton.disabled = false;
+      }
+    });
+    document.addEventListener('change', (ev) => {
+      const select = ev.target &&
+        ev.target.closest &&
+        ev.target.closest('[data-superi-niveau]');
+      if (select)
+        changerNiveauSuperi(select.dataset.superiNiveau,
+          select.value);
+    });
+    /* Fermeture de la page : le bot part proprement au lieu de
+       rester « connecté » fantôme dans le salon. */
+    if (typeof window !== 'undefined')
+      window.addEventListener('pagehide', () => {
+        for (const code of [...botsSuperi.keys()])
+          retirerSuperi(code);
+      });
+  }
+  const EMOVIE_SUPERI_ONLINE = {
+    ajouterAuSalon: ajouterSuperi,
+    retirer: retirerSuperi,
+    actif: (code) => botsSuperi.has(
+      String(code || '').trim().toUpperCase()),
+    niveauDe: (code) => {
+      const bot = botsSuperi.get(
+        String(code || '').trim().toUpperCase());
+      return bot ? bot.niveau : niveauChoisi();
+    },
+    changerNiveau: changerNiveauSuperi,
+    boutonHtml: boutonSuperiHtml,
+    _test: { decider: deciderSuperi, choixQcm, choixNombre,
+      reponseConnue, cibleConnue, bots: botsSuperi },
+  };
+
   return { disponible, creer, connecter, ouvrirPilote, ouvrirImposteurCF, ouvrirBracketCF, ouvrirJeuCF,
-    concerneRPC, rpcCloudflare, moteurPour };
+    concerneRPC, rpcCloudflare, moteurPour,
+    superi: EMOVIE_SUPERI_ONLINE, boutonSuperiHtml };
 })();
 if (typeof window !== 'undefined') window.EMOVIE_SALONS_CF = EMOVIE_SALONS_CF;
+if (typeof window !== 'undefined')
+  window.EMOVIE_SUPERI_ONLINE = EMOVIE_SALONS_CF.superi;
 if (typeof module !== 'undefined' && module.exports) module.exports = EMOVIE_SALONS_CF;

@@ -46,6 +46,14 @@
       '<p class="code-salon-geant" aria-label="Code du salon ' + esc(code) + '">' +
       esc(code) + '</p>' + partageSalonHtml(code, nomJeu);
   }
+  /* Super i en ligne : seulement dans un vrai salon Cloudflare
+     (roomId « cf:… »), jamais dans le repli Supabase, et seulement
+     côté hôte. Le bot entre comme invité depuis ce téléphone. */
+  function superiOnlineHtml(code, roomId, hote) {
+    if (!hote || !code || String(roomId || '').indexOf('cf:') !== 0 ||
+        !global.EMOVIE_SUPERI_ONLINE) return '';
+    return global.EMOVIE_SUPERI_ONLINE.boutonHtml(code);
+  }
 
   /* Schéma JSON commun decks/manches. scoring.type distingue objectif
      (serveur/local vérifie) et vote/debat (subjectif, jamais présenté
@@ -99,7 +107,7 @@
     { id: 'rapproche-zero', nom: 'Rapproche du Zéro', icone: '🎯', priorite: 1,
       univers: ['culture'], min: 1, max: 2, duree: '2 min', zero: true,
       duel: 'zero', scoring: 'objectif', catalogue: ['F021', 'A021', 'C024'],
-      regle: 'Devine le vrai nombre en secret. Le plus proche marque 1 point de manche (égalité : 1 point chacun) et ton écart s’ajoute au total. Duel même téléphone, solo contre l’IA ou duel en ligne.' },
+      regle: 'Devine le vrai nombre en secret. Le plus proche marque 1 point de manche (égalité : 1 point chacun) et ton écart s’ajoute au total. Duel même téléphone, solo contre Super i ou duel en ligne.' },
     { id: 'xi-aveugle', nom: 'XI à l’aveugle', icone: '🧩', priorite: 1,
       univers: ['football'], min: 1, max: 2, duree: '5 min', scoring: 'objectif',
       duel: 'xi', catalogue: ['F091', 'F093'],
@@ -796,7 +804,7 @@
     if (ui.timer) clearInterval(ui.timer);
     ui.timer = null; ui.tick = null; ui.pollEchecs = 0; ui.pollProchain = 0; ui.onlineGen++;
   }
-  function fermer() { if (ui.cxTimer) { clearInterval(ui.cxTimer); ui.cxTimer = null; } arreterPollOnline();
+  function fermer() { annulerSuperi(); if (ui.cxTimer) { clearInterval(ui.cxTimer); ui.cxTimer = null; } arreterPollOnline();
     if (ui.feuille) ui.feuille.classList.remove('ouvert');
     var fond = document.querySelector('#fond'); if (fond) fond.classList.remove('ouvert'); }
   if (typeof document !== 'undefined' && !global.__emovieSoireeFermeture) {
@@ -807,7 +815,1110 @@
     document.addEventListener('emovie:feuille-fermee',
       global.__emovieSoireeFermeture);
   }
-  function joueursLocaux() { try { return JSON.parse(global.localStorage.getItem('qiduel-joueurs-locaux') || '[]'); } catch (e) { return []; } }
+  function joueursLocaux() { try { return JSON.parse(global.localStorage.getItem('qiduel-joueurs-locaux') || '[]')
+    .filter(function (n) { return !/^super i( \d+)?$/i.test(String(n || '').trim()); }); } catch (e) { return []; } }
+  /* ---------- Super i dans les formats locaux Soirée ----------
+     Le bot natif (bot-superi.js) joue DANS chaque moteur local de ce
+     fichier : session générique (tous les kinds), Compose Trio/Five/XI
+     (enchères, choix forcé, anciens modes, surenchère, vote), XI à
+     l'aveugle + budget, Rapproche du Zéro, Objectif, Joueur Parfait,
+     Loto Foot, Mission3 Culture + XI, Bracket. Il reçoit la même vue
+     qu'un joueur : les secrets (mystère, cartes anonymes, cases du
+     Loto, réponses des autres) ne sont jamais affichés ni utilisés
+     tels quels ; sa connaissance passe par la précision du niveau
+     (sait/choisir/estimer de bot-superi.js), comme un joueur qui
+     connaît ou non la réponse. Aucun écran de passage pour un bot,
+     aucun nom de bot persisté comme humain. */
+  function botSuperi() { return global.EMOVIE_BOT_SUPERI || null; }
+  function niveauSuperiChoisi() {
+    var B = botSuperi();
+    return B && B.choixNiveau ? B.choixNiveau() : 'normal';
+  }
+  function precisionSuperi(niveau) {
+    var B = botSuperi();
+    if (B && B.NIVEAUX[niveau]) return B.NIVEAUX[niveau].precision;
+    return { normal: 0.68, expert: 0.88, dieu: 0.995 }[niveau] || 0.68;
+  }
+  function saitSuperi(niveau, rng) {
+    var B = botSuperi();
+    return B ? B.sait(niveau, rng)
+      : (rng || Math.random)() < precisionSuperi(niveau);
+  }
+  function estimerSuperi(niveau, valeur, rng) {
+    var B = botSuperi();
+    return B ? B.estimer(niveau, valeur, rng) : valeur;
+  }
+  function choisirSuperi(niveau, nb, indexCorrect, rng) {
+    var B = botSuperi();
+    if (B) return B.choisir(niveau, nb, indexCorrect, rng);
+    return indexCorrect;
+  }
+  function meilleurSuperi(niveau, options, scoreFn, rng) {
+    if (!options.length) return null;
+    var notes = options.map(function (o, i) {
+      return { o: o, sc: scoreFn(o, i) || 0 };
+    }).sort(function (a, b) { return b.sc - a.sc; });
+    /* Rang 0 avec la probabilité de précision du niveau (Dieu
+       99,5 %, Expert 88 %, Normal 68 %) ; sinon un rang proche,
+       géométrique. BOT.meilleur normalise sur le nombre d'options
+       et rend Dieu médian sur les grands ensembles : on garde
+       donc la sémantique précision via sait(). */
+    if (saitSuperi(niveau, rng)) return notes[0].o;
+    var rang = 1;
+    while (rang < notes.length - 1 && (rng || Math.random)() < 0.5)
+      rang++;
+    return notes[Math.min(rang, notes.length - 1)].o;
+  }
+  /* Valeur perçue : le bot sait (valeur exacte) ou estime avec
+     l'erreur de son niveau. Jamais d'accès direct non filtré. */
+  function percuSuperi(niveau, vraieValeur, rng) {
+    return saitSuperi(niveau, rng) ? vraieValeur
+      : estimerSuperi(niveau, vraieValeur, rng);
+  }
+  function estNomBotSuperi(nom) {
+    return /^super i( \d+)?$/i.test(String(nom || '').trim());
+  }
+  function nomBotSuperiLibre(noms) {
+    var pris = (noms || []).map(function (n) { return norm(n); });
+    var nom = 'Super i', k = 2;
+    while (pris.indexOf(norm(nom)) >= 0) { nom = 'Super i ' + k; k++; }
+    return nom;
+  }
+  /* Ne persiste que les humains : un bot ne devient jamais un
+     « joueur local » pré-rempli dans les lobbies suivants. */
+  function sauverJoueursHumains(joueurs, bots) {
+    try {
+      var humains = (joueurs || []).filter(function (n, i) {
+        return !(bots && bots[i]) && !estNomBotSuperi(n);
+      });
+      if (humains.length)
+        global.localStorage.setItem('qiduel-joueurs-locaux',
+          JSON.stringify(humains));
+    } catch (e) { /* session seule */ }
+  }
+  function aucunHumainSuperi(joueurs, bots) {
+    return (joueurs || []).every(function (_, i) { return bots && bots[i]; });
+  }
+  function botsDepuisSlotsSuperi(botsSlots, nb) {
+    var bots = {};
+    Object.keys(botsSlots || {}).forEach(function (slot) {
+      if (Number(slot) < nb) bots[slot] = botsSlots[slot].niveau;
+    });
+    return bots;
+  }
+  /* Widget lobby commun : « 🤖 Ajouter Super i » + chips
+     Normal/Expert/Dieu + bots ajoutés retirables. botsListe :
+     [{nom, niveau}]. cb : {ajouter, retirer(index), niveau(id)}. */
+  function htmlSuperi(botsListe, peutAjouter) {
+    var B = botSuperi();
+    if (!B) return '';
+    var niveau = niveauSuperiChoisi();
+    return '<div class="superi-ajout">' +
+      (peutAjouter
+        ? '<button class="suggestion" type="button" data-superi-ajouter>' +
+          '🤖 Ajouter Super i</button>' : '') +
+      '<div class="rech-chips" role="group" aria-label="Niveau de Super i">' +
+      Object.keys(B.NIVEAUX).map(function (id) {
+        var n = B.NIVEAUX[id];
+        return '<button class="rech-chip' + (niveau === id ? ' actif' : '') +
+          '" type="button" data-superi-niveau="' + id + '">' +
+          n.icone + ' ' + n.nom + '</button>';
+      }).join('') + '</div>' +
+      ((botsListe || []).length
+        ? '<div class="rech-chips" aria-label="Bots ajoutés">' +
+          botsListe.map(function (b, i) {
+            var n = B.NIVEAUX[b.niveau] || B.NIVEAUX.normal;
+            return '<button class="rech-chip actif" type="button" ' +
+              'data-superi-retirer="' + i + '" aria-label="Retirer ' +
+              esc(b.nom) + '">🤖 ' + esc(b.nom) + ' · ' + n.icone + ' ' +
+              n.nom + ' ✕</button>';
+          }).join('') + '</div>'
+        : '') +
+      '<p class="c300-meta">Super i joue tout seul, en local sur ce ' +
+      'téléphone. Plusieurs bots possibles quand le format le permet.</p></div>';
+  }
+  function brancherSuperi(f, cb) {
+    var B = botSuperi();
+    var ajouter = f.querySelector('[data-superi-ajouter]');
+    if (ajouter) ajouter.onclick = function () { cb.ajouter(); };
+    f.querySelectorAll('[data-superi-niveau]').forEach(function (b) {
+      b.onclick = function () {
+        var id = b.dataset.superiNiveau;
+        if (B && B.sauverNiveau) B.sauverNiveau(id);
+        cb.niveau(id);
+      };
+    });
+    f.querySelectorAll('[data-superi-retirer]').forEach(function (b) {
+      b.onclick = function () { cb.retirer(Number(b.dataset.superiRetirer)); };
+    });
+  }
+  function rendreZoneSuperi(f, zoneId, botsListe, peutAjouter, cb) {
+    var zone = f.querySelector('#' + zoneId);
+    if (!zone) return;
+    zone.innerHTML = htmlSuperi(botsListe, peutAjouter);
+    brancherSuperi(zone, cb);
+  }
+  /* Lobbies 2 slots : botsSlots {0|1: {nom, niveau}}, sync()
+     reflète les bots dans les champs du lobby (nom, lecture seule,
+     nombre de joueurs…). Premier bot en slot 2, second en slot 1 :
+     un humain + Super i, ou Super i contre Super i. */
+  function majSlotsSuperi(f, zoneId, botsSlots, sync) {
+    var liste = Object.keys(botsSlots).sort().map(function (slot) {
+      return { slot: Number(slot), nom: botsSlots[slot].nom,
+        niveau: botsSlots[slot].niveau };
+    });
+    rendreZoneSuperi(f, zoneId, liste, liste.length < 2, {
+      ajouter: function () {
+        var slot = !botsSlots[1] ? 1 : 0;
+        if (botsSlots[slot]) return;
+        botsSlots[slot] = { nom: nomBotSuperiLibre(liste.map(function (b) {
+          return b.nom;
+        })), niveau: niveauSuperiChoisi() };
+        sync(); majSlotsSuperi(f, zoneId, botsSlots, sync);
+      },
+      retirer: function (idx) {
+        if (liste[idx]) delete botsSlots[liste[idx].slot];
+        sync(); majSlotsSuperi(f, zoneId, botsSlots, sync);
+      },
+      niveau: function (id) {
+        Object.keys(botsSlots).forEach(function (slot) {
+          botsSlots[slot].niveau = id;
+        });
+        majSlotsSuperi(f, zoneId, botsSlots, sync);
+      }
+    });
+  }
+  /* Planification d'un tour bot : délai du niveau, annulable dès
+     qu'on quitte l'écran (ouvrir/fermer incrémentent la génération),
+     jamais deux timers concurrents, jamais bloquant. */
+  function annulerSuperi() {
+    ui.superiGen = (ui.superiGen || 0) + 1;
+    if (ui.superiTimer) { clearTimeout(ui.superiTimer); ui.superiTimer = null; }
+  }
+  function planifierSuperi(niveau, fn, rapide) {
+    if (ui.superiTimer) clearTimeout(ui.superiTimer);
+    var gen = ui.superiGen || 0;
+    var B = botSuperi();
+    var delai = B ? B.delai(niveau) : 900;
+    if (rapide) delai = Math.max(180, Math.round(delai / 2));
+    ui.superiTimer = setTimeout(function () {
+      ui.superiTimer = null;
+      if (gen !== (ui.superiGen || 0)) return;
+      fn();
+    }, delai);
+  }
+  function ecranBotSuperi(nom, niveau, extra, quitter) {
+    var B = botSuperi();
+    var n = B && B.NIVEAUX[niveau] ? B.NIVEAUX[niveau] : null;
+    var f = montrer('<p class="c300-meta">🤖 Super i' +
+      (n ? ' · ' + n.icone + ' ' + n.nom : '') + '</p>' +
+      '<h2>' + esc(nom) + ' réfléchit…</h2>' + (extra || '') +
+      '<button class="suggestion" type="button" id="superi-quitter">' +
+      'Quitter la partie</button>');
+    f.querySelector('#superi-quitter').onclick = quitter || ouvrir;
+    return f;
+  }
+
+  /* ----- Session générique : action valide pour chaque kind ----- */
+  function entiteDeckSuperi(s, id) {
+    return (s.deck.entites || []).filter(function (e) {
+      return String(e.id) === String(id);
+    })[0] || null;
+  }
+  function actionBotSession(s, niveau, rng) {
+    var p = s.prompt, ch = s.challenge || {}, j = p.joueur;
+    if (!p) return null;
+    if (p.kind === 'bid') {
+      var itemBid = (ch.items || [])[p.slot] || {};
+      var forceBid = percuSuperi(niveau, itemBid.forceJeu || 60, rng);
+      var B = botSuperi();
+      var plancher = B && B.encherir
+        ? B.encherir(niveau, p.budget, p.budget * clamp(forceBid, 0, 100) / 100, rng)
+        : 0;
+      var cible = Math.round(p.budget *
+        (0.3 + 0.7 * clamp(forceBid, 0, 100) / 100) *
+        (0.7 + 0.3 * precisionSuperi(niveau)));
+      return { bid: clamp(Math.max(plancher, cible), 0, p.budget) };
+    }
+    if (p.kind === 'assign') {
+      var utilises = {};
+      s.reponses.forEach(function (r) {
+        if (r.joueur === j && r.prompt.kind === 'assign')
+          utilises[r.action.slot] = 1;
+      });
+      var percus = (ch.items || []).map(function (e) {
+        return percuSuperi(niveau, e.forceJeu || 50, rng);
+      });
+      var rang = percus.filter(function (v, i) {
+        return i !== p.itemIndex && v > percus[p.itemIndex];
+      }).length;
+      var libresAssign = p.slots.map(function (_, i) { return i; })
+        .filter(function (i) { return !utilises[i]; });
+      var slotChoisi = meilleurSuperi(niveau, libresAssign, function (i) {
+        var e = (ch.items || [])[p.itemIndex] || {};
+        return -Math.abs(i - rang) * 12 + (e.slotIdeal === i ? 15 : 0);
+      }, rng);
+      return { slot: slotChoisi == null ? 0 : slotChoisi };
+    }
+    if (p.kind === 'choice') {
+      if (s.format.id === 'xi-aveugle' && ch.xi && ch.xi[p.slot]) {
+        var tourXI = ch.xi[p.slot];
+        var prisesXI = s.reponses.filter(function (r) {
+          return r.prompt.slot === p.slot;
+        }).map(function (r) { return Number(r.action.choix); });
+        var miens = s.reponses.filter(function (r) { return r.joueur === j; })
+          .map(function (r) {
+            return ch.xi[r.prompt.slot].options[Number(r.action.choix)];
+          }).filter(Boolean);
+        var saitXI = saitSuperi(niveau, rng);
+        var optionsXI = tourXI.options.map(function (x, k) {
+          return { x: x, k: k };
+        }).filter(function (o) { return prisesXI.indexOf(o.k) < 0; });
+        if (s.xiBudget) {
+          var restantXI = s.xiBudgets[j], slotsXI = 11 - p.slot;
+          var abordables = optionsXI.filter(function (o) {
+            return o.x.valeur <= restantXI - (slotsXI - 1);
+          });
+          if (abordables.length) optionsXI = abordables;
+        }
+        var choixXI = meilleurSuperi(niveau, optionsXI, function (o) {
+          var alchimie = 0;
+          if (saitXI) miens.forEach(function (m) {
+            if (m.club && m.club === o.x.club) alchimie += 2;
+            if (m.pays && m.pays === o.x.pays) alchimie += 1;
+          });
+          if (s.xiBudget) {
+            var parSlot = Math.max(10, s.xiBudgets[j] / (11 - p.slot));
+            return Math.log1p(o.x.valeur) * 22 -
+              o.x.valeur / parSlot * 7 + alchimie * 3;
+          }
+          return o.x.valeur + alchimie * 6;
+        }, rng);
+        return { choix: String(choixXI ? choixXI.k : 0) };
+      }
+      var qChoix = p.questionIndex != null
+        ? (ch.questions || [])[p.questionIndex] : ch.question;
+      if (qChoix && qChoix.reponse != null && p.items) {
+        var idxCorrect = p.items.findIndex(function (e) {
+          return String(e.id) === String(qChoix.reponse);
+        });
+        if (idxCorrect >= 0)
+          return { choix: p.items[choisirSuperi(niveau, p.items.length,
+            idxCorrect, rng)].id };
+      }
+      var choixLibre = meilleurSuperi(niveau, p.items || [], function (e) {
+        var ent = entiteDeckSuperi(s, e.id);
+        return percuSuperi(niveau, ent ? ent.forceJeu : 50, rng);
+      }, rng);
+      return { choix: choixLibre ? choixLibre.id : (p.items[0] || {}).id };
+    }
+    if (p.kind === 'vote') {
+      if (s.format.id === 'imposteur-dessin' && ch.imposteur != null) {
+        var autresVote = (p.items || []).filter(function (e) {
+          return Number(e.id) !== j;
+        });
+        if (j === ch.imposteur || !saitSuperi(niveau, rng))
+          return { choix: autresVote[Math.floor((rng || Math.random)() *
+            autresVote.length)].id };
+        return { choix: String(ch.imposteur) };
+      }
+      var voteChoisi = meilleurSuperi(niveau, p.items || [], function (e) {
+        var ent = entiteDeckSuperi(s, e.id);
+        return percuSuperi(niveau, ent ? ent.forceJeu : 50, rng);
+      }, rng);
+      return { choix: voteChoisi ? voteChoisi.id : (p.items[0] || {}).id };
+    }
+    if (p.kind === 'gift') {
+      var cadeau = meilleurSuperi(niveau, p.items || [], function (e) {
+        var ent = entiteDeckSuperi(s, e.id);
+        return -percuSuperi(niveau, ent ? ent.forceJeu : 50, rng);
+      }, rng);
+      return { choix: cadeau ? cadeau.id : (p.items[0] || {}).id };
+    }
+    if (p.kind === 'numeric') {
+      var vraieNum = ch.valeur != null ? ch.valeur
+        : ch.numerique ? ch.numerique.valeur : 50;
+      var estNum = estimerSuperi(niveau, vraieNum, rng);
+      return { valeur: clamp(Math.round(estNum * 10) / 10,
+        p.min != null ? p.min : -Infinity,
+        p.max != null ? p.max : Infinity) };
+    }
+    if (p.kind === 'risk') {
+      var vraieRisque = ch.numerique ? ch.numerique.valeur : 50;
+      return { valeur: Math.max(0, Math.round(
+          estimerSuperi(niveau, vraieRisque, rng))),
+        mise: clamp(Math.round((s.banque[j] || 0) *
+          (0.08 + 0.35 * precisionSuperi(niveau))), 0, s.banque[j] || 0) };
+    }
+    if (p.kind === 'pick') {
+      var poolPick = p.items || [], taillePick = p.taille || 5;
+      var combos = [];
+      (function combiner(debut, courant) {
+        if (courant.length === taillePick) { combos.push(courant.slice()); return; }
+        if (combos.length > 4000) return;
+        for (var i = debut; i < poolPick.length; i++) {
+          courant.push(poolPick[i]); combiner(i + 1, courant); courant.pop();
+        }
+      })(0, []);
+      var comboChoisi = meilleurSuperi(niveau, combos, function (sel) {
+        var ids = sel.map(function (e) { return e.id; });
+        if (s.format.id === 'mercato') {
+          var m = scoreMercato(ch.pool || poolPick, ids, ch.budget || p.budget);
+          return m.ok ? m.score : -500 + sel.reduce(function (t, e) {
+            return t + (e.forceJeu || 0); }, 0) / 10;
+        }
+        if (s.format.id === 'valeur-clubs') {
+          var somme = sel.reduce(function (t, e) {
+            return t + (e.valeurJeu || 0); }, 0);
+          var groupes = new Set(sel.map(function (e) {
+            return (e.tags || [])[0]; })).size;
+          return somme <= (ch.cible || 260) && groupes === taillePick
+            ? 200 - ((ch.cible || 260) - somme) : -Math.abs(somme - (ch.cible || 260));
+        }
+        return sel.reduce(function (t, e) {
+          return t + (e.forceJeu || 0) - (e.cout || 0) * 0.3; }, 0);
+      }, rng);
+      return { selection: (comboChoisi || poolPick.slice(0, taillePick))
+        .map(function (e) { return e.id; }) };
+    }
+    if (p.kind === 'select') {
+      if (p.connexions && ch.cibleIds) {
+        if (saitSuperi(niveau, rng))
+          return { selection: ch.cibleIds.slice(0, p.taille), indices: 0 };
+        var indicesCx = niveau === 'normal' ? 1 : 0;
+        if (indicesCx && saitSuperi(niveau, rng))
+          return { selection: ch.cibleIds.slice(0, p.taille),
+            indices: indicesCx };
+        /* Heuristique de joueur : plus grand groupe partageant un
+           attribut connu des cartes (club, pays, poste, tag). */
+        var cartes = (p.items || []).map(function (e) {
+          return entiteDeckSuperi(s, e.id) || e;
+        });
+        var groupesCx = {};
+        cartes.forEach(function (e) {
+          [e.club, e.pays, e.championnat, e.poste]
+            .concat(e.tags || []).filter(Boolean).forEach(function (v) {
+              (groupesCx[v] = groupesCx[v] || []).push(e.id);
+            });
+        });
+        var meilleurGroupe = Object.keys(groupesCx)
+          .map(function (v) { return groupesCx[v]; })
+          .filter(function (g) { return g.length >= p.taille; })
+          .sort(function (a, b) { return b.length - a.length; })[0];
+        var selectionCx = meilleurGroupe
+          ? meilleurGroupe.slice(0, p.taille)
+          : cartes.slice().sort(function (a, b) {
+              return (b.forceJeu || 0) - (a.forceJeu || 0);
+            }).slice(0, p.taille).map(function (e) { return e.id; });
+        return { selection: selectionCx, indices: indicesCx };
+      }
+      var triSelect = (p.items || []).slice().sort(function (a, b) {
+        return (b.forceJeu || 0) - (a.forceJeu || 0);
+      });
+      return { selection: triSelect.slice(0, p.taille)
+        .map(function (e) { return e.id; }) };
+    }
+    if (p.kind === 'order') {
+      var bruitAnnees = (1 - precisionSuperi(niveau)) * 45;
+      var ordreBot = (p.items || []).map(function (e) {
+        var ent = entiteDeckSuperi(s, e.id) || e;
+        var date = ent.date != null ? ent.date : 2000;
+        return { id: e.id, percu: date +
+          ((rng || Math.random)() * 2 - 1) * bruitAnnees };
+      }).sort(function (a, b) { return a.percu - b.percu; });
+      return { selection: ordreBot.map(function (e) { return e.id; }) };
+    }
+    if (p.kind === 'letter') {
+      var lettre = norm(ch.lettre || p.lettre || '');
+      var candidatsLettre = (s.deck.entites || []).filter(function (e) {
+        return norm(e.label)[0] === lettre;
+      }).sort(function (a, b) {
+        return (a.forceJeu || 0) - (b.forceJeu || 0);
+      });
+      var vusLettre = {}, nomsLettre = [];
+      candidatsLettre.forEach(function (e) {
+        if (nomsLettre.length < 5 && !vusLettre[norm(e.label)]) {
+          vusLettre[norm(e.label)] = 1; nomsLettre.push(e.label);
+        }
+      });
+      return { texte: nomsLettre.join(', ') || '—' };
+    }
+    if (p.kind === 'draw') {
+      var B2 = botSuperi();
+      if (j === ch.imposteur)
+        return { texte: B2 && B2.indiceBot ? B2.indiceBot(rng)
+          : 'C’est connu de tout le monde.' };
+      var secret = ch.secret || {};
+      var indiceSecret = (secret.indices || []).filter(function (x) {
+        return norm(x).indexOf(norm(secret.label)) < 0;
+      })[0];
+      return { texte: indiceSecret ||
+        ('Pense à ' + ((secret.tags || [])[0] || 'son univers') + '.') };
+    }
+    if (p.kind === 'text') {
+      var poolTexte = (s.deck.entites || []).slice().sort(function (a, b) {
+        return (a.forceJeu || 0) - (b.forceJeu || 0);
+      });
+      var moitie = poolTexte.slice(0,
+        Math.max(1, Math.floor(poolTexte.length / 2)));
+      var nomTexte = moitie[Math.floor((rng || Math.random)() * moitie.length)];
+      return { texte: nomTexte ? nomTexte.label : '—' };
+    }
+    return actionAuto(s) || {};
+  }
+
+  /* ----- Compose : évaluation force / poste / budget / enchère ----- */
+  function themeRespecteSuperi(e, cfg, ref) {
+    if (!e || !ref) return false;
+    if (cfg.theme === 'ligue' || cfg.theme === 'categorie')
+      return e.ligue === ref.ligue;
+    if (cfg.theme === 'groupe' || cfg.theme === 'poste')
+      return e.club === ref.club;
+    if (cfg.theme === 'nationalite')
+      return e.nationalite && e.nationalite !== '—' &&
+        e.nationalite === ref.nationalite;
+    if (cfg.theme === 'heros') return e.ligne === 'principal';
+    if (cfg.theme === 'soutien') return e.ligne !== 'principal';
+    if (cfg.theme === 'jeunesse')
+      return cfg.univers === 'cinema'
+        ? (e.naissance != null && e.naissance >= 1990)
+        : (e.age != null && e.age <= 23);
+    if (cfg.theme === 'experience')
+      return cfg.univers === 'cinema'
+        ? (e.naissance != null && e.naissance < 1975)
+        : (e.epoque === 'legende' || (e.age != null && e.age >= 30));
+    return false;
+  }
+  function valeurComposeSuperi(s, j, e, forcePercue) {
+    var C = composeApi(), cfg = s.config;
+    var comp = C ? C.composition(s, j) : [];
+    var force = forcePercue != null ? forcePercue : (e.forceJeu || 50);
+    var liens = 0;
+    comp.forEach(function (x) {
+      if (x.club && x.club === e.club) liens += 3;
+      else if (x.ligue && x.ligue === e.ligue) liens += 1.5;
+      if (x.nationalite && x.nationalite !== '—' &&
+          x.nationalite === e.nationalite) liens += 1.2;
+      if (x.epoque && x.epoque === e.epoque) liens += 0.4;
+    });
+    var v = force + Math.min(4.5, liens) *
+      (cfg.critere === 'coherence' ? 1.6 : 1);
+    if (cfg.critere === 'niveau') v = force * 1.15 + Math.min(2.5, liens);
+    if (cfg.mode === 'theme') {
+      /* Le thème pèse 20/100 au jugement, mais seulement si le
+         groupe du premier choix reste fort : sinon, abandonner
+         le thème et prendre les stars vaut mieux qu'un groupe
+         faible respecté à moitié. */
+      if (!comp.length) {
+        var groupeTheme = (s.pool || []).filter(function (x) {
+          return s.pris[x.id] == null && x.id !== e.id &&
+            themeRespecteSuperi(x, cfg, e) && (x.forceJeu || 0) >= 84;
+        }).length;
+        v += Math.min(7, groupeTheme * 1.2);
+      } else {
+        var groupeRestant = (s.pool || []).filter(function (x) {
+          return s.pris[x.id] == null &&
+            themeRespecteSuperi(x, cfg, comp[0]) &&
+            (x.forceJeu || 0) >= 82;
+        }).length;
+        var themeViable = groupeRestant >= cfg.taille - comp.length;
+        if (themeRespecteSuperi(e, cfg, comp[0]))
+          v += themeViable ? 3.5 : 1;
+        else if (themeViable) v -= 1.5;
+      }
+    }
+    if (force >= 65 && force <= 88) v += 0.7; /* originalité du jugement */
+    if (cfg.defenseurMin && comp.length &&
+        !comp.some(function (x) {
+          return cfg.taille >= 5 ? x.socle5 : x.socle3;
+        }) && (cfg.taille >= 5 ? e.socle5 : e.socle3)) v += 1.5;
+    if (cfg.univers === 'football' && C && C.besoinPoste(comp, cfg, e)) {
+      var rares = (s.pool || []).filter(function (x) {
+        return s.pris[x.id] == null && x.poste === e.poste;
+      }).length;
+      v += 4 / (1 + rares / 18); /* poste rare encore nécessaire */
+    }
+    return v;
+  }
+  /* Valeur d'un profil caché d'après ses seuls indices visibles. */
+  function valeurIndicesSuperi(e, indices) {
+    var texte = (indices || []).join(' · ');
+    var v = 74;
+    var age = texte.match(/(\d{2})\s*ans/);
+    if (age) {
+      var a = Number(age[1]);
+      if (a >= 24 && a <= 30) v += 4;
+      else if (a < 21) v += 1;
+      else if (a > 34) v -= 3;
+    }
+    if (/Premier League|La Liga|Ligue des champions|Légende|Dragon Ball|One Piece|Star Wars|Marvel|Harry Potter/i
+        .test(texte)) v += 5;
+    if (/principal|héros/i.test(texte)) v += 3;
+    if (e && /Gardien/.test(e.posteLabel || '')) v += 1;
+    return v;
+  }
+  function esperanceComposeSuperi(s, j) {
+    var cfg = s.config;
+    var restants = cfg.taille - s.compositions[j].length;
+    var base = cfg.univers === 'football' ? 78 : 76;
+    return restants <= 2 ? base - 4 : base;
+  }
+  function tauxComposeSuperi(s, j) {
+    var cfg = s.config;
+    var slots = Math.max(1, cfg.taille - s.compositions[j].length);
+    var parSlot = Math.max(20, (cfg.budget - (s.depenses[j] || 0)) / slots);
+    return 42 / parSlot; /* points de valeur par M€ */
+  }
+  function coutJokerComposeSuperi(s, j) {
+    var restants = s.config.taille - s.compositions[j].length;
+    return restants <= 2 ? 3.5 : 7;
+  }
+  function deciderComposeSuperi(s, niveau, rng) {
+    var C = composeApi(), cfg = s.config;
+    if (s.phase === 'vente') return { type: 'continuer-vente' };
+    if (s.phase === 'revelation-force') return { type: 'continuer-force' };
+    if (s.phase === 'vote') {
+      var notes = s.notes || cfg.joueurs.map(function (_, j) {
+        return { total: C.jugerComposition(C.composition(s, j), cfg,
+          { depense: s.depenses[j] }).total };
+      });
+      return { type: 'vote',
+        joueur: notes[0].total >= notes[1].total ? 0 : 1 };
+    }
+    if (s.phase === 'enchere') {
+      var c = s.enchere, j = c.repondant, opp = 1 - j;
+      var e = C.parId(s, c.id);
+      var compBot = C.composition(s, j);
+      var pleineBot = compBot.length >= cfg.taille;
+      var besoinBot = !pleineBot && C.besoinPoste(compBot, cfg, e);
+      var besoinOpp = cfg.joueurs.length === 2 &&
+        s.compositions[opp].length < cfg.taille &&
+        C.besoinPoste(C.composition(s, opp), cfg, e);
+      var valeurBot = valeurComposeSuperi(s, j, e,
+        percuSuperi(niveau, e.forceJeu, rng));
+      var valeurOpp = cfg.joueurs.length === 2
+        ? valeurComposeSuperi(s, opp, e, e.forceJeu) : 0;
+      var espBot = esperanceComposeSuperi(s, j);
+      var espOpp = cfg.joueurs.length === 2
+        ? esperanceComposeSuperi(s, opp) : 78;
+      var tauxBot = tauxComposeSuperi(s, j);
+      var tauxOpp = cfg.joueurs.length === 2 ? tauxComposeSuperi(s, opp) : tauxBot;
+      var budgetRestant = cfg.budget - (s.depenses[j] || 0);
+      var reserve = Math.round(cfg.budget * 0.03 *
+        Math.max(0, cfg.taille - compBot.length - 1));
+      var wtp = clamp((valeurBot - espBot) / tauxBot +
+        (besoinOpp ? 8 : 0), 0, Math.max(0, budgetRestant - reserve));
+      var wtpOpp = cfg.joueurs.length === 2
+        ? clamp((valeurOpp - espOpp) / tauxOpp, 0,
+            Math.max(0, cfg.budget - (s.depenses[opp] || 0))) : 0;
+      var options = [];
+      function optionPrix(prix, score) {
+        prix = Math.round(prix);
+        if (!C.raisonPrix(s, j, prix))
+          options.push({ type: 'prix', joueur: j, prix: prix,
+            score: score });
+      }
+      function optionAccepter(score) {
+        var preneur = c.prix < 0 ? j : c.meneur;
+        if (s.compositions[preneur].length >= cfg.taille) return;
+        if (!C.besoinPoste(C.composition(s, preneur), cfg, e)) return;
+        options.push({ type: 'accepter', joueur: j, score: score });
+      }
+      function optionJoker() {
+        if ((s.jokersEnchere || [])[j] && !pleineBot)
+          options.push({ type: 'joker-enchere', joueur: j,
+            score: -coutJokerComposeSuperi(s, j) });
+      }
+      if (cfg.joueurs.length === 1) {
+        /* Solo : le prix ne sert qu'à dépenser, 0 est optimal. */
+        return { type: 'prix', joueur: j, prix: 0 };
+      }
+      if (c.prix == null) {
+        if (besoinBot) {
+          var finalAttendu = Math.min(wtp, Math.max(0, wtpOpp));
+          optionPrix(0, (valeurBot - espBot) - finalAttendu * tauxBot + 1);
+          optionPrix(Math.max(1, wtp * 0.5),
+            (valeurBot - espBot) -
+            Math.min(wtp, Math.max(wtp * 0.5, wtpOpp)) * tauxBot);
+        }
+        if (besoinOpp && (!besoinBot || valeurBot < espBot - 4)) {
+          var dump = clamp(Math.round((espBot - valeurBot) / tauxBot * 0.45),
+            1, Math.max(1, budgetRestant - reserve));
+          optionPrix(-dump, -(valeurOpp - espOpp) - dump * tauxBot);
+        }
+        optionJoker();
+      } else if (c.prix >= 0) {
+        optionAccepter(-(valeurOpp - espOpp) + c.prix * tauxOpp * 0.7);
+        if (besoinBot && wtp > c.prix) {
+          optionPrix(c.prix + 1,
+            (valeurBot - espBot) -
+            Math.min(wtp, Math.max(c.prix + 1, wtpOpp)) * tauxBot);
+          var saut = Math.min(wtp, Math.max(c.prix + 1,
+            Math.round(wtp * 0.9)));
+          if (saut > c.prix + 1)
+            optionPrix(saut, (valeurBot - espBot) -
+              Math.min(wtp, Math.max(saut, wtpOpp)) * tauxBot + 1.2);
+        }
+        optionJoker();
+      } else {
+        optionAccepter((valeurBot - espBot) + (-c.prix) * tauxBot);
+        if (besoinOpp) {
+          var contre = c.prix - Math.max(1, Math.round(-c.prix * 0.6));
+          var dumpMax = clamp(Math.round((espBot - valeurBot) / tauxBot),
+            1, Math.max(1, budgetRestant - reserve));
+          if (-contre <= dumpMax)
+            optionPrix(contre, -(valeurOpp - espOpp) + contre * tauxBot);
+        }
+        optionJoker();
+      }
+      if (!options.length) {
+        /* Repli valide : accepter si possible, sinon prix 0 / joker. */
+        if (c.prix != null) return { type: 'accepter', joueur: j };
+        return { type: 'prix', joueur: j, prix: 0 };
+      }
+      var choisie = meilleurSuperi(niveau, options, function (o) {
+        return o.score;
+      }, rng);
+      return choisie;
+    }
+    if (s.phase === 'choix-force') {
+      var paire = s.paire, jd = paire.designe, oppD = 1 - jd;
+      var premier = C.parId(s, paire.premier);
+      var mystere = C.parId(s, paire.mystere);
+      var indicesPremier = paire.devoilement === 'indices';
+      var valPremierBot = indicesPremier && !saitSuperi(niveau, rng)
+        ? valeurIndicesSuperi(premier, premier.indicesCourts)
+        : valeurComposeSuperi(s, jd, premier,
+            percuSuperi(niveau, premier.forceJeu, rng));
+      var valMystereBot = saitSuperi(niveau, rng)
+        ? valeurComposeSuperi(s, jd, mystere, mystere.forceJeu)
+        : esperanceComposeSuperi(s, jd) + 3;
+      var valPremierOpp = cfg.joueurs.length === 2
+        ? valeurComposeSuperi(s, oppD, premier, premier.forceJeu) : 0;
+      var valMystereOpp = cfg.joueurs.length === 2
+        ? valeurComposeSuperi(s, oppD, mystere, mystere.forceJeu) : 0;
+      var espD = esperanceComposeSuperi(s, jd);
+      var optionsForce = [
+        { type: 'force', joueur: jd, choix: 'premier',
+          score: (valPremierBot - espD) -
+            (paire.sansReceveur || cfg.joueurs.length < 2
+              ? 0 : valMystereOpp - espD) },
+        { type: 'force', joueur: jd, choix: 'mystere',
+          score: (valMystereBot - espD) -
+            (paire.sansReceveur || cfg.joueurs.length < 2
+              ? 0 : valPremierOpp - espD) }
+      ];
+      if ((s.jokersEnchere || [])[jd])
+        optionsForce.push({ type: 'joker-force', joueur: jd,
+          score: -coutJokerComposeSuperi(s, jd) });
+      return meilleurSuperi(niveau, optionsForce, function (o) {
+        return o.score;
+      }, rng);
+    }
+    if (s.phase === 'surenchere') {
+      var ct = s.contestation, js = ct.repondant, oppS = 1 - js;
+      var es = C.parId(s, ct.id);
+      var valeurS = valeurComposeSuperi(s, js, es,
+        percuSuperi(niveau, es.forceJeu, rng));
+      var valeurOppS = valeurComposeSuperi(s, oppS, es, es.forceJeu);
+      var espS = esperanceComposeSuperi(s, js);
+      var tauxS = tauxComposeSuperi(s, js);
+      var optionsS = [{ type: 'passer', joueur: js,
+        score: -(valeurOppS - espS) + ct.prix * tauxS * 0.7 }];
+      [10, 25].forEach(function (palier) {
+        var slotsApresS = cfg.taille - C.composition(s, js).length - 1;
+        var reserveS = cfg.mode === 'budget'
+          ? (s.depenses[js] || 0) + ct.prix + palier >
+            cfg.budget - 72 * Math.max(0, slotsApresS) : false;
+        if (!reserveS && !C.raisonSurenchere(s, js, palier))
+          optionsS.push({ type: 'surenchere', joueur: js, palier: palier,
+            score: (valeurS - espS) - (ct.prix + palier) * tauxS +
+              (palier === 25 ? 1 : 0) });
+      });
+      return meilleurSuperi(niveau, optionsS, function (o) {
+        return o.score;
+      }, rng);
+    }
+    /* Phase jeu : aveugle / draft / budget / thème / joker imposé. */
+    var jg = C.joueurActuel(s), oppG = 1 - jg;
+    var candidats = C.choixPossibles(s, '').filter(function (x) {
+      return !x.refus;
+    });
+    if (cfg.mode === 'aveugle')
+      candidats = candidats.filter(function (x) {
+        return (s.candidats || []).indexOf(x.entite.id) >= 0;
+      });
+    if (cfg.mode === 'budget') {
+      /* Réserve exacte : coût minimum de chaque slot restant,
+         pour ne jamais finir sans budget pour compléter. */
+      var slotsBudget = C.slotsRestants
+        ? C.slotsRestants(C.composition(s, jg), cfg).slice(1) : [];
+      var reserveBudget = slotsBudget.reduce(function (total, slot) {
+        var minCout = Infinity;
+        (s.pool || []).forEach(function (e) {
+          if (s.pris[e.id] == null &&
+              (!C.compatiblePoste || C.compatiblePoste(slot, e)))
+            minCout = Math.min(minCout, e.cout || 0);
+        });
+        return total + (isFinite(minCout) ? minCout : 70);
+      }, 0);
+      var plafondBudget = cfg.budget - (s.depenses[jg] || 0) -
+        reserveBudget;
+      var candidatsBudget = candidats.filter(function (x) {
+        return (x.entite.cout || 0) <= plafondBudget;
+      });
+      if (candidatsBudget.length) candidats = candidatsBudget;
+    }
+    var saitAveugle = cfg.mode === 'aveugle' && saitSuperi(niveau, rng);
+    var optionsJeu = candidats.map(function (x) {
+      var e = x.entite;
+      var forcePercueJeu = cfg.mode === 'aveugle' ? e.forceJeu
+        : percuSuperi(niveau, e.forceJeu, rng);
+      var valeur = cfg.mode === 'aveugle' && !saitAveugle
+        ? valeurIndicesSuperi(e, C.indicesAveugle(e))
+        : valeurComposeSuperi(s, jg, e, forcePercueJeu);
+      /* Thème/joker : la qualité domine le jugement, les liens ne
+         sont qu'un départage. */
+      if (cfg.mode === 'theme' || cfg.mode === 'joker')
+        valeur = forcePercueJeu * 1.05 +
+          (valeur - forcePercueJeu) * 0.35;
+      var coutPenalite = (cfg.mode === 'budget' || cfg.surenchere)
+        ? (e.cout || 0) * (cfg.taille >= 11 ? 75 : 42) /
+          Math.max(20, cfg.budget / cfg.taille) : 0;
+      if (cfg.mode === 'budget') {
+        var slotsApres = cfg.taille - C.composition(s, jg).length - 1;
+        var excesReserve = (s.depenses[jg] || 0) + (e.cout || 0) -
+          (cfg.budget - 75 * Math.max(0, slotsApres));
+        if (excesReserve > 0) coutPenalite += excesReserve * 1.5;
+      }
+      var deni = cfg.joueurs.length === 2 &&
+          C.besoinPoste(C.composition(s, oppG), cfg, e)
+        ? 0.15 * Math.max(0, valeurComposeSuperi(s, oppG, e, e.forceJeu) -
+            esperanceComposeSuperi(s, oppG)) : 0;
+      var bonusLigne = 0;
+      if (cfg.univers === 'football' && C.slotsRestants) {
+        var cibleJeu = C.slotsRestants(C.composition(s, jg), cfg)[0];
+        var ligneCible = { GB: 'Gardiens', DD: 'Défense', DC: 'Défense',
+          DG: 'Défense', DEF: 'Défense', MDF: 'Milieu', MC: 'Milieu',
+          MO: 'Milieu', MG: 'Milieu', MD: 'Milieu', MIL: 'Milieu', MILAIL: 'Milieu',
+          AG: 'Attaque', AD: 'Attaque', BU: 'Attaque',
+          ATT: 'Attaque' }[cibleJeu];
+        if (ligneCible) bonusLigne = e.ligne === ligneCible ? 5 : -4;
+      }
+      return { type: 'choisir', joueur: jg, id: e.id,
+        score: valeur - coutPenalite + deni + bonusLigne };
+    }).sort(function (a, b) { return b.score - a.score; }).slice(0, 30);
+    if (cfg.mode !== 'aveugle' && C.jugerComposition &&
+        C.composition(s, jg).length >= cfg.taille - 2) {
+      var compActuelle = C.composition(s, jg);
+      var noteAvant = C.jugerComposition(compActuelle, cfg,
+        { depense: s.depenses[jg] }).total;
+      optionsJeu.slice(0, 12).forEach(function (o) {
+        var entiteDelta = C.parId(s, o.id);
+        var noteApres = C.jugerComposition(
+          compActuelle.concat([entiteDelta]), cfg,
+          { depense: (s.depenses[jg] || 0) + (entiteDelta.cout || 0) }).total;
+        o.score += (noteApres - noteAvant) * 1.6;
+      });
+      optionsJeu.sort(function (a, b) { return b.score - a.score; });
+    }
+    if ((s.jokersEnchere || [])[jg])
+      optionsJeu.push({ type: 'joker-compose', joueur: jg,
+        score: esperanceComposeSuperi(s, jg) -
+          coutJokerComposeSuperi(s, jg) });
+    if (!optionsJeu.length) {
+      /* Budget épuisé / tout refusé : joker si possible, sinon le
+         candidat refusé le moins cher (jamais de blocage). */
+      if ((s.jokersEnchere || [])[jg])
+        return { type: 'joker-compose', joueur: jg };
+      var repliJeu = C.choixPossibles(s, '').slice().sort(function (a, b) {
+        return (a.entite.cout || 0) - (b.entite.cout || 0);
+      })[0];
+      return repliJeu ? { type: 'choisir', joueur: jg, id: repliJeu.entite.id }
+        : null;
+    }
+    return meilleurSuperi(niveau, optionsJeu, function (o) {
+      return o.score;
+    }, rng);
+  }
+  function appliquerDecisionComposeSuperi(s, d) {
+    var C = composeApi();
+    if (!d) throw new Error('Super i : aucune décision Compose');
+    if (d.type === 'prix') return C.proposerPrix(s, d.joueur, d.prix);
+    if (d.type === 'accepter') return C.accepterEnchere(s, d.joueur);
+    if (d.type === 'joker-enchere') return C.utiliserJokerEnchere(s, d.joueur);
+    if (d.type === 'force') return C.choisirForce(s, d.joueur, d.choix);
+    if (d.type === 'joker-force') return C.utiliserJokerForce(s, d.joueur);
+    if (d.type === 'continuer-vente') return C.continuerVente(s);
+    if (d.type === 'continuer-force') return C.continuerForce(s);
+    if (d.type === 'surenchere') return C.surencherir(s, d.joueur, d.palier);
+    if (d.type === 'passer') return C.passerSurenchere(s, d.joueur);
+    if (d.type === 'vote') return C.voter(s, d.joueur);
+    if (d.type === 'joker-compose') return C.utiliserJokerCompose(s, d.joueur);
+    if (d.type === 'choisir') return C.choisir(s, d.joueur, d.id);
+    throw new Error('Super i : décision Compose inconnue ' + d.type);
+  }
+  function appliquerComposeBotSuperi(s, niveau, rng) {
+    var d = deciderComposeSuperi(s, niveau, rng);
+    appliquerDecisionComposeSuperi(s, d);
+    return d;
+  }
+
+  /* ----- Objectif : draft au plus proche, déni de l'adversaire ----- */
+  function deciderObjectifSuperi(s, niveau, rng) {
+    var O = objectifApi(), j = s.tour, opp = 1 - j;
+    var dispo = O.disponibles(s);
+    var percu = {};
+    dispo.forEach(function (x) {
+      percu[x.id] = percuSuperi(niveau, x.valeur, rng);
+    });
+    var totaux = s.choix.map(function (c) {
+      return c.reduce(function (t, x) { return t + x.valeur; }, 0);
+    });
+    var restants = s.choix.map(function (c) { return 3 - c.length; });
+    var mediane = dispo.map(function (x) { return percu[x.id]; })
+      .sort(function (a, b) { return a - b; })[
+        Math.floor(dispo.length / 2)] || 0;
+    function simuler(premierChoix) {
+      var tot = totaux.slice(), rest = restants.slice();
+      var libres = dispo.filter(function (x) { return x.id !== premierChoix.id; });
+      tot[j] += percu[premierChoix.id]; rest[j]--;
+      var tourSim = opp;
+      while (rest[0] > 0 || rest[1] > 0) {
+        if (rest[tourSim] <= 0) { tourSim = 1 - tourSim; continue; }
+        var besoinMoy = (s.objectif - tot[tourSim]) / rest[tourSim];
+        var meilleurSim = libres.slice().sort(function (a, b) {
+          return Math.abs(percu[a.id] - besoinMoy) -
+            Math.abs(percu[b.id] - besoinMoy);
+        })[0];
+        if (!meilleurSim) break;
+        tot[tourSim] += percu[meilleurSim.id]; rest[tourSim]--;
+        libres = libres.filter(function (x) { return x.id !== meilleurSim.id; });
+        tourSim = 1 - tourSim;
+      }
+      var ecartBot = Math.abs(tot[j] - s.objectif);
+      var ecartOpp = Math.abs(tot[opp] - s.objectif);
+      return -ecartBot + ecartOpp * 0.8 +
+        (ecartBot === 0 ? 6 : 0) - (ecartOpp === 0 ? 6 : 0);
+    }
+    var besoinBot = (s.objectif - totaux[j]) / Math.max(1, restants[j]);
+    var besoinOpp = (s.objectif - totaux[opp]) / Math.max(1, restants[opp]);
+    var candidats = dispo.slice().sort(function (a, b) {
+      var sa = Math.min(Math.abs(percu[a.id] - besoinBot),
+        Math.abs(percu[a.id] - besoinOpp) + 4);
+      var sb = Math.min(Math.abs(percu[b.id] - besoinBot),
+        Math.abs(percu[b.id] - besoinOpp) + 4);
+      return sa - sb;
+    }).slice(0, 16);
+    var choisi = meilleurSuperi(niveau, candidats, function (x) {
+      return simuler(x);
+    }, rng);
+    return { type: 'choisir', joueur: j, id: choisi.id };
+  }
+
+  /* ----- Joueur Parfait : notes/budget ou renommée + marge ----- */
+  function renommeeParfaitSuperi(s, x) {
+    var P = parfaitApi();
+    var pool = (P && P.POOLS && P.POOLS[s.univers]) || [];
+    var idx = pool.findIndex(function (e) { return e.id === x.id; });
+    return idx < 0 ? 70 : 100 - idx / Math.max(1, pool.length) * 40;
+  }
+  function deciderParfaitSuperi(s, niveau, rng) {
+    var j = s.tour, opp = 1 - j;
+    var entites = s.variante === 'duel' ? (s.choix3 || []) : [s.proposition];
+    entites = entites.filter(Boolean);
+    var options = [];
+    entites.forEach(function (x) {
+      s.categories.forEach(function (cat, i) {
+        if (s.cases[j][i]) return;
+        var score;
+        if (s.variante === 'stats') {
+          var note = x.notes[cat.id];
+          var caseOpp = s.cases[opp][i];
+          var marge = caseOpp ? note - caseOpp.notes[cat.id] : note - 88;
+          var proba = clamp(0.5 + marge / 24, 0.02, 0.98);
+          var libres = s.cases[j].filter(function (c) { return !c; }).length;
+          var pressionBudget = x.cout * libres /
+            Math.max(1, s.budgets[j]) * 5;
+          var meilleureCat = s.categories.every(function (c2) {
+            return x.notes[c2.id] <= note;
+          });
+          score = proba * 24 + note * 0.2 - pressionBudget +
+            (meilleureCat ? 3 : 0) + (marge > 0 ? 4 : 0) -
+            Math.max(0, marge - 14) * 0.25;
+        } else {
+          var renommee = renommeeParfaitSuperi(s, x);
+          var caseOpp2 = s.cases[opp][i];
+          var marge2 = caseOpp2
+            ? renommee - renommeeParfaitSuperi(s, caseOpp2)
+            : renommee - 80;
+          score = renommee + marge2 * 0.8 + (marge2 > 0 ? 7 : 0) -
+            Math.max(0, marge2 - 16) * 0.3;
+        }
+        options.push({ k: 'assign', c: i, e: x.id, score: score });
+      });
+    });
+    if (s.jokers[j] && s.cases[j].some(function (c) { return !c; })) {
+      var esperance = s.variante === 'stats' ? 30 : 84;
+      options.push({ k: 'joker', score: esperance - 4 });
+    }
+    return meilleurSuperi(niveau, options, function (o) {
+      return o.score;
+    }, rng);
+  }
+  function deciderVoteParfaitSuperi(s, caseIdx, niveau, rng) {
+    var a = s.cases[0][caseIdx], b = s.cases[1][caseIdx];
+    if (!a && !b) return -1;
+    if (!a) return 1;
+    if (!b) return 0;
+    var diff = renommeeParfaitSuperi(s, a) - renommeeParfaitSuperi(s, b);
+    if (Math.abs(diff) < 2 && niveau === 'normal') return -1;
+    return diff >= 0 ? 0 : 1;
+  }
+
+  /* ----- Rapproche du Zéro ----- */
+  function reponseZeroBotSuperi(s, niveau, rng) {
+    var q = s.questions[s.tour];
+    return Math.max(0, Math.round(estimerSuperi(niveau, q.valeur, rng)));
+  }
+
+  /* ----- Mission3 Culture : connaissance filtrée par le niveau ----- */
+  function questionCacheeMission3Superi(etat) {
+    if (etat._file && etat._file[etat.index])
+      return etat._file[etat.index];
+    var data = global.EMOVIE_MISSION3_DATA;
+    var liste = (data && data.questions[etat.theme]) || [];
+    var id = etat.questionCourante && etat.questionCourante.id;
+    return liste.filter(function (q) { return q.id === id; })[0] || null;
+  }
+  function deciderMissionCultureSuperi(etat, niveau, rng) {
+    var q = etat.questionCourante;
+    var cachee = questionCacheeMission3Superi(etat);
+    if (!q || !cachee) return { reponse: 'Je ne sais pas', indices: 0 };
+    if (q.type === 'qcm' || q.type === 'vf') {
+      var idx = (q.choix || []).indexOf(cachee.reponse);
+      var choix = idx >= 0
+        ? choisirSuperi(niveau, q.choix.length, idx, rng) : 0;
+      return { reponse: (q.choix || [])[choix], indices: 0 };
+    }
+    if (q.type === 'nombre')
+      return { reponse: Math.round(
+        estimerSuperi(niveau, cachee.valeur, rng) * 10) / 10, indices: 0 };
+    if (saitSuperi(niveau, rng))
+      return { reponse: cachee.reponse, indices: 0 };
+    if (q.type === 'mystere') {
+      var indices = Math.min(q.nbIndices || 0, niveau === 'normal' ? 2 : 1);
+      if (indices && saitSuperi(niveau, rng))
+        return { reponse: cachee.reponse, indices: indices };
+      return { reponse: 'Je ne sais pas', indices: indices };
+    }
+    return { reponse: 'Je ne sais pas', indices: 0 };
+  }
+
+  /* ----- Mission3 XI : note, poste, alchimie, budget, refus ----- */
+  function deciderMissionXISuperi(etat, niveau, rng) {
+    var M = global.EMOVIE_MISSION3;
+    var joueur = etat.joueurs[etat.actif];
+    var prop = M.propositionXI(etat);
+    var libres = joueur.slots.filter(function (sl) { return !sl.joueurId; });
+    var places = joueur.slots.filter(function (sl) { return sl.joueurId; })
+      .map(function (sl) { return joueurM3ParId(etat.theme, sl.joueurId); })
+      .filter(Boolean);
+    function scoreOffre(o, slot) {
+      var alchimie = 0;
+      places.forEach(function (p) {
+        if (p.equipe && p.equipe === o.equipe) alchimie += 1.5;
+        if (p.nationalite && p.nationalite === o.nationalite) alchimie += 1;
+      });
+      /* Originalité du jugement : diversifier les équipes. */
+      if (places.length && !places.some(function (p) {
+        return p.equipe && p.equipe === o.equipe;
+      })) alchimie += 2.5;
+      var compat = o.postes.indexOf(slot.ligne) >= 0;
+      return o.noteJeu * 1.25 + (o.valeurJeu || 0) * 0.12 +
+        (compat ? 9 : -11) + Math.min(6, alchimie) -
+        (etat.mode === 'budget' ? (o.prix || 0) * 0.55 : 0) +
+        (slot.ligne === 'GB' && compat ? 3 : 0);
+    }
+    var options = [];
+    if (etat.mode === 'aveugle') {
+      libres.forEach(function (slot) {
+        options.push({ type: 'placer', slotId: slot.id,
+          score: scoreOffre(prop.joueur, slot) });
+      });
+      if (joueur.refusRestants > 0 && libres.length > 2)
+        options.push({ type: 'refuser',
+          score: 86 * 1.25 + 9 - (joueur.refusRestants === 1 ? 8 : 4) });
+    } else {
+      (prop.offres || []).forEach(function (o) {
+        libres.forEach(function (slot) {
+          options.push({ type: 'choisir', joueurId: o.joueurId,
+            slotId: slot.id, score: scoreOffre(o, slot) });
+        });
+      });
+    }
+    return meilleurSuperi(niveau, options, function (o) {
+      return o.score;
+    }, rng);
+  }
+
+  /* ----- Loto Foot : case inconnue, placement évalué, piège cruel ----- */
+  function deciderLotoSuperi(s, niveau, rng) {
+    var L = global.EMOVIE_LOTO_FOOT_MOTEUR;
+    if (s.phase === 'grille') {
+      var libresCases = s.grille.filter(function (g) { return !g.ouverte; });
+      var caseChoisie = libresCases[Math.floor(
+        (rng || Math.random)() * libresCases.length)];
+      var slotsRestants = L.slotsRestants(s, s.actif).length;
+      var joker = !!s.jokers[s.actif] &&
+        (slotsRestants <= 3 ||
+          (slotsRestants <= 5 && saitSuperi(niveau, rng)));
+      return { type: 'ouvrir', numero: caseChoisie.numero, joker: joker };
+    }
+    var cible = s.caseCourante.joueur;
+    var choisisseur = L.choisisseur(s);
+    var piege = choisisseur !== cible;
+    var places = Object.keys(s.compositions[cible]).map(function (slotId) {
+      return s.data.joueurs[s.compositions[cible][slotId]];
+    }).filter(Boolean);
+    var options = [];
+    L.slotsRestants(s, cible).forEach(function (slot) {
+      var pool = L.pool(s, slot);
+      pool.forEach(function (id) {
+        var p = s.data.joueurs[id];
+        var valeur = isFinite(p.valeurRef) ? p.valeurRef : 20;
+        var alchimie = 0;
+        places.forEach(function (x) {
+          if (x.nationalite && x.nationalite === p.nationalite) alchimie += 2;
+          if (x.clubRef && p.clubRef && x.clubRef === p.clubRef) alchimie += 3;
+        });
+        var rare = ['GB', 'DG', 'DD', 'AG', 'AD'].indexOf(slot.famille) >= 0;
+        /* Le jugement plafonne la force à 100 : aligner le score. */
+        var forceLoto = Math.min(100, valeur);
+        var bonusSlotRare = slot.famille === 'GB' ? 7
+          : ['DG', 'DD'].indexOf(slot.famille) >= 0 ? 5
+          : ['AG', 'AD'].indexOf(slot.famille) >= 0 ? 3 : 0;
+        var score = piege
+          ? -forceLoto + (rare ? 5 : 0) - Math.min(3, alchimie)
+          : forceLoto + Math.min(3, alchimie) + bonusSlotRare +
+            (pool.length <= 2 ? 2 : 0);
+        options.push({ type: 'placer', slotId: slot.id, joueurId: id,
+          score: score });
+      });
+    });
+    if (!options.length) return { type: 'relancer' };
+    return meilleurSuperi(niveau, options, function (o) {
+      return o.score;
+    }, rng);
+  }
+  function appliquerLotoBotSuperi(s, niveau, rng) {
+    var L = global.EMOVIE_LOTO_FOOT_MOTEUR;
+    var d = deciderLotoSuperi(s, niveau, rng);
+    if (d.type === 'ouvrir') L.ouvrirCase(s, d.numero, d.joker);
+    else if (d.type === 'placer') L.placer(s, d.slotId, d.joueurId);
+    else L.relancer(s);
+    return d;
+  }
   /* Pseudo salon : profil réclamé pré-rempli, sinon unique local. */
   function pseudoSalonSoiree() {
     if (global.EMOVIE_ERREURS) return global.EMOVIE_ERREURS.pseudoSalon();
@@ -908,6 +2019,7 @@
       function (ok) { if (ok && global[cle]) suiteImg(); else suite(false); });
   }
   function ouvrir() {
+    annulerSuperi();
     /* Étape 5a : chips de disponibilité (vérité online =
        onlineDispo) + favoris par format ET univers, liste
        verticale. Onglets Stade/Pop inchangés. */
@@ -1040,6 +2152,7 @@
       '<div id="soiree-joueurs">' + noms.slice(0, Math.min(8, fmt.max)).map(function (n, i) {
         return '<label>Joueur ' + (i + 1) + '<input class="rech-input soiree-nom" maxlength="20" value="' + esc(n) + '"></label>'; }).join('') + '</div>' +
       '<button class="suggestion" type="button" id="soiree-ajouter">＋ Ajouter un joueur</button>' +
+      '<div id="soiree-superi"></div>' +
       '<label>Manches courtes<select class="rech-input" id="soiree-manches">' +
       '<option value="1">1 manche éclair</option><option value="3" selected>3 manches</option>' +
       '<option value="5">5 manches</option></select></label>' +
@@ -1047,23 +2160,72 @@
       '<button class="btn btn-creer" type="button" id="soiree-lancer">Lancer</button> ' +
       '<button class="suggestion" type="button" id="soiree-retour">Retour</button>');
     f.querySelector('#soiree-retour').onclick = ouvrir;
+    function inputsSuperi() {
+      return Array.prototype.slice.call(f.querySelectorAll('.soiree-nom'));
+    }
+    function majSuperiGenerique() {
+      var botsInputs = inputsSuperi().filter(function (i) {
+        return i.dataset.superi;
+      });
+      rendreZoneSuperi(f, 'soiree-superi',
+        botsInputs.map(function (i) {
+          return { nom: i.value, niveau: i.dataset.superi };
+        }),
+        f.querySelector('#soiree-joueurs').children.length < fmt.max,
+        { ajouter: function () {
+            var zone = f.querySelector('#soiree-joueurs');
+            if (zone.children.length >= fmt.max) return;
+            var nomBot = nomBotSuperiLibre(inputsSuperi().map(function (i) {
+              return i.value;
+            }));
+            var l = document.createElement('label');
+            l.innerHTML = '🤖 Bot<input class="rech-input soiree-nom" ' +
+              'maxlength="20" readonly value="' + esc(nomBot) + '">';
+            l.querySelector('input').dataset.superi = niveauSuperiChoisi();
+            zone.appendChild(l); majSuperiGenerique();
+          },
+          retirer: function (idx) {
+            var input = botsInputs[idx];
+            if (input && input.parentNode) input.parentNode.remove();
+            majSuperiGenerique();
+          },
+          niveau: function (id) {
+            botsInputs.forEach(function (i) { i.dataset.superi = id; });
+            majSuperiGenerique();
+          } });
+    }
+    majSuperiGenerique();
     f.querySelector('#soiree-ajouter').onclick = function () {
       var zone = f.querySelector('#soiree-joueurs');
       if (zone.children.length >= fmt.max) return;
       var l = document.createElement('label');
       l.innerHTML = 'Joueur ' + (zone.children.length + 1) +
         '<input class="rech-input soiree-nom" maxlength="20" value="Joueur ' + (zone.children.length + 1) + '">';
-      zone.appendChild(l); };
+      zone.appendChild(l); majSuperiGenerique(); };
     f.querySelector('#soiree-lancer').onclick = function () {
-      var joueurs = Array.prototype.map.call(f.querySelectorAll('.soiree-nom'), function (i) { return i.value.trim(); }).filter(Boolean);
+      var joueurs = [], bots = {};
+      inputsSuperi().forEach(function (i) {
+        var nom = i.value.trim();
+        if (!nom) return;
+        if (i.dataset.superi) bots[joueurs.length] = i.dataset.superi;
+        joueurs.push(nom);
+      });
       ui.mode = f.querySelector('#soiree-mode').value;
       var manches = Number(f.querySelector('#soiree-manches').value);
-      if (ui.mode === 'online') return ecranOnline(pseudoSalonSoiree(), manches);
+      if (ui.mode === 'online') {
+        if (Object.keys(bots).length) {
+          f.querySelector('#soiree-erreur').textContent =
+            '⚠️ Super i joue en local : choisis le mode pass-and-play, ou retire le bot pour le salon en ligne.';
+          return;
+        }
+        return ecranOnline(pseudoSalonSoiree(), manches);
+      }
       chargerPack(ui.univers, function () {
         try { var deck = construireDeck(ui.univers);
           ui.session = creerSession({ format: ui.format, univers: ui.univers, joueurs: joueurs,
             deck: deck, manches: manches });
-          try { global.localStorage.setItem('qiduel-joueurs-locaux', JSON.stringify(joueurs)); } catch (e) {}
+          ui.session._superi = bots;
+          sauverJoueursHumains(joueurs, bots);
           ecranPartie();
         } catch (e) { f.querySelector('#soiree-erreur').textContent = '⚠️ ' + e.message; }
       });
@@ -1209,6 +2371,7 @@
         esc(noms[1] || 'Joueur 2') + '"></label></div>' +
         '<label>Joueurs<select class="rech-input" id="compose-nb">' +
         '<option value="2" selected>2 joueurs</option><option value="1">1 joueur</option></select></label>' +
+        '<div id="compose-superi"></div>' +
         '<label id="compose-force-zone" style="display:none">Premier joueur<select class="rech-input" id="compose-devoilement">' +
         '<option value="devoile" selected>Entièrement dévoilé : portrait, nom, infos</option>' +
         '<option value="indices">Indices courts seulement, sans nom ni portrait</option></select></label>' +
@@ -1262,6 +2425,25 @@
       f.querySelector('#compose-nb').onchange = function () {
         f.querySelector('#compose-nom2-zone').style.display =
           this.value === '2' ? '' : 'none'; };
+      var botsSlotsCompose = {};
+      function syncBotsCompose() {
+        [0, 1].forEach(function (slot) {
+          var input = f.querySelector('#compose-nom' + (slot + 1));
+          if (botsSlotsCompose[slot]) {
+            input.value = botsSlotsCompose[slot].nom;
+            input.readOnly = true;
+          } else {
+            if (estNomBotSuperi(input.value))
+              input.value = noms[slot] || 'Joueur ' + (slot + 1);
+            input.readOnly = false;
+          }
+        });
+        if (Object.keys(botsSlotsCompose).length) {
+          f.querySelector('#compose-nb').value = '2';
+          f.querySelector('#compose-nom2-zone').style.display = '';
+        }
+      }
+      majSlotsSuperi(f, 'compose-superi', botsSlotsCompose, syncBotsCompose);
       f.querySelector('#compose-retour').onclick = ouvrir;
       f.querySelector('#compose-lancer').onclick = function () {
         var nb = Number(f.querySelector('#compose-nb').value);
@@ -1282,7 +2464,8 @@
             pasDoublonClub: ancien ? f.querySelector('#compose-club').checked : false,
             surenchere: f.querySelector('#compose-surenchere').checked });
           ui.composeFmt = fmt;
-          try { global.localStorage.setItem('qiduel-joueurs-locaux', JSON.stringify(joueurs)); } catch (e) {}
+          ui.botsCompose = botsDepuisSlotsSuperi(botsSlotsCompose, nb);
+          sauverJoueursHumains(joueurs, ui.botsCompose);
           ecranCompose();
         } catch (e) { f.querySelector('#compose-erreur').textContent = '⚠️ ' + e.message; }
       };
@@ -1602,6 +2785,51 @@
   }
   function ecranCompose() {
     var C = composeApi(), s = ui.compose, fmt = ui.composeFmt, cfg = s.config;
+    var botsCompose = ui.botsCompose || {};
+    var humainCompose = cfg.joueurs.some(function (_, j) {
+      return !botsCompose[j];
+    });
+    function tourBotCompose(acteur) {
+      if (acteur == null || !botsCompose[acteur]) return false;
+      var niveauBotCompose = botsCompose[acteur];
+      ecranBotSuperi(cfg.joueurs[acteur], niveauBotCompose,
+        htmlBudgetsCompose(s) + htmlCompositionsCompose(s));
+      planifierSuperi(niveauBotCompose, function () {
+        if (ui.compose !== s) return;
+        try { appliquerComposeBotSuperi(s, niveauBotCompose); }
+        catch (e) {
+          var auto = C.actionAuto(s), repli = null;
+          if (auto.prix != null) repli = { type: 'prix',
+            joueur: auto.joueur, prix: auto.prix };
+          else if (auto.accepterEnchere) repli = { type: 'accepter',
+            joueur: auto.joueur };
+          else if (auto.choixForce) repli = { type: 'force',
+            joueur: auto.joueur, choix: auto.choixForce };
+          else if (auto.passer) repli = { type: 'passer',
+            joueur: auto.joueur };
+          else if (auto.choix) repli = { type: 'choisir',
+            joueur: C.joueurActuel(s), id: auto.choix };
+          if (repli) {
+            try { appliquerDecisionComposeSuperi(s, repli); }
+            catch (e2) { /* écran humain ci-dessous, jamais bloqué */ }
+          }
+        }
+        ecranCompose();
+      }, !humainCompose);
+      return true;
+    }
+    function autoContinuerCompose(selecteur) {
+      if (humainCompose) return;
+      planifierSuperi(botsCompose[0] || niveauSuperiChoisi(), function () {
+        if (ui.compose !== s) return;
+        var b = document.querySelector(selecteur);
+        if (b) b.click();
+      }, true);
+    }
+    if (s.phase === 'enchere' && tourBotCompose(s.enchere.repondant)) return;
+    if (s.phase === 'choix-force' && tourBotCompose(s.paire.designe)) return;
+    if (s.phase === 'surenchere' &&
+        tourBotCompose(s.contestation.repondant)) return;
     if (s.phase === 'enchere') {
       var c = s.enchere, e = C.parId(s, c.id);
       var negatif = c.prix != null && c.prix < 0;
@@ -1692,6 +2920,7 @@
         '<button class="suggestion" type="button" id="compose-quitter">Quitter</button>');
       fv.querySelector('#compose-continuer-vente').onclick = function () {
         C.continuerVente(s); ecranCompose(); };
+      autoContinuerCompose('#compose-continuer-vente');
       fv.querySelector('#compose-quitter').onclick = ouvrir;
       ui.animPrev = { id: null, prix: null, meneur: null, depenses: s.depenses.slice() };
       return;
@@ -1765,6 +2994,7 @@
       if (continuer) continuer.onclick = function () {
         try { C.continuerForce(s); ecranCompose(); }
         catch (err) { fc.querySelector('#compose-erreur').textContent = '⚠️ ' + err.message; } };
+      if (revelation) autoContinuerCompose('#compose-continuer-force');
       fc.querySelector('#compose-quitter').onclick = ouvrir;
       return;
     }
@@ -1805,6 +3035,12 @@
             esc(nom) + ' gagne</button>'; }).join(''));
       fv.querySelectorAll('[data-compose-vote]').forEach(function (b) {
         b.onclick = function () { C.voter(s, Number(b.dataset.composeVote)); ecranCompose(); }; });
+      if (!humainCompose)
+        planifierSuperi(botsCompose[0], function () {
+          if (ui.compose !== s || s.phase !== 'vote') return;
+          appliquerComposeBotSuperi(s, botsCompose[0]);
+          ecranCompose();
+        }, true);
       return;
     }
     if (s.phase === 'fini') {
@@ -1836,6 +3072,7 @@
       ff.querySelector('#compose-autre').onclick = ouvrir;
       return;
     }
+    if (tourBotCompose(C.joueurActuel(s))) return;
     var j = C.joueurActuel(s), nom = cfg.joueurs[j];
     var slot = s.compositions[j].length + 1;
     var corps = '<p class="c300-meta">' + esc(fmt.nom) + ' · ' +
@@ -2193,6 +3430,7 @@
       '<label id="xi-budget-zone" style="display:none">Budget par joueur (M€)<input class="rech-input" id="xi-budget" type="number" min="100" max="2000" step="50" value="900"></label>' +
       '<label>Joueurs<select class="rech-input" id="xi-nb">' +
       '<option value="2" selected>2 joueurs</option><option value="1">1 joueur</option></select></label>' +
+      '<div id="xi-superi"></div>' +
       '<p class="c300-erreur" id="xi-erreur" role="alert"></p>' +
       '<button class="btn btn-creer" type="button" id="xi-lancer">▶ Jouer en local</button>' +
       htmlSectionOnlineDuel('xi', noms[0],
@@ -2201,6 +3439,24 @@
     f.querySelector('#xi-mode').onchange=function(){f.querySelector('#xi-budget-zone').style.display=this.value==='budget'?'':'none';};
     f.querySelector('#xi-nb').onchange = function () {
       f.querySelector('#xi-nom2-zone').style.display = this.value === '2' ? '' : 'none'; };
+    var botsSlotsXI = {};
+    function syncBotsXI() {
+      [0, 1].forEach(function (slot) {
+        var input = f.querySelector('#xi-nom' + (slot + 1));
+        if (botsSlotsXI[slot]) {
+          input.value = botsSlotsXI[slot].nom; input.readOnly = true;
+        } else {
+          if (estNomBotSuperi(input.value))
+            input.value = noms[slot] || 'Joueur ' + (slot + 1);
+          input.readOnly = false;
+        }
+      });
+      if (Object.keys(botsSlotsXI).length) {
+        f.querySelector('#xi-nb').value = '2';
+        f.querySelector('#xi-nom2-zone').style.display = '';
+      }
+    }
+    majSlotsSuperi(f, 'xi-superi', botsSlotsXI, syncBotsXI);
     f.querySelector('#xi-retour').onclick = ouvrir;
     f.querySelector('#xi-lancer').onclick = function () {
       var nb = Number(f.querySelector('#xi-nb').value);
@@ -2212,7 +3468,8 @@
             joueurs: joueurs, deck: construireDeck('football'), manches: 1,
             xiBudget: f.querySelector('#xi-mode').value==='budget'?Math.max(100,Math.min(2000,Number(f.querySelector('#xi-budget').value)||900)):null });
           ui.format = 'xi-aveugle'; ui.univers = 'football';
-          try { global.localStorage.setItem('qiduel-joueurs-locaux', JSON.stringify(joueurs)); } catch (e) {}
+          ui.session._superi = botsDepuisSlotsSuperi(botsSlotsXI, nb);
+          sauverJoueursHumains(joueurs, ui.session._superi);
           ecranPartie();
         } catch (e) { f.querySelector('#xi-erreur').textContent = '⚠️ ' + e.message; }
       };
@@ -2238,14 +3495,15 @@
       'pour choisir dans tout l’historique du club révélé — le piège reste actif. XI 4-3-3, aucun doublon.</p>' +
       htmlTerrainXI(new Array(11).fill(null), 9, '⚽ Ton XI se remplit sur le terrain') +
       '<div class="compose-modes" role="radiogroup" aria-label="Mode">' +
-      '<button type="button" class="compose-mode actif" data-loto-mode="ia"><strong>🤖 Solo contre l’IA</strong>' +
-      '<span>L’IA 🤖 compose son XI et te piège quand tu tombes sur une case piégée.</span></button>' +
+      '<button type="button" class="compose-mode actif" data-loto-mode="ia"><strong>🤖 Solo contre Super i</strong>' +
+      '<span>Super i compose son XI et te piège quand tu tombes sur une case piégée. Niveau ci-dessous.</span></button>' +
       '<button type="button" class="compose-mode" data-loto-mode="duel"><strong>⚔️ Duel même téléphone</strong>' +
       '<span>Deux joueurs, grille commune, on se passe le téléphone.</span></button></div>' +
       '<div class="compose-noms"><label>Joueur 1<input class="rech-input" id="loto-nom1" maxlength="20" value="' +
       esc(noms[0] || 'Joueur 1') + '"></label>' +
       '<label id="loto-nom2-zone" style="display:none">Joueur 2<input class="rech-input" id="loto-nom2" maxlength="20" value="' +
       esc(noms[1] || 'Joueur 2') + '"></label></div>' +
+      '<div id="loto-superi"></div>' +
       '<details class="compose-guide"><summary>📖 Règles du jeu</summary><ul>' +
       '<li>À ton tour, choisis un numéro de 1 à 30. La case révèle un club + une saison.</li>' +
       '<li>Choisis un poste libre de ton XI, puis un joueur éligible de ce club-saison.</li>' +
@@ -2256,19 +3514,82 @@
       '<button class="btn btn-creer" type="button" id="loto-lancer">▶ Jouer</button>' +
       '<button class="suggestion" type="button" id="loto-retour">Retour</button>');
     var mode = 'ia';
+    var botsSlotsLoto = botSuperi()
+      ? { 1: { nom: 'Super i', niveau: niveauSuperiChoisi() } } : {};
+    function syncBotsLoto() {
+      [0, 1].forEach(function (slot) {
+        var input = f.querySelector('#loto-nom' + (slot + 1));
+        if (botsSlotsLoto[slot]) {
+          input.value = botsSlotsLoto[slot].nom; input.readOnly = true;
+        } else {
+          if (estNomBotSuperi(input.value))
+            input.value = noms[slot] || 'Joueur ' + (slot + 1);
+          input.readOnly = false;
+        }
+      });
+      f.querySelector('#loto-nom2-zone').style.display =
+        mode === 'duel' || (botsSlotsLoto[0] && botsSlotsLoto[1])
+          ? '' : 'none';
+      f.querySelectorAll('[data-loto-mode]').forEach(function (x) {
+        x.classList.toggle('actif', x.dataset.lotoMode === mode);
+      });
+    }
+    function majSuperiLoto() {
+      var liste = Object.keys(botsSlotsLoto).sort().map(function (slot) {
+        return { slot: Number(slot), nom: botsSlotsLoto[slot].nom,
+          niveau: botsSlotsLoto[slot].niveau };
+      });
+      rendreZoneSuperi(f, 'loto-superi', liste, liste.length < 2, {
+        ajouter: function () {
+          var slot = !botsSlotsLoto[1] ? 1 : 0;
+          if (botsSlotsLoto[slot]) return;
+          botsSlotsLoto[slot] = { nom: nomBotSuperiLibre(
+            liste.map(function (b) { return b.nom; })),
+            niveau: niveauSuperiChoisi() };
+          syncBotsLoto(); majSuperiLoto();
+        },
+        retirer: function (idx) {
+          var entree = liste[idx];
+          if (!entree) return;
+          delete botsSlotsLoto[entree.slot];
+          if (entree.slot === 1 && mode === 'ia') mode = 'duel';
+          syncBotsLoto(); majSuperiLoto();
+        },
+        niveau: function (id) {
+          Object.keys(botsSlotsLoto).forEach(function (slot) {
+            botsSlotsLoto[slot].niveau = id;
+          });
+          majSuperiLoto();
+        }
+      });
+    }
+    syncBotsLoto(); majSuperiLoto();
     f.querySelectorAll('[data-loto-mode]').forEach(function (b) {
       b.onclick = function () { mode = b.dataset.lotoMode;
-        f.querySelectorAll('[data-loto-mode]').forEach(function (x) { x.classList.toggle('actif', x === b); });
-        f.querySelector('#loto-nom2-zone').style.display = mode === 'duel' ? '' : 'none'; }; });
+        if (mode === 'ia' && botSuperi() && !botsSlotsLoto[1])
+          botsSlotsLoto[1] = { nom: nomBotSuperiLibre(
+            Object.keys(botsSlotsLoto).map(function (slot) {
+              return botsSlotsLoto[slot].nom;
+            })), niveau: niveauSuperiChoisi() };
+        syncBotsLoto(); majSuperiLoto(); }; });
     f.querySelector('#loto-retour').onclick = ouvrir;
     f.querySelector('#loto-lancer').onclick = function () {
-      var joueurs = [f.querySelector('#loto-nom1').value.trim() || 'Joueur 1'];
-      if (mode === 'duel') joueurs.push(f.querySelector('#loto-nom2').value.trim() || 'Joueur 2');
+      var botsLoto = botsDepuisSlotsSuperi(botsSlotsLoto, 2);
+      var joueurs = [f.querySelector('#loto-nom1').value.trim() || 'Joueur 1',
+        f.querySelector('#loto-nom2').value.trim() || 'Joueur 2'];
+      /* Avec Super i, le moteur tourne en duel et c'est notre
+         conducteur qui joue les tours bot (niveaux, pièges). Sans
+         bot-superi.js, repli sur l'ancienne IA du moteur. */
+      var modeMoteur = Object.keys(botsLoto).length && botSuperi()
+        ? 'duel' : mode;
+      if (modeMoteur === 'ia') joueurs = joueurs.slice(0, 1);
       var lancer = function () {
         try {
-          ui.loto = global.EMOVIE_LOTO_FOOT_MOTEUR.creerPartie({ mode: mode, joueurs: joueurs });
+          ui.loto = global.EMOVIE_LOTO_FOOT_MOTEUR.creerPartie(
+            { mode: modeMoteur, joueurs: joueurs });
           ui.lotoSlot = null;
-          try { global.localStorage.setItem('qiduel-joueurs-locaux', JSON.stringify(joueurs)); } catch (e) {}
+          ui.botsLoto = modeMoteur === 'ia' ? {} : botsLoto;
+          sauverJoueursHumains(joueurs, ui.botsLoto);
           ecranLoto();
         } catch (e) { f.querySelector('#loto-erreur').textContent = '⚠️ ' + e.message; }
       };
@@ -2307,8 +3628,40 @@
       ff.querySelector('#loto-autre').onclick = ouvrir;
       return;
     }
+    var botsLoto = ui.botsLoto || {};
+    var acteurLoto = s.phase === 'grille' ? s.actif
+      : s.phase === 'revelation' ? L.choisisseur(s) : null;
+    if (acteurLoto != null && botsLoto[acteurLoto]) {
+      /* Tour Super i : ouvrir une case inconnue, placer, ou choisir
+         dans le piège de l'adversaire. */
+      var niveauBotLoto = botsLoto[acteurLoto];
+      ecranBotSuperi(s.joueurs[acteurLoto], niveauBotLoto,
+        htmlCompositionsLoto(s));
+      planifierSuperi(niveauBotLoto, function () {
+        if (ui.loto !== s) return;
+        try { appliquerLotoBotSuperi(s, niveauBotLoto); }
+        catch (e) {
+          try {
+            if (s.phase === 'grille') {
+              var libreLoto = s.grille.filter(function (g) {
+                return !g.ouverte;
+              })[0];
+              if (libreLoto) L.ouvrirCase(s, libreLoto.numero, false);
+            } else if (s.phase === 'revelation') {
+              var slotRepli = L.slotsRestants(s, s.caseCourante.joueur)
+                .filter(function (slot) { return L.pool(s, slot).length; })[0];
+              if (slotRepli) L.placer(s, slotRepli.id, L.pool(s, slotRepli)[0]);
+              else L.relancer(s);
+            }
+          } catch (e2) { /* jamais bloqué : écran suivant ci-dessous */ }
+        }
+        ui.lotoSlot = null; ecranLoto();
+      }, aucunHumainSuperi(s.joueurs, botsLoto));
+      return;
+    }
     if (s.mode === 'ia' && ((s.phase === 'grille' && s.actif === 1) ||
         (s.phase === 'revelation' && L.choisisseur(s) === 1))) {
+      /* Repli sans bot-superi.js : ancienne IA du moteur. */
       var fia = montrer('<p class="c300-meta">🎰 Loto Foot</p><h2>🤖 L’IA joue…</h2>' +
         htmlCompositionsLoto(s));
       setTimeout(function () { try { L.tourIA(s); } catch (e) {} ui.lotoSlot = null; ecranLoto(); }, 650);
@@ -2517,8 +3870,7 @@
       '<h3>📱 Même téléphone</h3>' +
       '<label>Joueurs<select class="rech-input" id="m3-nb">' + optionsNb + '</select></label>' +
       '<div class="compose-noms m3-noms" id="m3-noms"></div>' +
-      '<label class="m3-ia"><input type="checkbox" id="m3-ia"> 🤖 Ajouter l’IA ' +
-      '(étiquetée, elle joue ses tours toute seule)</label>' +
+      '<div id="m3-superi"></div>' +
       reglages +
       '<details class="compose-guide"><summary>📖 Règles du jeu</summary><ul>' +
       (m.jeu === 'culture'
@@ -2571,8 +3923,32 @@
       if (z) z.textContent = 'Réglages du salon : ' +
         resumeConfigMission3(fmt, configMission3Online(fmt, lireReglages()));
     }
-    rendreNoms(); majResumeOnline();
-    f.querySelector('#m3-nb').onchange = rendreNoms;
+    var botsListeM3 = [];
+    function majSuperiM3() {
+      var nbHumains = Number(f.querySelector('#m3-nb').value);
+      rendreZoneSuperi(f, 'm3-superi', botsListeM3,
+        nbHumains + botsListeM3.length < fmt.max, {
+          ajouter: function () {
+            if (Number(f.querySelector('#m3-nb').value) +
+                botsListeM3.length >= fmt.max) return;
+            botsListeM3.push({ nom: nomBotSuperiLibre(
+              botsListeM3.map(function (b) { return b.nom; })),
+              niveau: niveauSuperiChoisi() });
+            majSuperiM3();
+          },
+          retirer: function (idx) {
+            botsListeM3.splice(idx, 1); majSuperiM3();
+          },
+          niveau: function (id) {
+            botsListeM3.forEach(function (b) { b.niveau = id; });
+            majSuperiM3();
+          }
+        });
+    }
+    rendreNoms(); majResumeOnline(); majSuperiM3();
+    f.querySelector('#m3-nb').onchange = function () {
+      rendreNoms(); majSuperiM3();
+    };
     ['#m3-manches', '#m3-manches-online', '#m3-difficulte', '#m3-formation', '#m3-budget']
       .forEach(function (sel) {
         var el = f.querySelector(sel); if (el) el.onchange = majResumeOnline; });
@@ -2588,33 +3964,49 @@
     f.querySelector('#m3-lancer').onclick = function () {
       var joueurs = Array.prototype.map.call(f.querySelectorAll('.m3-nom'),
         function (x) { return x.value.trim(); }).filter(Boolean);
-      var ia = f.querySelector('#m3-ia').checked;
       var reglages = lireReglages();
+      if (joueurs.length + botsListeM3.length > fmt.max) {
+        f.querySelector('#m3-erreur').textContent =
+          '⚠️ Trop de joueurs avec les bots : maximum ' + fmt.max + '.';
+        return;
+      }
       chargerMission3(function (ok) {
         if (!ok) { f.querySelector('#m3-erreur').textContent =
           '⚠️ Le jeu local n’a pas pu charger ses données. Réessaie dans un instant.'; return; }
         try {
-          lancerMission3Local(fmt, joueurs, ia, reglages);
-          try { global.localStorage.setItem('qiduel-joueurs-locaux',
-            JSON.stringify(joueurs)); } catch (e) {}
+          lancerMission3Local(fmt, joueurs, false, reglages, botsListeM3);
+          sauverJoueursHumains(joueurs, {});
         } catch (e) { f.querySelector('#m3-erreur').textContent = '⚠️ ' + e.message; }
       });
     };
     brancherOnlineMission3(f, fmt, lireReglages);
   }
-  function lancerMission3Local(fmt, joueurs, ia, reglages) {
+  function lancerMission3Local(fmt, joueurs, ia, reglages, botsListe) {
     var M = global.EMOVIE_MISSION3, m = fmt.mission3, etat;
+    /* Super i : un ou plusieurs bots après les humains. L'ancien
+       paramètre ia reste accepté comme un bot unique. */
+    var bots = (botsListe || []).slice();
+    if (ia && !bots.length)
+      bots = [{ nom: 'Super i', niveau: niveauSuperiChoisi() }];
+    var nomsTous = joueurs.concat(bots.map(function (b) { return b.nom; }));
     if (m.jeu === 'culture') {
       var diff = reglages.difficulte === 'progressive' ? 0 : Number(reglages.difficulte);
-      etat = M.creerCulture({ joueurs: joueurs, theme: m.theme,
-        manches: reglages.manches, difficulteMax: diff > 0 ? diff : null, ia: ia });
+      etat = M.creerCulture({ joueurs: nomsTous, theme: m.theme,
+        manches: reglages.manches, difficulteMax: diff > 0 ? diff : null });
     } else {
-      etat = M.creerXI({ joueurs: joueurs, theme: m.theme, mode: reglages.mode,
-        formation: reglages.formation, budget: reglages.budget, offres: 4, ia: ia });
+      etat = M.creerXI({ joueurs: nomsTous, theme: m.theme, mode: reglages.mode,
+        formation: reglages.formation, budget: reglages.budget, offres: 4 });
     }
+    var botsMap = {};
+    bots.forEach(function (b, i) {
+      botsMap[joueurs.length + i] = b.niveau;
+      if (etat.joueurs[joueurs.length + i])
+        etat.joueurs[joueurs.length + i].estIA = true;
+    });
     ui.format = fmt.id; ui.univers = 'football';
     ui.m3Gen = (ui.m3Gen || 0) + 1;
-    ui.m3 = { fmt: fmt, etat: etat, joueurs: joueurs, ia: ia, reglages: reglages,
+    ui.m3 = { fmt: fmt, etat: etat, joueurs: joueurs, ia: false,
+      bots: botsMap, botsListe: bots, reglages: reglages,
       etape: 'passage', offreSel: null, offreCle: null, questionAvant: null };
     ecranMission3Local();
   }
@@ -2623,7 +4015,7 @@
     if (ui.m3.fmt.mission3.jeu === 'culture') ecranM3Culture();
     else ecranM3XI();
   }
-  function quitterMission3Local() { ui.m3Gen = (ui.m3Gen || 0) + 1; ui.m3 = null; ouvrir(); }
+  function quitterMission3Local() { annulerSuperi(); ui.m3Gen = (ui.m3Gen || 0) + 1; ui.m3 = null; ouvrir(); }
   function htmlScoresM3Culture(etat) {
     return '<div class="m3-scores">' + etat.joueurs.map(function (j, i) {
       return '<span' + (i === etat.actif && etat.phase !== 'termine' ? ' class="actif"' : '') +
@@ -2651,24 +4043,37 @@
         '<button class="suggestion" type="button" id="m3-reglages">Changer les réglages</button>' +
         '<button class="suggestion" type="button" id="m3-autre">Autre format</button>');
       ff.querySelector('#m3-revanche').onclick = function () {
-        lancerMission3Local(fmt, ui.m3.joueurs, ui.m3.ia, ui.m3.reglages); };
+        lancerMission3Local(fmt, ui.m3.joueurs, false, ui.m3.reglages, ui.m3.botsListe); };
       ff.querySelector('#m3-reglages').onclick = function () { ecranLobbyMission3(fmt); };
       ff.querySelector('#m3-autre').onclick = quitterMission3Local;
       return;
     }
     var joueur = etat.joueurs[etat.actif];
     var manche = Math.floor(etat.index / etat.joueurs.length) + 1;
-    if (etat.phase === 'question' && joueur.estIA) {
+    if (etat.phase === 'question' && ui.m3.bots &&
+        ui.m3.bots[etat.actif]) {
+      var niveauBotM3 = ui.m3.bots[etat.actif];
       montrer(htmlHeroMission3(fmt, 'Manche ' + manche + '/' + etat.manches, true) +
         '<div class="m3-passage"><h2>🤖 ' + esc(joueur.nom) + ' réfléchit…</h2>' +
-        '<p>Sa réponse arrive, sans tricher : elle se trompe parfois.</p></div>' +
-        htmlScoresM3Culture(etat));
-      setTimeout(function () {
+        '<p>Sa réponse arrive, sans écran de passage.</p></div>' +
+        htmlScoresM3Culture(etat) +
+        '<button class="suggestion" type="button" id="m3-quitter">Quitter la partie</button>');
+      document.querySelector('#m3-quitter').onclick = quitterMission3Local;
+      planifierSuperi(niveauBotM3, function () {
         if (gen !== ui.m3Gen || !ui.m3) return;
-        try { ui.m3.questionAvant = etat.questionCourante; M.jouerTourIA(etat); }
-        catch (e) {}
+        try {
+          ui.m3.questionAvant = etat.questionCourante;
+          var decisionM3 = deciderMissionCultureSuperi(etat, niveauBotM3);
+          for (var ii = 0; ii < (decisionM3.indices || 0); ii++) {
+            try { M.revelerIndice(etat); } catch (eI) { break; }
+          }
+          M.repondreCulture(etat, decisionM3.reponse);
+        } catch (e) {
+          try { M.revelerCulture(etat); } catch (e2) {}
+        }
         ui.m3.etape = 'revelation'; ecranM3Culture();
-      }, 750);
+      }, aucunHumainSuperi(etat.joueurs.map(function (x) { return x.nom; }),
+          ui.m3.bots));
       return;
     }
     if (etat.phase === 'question' && ui.m3.etape === 'passage' &&
@@ -2776,6 +4181,12 @@
       try { M.suivantCulture(etat); } catch (e) {}
       ui.m3.etape = 'passage'; ecranM3Culture(); };
     fr.querySelector('#m3-quitter').onclick = quitterMission3Local;
+    if (aucunHumainSuperi(etat.joueurs.map(function (x) { return x.nom; }),
+        ui.m3.bots))
+      planifierSuperi(ui.m3.bots[0], function () {
+        if (gen !== ui.m3Gen || !ui.m3) return;
+        fr.querySelector('#m3-suivant').click();
+      }, true);
   }
   function joueurM3ParId(theme, id) {
     var data = global.EMOVIE_MISSION3_DATA;
@@ -2827,23 +4238,39 @@
         '<button class="suggestion" type="button" id="m3-reglages">Changer les réglages</button>' +
         '<button class="suggestion" type="button" id="m3-autre">Autre format</button>');
       ff.querySelector('#m3-revanche').onclick = function () {
-        lancerMission3Local(fmt, ui.m3.joueurs, ui.m3.ia, ui.m3.reglages); };
+        lancerMission3Local(fmt, ui.m3.joueurs, false, ui.m3.reglages, ui.m3.botsListe); };
       ff.querySelector('#m3-reglages').onclick = function () { ecranLobbyMission3(fmt); };
       ff.querySelector('#m3-autre').onclick = quitterMission3Local;
       return;
     }
     var joueur = etat.joueurs[etat.actif];
     var places = joueur.slots.filter(function (s) { return s.joueurId; }).length;
-    if (joueur.estIA) {
+    if (ui.m3.bots && ui.m3.bots[etat.actif]) {
+      var niveauBotM3XI = ui.m3.bots[etat.actif];
       montrer(htmlHeroMission3(fmt, 'Tour de ' + joueur.nom + ' 🤖', true) +
         '<div class="m3-passage"><h2>🤖 ' + esc(joueur.nom) + ' compose…</h2>' +
-        '<p>Elle choisit son joueur et son poste.</p></div>' +
-        htmlTerrainsM3Local(etat));
-      setTimeout(function () {
+        '<p>Il choisit son joueur et son poste.</p></div>' +
+        htmlTerrainsM3Local(etat) +
+        '<button class="suggestion" type="button" id="m3-quitter">Quitter la partie</button>');
+      document.querySelector('#m3-quitter').onclick = quitterMission3Local;
+      planifierSuperi(niveauBotM3XI, function () {
         if (gen !== ui.m3Gen || !ui.m3) return;
-        try { M.jouerTourIA(etat); } catch (e) {}
+        try { M.agirXI(etat, deciderMissionXISuperi(etat, niveauBotM3XI)); }
+        catch (e) {
+          try {
+            var propRepli = M.propositionXI(etat);
+            var slotRepli = joueur.slots.filter(function (sl) {
+              return !sl.joueurId;
+            })[0];
+            if (etat.mode === 'aveugle')
+              M.agirXI(etat, { type: 'placer', slotId: slotRepli.id });
+            else M.agirXI(etat, { type: 'choisir',
+              joueurId: propRepli.offres[0].joueurId, slotId: slotRepli.id });
+          } catch (e2) {}
+        }
         ui.m3.offreSel = null; ecranM3XI();
-      }, 750);
+      }, aucunHumainSuperi(etat.joueurs.map(function (x) { return x.nom; }),
+          ui.m3.bots));
       return;
     }
     var prop;
@@ -2963,6 +4390,7 @@
       '<div class="compose-noms">' +
       '<label>Joueur 1<input class="rech-input" id="obj-nom1" maxlength="20" value="' + esc(noms[0] || 'Joueur 1') + '"></label>' +
       '<label>Joueur 2<input class="rech-input" id="obj-nom2" maxlength="20" value="' + esc(noms[1] || 'Joueur 2') + '"></label></div>' +
+      '<div id="obj-superi"></div>' +
       '<p class="c300-erreur" id="obj-erreur" role="alert"></p>' +
       '<button class="btn btn-creer" type="button" id="obj-lancer">▶ Jouer</button>' +
       '<button class="suggestion" type="button" id="obj-retour">Retour</button>');
@@ -2971,6 +4399,20 @@
       b.onclick = function () { variante = b.dataset.objVariante;
         f.querySelectorAll('[data-obj-variante]').forEach(function (x) {
           x.classList.toggle('actif', x === b); }); }; });
+    var botsSlotsObj = {};
+    function syncBotsObj() {
+      [0, 1].forEach(function (slot) {
+        var input = f.querySelector('#obj-nom' + (slot + 1));
+        if (botsSlotsObj[slot]) {
+          input.value = botsSlotsObj[slot].nom; input.readOnly = true;
+        } else {
+          if (estNomBotSuperi(input.value))
+            input.value = noms[slot] || 'Joueur ' + (slot + 1);
+          input.readOnly = false;
+        }
+      });
+    }
+    majSlotsSuperi(f, 'obj-superi', botsSlotsObj, syncBotsObj);
     f.querySelector('#obj-retour').onclick = ouvrir;
     f.querySelector('#obj-lancer').onclick = function () {
       try {
@@ -2978,7 +4420,8 @@
           f.querySelector('#obj-nom2').value.trim() || 'Joueur 2'];
         ui.objectif = O.creer({ joueurs: joueurs, variante: variante });
         ui.objectifFmt = fmt; ui.objectifRecherche = '';
-        try { global.localStorage.setItem('qiduel-joueurs-locaux', JSON.stringify(joueurs)); } catch (e) {}
+        ui.botsObjectif = botsDepuisSlotsSuperi(botsSlotsObj, 2);
+        sauverJoueursHumains(joueurs, ui.botsObjectif);
         ecranObjectif();
       } catch (e) { f.querySelector('#obj-erreur').textContent = '⚠️ ' + e.message; } };
   }
@@ -3021,10 +4464,33 @@
           : '<button class="btn btn-creer" type="button" id="obj-suite">Manche suivante ▶</button>'));
       var suite = fr.querySelector('#obj-suite');
       if (suite) suite.onclick = function () { O.mancheSuivante(s); ui.objectifRecherche = ''; ecranObjectif(); };
+      if (suite && aucunHumainSuperi(s.joueurs, ui.botsObjectif))
+        planifierSuperi(ui.botsObjectif[0], function () {
+          if (ui.objectif === s) suite.click();
+        }, true);
       var rev = fr.querySelector('#obj-revanche');
       if (rev) rev.onclick = function () { ecranLobbyObjectif(ui.objectifFmt); };
       var autre = fr.querySelector('#obj-autre');
       if (autre) autre.onclick = ouvrir;
+      return;
+    }
+    if (ui.botsObjectif && ui.botsObjectif[s.tour]) {
+      var niveauBotObj = ui.botsObjectif[s.tour];
+      ecranBotSuperi(s.joueurs[s.tour], niveauBotObj,
+        htmlScoresObjectif(s) + htmlSlotsObjectif(s, false));
+      planifierSuperi(niveauBotObj, function () {
+        if (ui.objectif !== s || s.phase !== 'choix') return;
+        try {
+          var decisionObj = deciderObjectifSuperi(s, niveauBotObj);
+          O.choisir(s, s.tour, decisionObj.id);
+        } catch (e) {
+          var dispoRepli = O.disponibles(s);
+          if (dispoRepli.length) {
+            try { O.choisir(s, s.tour, dispoRepli[0].id); } catch (e2) {}
+          }
+        }
+        ui.objectifRecherche = ''; ecranObjectif();
+      }, aucunHumainSuperi(s.joueurs, ui.botsObjectif));
       return;
     }
     var q = norm(ui.objectifRecherche || '');
@@ -3098,6 +4564,7 @@
           esc(etat.nom1 || noms[0] || 'Joueur 1') + '"></label>' +
           '<label>Joueur 2<input class="rech-input" id="parfait-nom2" maxlength="20" value="' +
           esc(etat.nom2 || noms[1] || 'Joueur 2') + '"></label></div>' +
+          '<div id="parfait-superi"></div>' +
           '<button class="btn btn-creer parfait-grand-btn" type="button" id="parfait-lancer">▶ Jouer à 2</button>'
         : '<section class="compose-online parfait-online"><h3>🌐 Salon en ligne · 2 joueurs</h3>' +
           '<label>Ton pseudo<input class="rech-input" id="parfait-on-pseudo" maxlength="20" value="' +
@@ -3108,10 +4575,29 @@
           '<button class="btn btn-rejoindre" type="button" id="parfait-on-rejoindre">Rejoindre le salon</button></section>') +
       '<p class="c300-erreur" id="parfait-erreur" role="alert"></p>' +
       '<button class="suggestion" type="button" id="parfait-retour">Retour</button></section>');
+    var botsSlotsParfait = etat.botsSlots || {};
+    function syncBotsParfait() {
+      [0, 1].forEach(function (slot) {
+        var input = f.querySelector('#parfait-nom' + (slot + 1));
+        if (!input) return;
+        if (botsSlotsParfait[slot]) {
+          input.value = botsSlotsParfait[slot].nom; input.readOnly = true;
+        } else {
+          if (estNomBotSuperi(input.value))
+            input.value = noms[slot] || 'Joueur ' + (slot + 1);
+          input.readOnly = false;
+        }
+      });
+    }
+    if (mode === 'local') {
+      syncBotsParfait();
+      majSlotsSuperi(f, 'parfait-superi', botsSlotsParfait, syncBotsParfait);
+    }
     function lireEtat(m) {
       var n1 = f.querySelector('#parfait-nom1'), n2 = f.querySelector('#parfait-nom2');
       var pseudo = f.querySelector('#parfait-on-pseudo');
       return { mode: m, varianteIdx: PARFAIT_VARIANTES.indexOf(choix),
+        botsSlots: botsSlotsParfait,
         nom1: (n1 && n1.value) || (pseudo && pseudo.value) || etat.nom1,
         nom2: (n2 && n2.value) || etat.nom2 };
     }
@@ -3133,7 +4619,8 @@
           throw new Error('Choisissez deux pseudos différents.');
         ui.parfait = parfaitApi().creer({ joueurs: joueurs, variante: choix[0], univers: choix[1] });
         ui.parfaitFmt = fmt; ui.parfaitChoix = null; ui.parfaitOnline = null;
-        try { global.localStorage.setItem('qiduel-joueurs-locaux', JSON.stringify(joueurs)); } catch (e) {}
+        ui.botsParfait = botsDepuisSlotsSuperi(botsSlotsParfait, 2);
+        sauverJoueursHumains(joueurs, ui.botsParfait);
         ecranParfait();
       } catch (e) { erreur(e); } };
     var creer = f.querySelector('#parfait-on-creer');
@@ -3347,7 +4834,47 @@
   }
   function ecranParfait(preserver) {
     var s = ui.parfait;
+    var botsParfait = ui.botsParfait || {};
+    if (s.phase === 'choix' && botsParfait[s.tour]) {
+      var niveauBotParfait = botsParfait[s.tour];
+      ecranBotSuperi(s.joueurs[s.tour], niveauBotParfait,
+        htmlCasesParfait(s, false, null));
+      planifierSuperi(niveauBotParfait, function () {
+        if (ui.parfait !== s || s.phase !== 'choix') return;
+        try {
+          appliquerActionParfait(s, s.tour,
+            deciderParfaitSuperi(s, niveauBotParfait));
+        } catch (e) {
+          try {
+            var caseRepli = s.cases[s.tour].findIndex(function (c) {
+              return !c;
+            });
+            var entiteRepli = s.variante === 'duel'
+              ? s.choix3[0] : s.proposition;
+            appliquerActionParfait(s, s.tour,
+              { k: 'assign', c: caseRepli, e: entiteRepli.id });
+          } catch (e2) {}
+        }
+        ui.parfaitChoix = null; ecranParfait();
+      }, aucunHumainSuperi(s.joueurs, botsParfait));
+      return;
+    }
     var f = montrer(htmlParfait(s, { online: false }), !!preserver);
+    if (s.phase === 'vote' &&
+        aucunHumainSuperi(s.joueurs, botsParfait)) {
+      /* Vote du groupe sans humain : Super i tranche case par case
+         à la renommée. Avec un humain, c'est lui le juge. */
+      var caseVote = s.votes.findIndex(function (v) { return v === null; });
+      if (caseVote >= 0)
+        planifierSuperi(botsParfait[0], function () {
+          if (ui.parfait !== s || s.phase !== 'vote') return;
+          try {
+            appliquerActionParfait(s, 0, { k: 'vote', c: caseVote,
+              g: deciderVoteParfaitSuperi(s, caseVote, botsParfait[0]) });
+          } catch (e) {}
+          ecranParfait();
+        }, true);
+    }
     brancherParfait(f, s, {
       agir: function (a) {
         return Promise.resolve().then(function () {
@@ -3491,6 +5018,7 @@
                   (v[0] === cfg.variante && v[1] === cfg.univers ? ' actif' : '') +
                   '" data-parfait-salon-variante="' + v[0] + '|' + v[1] + '">' +
                   v[2] + '</button>'; }).join('') + '</div>' +
+              superiOnlineHtml(o.code, o.roomId, hote) +
               '<button class="btn btn-creer parfait-grand-btn btn-pret-geant" type="button" id="parfait-on-lancer"' +
               (tousPrets ? '' : ' disabled') + '>▶ Lancer le duel</button>' +
               (tousPrets ? '' : '<p class="parfait-attente">Il faut 2 joueurs, et ton ami doit se déclarer prêt.</p>')
@@ -3576,7 +5104,7 @@
       '<li><b>Point de manche :</b> le plus proche du vrai nombre marque <b>1 point</b>. Égalité d’écart : <b>1 point chacun</b>.</li>' +
       '<li><b>Écart total :</b> ton écart s’ajoute aussi à ton total (exact = +0). À égalité de points en fin de partie, le plus petit écart total gagne.</li>' +
       '<li><b>Manches réglables :</b> de 1 à 10, 3 par défaut. Révélation immédiate après les deux réponses, bouton suite pour enchaîner vite.</li>' +
-      '<li><b>Solo contre l’IA 🤖 :</b> l’IA est étiquetée comme telle. Sa réponse est générée autour du vrai nombre avec un écart aléatoire : parfois proche, parfois loin. Ce n’est pas un faux joueur.</li>' +
+      '<li><b>Solo contre Super i 🤖 :</b> le bot est étiqueté comme tel, en Normal, Expert ou Dieu. Plus le niveau est haut, plus son estimation est précise et rapide. Ce n’est pas un faux joueur.</li>' +
       '<li><b>Duel en ligne 🌐 :</b> 2 joueurs, chacun son téléphone, mêmes règles, réponses secrètes côté serveur jusqu’à la révélation.</li>' +
       '</ul></details>';
   }
@@ -3598,12 +5126,13 @@
         '<button type="button" class="compose-mode actif" data-zero-mode="duel">' +
         '<strong>⚔️ Duel simultané</strong><span>2 joueurs, même téléphone. Réponses secrètes sur la même question, révélation immédiate.</span></button>' +
         '<button type="button" class="compose-mode" data-zero-mode="ia">' +
-        '<strong>🤖 Solo contre l’IA</strong><span>Tu réponds, l’IA 🤖 répond aussi (écart aléatoire autour du vrai nombre). Pas un faux joueur.</span></button></div>' +
+        '<strong>🤖 Solo contre Super i</strong><span>Tu réponds, Super i répond aussi en secret. Niveau Normal, Expert ou Dieu ci-dessous.</span></button></div>' +
         '<div class="compose-noms">' +
         '<label>Joueur 1<input class="rech-input" id="zero-nom1" maxlength="20" value="' +
         esc(noms[0] || 'Joueur 1') + '"></label>' +
         '<label id="zero-nom2-zone">Joueur 2<input class="rech-input" id="zero-nom2" maxlength="20" value="' +
         esc(noms[1] || 'Joueur 2') + '"></label></div>' +
+        '<div id="zero-superi"></div>' +
         '<label>Manches<select class="rech-input" id="zero-tours">' +
         [1, 2, 3, 4, 5, 7, 10].map(function (n) {
           return '<option value="' + n + '"' + (n === 3 ? ' selected' : '') + '>' +
@@ -3623,24 +5152,82 @@
       }
       majReglagesOnlineZero();
       f.querySelector('#zero-tours').onchange = majReglagesOnlineZero;
+      var botsSlotsZero = {};
+      function syncBotsZero() {
+        [0, 1].forEach(function (slot) {
+          var input = f.querySelector('#zero-nom' + (slot + 1));
+          if (botsSlotsZero[slot]) {
+            input.value = botsSlotsZero[slot].nom; input.readOnly = true;
+          } else {
+            if (estNomBotSuperi(input.value))
+              input.value = noms[slot] || 'Joueur ' + (slot + 1);
+            input.readOnly = false;
+          }
+        });
+        f.querySelector('#zero-nom2-zone').style.display =
+          modeChoisi === 'duel' || (botsSlotsZero[0] && botsSlotsZero[1])
+            ? '' : 'none';
+        f.querySelectorAll('[data-zero-mode]').forEach(function (x) {
+          x.classList.toggle('actif', x.dataset.zeroMode === modeChoisi);
+        });
+      }
+      function majSuperiZero() {
+        var liste = Object.keys(botsSlotsZero).sort().map(function (slot) {
+          return { slot: Number(slot), nom: botsSlotsZero[slot].nom,
+            niveau: botsSlotsZero[slot].niveau };
+        });
+        rendreZoneSuperi(f, 'zero-superi', liste, liste.length < 2, {
+          ajouter: function () {
+            var slot = !botsSlotsZero[1] ? 1 : 0;
+            if (botsSlotsZero[slot]) return;
+            botsSlotsZero[slot] = { nom: nomBotSuperiLibre(
+              liste.map(function (b) { return b.nom; })),
+              niveau: niveauSuperiChoisi() };
+            syncBotsZero(); majSuperiZero();
+          },
+          retirer: function (idx) {
+            var entree = liste[idx];
+            if (!entree) return;
+            delete botsSlotsZero[entree.slot];
+            if (entree.slot === 1 && modeChoisi === 'ia')
+              modeChoisi = 'duel';
+            syncBotsZero(); majSuperiZero();
+          },
+          niveau: function (id) {
+            Object.keys(botsSlotsZero).forEach(function (slot) {
+              botsSlotsZero[slot].niveau = id;
+            });
+            majSuperiZero();
+          }
+        });
+      }
+      majSuperiZero();
       f.querySelectorAll('[data-zero-mode]').forEach(function (b) {
         b.onclick = function () { modeChoisi = b.dataset.zeroMode;
-          f.querySelectorAll('[data-zero-mode]').forEach(function (x) {
-            x.classList.toggle('actif', x === b); });
-          f.querySelector('#zero-nom2-zone').style.display =
-            modeChoisi === 'duel' ? '' : 'none'; }; });
+          if (modeChoisi === 'ia' && botSuperi() && !botsSlotsZero[1])
+            botsSlotsZero[1] = { nom: nomBotSuperiLibre(
+              Object.keys(botsSlotsZero).map(function (slot) {
+                return botsSlotsZero[slot].nom;
+              })), niveau: niveauSuperiChoisi() };
+          syncBotsZero(); majSuperiZero(); }; });
       f.querySelector('#zero-retour').onclick = ouvrir;
       f.querySelector('#zero-lancer').onclick = function () {
-        var joueurs = [f.querySelector('#zero-nom1').value.trim() || 'Joueur 1'];
-        if (modeChoisi === 'duel')
-          joueurs.push(f.querySelector('#zero-nom2').value.trim() || 'Joueur 2');
+        var botsZero = botsDepuisSlotsSuperi(botsSlotsZero, 2);
+        var joueurs = [f.querySelector('#zero-nom1').value.trim() || 'Joueur 1',
+          f.querySelector('#zero-nom2').value.trim() || 'Joueur 2'];
+        /* Avec Super i, moteur en duel : notre conducteur fait
+           répondre le bot en secret, au niveau choisi. */
+        var modeMoteur = Object.keys(botsZero).length && botSuperi()
+          ? 'duel' : modeChoisi;
+        if (modeMoteur === 'ia') joueurs = joueurs.slice(0, 1);
         try {
           ui.zero = C.creerPartieZero({ joueurs: joueurs, univers: ui.univers,
-            mode: modeChoisi,
+            mode: modeMoteur,
             tours: Number(f.querySelector('#zero-tours').value),
             questions: C.questionsZero(ui.univers) });
           ui.zeroFmt = fmt; ui.zeroPret = false;
-          try { global.localStorage.setItem('qiduel-joueurs-locaux', JSON.stringify(joueurs)); } catch (e) {}
+          ui.botsZero = modeMoteur === 'ia' ? {} : botsZero;
+          sauverJoueursHumains(joueurs, ui.botsZero);
           ecranZero();
         } catch (e) { f.querySelector('#zero-erreur').textContent = '⚠️ ' + e.message; }
       };
@@ -3685,9 +5272,27 @@
         (s.tour + 1 >= s.tours ? 'Voir le verdict ▶' : 'Manche suivante ▶') + '</button>');
       fr.querySelector('#zero-suite').onclick = function () {
         C.tourSuivantZero(s); ui.zeroPret = false; ecranZero(); };
+      if (aucunHumainSuperi(s.joueurs, ui.botsZero))
+        planifierSuperi(ui.botsZero[0], function () {
+          if (ui.zero === s) fr.querySelector('#zero-suite').click();
+        }, true);
       return;
     }
     var j = s.repondant, q2 = s.questions[s.tour];
+    if (ui.botsZero && ui.botsZero[j]) {
+      var niveauBotZero = ui.botsZero[j];
+      ecranBotSuperi(s.joueurs[j], niveauBotZero, htmlScoresZero(s));
+      planifierSuperi(niveauBotZero, function () {
+        if (ui.zero !== s || s.phase !== 'reponse' || s.repondant !== j)
+          return;
+        try { C.repondreZero(s, j, reponseZeroBotSuperi(s, niveauBotZero)); }
+        catch (e) {
+          try { C.repondreZero(s, j, 0); } catch (e2) {}
+        }
+        ui.zeroPret = false; ecranZero();
+      }, aucunHumainSuperi(s.joueurs, ui.botsZero));
+      return;
+    }
     if (s.mode === 'duel' && s.joueurs.length === 2 && !ui.zeroPret) {
       var fp = montrer('<div class="soiree-pass"><p>📱 Passe le téléphone à</p><h2>' +
         esc(s.joueurs[j]) + '</h2><p>Réponse secrète, les autres regardent ailleurs.</p>' +
@@ -3698,14 +5303,14 @@
     }
     var f = montrer('<p class="c300-meta">Manche ' + (s.tour + 1) + '/' + s.tours +
       ' · à ' + esc(s.joueurs[j]) +
-      (s.mode === 'ia' ? ' · contre l’IA 🤖' : '') + '</p>' + htmlScoresZero(s) +
+      (s.mode === 'ia' ? ' · contre Super i 🤖' : '') + '</p>' + htmlScoresZero(s) +
       '<article class="compose-hero zero-hero"><div><h2>' + esc(texteJoueur(q2.question)) + '</h2>' +
       '<p>Le plus proche du vrai nombre marque 1 point et prend le plus petit écart.</p></div></article>' +
       '<label>Ta réponse en ' + esc(q2.unite || 'nombre') +
       '<input class="rech-input zero-reponse" id="zero-reponse" type="number" min="0" step="any" inputmode="decimal"></label>' +
       '<p class="c300-erreur" id="zero-erreur" role="alert"></p>' +
       '<button class="btn btn-creer" type="button" id="zero-valider">' +
-      (s.mode === 'ia' ? 'Valider — l’IA répond aussi' : 'Valider en secret') + '</button>' +
+      (s.mode === 'ia' ? 'Valider — Super i répond aussi' : 'Valider en secret') + '</button>' +
       '<button class="suggestion" type="button" id="zero-quitter">Quitter</button>');
     f.querySelector('#zero-quitter').onclick = ouvrir;
     f.querySelector('#zero-valider').onclick = function () {
@@ -3742,6 +5347,10 @@
       (slot >= 10 ? 'Voir le verdict ▶' : 'Poste suivant ▶') + '</button>');
     f.querySelector('#xi-reveal-suite').onclick = function () {
       ui.xiReveal = null; ecranPartie(); };
+    if (aucunHumainSuperi(s.joueurs, s._superi))
+      planifierSuperi(s._superi[0], function () {
+        f.querySelector('#xi-reveal-suite').click();
+      }, true);
   }
 
   function ecranPartie() {
@@ -3768,9 +5377,50 @@
         (s.fini ? 'Voir le score final' : 'Manche suivante') + '</button>');
       f0.querySelector('#soiree-suite').onclick = function () {
         if (s.fini) { s._scoreVu = true; ecranScore(); } else { mancheSuivante(s); ecranPartie(); } };
+      if (aucunHumainSuperi(s.joueurs, s._superi))
+        planifierSuperi(s._superi[0], function () {
+          f0.querySelector('#soiree-suite').click();
+        }, true);
       return;
     }
     var p = s.prompt, nom = s.joueurs[p.joueur];
+    if (s._superi && s._superi[p.joueur]) {
+      /* Tour bot : pas d'écran de passage, pas de secret affiché. */
+      var niveauBotSession = s._superi[p.joueur];
+      var extraBot = s.format.id === 'xi-aveugle'
+        ? htmlTerrainXI(slotsLocauxXI(s, p.joueur, p.slot - 1), p.slot,
+            '⚽ XI de ' + nom)
+        : htmlClassement(s);
+      ecranBotSuperi(nom, niveauBotSession, extraBot);
+      planifierSuperi(niveauBotSession, function () {
+        if (ui.session !== s || s.prompt !== p) return;
+        if (s.phase === 'pass') commencerTour(s);
+        var slotAvantBot = p.slot;
+        try {
+          soumettre(s, p.joueur, actionBotSession(s, niveauBotSession));
+        } catch (e) {
+          var repli = actionAuto(s);
+          if (s.format.id === 'xi-aveugle') {
+            var prisesRepli = s.reponses.filter(function (r) {
+              return r.prompt.slot === p.slot;
+            }).map(function (r) { return String(r.action.choix); });
+            if (prisesRepli.indexOf(String(repli.choix)) >= 0) {
+              var libreRepli = p.items.filter(function (x) {
+                return prisesRepli.indexOf(String(x.id)) < 0;
+              })[0];
+              if (libreRepli) repli = { choix: libreRepli.id };
+            }
+          }
+          try { soumettre(s, p.joueur, repli); } catch (e2) { return; }
+        }
+        if (s.format.id === 'xi-aveugle' && (s.phase === 'reveal' ||
+            (s.prompt && s.prompt.slot > slotAvantBot))) {
+          ui.xiReveal = slotAvantBot; ecranRevealXI(); return;
+        }
+        ecranPartie();
+      }, aucunHumainSuperi(s.joueurs, s._superi));
+      return;
+    }
     if (s.phase === 'pass') {
       var f1 = montrer('<div class="soiree-pass"><p>📱 Passe le téléphone à</p><h2>' + esc(nom) + '</h2>' +
         '<p>Les autres regardent ailleurs : écran secret, anti-triche local.</p>' +
@@ -3917,8 +5567,11 @@
       '<button class="suggestion" type="button" id="soiree-autre">Autre format</button> ' +
       '<button class="fermer" type="button" id="soiree-fermer">Fermer</button>');
     f.querySelector('#soiree-revanche').onclick = function () {
+      var botsRevanche = s._superi || {};
       ui.session = creerSession({ format: s.format.id, univers: s.univers, joueurs: s.joueurs,
-        deck: s.deck, manches: s.manches }); ecranPartie(); };
+        deck: s.deck, manches: s.manches, xiBudget: s.xiBudget || null });
+      ui.session._superi = botsRevanche;
+      ecranPartie(); };
     f.querySelector('#soiree-autre').onclick = ouvrir;
     f.querySelector('#soiree-fermer').onclick = fermer;
     try { var h = JSON.parse(global.localStorage.getItem('emovie-soiree-historique') || '[]');
@@ -4495,7 +6148,8 @@
             'Tout le monde se déclare prêt, puis l’hôte lance.</p>' +
             '<button class="btn btn-local btn-pret-geant" type="button" id="compose-on-pret" aria-pressed="' +
             (moi && moi.pret ? 'true' : 'false') + '">' +
-            (moi && moi.pret ? '✅ Prêt — retirer' : 'Je suis prêt') + '</button>';
+            (moi && moi.pret ? '✅ Prêt — retirer' : 'Je suis prêt') + '</button>' +
+            superiOnlineHtml(o.code, o.roomId, hote);
           if (hote) {
             corps += '<h3>Réglages de l’hôte</h3>' +
               '<label>Univers<select class="rech-input" id="compose-on-univers">' +
@@ -5161,7 +6815,8 @@
           'Tout le monde se déclare prêt, puis l’hôte lance.</p>' +
           '<button class="btn btn-local btn-pret-geant" type="button" id="duel-on-pret" aria-pressed="' +
           (moi && moi.pret ? 'true' : 'false') + '">' +
-          (moi && moi.pret ? '✅ Prêt — retirer' : 'Je suis prêt') + '</button>';
+          (moi && moi.pret ? '✅ Prêt — retirer' : 'Je suis prêt') + '</button>' +
+          superiOnlineHtml(o.code, o.roomId, hote);
         if (hote) {
           corps += '<h3>Réglages de l’hôte</h3>';
           if (cfg.jeu === 'zero') {
@@ -5729,7 +7384,8 @@
           'chacun son téléphone. Les invités se déclarent prêts, puis l’hôte lance.</p>' +
           '<button class="btn btn-local btn-pret-geant" type="button" id="m3-on-pret" aria-pressed="' +
           (moi && moi.pret ? 'true' : 'false') + '">' +
-          (moi && moi.pret ? '✅ Prêt — retirer' : 'Je suis prêt') + '</button>';
+          (moi && moi.pret ? '✅ Prêt — retirer' : 'Je suis prêt') + '</button>' +
+          superiOnlineHtml(o.code, o.roomId, hote);
         if (hote) {
           corps += '<h3>Réglages de l’hôte</h3>';
           if (cfg.jeu === 'culture') {
@@ -6219,6 +7875,7 @@
         corps += '<p>Partage le code, tout le monde se déclare prêt, puis l’hôte lance.</p>' +
           '<button class="btn btn-local btn-pret-geant" type="button" id="soiree-on-pret" aria-pressed="' +
           (moiSnap && (moiSnap.ready || moiSnap.pret) ? 'true' : 'false') + '">Je suis prêt</button>' +
+          superiOnlineHtml(o.code, o.roomId, o.hote) +
           (o.hote ? '<button class="btn btn-creer btn-pret-geant" type="button" id="soiree-on-lancer">Lancer la soirée</button>'
                   : '<p class="c300-meta">En attente de l’hôte…</p>');
       } else if (etat.phase === 'prompt' && prompt) {
@@ -6454,7 +8111,21 @@
     parfaitEtatDepuisSalon: parfaitEtatDepuisSalon,
     universUi: universUi, nomUnivers: nomUnivers,
     configDuelOnline: configDuelOnline, configMission3Online: configMission3Online,
-    formatMission3: formatMission3, compose: global.EMOVIE_COMPOSE || null };
+    formatMission3: formatMission3, compose: global.EMOVIE_COMPOSE || null,
+    superi: { actionSession: actionBotSession,
+      deciderCompose: deciderComposeSuperi,
+      appliquerCompose: appliquerComposeBotSuperi,
+      appliquerDecisionCompose: appliquerDecisionComposeSuperi,
+      deciderObjectif: deciderObjectifSuperi,
+      deciderParfait: deciderParfaitSuperi,
+      deciderVoteParfait: deciderVoteParfaitSuperi,
+      reponseZero: reponseZeroBotSuperi,
+      deciderMissionCulture: deciderMissionCultureSuperi,
+      deciderMissionXI: deciderMissionXISuperi,
+      deciderLoto: deciderLotoSuperi,
+      appliquerLoto: appliquerLotoBotSuperi,
+      htmlSuperi: htmlSuperi, nomBotLibre: nomBotSuperiLibre,
+      valeurCompose: valeurComposeSuperi } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.EMOVIE_SOIREE = api;
 })(typeof window !== 'undefined' ? window : globalThis);

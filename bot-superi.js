@@ -7,17 +7,17 @@
 (function (global) {
   var NIVEAUX = {
     normal: { id: 'normal', nom: 'Normal', icone: '🟢',
-      precision: 0.55, delaiMin: 1600, delaiMax: 3400,
-      erreurEstimation: 0.45, agressivite: 0.4,
-      desc: 'Il se trompe souvent. Parfait pour débuter.' },
+      precision: 0.68, delaiMin: 1100, delaiMax: 2400,
+      erreurEstimation: 0.30, agressivite: 0.55,
+      desc: 'Déjà fort : il connaît la plupart des réponses.' },
     expert: { id: 'expert', nom: 'Expert', icone: '🟠',
-      precision: 0.78, delaiMin: 900, delaiMax: 1900,
-      erreurEstimation: 0.18, agressivite: 0.7,
-      desc: 'Rapide et rarement pris en défaut.' },
+      precision: 0.88, delaiMin: 600, delaiMax: 1300,
+      erreurEstimation: 0.10, agressivite: 0.85,
+      desc: 'Très rapide, très rarement pris en défaut.' },
     dieu: { id: 'dieu', nom: 'Dieu', icone: '👑',
-      precision: 0.96, delaiMin: 450, delaiMax: 950,
-      erreurEstimation: 0.04, agressivite: 1,
-      desc: 'Presque jamais d’erreur. Bonne chance.' },
+      precision: 0.995, delaiMin: 280, delaiMax: 650,
+      erreurEstimation: 0.015, agressivite: 1,
+      desc: 'Quasi parfait et éclair. Bonne chance.' },
   };
   var PHRASES = {
     debut: ['À nous deux. Que le meilleur gagne !',
@@ -203,7 +203,8 @@
       '<p class="partie-etape">🤖 Solo contre Super i</p>' +
       '<h2>Affronte Super i</h2>' +
       '<p class="partie-note">Le même bot pour tous les jeux, ' +
-      'quand tu joues seul. Choisis son niveau : plus il est fort, ' +
+      'quand tu joues seul. Tu peux aussi l’ajouter dans le lobby ' +
+      'de chaque jeu. Choisis son niveau : plus il est fort, ' +
       'plus il répond vite et juste.</p>' +
       '<div class="superi-niveaux" role="group" aria-label="Niveau de Super i">' +
       cartes + '</div>' +
@@ -518,11 +519,487 @@
     partie = null;
   }
 
+
+  /* ---------- Super i dans les jeux natifs ----------
+     Le même bot joue DANS les moteurs du jeu (pas seulement l'arène) :
+     il reçoit la vue du joueur bot (secrets des autres filtrés, comme
+     un vrai joueur) et produit une action valide du moteur.
+     Force : Dieu joue le coup quasi optimal, Expert très bien,
+     Normal bien mais avec des erreurs humaines. */
+  function choixNiveau() {
+    try {
+      var memo = JSON.parse(localStorage.getItem('emovie-superi-choix') || 'null');
+      if (memo && NIVEAUX[memo.niveau]) return memo.niveau;
+    } catch (e) { /* défaut */ }
+    return choix.niveau || 'normal';
+  }
+  function sauverNiveau(id) {
+    if (!NIVEAUX[id]) return;
+    choix.niveau = id; sauverChoix();
+  }
+  /* Choisir le meilleur coup selon scoreFn ; le niveau règle le bruit :
+     Dieu = argmax quasi toujours, Normal = souvent un coup moyen. */
+  function meilleur(niveauId, options, scoreFn, rng) {
+    if (!options.length) return null;
+    var notes = options.map(function (o, i) {
+      var sc = 0;
+      try { sc = scoreFn(o, i) || 0; } catch (e) { sc = 0; }
+      return { o: o, i: i, sc: sc };
+    });
+    notes.sort(function (a, b) { return b.sc - a.sc; });
+    var p = niveau(niveauId).precision;
+    /* Probabilité de jouer le rang r : décroissante, raide si fort. */
+    var r = hasard(rng), cumul = 0, rang = notes.length - 1;
+    for (var k = 0; k < notes.length; k++) {
+      cumul += Math.pow(p, k) * (1 - p) / (1 - Math.pow(p, notes.length) || 1);
+      if (r <= cumul) { rang = k; break; }
+    }
+    return notes[rang].o;
+  }
+  function auHasard(liste, rng) {
+    return liste.length ? liste[Math.floor(hasard(rng) * liste.length)] : null;
+  }
+  /* Indice texte générique mais propre, pour les jeux d'indices. */
+  var INDICES_BOT = [
+    'Pense à ce qu’on voit tous les jours.',
+    'C’est lié à un moment de la journée.',
+    'On s’en sert plus souvent qu’on le croit.',
+    'Cherche du côté des habitudes.',
+    'C’est simple, presque évident.',
+    'Imagine la scène, tu y es presque.',
+  ];
+  function indiceBot(rng) { return auHasard(INDICES_BOT, rng); }
+
+  /* --- L'Esprit / Savoir : action pour les 25 jeux --- */
+  function actionEsprit(niveauId, vue, monId, rng) {
+    if (!vue || !vue.etat) return null;
+    var e = vue.etat, jeu = vue.jeu, fort = niveau(niveauId).precision;
+    var sait2 = function () { return hasard(rng) < fort; };
+    switch (jeu) {
+      case 'molecule-express': {
+        if (e.sousPhase === 'formation') return { kind: 'former' };
+        var main = (e.mains && e.mains[monId]) || [];
+        var compte = {};
+        main.forEach(function (a) { compte[a] = (compte[a] || 0) + 1; });
+        var atomes = [...new Set(e.pool || [])];
+        var atome = meilleur(niveauId, atomes, function (a) {
+          var sc = { C: 5, O: 4, N: 4, Cl: 3, H: 2 }[a] || 1;
+          if (a === 'H' && (compte.O || compte.N || compte.C)) sc += 4;
+          if (a === 'O' && compte.H >= 2) sc += 5;
+          if (a === 'C' && compte.H >= 3) sc += 5;
+          if (a === 'N' && compte.H >= 3) sc += 4;
+          if (compte[a]) sc += compte[a];
+          return sc;
+        }, rng);
+        return atome ? { atome: atome } : { kind: 'former' };
+      }
+      case 'charge-zero':
+        if (e.charge === 0 && (e.ions || []).length >= 2 &&
+            (niveauId !== 'normal' || hasard(rng) < 0.75))
+          return { kind: 'stop' };
+        return { kind: 'lancer' };
+      case 'bras-de-fer-ph': {
+        var gouttes = (e.gouttes && e.gouttes[monId]) || 0;
+        var max = Math.min(3, gouttes);
+        if (max <= 0) return { mise: 0 };
+        var base = niveauId === 'dieu' ? 3 : niveauId === 'expert' ? 2 : 1;
+        var mise = Math.max(0, Math.min(max,
+          base + (hasard(rng) < 0.35 ? 1 : 0) - (hasard(rng) < 0.2 ? 1 : 0)));
+        return { mise: mise };
+      }
+      case 'valence': {
+        var VAL = { H: 1, O: 2, N: 3, C: 4 };
+        var coups = [];
+        (e.grille || []).forEach(function (c, cell) {
+          if (c) return;
+          ['C', 'N', 'O', 'H'].forEach(function (at) {
+            var voisins = [cell - 1, cell + 1, cell - 5, cell + 5].filter(
+              function (v) {
+                return v >= 0 && v < 25 && e.grille[v] &&
+                  Math.abs((v % 5) - (cell % 5)) +
+                    Math.abs(((v / 5) | 0) - ((cell / 5) | 0)) === 1 &&
+                  (e.liaisons || []).filter(function (l) {
+                    return l.includes(v);
+                  }).length < VAL[e.grille[v].atome];
+              });
+            coups.push({ cell: cell, atome: at,
+              liens: voisins.slice(0, VAL[at]),
+              sc: voisins.length * 3 + VAL[at] });
+          });
+        });
+        if (!coups.length) return { kind: 'passer' };
+        var coup = meilleur(niveauId, coups, function (c) { return c.sc; }, rng);
+        return { cell: coup.cell, atome: coup.atome, liens: coup.liens };
+      }
+      case 'formule-secrete': {
+        var SYM = ['H', 'C', 'N', 'O', 'S', 'P'];
+        if (e.sousPhase === 'code')
+          return { code: [0, 1, 2, 3].map(function () {
+            return auHasard(SYM, rng); }) };
+        /* Déduction : candidats compatibles avec les essais (noirs/blancs). */
+        var candidats = [];
+        for (var a = 0; a < 6; a++) for (var b = 0; b < 6; b++)
+        for (var c2 = 0; c2 < 6; c2++) for (var d2 = 0; d2 < 6; d2++) {
+          var cand = [SYM[a], SYM[b], SYM[c2], SYM[d2]];
+          var ok = (e.essais || []).every(function (x) {
+            var noirs = 0, resteC = {}, resteP = {};
+            for (var i = 0; i < 4; i++) {
+              if (cand[i] === x.prop[i]) noirs++;
+              else {
+                resteC[cand[i]] = (resteC[cand[i]] || 0) + 1;
+                resteP[x.prop[i]] = (resteP[x.prop[i]] || 0) + 1;
+              }
+            }
+            var blancs = 0;
+            Object.keys(resteP).forEach(function (s) {
+              blancs += Math.min(resteP[s], resteC[s] || 0);
+            });
+            return noirs === x.noirs && blancs === x.blancs;
+          });
+          if (ok) candidats.push(cand);
+        }
+        if (candidats.length && (niveauId !== 'normal' || sait2()))
+          return { code: auHasard(candidats, rng) };
+        return { code: [0, 1, 2, 3].map(function () {
+          return auHasard(SYM, rng); }) };
+      }
+      case 'cible-folle': {
+        var des = (e.des || []).slice(), cible = e.cible;
+        var best = null;
+        var ops = [['+', function (x, y) { return x + y; }],
+          ['−', function (x, y) { return x - y; }],
+          ['×', function (x, y) { return x * y; }],
+          ['÷', function (x, y) { return y && x % y === 0 ? x / y : null; }]];
+        function cherche(vals, exprs) {
+          if (vals.length === 1) {
+            var ecart = Math.abs(vals[0] - cible);
+            if (!best || ecart < best.ecart)
+              best = { ecart: ecart, expr: exprs[0] };
+            return;
+          }
+          if (best && best.ecart === 0) return;
+          for (var i = 0; i < vals.length; i++)
+            for (var j = 0; j < vals.length; j++) {
+              if (i === j) continue;
+              for (var k = 0; k < ops.length; k++) {
+                var v = ops[k][1](vals[i], vals[j]);
+                if (v == null || v < 0 || v > 10000) continue;
+                var nv = [], ne = [];
+                vals.forEach(function (x, idx) {
+                  if (idx !== i && idx !== j) { nv.push(x); ne.push(exprs[idx]); }
+                });
+                nv.push(v);
+                ne.push('(' + exprs[i] + ops[k][0] + exprs[j] + ')');
+                cherche(nv, ne);
+              }
+            }
+        }
+        cherche(des, des.map(String));
+        if (best && (niveauId !== 'normal' || best.ecart <= 2 || sait2()))
+          return { expression: best.expr };
+        return { expression: des.join('+') };
+      }
+      case 'empire-rectangles': {
+        var grille = e.grille || [], monIdx = null;
+        /* Mon index = valeur de mes cases ; déduit du coin de départ. */
+        var joueurs = vue.joueurs || [];
+        joueurs.forEach(function (j, i) { if (j.id === monId) monIdx = i; });
+        var placements = [];
+        [false, true].forEach(function (inverse) {
+          var w = inverse ? e.des[1] : e.des[0];
+          var h = inverse ? e.des[0] : e.des[1];
+          for (var y = 0; y + h <= 10; y++) for (var x = 0; x + w <= 10; x++) {
+            var libre = true, touche = false;
+            for (var dy = 0; dy < h && libre; dy++)
+              for (var dx = 0; dx < w; dx++) {
+                var cell = (y + dy) * 10 + x + dx;
+                if (grille[cell] !== -1) { libre = false; break; }
+                [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+                  var nx = x + dx + d[0], ny = y + dy + d[1];
+                  if (nx >= 0 && nx < 10 && ny >= 0 && ny < 10 &&
+                      grille[ny * 10 + nx] === monIdx) touche = true;
+                });
+              }
+            if (libre && touche)
+              placements.push({ x: x, y: y, inverse: inverse,
+                sc: w * h + (inverse ? 0 : 0.1) });
+          }
+        });
+        if (!placements.length) return { kind: 'passer' };
+        var pl = meilleur(niveauId, placements,
+          function (p) { return p.sc; }, rng);
+        return { x: pl.x, y: pl.y, inverse: pl.inverse };
+      }
+      case 'dernier-jeton': {
+        var jetons = e.jetons;
+        if (jetons <= 1) return { nombre: 1 };
+        var optimal = (jetons - 1) % 4;
+        if (optimal === 0) optimal = 1 + Math.floor(hasard(rng) * 3);
+        var nChoix = sait2() ? optimal
+          : 1 + Math.floor(hasard(rng) * Math.min(3, jetons - 1));
+        return { nombre: Math.max(1, Math.min(3, nChoix)) };
+      }
+      case 'bataille-zones': {
+        var profils = niveauId === 'dieu'
+          ? [[1, 2, 4, 6, 7], [0, 3, 4, 6, 7], [2, 2, 3, 6, 7], [1, 3, 5, 5, 6]]
+          : niveauId === 'expert'
+          ? [[2, 3, 4, 5, 6], [1, 3, 4, 6, 6], [3, 3, 4, 5, 5]]
+          : [[4, 4, 4, 4, 4], [3, 4, 4, 4, 5], [2, 4, 4, 5, 5]];
+        return { zones: auHasard(profils, rng).slice() };
+      }
+      case 'tresor-distance': {
+        if (e.sousPhase === 'cache')
+          return { cell: Math.floor(hasard(rng) * 49) };
+        var essais = (e.essais || []).filter(function (x) {
+          return x.par === monId; });
+        var deja = {};
+        essais.forEach(function (x) { deja[x.cell] = 1; });
+        var possibles = [];
+        for (var cell2 = 0; cell2 < 49; cell2++) {
+          if (deja[cell2]) continue;
+          var compatible = essais.every(function (x) {
+            var dist = Math.abs((cell2 % 7) - (x.cell % 7)) +
+              Math.abs(((cell2 / 7) | 0) - ((x.cell / 7) | 0));
+            return dist === x.dist;
+          });
+          if (compatible) possibles.push(cell2);
+        }
+        if (possibles.length && sait2())
+          return { cell: auHasard(possibles, rng) };
+        var libres = [];
+        for (var c3 = 0; c3 < 49; c3++) if (!deja[c3]) libres.push(c3);
+        return { cell: auHasard(libres, rng) || 0 };
+      }
+      case 'contre-exemple':
+        if (e.sousPhase === 'definition')
+          return { texte: '« ' + e.mot + ' » : ce qui compte vraiment, ' +
+            'dans la vie de tous les jours, sans exception.' };
+        if (e.sousPhase === 'propositions')
+          return { texte: sait2()
+            ? 'Un cas limite que ta définition ne couvre pas.'
+            : '' };
+        if (e.sousPhase === 'defense') return { kind: 'defendre' };
+        return { votes: (e.propositions || []).map(function () {
+          return hasard(rng) < fort * 0.7; }) };
+      case 'bateau-thesee': {
+        var changes = (e.traits || []).filter(function (t) {
+          return t.change; }).length;
+        var restants = (e.traits || []).map(function (t, i) {
+          return t.change ? -1 : i; }).filter(function (i) { return i >= 0; });
+        if (!restants.length) return { kind: 'stop' };
+        var risque = changes >= 3 ? 0.85 : changes === 2 ? 0.45 : 0.12;
+        if (niveauId === 'normal') risque += 0.15;
+        if (hasard(rng) < risque) return { kind: 'stop' };
+        return { trait: auHasard(restants, rng) };
+      }
+      case 'voile-ignorance': {
+        if (e.sousPhase === 'valeurs') {
+          var valeurs = niveauId === 'normal'
+            ? [2, 2, 2, 2, 1, 1] : [3, 2, 3, 1, 0, 1];
+          return { valeurs: valeurs };
+        }
+        if (e.sousPhase === 'lots') {
+          var nbJ = (vue.joueurs || []).length || 2;
+          var lots = Array.from({ length: nbJ }, function () { return []; });
+          [0, 2, 1, 3, 5, 4].forEach(function (bien, i) {
+            lots[i % nbJ].push(bien);
+          });
+          return { lots: lots };
+        }
+        var poidsBien = [5, 3, 5, 2, 1, 2];
+        var libresLots = (e.lots || []).map(function (lot, i) {
+          return { lot: i, biens: lot }; }).filter(function (x) {
+            return !Object.values(e.pris || {}).includes(x.lot); });
+        var choixLot = meilleur(niveauId, libresLots, function (x) {
+          return (x.biens || []).reduce(function (s, b) {
+            return s + (poidsBien[b] || 1); }, 0);
+        }, rng);
+        return { lot: choixLot ? choixLot.lot : 0 };
+      }
+      case 'pacte-poignard': {
+        var hist = e.historique || [];
+        var trahi = hist.some(function (h) {
+          return JSON.stringify(h).indexOf('poignard') >= 0; });
+        var pPoignard = niveauId === 'dieu' ? (trahi ? 0.85 : 0.45)
+          : niveauId === 'expert' ? (trahi ? 0.7 : 0.35) : 0.3;
+        return { choix: hasard(rng) < pPoignard ? 'poignard' : 'pacte' };
+      }
+      case 'avocat-absurde':
+        if (e.sousPhase === 'objections')
+          return { texte: sait2()
+            ? 'Et si on appliquait ta thèse à elle-même ?' : '' };
+        if (e.sousPhase === 'reponses')
+          return { reponses: (e.objections || []).map(function () {
+            return 'Justement : c’est la preuve que ma thèse tient.'; }) };
+        return { votes: (e.objections || []).map(function () {
+          return hasard(rng) < fort * 0.75; }) };
+      case 'grand-prix-inertie': {
+        var voiture = (e.voitures || {})[monId] || { x: 0, y: 0, vx: 0, vy: 0 };
+        var circuit = e.circuit || [];
+        var coupsGP = [];
+        [-1, 0, 1].forEach(function (dvx) {
+          [-1, 0, 1].forEach(function (dvy) {
+            var vx = voiture.vx + dvx, vy = voiture.vy + dvy;
+            var nx = voiture.x + vx, ny = voiture.y + vy;
+            var ligne = circuit[ny] || '';
+            var caseC = ligne[nx] || '#';
+            var sc = nx * 3 - Math.abs(vy) * 2;
+            if (caseC === '#') sc -= 100;
+            if (caseC === 'F') sc += 1000;
+            if (vx === 0 && vy === 0) sc -= 20;
+            coupsGP.push({ dvx: dvx, dvy: dvy, sc: sc });
+          });
+        });
+        var coupGP = meilleur(niveauId, coupsGP,
+          function (c) { return c.sc; }, rng);
+        return { dvx: coupGP.dvx, dvy: coupGP.dvy };
+      }
+      case 'bascule': {
+        var mesPoids = (e.poids && e.poids[monId]) || [1];
+        var coupsB = [];
+        mesPoids.forEach(function (poids) {
+          [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5].forEach(function (pos) {
+            if ((e.poses || {})[pos]) return;
+            var somme = (e.somme || 0) + poids * pos;
+            coupsB.push({ poids: poids, position: pos,
+              sc: -Math.abs(somme) - (Math.abs(somme) > 10 ? 100 : 0) });
+          });
+        });
+        if (!coupsB.length) return { poids: mesPoids[0], position: 1 };
+        var coupB = meilleur(niveauId, coupsB,
+          function (c) { return c.sc; }, rng);
+        return { poids: coupB.poids, position: coupB.position };
+      }
+      case 'court-circuit': {
+        var fils = e.fils || [], barres = e.barres || [];
+        var existe = function (a, b) {
+          var cle = Math.min(a, b) + '-' + Math.max(a, b);
+          return fils.includes(cle) || barres.includes(cle);
+        };
+        var coupsCC = [];
+        for (var i2 = 0; i2 < 25; i2++) {
+          [1, 5].forEach(function (pas) {
+            var j2 = i2 + pas;
+            if (j2 >= 25) return;
+            if (pas === 1 && i2 % 5 === 4) return;
+            if (existe(i2, j2)) return;
+            var avance = Math.max(i2 % 5, j2 % 5);
+            coupsCC.push({ de: i2, vers: j2, sc: avance * 2 + hasard(rng) });
+          });
+        }
+        if (!coupsCC.length) return { de: 0, vers: 1 };
+        var coupCC = meilleur(niveauId, coupsCC,
+          function (c) { return c.sc; }, rng);
+        return { de: coupCC.de, vers: coupCC.vers };
+      }
+      case 'laser-miroirs': {
+        /* Simulation du rayon : source case 12, direction droite. */
+        var simuler = function (grille) {
+          var x = 0, y = 2, dx = 1, dy = 0, touchees = 0, vus = {};
+          for (var pas = 0; pas < 80; pas++) {
+            x += dx; y += dy;
+            if (x < 0 || x >= 6 || y < 0 || y >= 6) break;
+            var idx = y * 6 + x;
+            if ((e.etoiles || []).includes(idx) &&
+                !(e.touchees || []).includes(idx)) touchees++;
+            var cle = idx + ':' + dx + ',' + dy;
+            if (vus[cle]) break;
+            vus[cle] = 1;
+            var m = grille[idx];
+            if (m === '/') { var t = dx; dx = -dy; dy = -t; }
+            else if (m === '\\') { var t2 = dx; dx = dy; dy = t2; }
+          }
+          return touchees;
+        };
+        var coupsL = [];
+        (e.grille || []).forEach(function (c, cell) {
+          if (c || cell % 6 === 0 || (e.etoiles || []).includes(cell)) return;
+          ['/', '\\'].forEach(function (miroir) {
+            var g = (e.grille || []).slice();
+            g[cell] = miroir;
+            coupsL.push({ cell: cell, miroir: miroir,
+              sc: simuler(g) * 10 + hasard(rng) });
+          });
+        });
+        if (!coupsL.length) return { kind: 'passer' };
+        var coupL = meilleur(niveauId, coupsL,
+          function (c) { return c.sc; }, rng);
+        if (coupL.sc < 1 && hasard(rng) < 0.4) return { kind: 'passer' };
+        return { cell: coupL.cell, miroir: coupL.miroir };
+      }
+      case 'flotte-ou-coule': {
+        var charge = e.charge || 0;
+        if (charge > 0 && monId !== e.dernierChargeur) {
+          var pCoule = charge >= 14 ? 0.9 : charge >= 11 ? 0.6
+            : charge >= 8 ? 0.3 : 0.08;
+          if (niveauId === 'normal') pCoule *= 0.7;
+          if (hasard(rng) < pCoule) return { kind: 'coule' };
+        }
+        var poidsC = niveauId === 'dieu' ? (charge >= 10 ? 1 : 3)
+          : niveauId === 'expert' ? 2 : 1 + Math.floor(hasard(rng) * 3);
+        return { kind: 'caisse', poids: poidsC };
+      }
+      case 'piege-couleur': {
+        if (e.sousPhase === 'pret') return { kind: 'go' };
+        var nomsC = ['rouge', 'bleu', 'vert', 'jaune', 'violet', 'orange'];
+        var carte = (e.cartes || [])[e.index] || { mot: 0, carre: 1 };
+        var juste = nomsC[carte.carre];
+        return { kind: 'repondre',
+          couleur: sait2() ? juste : nomsC[carte.mot] };
+      }
+      case 'valise-fantome': {
+        var seq = (e.sequence || []).slice();
+        var objets = ['clé', 'ballon', 'mangue', 'chapeau', 'livre',
+          'parapluie', 'guitare', 'lunettes', 'bouteille', 'carte',
+          'montre', 'fleur'];
+        var libreObj = objets.filter(function (o) {
+          return !seq.includes(o); });
+        if (niveauId === 'normal' && seq.length > 3 && hasard(rng) < 0.35)
+          seq.splice(Math.floor(hasard(rng) * seq.length), 1);
+        seq.push(auHasard(libreObj, rng) || 'objet');
+        return { sequence: seq };
+      }
+      case 'ton-cache':
+        if (e.sousPhase === 'jeu') return { kind: 'dit' };
+        return { emotion: auHasard(
+          ['joie', 'colère', 'peur', 'tristesse', 'surprise', 'ennui'], rng) };
+      case 'ancre':
+        if (e.sousPhase === 'ancre') {
+          var vrai = e.prive && e.prive.nombre;
+          return { nombre: vrai
+            ? Math.max(5, Math.round(vrai * (hasard(rng) < 0.5 ? 0.45 : 1.8)))
+            : 50 };
+        }
+        /* Estimation : l'ancre influence, Dieu s'en détache. */
+        var centre = 50;
+        var melange = niveauId === 'dieu' ? 0.1
+          : niveauId === 'expert' ? 0.3 : 0.55;
+        var estimation = centre * (1 - melange) + (e.ancre || centre) * melange;
+        return { nombre: Math.max(5, Math.round(
+          estimer(niveauId, estimation, rng))) };
+      case 'dans-ta-tete':
+        if (e.sousPhase === 'options')
+          return { texte: auHasard(['Un voyage surprise', 'Un repas de fête',
+            'Une journée à la plage', 'Un concert', 'Un nouveau vélo',
+            'Une soirée cinéma'], rng) };
+        if (e.sousPhase === 'choix')
+          return { option: Math.floor(hasard(rng) *
+              Math.max(1, (e.options || []).length)),
+            indice: indiceBot(rng) };
+        return { option: Math.floor(hasard(rng) *
+          Math.max(1, (e.options || []).length)) };
+      default:
+        return null;
+    }
+  }
+
   var api = {
     NOM: 'Super i', NIVEAUX: NIVEAUX, niveau: niveau, sait: sait,
     delai: delai, choisir: choisir, estimer: estimer, voter: voter,
     encherir: encherir, phrase: phrase, stats: stats,
-    ouvrir: ouvrir, fermer: fermer,
+    ouvrir: ouvrir, fermer: fermer, meilleur: meilleur,
+    choixNiveau: choixNiveau, sauverNiveau: sauverNiveau,
+    actionEsprit: actionEsprit, indiceBot: indiceBot,
     _test: { questionsDepuisBanques: questionsDepuisBanques,
       enregistrer: enregistrer },
   };

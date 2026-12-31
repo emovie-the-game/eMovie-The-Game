@@ -703,6 +703,283 @@
   function nouvellesStats() {
     return S.joueurs.map(function () { return { bonnes: 0, mauvaises: 0, gagnes: 0, perdus: 0 }; });
   }
+
+  /* ---------- Super i : bot natif dans tous les mini-jeux ----------
+     S.bots = { indexJoueur: 'normal'|'expert'|'dieu' }.
+     Décisions via global.EMOVIE_BOT_SUPERI (bot-superi.js) quand il
+     est chargé ; secours local identique sinon, pour que Super i
+     reste jouable même si le script du bot n'a pas encore chargé.
+     Dieu : quasi parfait et éclair · Expert : très fort ·
+     Normal : fort mais lent et faillible. Aucun faux bot : chaque
+     moteur ci-dessous fait jouer Super i par ses vraies actions,
+     et ses choix secrets ne sont jamais affichés à l'écran. */
+  var NIVEAUX_BOT_SECOURS = {
+    normal: { id:'normal', nom:'Normal', icone:'🟢', precision:0.68,
+      delaiMin:1100, delaiMax:2400, erreurEstimation:0.30, agressivite:0.55 },
+    expert: { id:'expert', nom:'Expert', icone:'🟠', precision:0.88,
+      delaiMin:600, delaiMax:1300, erreurEstimation:0.10, agressivite:0.85 },
+    dieu: { id:'dieu', nom:'Dieu', icone:'👑', precision:0.995,
+      delaiMin:280, delaiMax:650, erreurEstimation:0.015, agressivite:1 }
+  };
+  function botApi() { return global.EMOVIE_BOT_SUPERI || null; }
+  function niveauxBot() {
+    var B = botApi();
+    return (B && B.NIVEAUX) || NIVEAUX_BOT_SECOURS;
+  }
+  function niveauBotDe(i) { return (S && S.bots) ? S.bots[i] : null; }
+  function estBot(i) { return !!niveauBotDe(i); }
+  function infoBot(i) {
+    var niv = niveauxBot();
+    return niv[niveauBotDe(i)] || niv.normal;
+  }
+  function choixNiveauBot() {
+    var B = botApi();
+    if (B && B.choixNiveau) return B.choixNiveau();
+    try {
+      var memo = JSON.parse(global.localStorage.getItem('emovie-superi-choix') || 'null');
+      if (memo && niveauxBot()[memo.niveau]) return memo.niveau;
+    } catch (e) {}
+    return 'normal';
+  }
+  function sauverNiveauBot(id) {
+    var B = botApi();
+    if (B && B.sauverNiveau) { B.sauverNiveau(id); return; }
+    try { global.localStorage.setItem('emovie-superi-choix',
+      JSON.stringify({ niveau: id })); } catch (e) {}
+  }
+  function delaiBot(i, facteur) {
+    var B = botApi(), niv = niveauBotDe(i) || 'normal', d;
+    if (B && B.delai) d = B.delai(niv);
+    else { var n = infoBot(i);
+      d = n.delaiMin + Math.random() * (n.delaiMax - n.delaiMin); }
+    return Math.max(120, Math.round(d * (facteur || 1)));
+  }
+  /* Le bot sait-il ? facteur < 1 = connaissance partielle (ex. indice
+     encore flou), > 1 plafonné à la précision du niveau. */
+  function saitBot(i, facteur) {
+    var p = infoBot(i).precision * (facteur == null ? 1 : facteur);
+    if (facteur == null) {
+      var B = botApi();
+      if (B && B.sait) return B.sait(niveauBotDe(i) || 'normal');
+    }
+    return Math.random() < Math.min(0.999, p);
+  }
+  function choixBot(i, nbOptions, indexCorrect) {
+    var B = botApi(), niv = niveauBotDe(i) || 'normal';
+    if (B && B.choisir) return B.choisir(niv, nbOptions, indexCorrect);
+    if (nbOptions <= 1 || saitBot(i)) return indexCorrect;
+    var faux = [];
+    for (var k = 0; k < nbOptions; k++) if (k !== indexCorrect) faux.push(k);
+    return faux[Math.floor(Math.random() * faux.length)];
+  }
+  function meilleurBot(i, options, scoreFn) {
+    if (!options || !options.length) return null;
+    var notes = options.map(function (o, k) {
+      var sc = 0; try { sc = scoreFn(o, k) || 0; } catch (e) {}
+      return { o: o, sc: sc };
+    }).sort(function (a, b) { return b.sc - a.sc; });
+    /* Meilleur coup avec probabilité = précision du niveau
+       (Dieu 99,5 % d'argmax), sinon un coup inférieur au hasard
+       pondéré vers le haut du classement. Volontairement local :
+       la distribution de rang de BOT.meilleur rend Dieu quasi
+       uniforme quand il y a beaucoup d'options. */
+    if (notes.length === 1 || saitBot(i)) return notes[0].o;
+    var p = infoBot(i).precision, r = Math.random(), cumul = 0;
+    for (var k = 1; k < notes.length; k++) {
+      cumul += Math.pow(p, k - 1) * (1 - p) /
+        (1 - Math.pow(p, notes.length - 1) || 1);
+      if (r <= cumul) return notes[k].o;
+    }
+    return notes[notes.length - 1].o;
+  }
+  function estimerBot(i, vraieValeur) {
+    var B = botApi(), niv = niveauBotDe(i) || 'normal';
+    if (B && B.estimer) return B.estimer(niv, vraieValeur);
+    var ecart = (Math.random() * 2 - 1) * infoBot(i).erreurEstimation;
+    var v = vraieValeur * (1 + ecart);
+    return Math.abs(vraieValeur) >= 100 ? Math.round(v) :
+      Math.round(v * 10) / 10;
+  }
+  function hasardBot(liste) {
+    return liste && liste.length
+      ? liste[Math.floor(Math.random() * liste.length)] : null;
+  }
+  /* Action différée du bot : annulée si l'écran change (montrer
+     nettoie les minuteurs) ou si la partie est fermée. */
+  function botApres(i, fn, facteur) {
+    return apres(delaiBot(i, facteur), function () {
+      if (S && estBot(i)) fn();
+    });
+  }
+  /* Écran d'attente sans aucun secret : remplace le passe-l'appareil
+     et les écrans de choix secret quand c'est Super i qui joue. */
+  function botReflechit(i, texte, suite, facteur) {
+    var n = infoBot(i);
+    montrer('<div class="mj-secret"><div class="mj-gros">🤖</div>' +
+      '<h2>' + esc(S.joueurs[i]) + ' réfléchit…</h2>' +
+      '<p class="mj-note">' + n.icone + ' Niveau ' + n.nom +
+      (texte ? ' · ' + esc(texte) : '') + '</p></div>');
+    apres(delaiBot(i, facteur), function () { if (S) suite(); });
+  }
+  /* Tour public du bot : l'écran du jeu reste visible (aucun secret),
+     mais les contrôles sont verrouillés le temps qu'il joue, pour
+     que personne ne joue à sa place. */
+  function verrouillerPourBot(d, i, selecteurs) {
+    d.querySelectorAll(selecteurs).forEach(function (b) { b.disabled = true; });
+    var note = document.createElement('p');
+    note.className = 'mj-note mj-bot-note';
+    note.textContent = '🤖 ' + S.joueurs[i] + ' (' + infoBot(i).nom +
+      ') réfléchit…';
+    var zone = d.querySelector('#mj-msg');
+    if (zone && !zone.innerHTML) zone.appendChild(note);
+    else { var wrap = d.querySelector('.mj-wrap');
+      if (wrap) wrap.appendChild(note); }
+  }
+  /* Course au buzzer : chaque bot programme son buzz ; le garde
+     (peut) annule si un humain a buzzé entre-temps ou si la manche
+     est résolue. Le premier buzz gagne, comme entre humains. */
+  function programmerBuzzBots(indices, peut, buzz) {
+    indices.forEach(function (i) {
+      if (!estBot(i)) return;
+      botApres(i, function () { if (peut(i)) buzz(i); });
+    });
+  }
+  /* Indices écrits de Super i maître des indices (Mot Interdit) :
+     aucun ne contient le mot ni un mot interdit (vérifié par les
+     tests) ; du plus vague au plus précis. */
+  var INDICES_MOT_BOT = {
+    'Batman': ['Héros de bande dessinée qui agit la nuit',
+      'Il protège sa ville avec des gadgets, sans super-pouvoir',
+      'Costume noir, oreilles pointues, il sort quand il fait sombre'],
+    'Harry Potter': ['Jeune héros d’une saga de livres et de films',
+      'Il porte des lunettes rondes et va dans une école très spéciale',
+      'Son histoire commence quand il découvre qu’il n’est pas un enfant ordinaire'],
+    'Michael Jackson': ['Chanteur américain devenu une légende mondiale',
+      'Ses clips ont révolutionné la musique pop',
+      'Il a commencé enfant, avec ses frères'],
+    'Titanic': ['Film culte de 1997, grande histoire d’amour',
+      'Un paquebot géant, une traversée qui tourne mal',
+      'La chanson du film est devenue mondiale'],
+    'Naruto': ['Héros d’animé blond qui rêve de devenir le plus fort de son village',
+      'Il porte souvent une tenue orange',
+      'Il ne renonce jamais, c’est sa devise'],
+    'Shakira': ['Artiste latino très connue dans le monde entier',
+      'Elle chante en espagnol et en anglais',
+      'Un de ses tubes a marqué une Coupe du monde'],
+    'Spider-Man': ['Héros de bande dessinée qui se balance entre les immeubles',
+      'Un adolescent ordinaire devenu héros après une morsure',
+      'Costume rouge et bleu, masque intégral'],
+    'Bob Marley': ['Musicien des Caraïbes devenu un symbole mondial de paix',
+      'Ses chansons parlent de liberté et d’unité',
+      'Il jouait de la guitare avec son groupe, les Wailers'],
+    'Le Roi Lion': ['Film d’animation Disney très célèbre',
+      'Un jeune prince doit reprendre sa place après un drame familial',
+      'Les animaux de la brousse chantent dans ce film'],
+    'Beyoncé': ['Artiste américaine, ancienne membre d’un groupe de filles',
+      'Ses concerts sont de grands spectacles',
+      'Elle a sorti un album visuel très célèbre'],
+    'One Piece': ['Série d’aventure sur les mers, très longue',
+      'Un équipage navigue d’île en île',
+      'Le héros a le corps élastique'],
+    'Dragon Ball': ['Animé de combats très célèbre',
+      'Les héros s’entraînent et deviennent toujours plus forts',
+      'On y lance des attaques d’énergie spectaculaires'],
+    'Stromae': ['Artiste francophone au style très reconnaissable',
+      'Ses textes parlent de la vie moderne avec ironie',
+      'Il a fait une longue pause avant de revenir avec un album'],
+    'FIFA / Coupe du monde': ['Grande compétition sportive entre nations',
+      'Elle revient à intervalle régulier, l’été ou l’hiver',
+      'Des milliards de spectateurs la regardent'],
+    'Netflix': ['Plateforme de vidéo à la demande',
+      'On y regarde des contenus en ligne, sur téléphone ou télé',
+      'Son logo est une grande lettre sur fond sombre'],
+    'Instagram': ['Application de partage d’images',
+      'On y suit des comptes et on y publie des moments de sa journée',
+      'Elle appartient au même groupe que Facebook'],
+    'Volcan': ['Relief qui peut projeter de la roche en fusion',
+      'Certains sont endormis, d’autres actifs',
+      'On en trouve beaucoup autour du Pacifique'],
+    'Photosynthèse': ['Processus qui nourrit les végétaux',
+      'Il produit l’air que nous respirons',
+      'Il se passe dans les parties vertes des végétaux'],
+    'Pyramide': ['Monument géométrique à base carrée',
+      'Certaines sont très anciennes et immenses',
+      'On en trouve aussi en Amérique latine'],
+    'Boussole': ['Instrument utilisé par les voyageurs et les marins',
+      'Il aide à ne pas se perdre en forêt ou en mer',
+      'Son invention vient de Chine'],
+    'Caméléon': ['Animal qui se fond dans son décor',
+      'Il regarde dans deux sens à la fois',
+      'Il attrape les insectes de très loin'],
+    'Télescope': ['Instrument pour regarder très loin dans le ciel',
+      'Galilée en a utilisé un célèbre',
+      'Certains sont en orbite autour de la Terre'],
+    'Sahara': ['Immense étendue aride, presque aussi grande que les États-Unis',
+      'Il y pleut très rarement',
+      'Des caravanes le traversaient autrefois'],
+    'Citadelle Laferrière': ['Immense construction militaire en altitude',
+      'Elle domine la plaine du Nord',
+      'Patrimoine mondial de l’UNESCO'],
+    'Gravité': ['Force invisible qui nous maintient au sol',
+      'Elle fait tourner la Lune autour de nous',
+      'Sans elle, tout flotterait'],
+    'Baleine': ['Plus grand animal de la planète',
+      'Elle respire à la surface puis plonge longtemps',
+      'Son chant traverse de grandes distances sous l’eau'],
+    'Équateur': ['Repère imaginaire qui fait le tour du globe',
+      'Il y fait chaud presque toute l’année',
+      'Le jour et la nuit y durent presque pareil'],
+    'Vaccin': ['Protection médicale contre certaines infections',
+      'Il apprend au corps à se défendre',
+      'On le reçoit souvent dès l’enfance'],
+    'Archipel': ['Ensemble de terres entourées d’eau',
+      'Les Maldives en sont un exemple',
+      'On y voyage souvent en bateau'],
+    'Météore': ['Phénomène lumineux de la nuit',
+      'On fait un vœu quand on en voit un',
+      'C’est un petit corps qui brûle en entrant dans l’air'],
+    'Fossile': ['Reste très vieux conservé dans la pierre',
+      'Les paléontologues les étudient',
+      'On en trouve dans les couches du sol'],
+    'Marée': ['Mouvement régulier du niveau de l’eau sur les côtes',
+      'Elle monte puis descend, environ deux fois par jour',
+      'Les pêcheurs consultent ses horaires']
+  };
+  /* Indice d’Undercover de Super i : décrit son mot sans le dire. */
+  var INDICES_UNDERCOVER_BOT = {
+    'Chat': 'Animal domestique qui miaule',
+    'Tigre': 'Grand félin rayé, très dangereux',
+    'Café': 'Boisson chaude du matin, bien corsée',
+    'Thé': 'On le boit chaud, souvent avec du miel',
+    'Plage': 'Sable, serviette et baignade',
+    'Piscine': 'On y nage, mais sans vagues',
+    'Guitare': 'Instrument à six cordes',
+    'Violon': 'Instrument à archet, très aigu',
+    'Football': 'Sport collectif au ballon rond',
+    'Basket': 'On y marque dans un panier en hauteur',
+    'Cinéma': 'Grande salle, écran géant, pop-corn',
+    'Théâtre': 'Des acteurs jouent en direct sur scène',
+    'Lune': 'Elle brille la nuit dans le ciel',
+    'Soleil': 'Il nous éclaire et nous chauffe le jour',
+    'Pizza': 'Plat italien rond, pâte et fromage',
+    'Burger': 'Sandwich chaud avec un steak dedans',
+    'Avion': 'Il vole très haut avec des passagers',
+    'Hélicoptère': 'Il décolle à la verticale, avec des pales',
+    'Roi': 'Il porte une couronne et règne',
+    'Président': 'Il dirige un pays, élu pour un mandat',
+    'Dragon': 'Créature légendaire qui crache du feu',
+    'Dinosaure': 'Animal préhistorique disparu',
+    'Neige': 'Blanche et froide, elle tombe en hiver',
+    'Pluie': 'Elle tombe du ciel et mouille tout',
+    'Livre': 'On tourne ses pages pour lire',
+    'Film': 'On le regarde sur un écran',
+    'École': 'Les enfants y apprennent à lire',
+    'Université': 'On y étudie après le bac',
+    'Voiture': 'Quatre roues, on conduit sur la route',
+    'Moto': 'Deux roues et un casque',
+    'Mer': 'Grande étendue d’eau salée',
+    'Lac': 'Eau douce entourée de terres'
+  };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
     return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
   function el() { return document.getElementById('mj20'); }
@@ -887,7 +1164,15 @@
         '#mj20 .mj-sd-cible{border-color:rgba(255,46,77,.55)}#mj20 .mj-sd-mult{background:linear-gradient(90deg,#D90429,#FF2E4D)}' +
         '#mj20 .mj-sd-ini{background:rgba(217,4,41,.3);box-shadow:inset 0 0 0 1px rgba(255,46,77,.55)}' +
         '#mj20 .mj-podium button.premier{background:linear-gradient(135deg,rgba(217,4,41,.4),rgba(255,255,255,.05));outline:2px solid #FF2E4D}' +
-        '#mj20 .mj-quitter{display:block;width:100%;margin:18px 0 0}';
+        '#mj20 .mj-quitter{display:block;width:100%;margin:18px 0 0}' +
+        '#mj20 .mj-joueur-ligne{display:flex;gap:8px;align-items:center;margin:6px 0}' +
+        '#mj20 .mj-joueur-ligne label{flex:1}#mj20 .mj-joueur-ligne input{margin:2px 0}' +
+        '#mj20 .mj-retirer{flex:0 0 48px;min-height:48px;border-radius:14px;border:1px solid rgba(255,46,77,.55);background:#171717;color:#fff;font-size:17px;cursor:pointer}' +
+        '#mj20 .mj-bot-panel{padding:14px;border-radius:20px;background:linear-gradient(160deg,rgba(217,4,41,.20),rgba(255,255,255,.04));border:1px solid rgba(255,46,77,.55);margin:12px 0}' +
+        '#mj20 .mj-bot-chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}' +
+        '#mj20 .mj-chip{flex:1;min-height:48px;padding:10px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:#171717;color:#fff;font-weight:850;font-size:15px;cursor:pointer}' +
+        '#mj20 .mj-chip.actif{background:linear-gradient(135deg,#FF2E4D,#D90429);border-color:#FF2E4D;box-shadow:0 0 14px rgba(217,4,41,.45)}' +
+        '#mj20 .mj-bot-note{font-weight:800}';
 
       document.head.appendChild(st);
       /* Anti-double-clic : un bouton d'action ne répond qu'une fois par
@@ -905,7 +1190,7 @@
           e.preventDefault(); e.stopPropagation(); return;
         }
         if (b.matches('.mj-grille16 button,#mj-ajouter,#mj-net,#mj-ecouter,' +
-            '#mj-envoyer,#mj-question,#mj-val,#mj-faute,[data-m],[data-zone],[data-mj-filtre],[data-mj-dispo],[data-mj-dispo-tous],[data-favori],[data-avis-aime],[data-avis-note],#mj-online')) return;
+            '#mj-envoyer,#mj-question,#mj-val,#mj-faute,[data-m],[data-zone],[data-mj-filtre],[data-mj-dispo],[data-mj-dispo-tous],[data-favori],[data-avis-aime],[data-avis-note],#mj-online,#mj-ajouter-bot,[data-mj-retirer],[data-mj-niveau-bot]')) return;
         if (b.dataset.mjClique) { e.preventDefault(); e.stopPropagation(); return; }
         b.dataset.mjClique = '1';
       }, true);
@@ -932,7 +1217,8 @@
   }
   function scoresHtml() {
     return '<div class="mj-scores">' + S.joueurs.map(function (j, i) {
-      return '<span class="' + (S.tour === i ? 'actif' : '') + '">' + esc(j) + ' · ' + S.scores[i] + '</span>';
+      return '<span class="' + (S.tour === i ? 'actif' : '') + '">' + esc(j) +
+        (estBot(i) ? ' 🤖' + infoBot(i).icone : '') + ' · ' + S.scores[i] + '</span>';
     }).join('') + '</div>';
   }
   /* Étape 5a : filtre de disponibilité + favoris. Tous ces
@@ -1039,81 +1325,175 @@
   }
   function lobby(jeuId, soiree5, filtreSoiree) {
     var jeu = jeuId ? PAR_ID[jeuId] : null;
-    var noms = nomsLocaux();
+    var noms = nomsLocaux().filter(function (n) {
+      return !/^Super i( \d+)?$/.test(n); });
+    if (!noms.length) noms = ['Joueur 1'];
     var max = jeu ? jeu.max : 4, min = jeu ? jeu.min : 2;
-    while (noms.length < min) noms.push('Joueur ' + (noms.length + 1));
+    /* Entrées du lobby : humains éditables + Super i (plusieurs bots
+       possibles, dans la limite max du jeu). Retirer un humain permet
+       le vrai solo : 1 humain + Super i, même dans les jeux à 2. */
+    var entrees = noms.slice(0, Math.max(1, Math.min(max, noms.length)))
+      .map(function (n) { return { nom: n, bot: null }; });
+    var niveauChoisi = choixNiveauBot();
+    var manchesChoisi = 5, message = '';
     var cg = jeu && (jeu.univers === 'connaissance' || jeu.id.indexOf('top10-') === 0 || jeu.id.indexOf('antidraft-') === 0);
     var regles = soiree5
       ? ['🎯 5 mini-jeux tirés au sort, sans répétition, chacun avec ses règles.',
          '⭐ Chaque jeu donne des points de classement : 1er 5 · 2e 3 · 3e 2 · 4e 1 (partagés en cas d’égalité).',
          '🏆 Cérémonie finale : le plus de points de classement gagne la soirée.']
       : (REGLES[jeuId] || ['🎯 ' + jeu.regle]);
-    var d = montrer('<h2>' + (soiree5
-        ? (filtreSoiree === 'connaissance' ? '🧠 Soirée Connaissance générale' : '🎉 Soirée jeux')
-        : jeu.icone + ' ' + esc(jeu.nom)) + '</h2>' +
-      '<div class="mj-meta"><span>📱 Un téléphone</span><span>👥 ' + min + '–' + max +
-      ' joueurs</span>' + (jeu ? '<span>⏱ ' + jeu.duree + '</span>' : '<span>🎮 5 jeux</span>') + '</div>' +
-      '<div class="mj-regles">' + regles.map(function (r) {
-        return '<p>' + esc(r) + '</p>'; }).join('') + '</div>' +
-      '<div id="mj-joueurs">' + noms.slice(0, Math.max(min, Math.min(max, noms.length))).map(function (n, i) {
-        return '<label>Joueur ' + (i + 1) + '<input class="mj-nom" maxlength="20" value="' + esc(n) + '"></label>';
-      }).join('') + '</div>' +
-      '<button class="mj-btn alt" id="mj-ajouter">＋ Ajouter un joueur</button>' +
-      (cg || soiree5 ? '' :
-        '<label>Manches<select id="mj-manches"><option value="3">3 — éclair</option>' +
-        '<option value="5" selected>5 — classique</option><option value="10">10 — longue</option></select></label>') +
-      '<br><button class="mj-btn" id="mj-lancer">▶ Jouer en local</button>' +
-      ((jeu && jeu.univers === 'connaissance') ||
-        (soiree5 && filtreSoiree === 'connaissance')
-        ? '<button class="mj-btn alt" id="mj-online">🌐 En ligne — salon par code</button><div id="mj-msg"></div>'
-        : jeu && (jeu.id.indexOf('top10-') === 0 || jeu.id.indexOf('antidraft-') === 0 || jeu.id.indexOf('sans-depasser-') === 0)
-        ? '<button class="mj-btn alt" id="mj-online-bientot">🌐 En ligne</button><div id="mj-msg"></div>' : '') +
-      '<button class="mj-btn alt" id="mj-retour">Retour aux jeux</button>');
-    var btnOnline = d.querySelector('#mj-online');
-    if (btnOnline) btnOnline.onclick = function () {
-      var idOnline = soiree5 ? 'soiree-connaissance' : jeu.id;
-      if (global.EMOVIE_CG_ONLINE) global.EMOVIE_CG_ONLINE.ouvrir(idOnline);
-      else d.querySelector('#mj-msg').innerHTML =
-        '<p class="mj-note">🌐 Salons en ligne indisponibles. Vérifie ta connexion.</p>';
-    };
-    var btnBientot = d.querySelector('#mj-online-bientot');
-    if (btnBientot) btnBientot.onclick = function () {
-      d.querySelector('#mj-msg').innerHTML =
-        '<p class="mj-note">🌐 En ligne bientôt — joue en local pour l’instant.</p>'; };
-    d.querySelector('#mj-retour').onclick = function () {
-      ouvrir(jeu ? jeu.univers : (filtreSoiree || 'tous'), dispoCourant); };
-    d.querySelector('#mj-ajouter').onclick = function () {
-      var z = d.querySelector('#mj-joueurs');
-      if (z.children.length >= max) return;
-      var l = document.createElement('label');
-      l.innerHTML = 'Joueur ' + (z.children.length + 1) +
-        '<input class="mj-nom" maxlength="20" value="Joueur ' + (z.children.length + 1) + '">';
-      z.appendChild(l);
-    };
-    d.querySelector('#mj-lancer').onclick = function () {
-      var joueurs = Array.prototype.map.call(d.querySelectorAll('.mj-nom'),
-        function (i) { return i.value.trim(); }).filter(Boolean);
-      if (joueurs.length < min) joueurs = joueurs.concat(noms.slice(joueurs.length, min));
-      try { global.localStorage.setItem('qiduel-joueurs-locaux', JSON.stringify(joueurs)); } catch (e) {}
+    function synchroniser(d) {
+      d.querySelectorAll('.mj-nom').forEach(function (input) {
+        var e = entrees[Number(input.dataset.index)];
+        if (e && !e.bot) e.nom = input.value;
+      });
       var sel = d.querySelector('#mj-manches');
-      var manches = sel ? Number(sel.value) : 5;
-      if (soiree5) {
-        var pool = JEUX.filter(function (j) {
-          return j.min <= joueurs.length && j.max >= joueurs.length &&
-            (filtreSoiree !== 'connaissance' || j.univers === 'connaissance'); });
-        S = { joueurs: joueurs, scores: joueurs.map(function () { return 0; }), tour: 0,
-          soiree: melanger(pool).slice(0, 5), soireeIdx: 0, manches: 3,
-          soireeScores: joueurs.map(function () { return 0; }),
-          soireeFiltre: filtreSoiree || 'tous' };
-        S.stats = nouvellesStats();
-        lancerJeu(S.soiree[0].id, false);
-      } else {
-        S = { joueurs: joueurs, scores: joueurs.map(function () { return 0; }), tour: 0,
-          soiree: null, manches: manches };
-        S.stats = nouvellesStats();
-        lancerJeu(jeuId, false);
-      }
-    };
+      if (sel) manchesChoisi = Number(sel.value);
+    }
+    function dessiner() {
+      var niv = niveauxBot();
+      var d = montrer('<h2>' + (soiree5
+          ? (filtreSoiree === 'connaissance' ? '🧠 Soirée Connaissance générale' : '🎉 Soirée jeux')
+          : jeu.icone + ' ' + esc(jeu.nom)) + '</h2>' +
+        '<div class="mj-meta"><span>📱 Un téléphone</span><span>👥 ' + min + '–' + max +
+        ' joueurs</span>' + (jeu ? '<span>⏱ ' + jeu.duree + '</span>' : '<span>🎮 5 jeux</span>') +
+        (entrees.some(function (e) { return e.bot; })
+          ? '<span>🤖 Super i joue tout seul</span>' : '') + '</div>' +
+        '<div class="mj-regles">' + regles.map(function (r) {
+          return '<p>' + esc(r) + '</p>'; }).join('') + '</div>' +
+        '<div id="mj-joueurs">' + entrees.map(function (e, i) {
+          return '<div class="mj-joueur-ligne"><label>' +
+            (e.bot ? '🤖 Super i · ' + niv[e.bot].icone + ' ' + niv[e.bot].nom
+                   : 'Joueur ' + (i + 1)) +
+            '<input class="mj-nom" data-index="' + i + '" maxlength="20" value="' +
+            esc(e.nom) + '"' + (e.bot ? ' disabled' : '') + '></label>' +
+            (entrees.length > 1
+              ? '<button class="mj-retirer" type="button" data-mj-retirer="' + i +
+                '" aria-label="Retirer ' + esc(e.nom) + '">✕</button>' : '') +
+            '</div>';
+        }).join('') + '</div>' +
+        '<button class="mj-btn alt" id="mj-ajouter"' +
+        (entrees.length >= max ? ' disabled' : '') + '>＋ Ajouter un joueur</button>' +
+        '<div class="mj-bot-panel"><b>🤖 Super i, le bot</b>' +
+        '<p class="mj-note">Ajoute-le pour jouer en solo ou compléter la partie : ' +
+        'il joue vraiment, tout seul, dans ce jeu.</p>' +
+        '<div class="mj-bot-chips" role="group" aria-label="Niveau de Super i">' +
+        Object.keys(niv).map(function (id) {
+          return '<button class="rech-chip mj-chip' +
+            (niveauChoisi === id ? ' actif' : '') + '" type="button" ' +
+            'data-mj-niveau-bot="' + id + '" aria-pressed="' +
+            (niveauChoisi === id) + '">' + niv[id].icone + ' ' +
+            niv[id].nom + '</button>';
+        }).join('') + '</div>' +
+        '<button class="mj-btn" id="mj-ajouter-bot"' +
+        (entrees.length >= max ? ' disabled' : '') +
+        '>🤖 Ajouter Super i</button>' +
+        (entrees.length >= max
+          ? '<p class="mj-note">Partie pleine (' + max + ' max) : retire un joueur pour ajouter Super i.</p>'
+          : '') + '</div>' +
+        (message ? '<p class="mj-note" role="alert">' + esc(message) + '</p>' : '') +
+        (cg || soiree5 ? '' :
+          '<label>Manches<select id="mj-manches">' +
+          [3, 5, 10].map(function (m) {
+            return '<option value="' + m + '"' +
+              (manchesChoisi === m ? ' selected' : '') + '>' + m +
+              (m === 3 ? ' — éclair' : m === 5 ? ' — classique' : ' — longue') +
+              '</option>';
+          }).join('') + '</select></label>') +
+        '<br><button class="mj-btn" id="mj-lancer">▶ Jouer en local</button>' +
+        ((jeu && jeu.univers === 'connaissance') ||
+          (soiree5 && filtreSoiree === 'connaissance')
+          ? '<button class="mj-btn alt" id="mj-online">🌐 En ligne — salon par code</button><div id="mj-msg"></div>'
+          : jeu && (jeu.id.indexOf('top10-') === 0 || jeu.id.indexOf('antidraft-') === 0 || jeu.id.indexOf('sans-depasser-') === 0)
+          ? '<button class="mj-btn alt" id="mj-online-bientot">🌐 En ligne</button><div id="mj-msg"></div>' : '') +
+        '<button class="mj-btn alt" id="mj-retour">Retour aux jeux</button>');
+      var btnOnline = d.querySelector('#mj-online');
+      if (btnOnline) btnOnline.onclick = function () {
+        var idOnline = soiree5 ? 'soiree-connaissance' : jeu.id;
+        if (global.EMOVIE_CG_ONLINE) global.EMOVIE_CG_ONLINE.ouvrir(idOnline);
+        else d.querySelector('#mj-msg').innerHTML =
+          '<p class="mj-note">🌐 Salons en ligne indisponibles. Vérifie ta connexion.</p>';
+      };
+      var btnBientot = d.querySelector('#mj-online-bientot');
+      if (btnBientot) btnBientot.onclick = function () {
+        d.querySelector('#mj-msg').innerHTML =
+          '<p class="mj-note">🌐 En ligne bientôt — joue en local pour l’instant.</p>'; };
+      d.querySelector('#mj-retour').onclick = function () {
+        ouvrir(jeu ? jeu.univers : (filtreSoiree || 'tous'), dispoCourant); };
+      d.querySelector('#mj-ajouter').onclick = function () {
+        synchroniser(d);
+        if (entrees.length >= max) return;
+        entrees.push({ nom: 'Joueur ' + (entrees.length + 1), bot: null });
+        message = ''; dessiner();
+      };
+      d.querySelector('#mj-ajouter-bot').onclick = function () {
+        synchroniser(d);
+        if (entrees.length >= max) return;
+        var nom = 'Super i', k = 2;
+        while (entrees.some(function (e) { return e.nom === nom; })) {
+          nom = 'Super i ' + k; k++;
+        }
+        entrees.push({ nom: nom, bot: niveauChoisi });
+        message = ''; dessiner();
+      };
+      d.querySelectorAll('[data-mj-niveau-bot]').forEach(function (b) {
+        b.onclick = function () {
+          synchroniser(d);
+          niveauChoisi = b.dataset.mjNiveauBot;
+          sauverNiveauBot(niveauChoisi);
+          entrees.forEach(function (e) { if (e.bot) e.bot = niveauChoisi; });
+          dessiner();
+        };
+      });
+      d.querySelectorAll('[data-mj-retirer]').forEach(function (b) {
+        b.onclick = function () {
+          synchroniser(d);
+          var i = Number(b.dataset.mjRetirer);
+          var humains = entrees.filter(function (e) { return !e.bot; }).length;
+          if (!entrees[i].bot && humains <= 1) {
+            message = 'Il faut au moins un joueur humain.';
+            return dessiner();
+          }
+          entrees.splice(i, 1);
+          message = ''; dessiner();
+        };
+      });
+      d.querySelector('#mj-lancer').onclick = function () {
+        synchroniser(d);
+        if (entrees.length < min) {
+          message = 'Il faut au moins ' + min +
+            ' joueurs : ajoute un joueur ou 🤖 Super i.';
+          return dessiner();
+        }
+        var joueurs = entrees.map(function (e, i) {
+          return (e.nom || '').trim() || ('Joueur ' + (i + 1)); });
+        var bots = {};
+        entrees.forEach(function (e, i) { if (e.bot) bots[i] = e.bot; });
+        /* Les noms de Super i ne sont jamais sauvegardés comme
+           joueurs locaux : seuls les humains sont mémorisés. */
+        try { global.localStorage.setItem('qiduel-joueurs-locaux',
+          JSON.stringify(entrees.filter(function (e) { return !e.bot; })
+            .map(function (e) { return (e.nom || '').trim(); })
+            .filter(Boolean))); } catch (e) {}
+        if (soiree5) {
+          var pool = JEUX.filter(function (j) {
+            return j.min <= joueurs.length && j.max >= joueurs.length &&
+              (filtreSoiree !== 'connaissance' || j.univers === 'connaissance'); });
+          S = { joueurs: joueurs, scores: joueurs.map(function () { return 0; }), tour: 0,
+            soiree: melanger(pool).slice(0, 5), soireeIdx: 0, manches: 3,
+            soireeScores: joueurs.map(function () { return 0; }),
+            soireeFiltre: filtreSoiree || 'tous', bots: bots };
+          S.stats = nouvellesStats();
+          lancerJeu(S.soiree[0].id, false);
+        } else {
+          S = { joueurs: joueurs, scores: joueurs.map(function () { return 0; }), tour: 0,
+            soiree: null, manches: manchesChoisi, bots: bots };
+          S.stats = nouvellesStats();
+          lancerJeu(jeuId, false);
+        }
+      };
+    }
+    dessiner();
   }
   function finPartie(titre) {
     /* Soirée : les scores bruts du jeu sont convertis en points de
@@ -1180,6 +1560,12 @@
       ouvrir(S.jeuId && PAR_ID[S.jeuId] ? PAR_ID[S.jeuId].univers : 'tous', dispoCourant); };
   }
   function passeAppareil(joueur, suite, texte) {
+    /* Super i : pas de passe-l'appareil, pas d'écran secret affiché.
+       L'écran « réfléchit » ne révèle rien, puis le moteur exécute
+       l'action secrète du bot sans la montrer. */
+    if (estBot(joueur)) {
+      return botReflechit(joueur, texte || 'Choix secret…', suite);
+    }
     var d = montrer('<div class="mj-secret"><div class="mj-gros">📱</div>' +
       '<h2>Passe l’appareil à ' + esc(S.joueurs[joueur]) + '</h2>' +
       '<p class="mj-note">' + esc(texte || 'Les autres ne regardent pas !') + '</p>' +
@@ -1241,6 +1627,14 @@
     function manche() {
       if (qi >= questions.length) return finPartie(titre);
       var q = questions[qi], debut = Date.now(), bloque = {}, resolue = false;
+      var phase = 'buzz', jetonBuzz = 0; /* course Super i */
+      function programmerBots() {
+        var jeton = ++jetonBuzz;
+        programmerBuzzBots(S.joueurs.map(function (_, x) { return x; }),
+          function (i) { return phase === 'buzz' && !resolue &&
+            !bloque[i] && jeton === jetonBuzz; },
+          function (i) { repondre(i); });
+      }
       var d = montrer('<h2>' + titre + '</h2>' + scoresHtml() +
         '<p class="mj-note">Question ' + (qi + 1) + '/' + questions.length +
         ' · buzze, puis réponds en 8 s !</p>' +
@@ -1253,7 +1647,7 @@
       d.querySelectorAll('[data-buzz]').forEach(function (b) {
         b.onclick = function () { repondre(Number(b.dataset.buzz)); }; });
       function terminer(html) {
-        resolue = true;
+        resolue = true; phase = 'fini'; jetonBuzz++;
         var zone = d.querySelector('#mj-zone');
         zone.innerHTML = html + '<button class="mj-btn" id="mj-suite">Suivant →</button>';
         d.querySelector('#mj-suite').onclick = function () { qi++; manche(); };
@@ -1267,15 +1661,18 @@
           terminer('<p role="status" class="mj-feedback mauvais">' + message +
             ' Personne n’a trouvé. Réponse : <b>' + esc(q[1][q[2]]) + '</b>. ' + esc(q[3] || '') + '</p>');
         } else {
+          phase = 'buzz';
           d.querySelector('#mj-zone').innerHTML =
             '<p role="status" class="mj-feedback mauvais">' + message + ' −' + penalite +
             ' pts. Un autre peut voler la question en buzzant.</p>';
           d.querySelectorAll('[data-buzz]').forEach(function (bb) {
             bb.disabled = !!bloque[Number(bb.dataset.buzz)]; });
+          programmerBots(); /* Super i peut voler la question */
         }
       }
       function repondre(joueur) {
-        if (resolue || bloque[joueur]) return;
+        if (resolue || bloque[joueur] || phase !== 'buzz') return;
+        phase = 'reponse'; jetonBuzz++;
         d.querySelectorAll('[data-buzz]').forEach(function (bb) { bb.disabled = true; });
         var zone = d.querySelector('#mj-zone');
         var secondes = 8, fini = false;
@@ -1296,11 +1693,10 @@
           if (secondes <= 0) { fini = true; clearInterval(timer);
             rater(joueur, '⏰ Temps écoulé pour ' + esc(S.joueurs[joueur]) + ' !'); }
         });
-        zone.querySelectorAll('[data-choix]').forEach(function (b) {
-          b.onclick = function () {
+        function choisirChoix(i) {
             if (fini || resolue) return;
+            var b = zone.querySelector('[data-choix="' + i + '"]');
             fini = true; clearInterval(timer);
-            var i = Number(b.dataset.choix);
             zone.querySelectorAll('[data-choix]').forEach(function (x) { x.disabled = true; });
             if (i === q[2]) {
               var bonus = Math.max(0, bonusMax - Math.floor((Date.now() - debut) / 300));
@@ -1312,9 +1708,20 @@
               b.classList.add('mauvais'); b.textContent = '✕ ' + b.textContent;
               rater(joueur, '❌ Mauvaise réponse, ' + esc(S.joueurs[joueur]) + ' est bloqué.');
             }
-          };
+        }
+        zone.querySelectorAll('[data-choix]').forEach(function (b) {
+          b.onclick = function () { choisirChoix(Number(b.dataset.choix)); };
         });
+        if (estBot(joueur)) {
+          /* Super i a buzzé : il répond seul, avant la fin des 8 s. */
+          zone.querySelectorAll('[data-choix]').forEach(function (x) {
+            x.disabled = true; });
+          botApres(joueur, function () {
+            choisirChoix(choixBot(joueur, q[1].length, q[2]));
+          }, 0.55);
+        }
       }
+      programmerBots();
     }
     manche();
   }
@@ -1344,10 +1751,8 @@
         '<div class="mj-panel"><p class="mj-question">📜 ' + esc(carte[0]) + '</p>' +
         '<p class="mj-note">Touche un ＋ pour placer cette carte sur la frise.</p></div>' +
         ligne + '<div id="mj-msg"></div>');
-      d.querySelectorAll('[data-pos]').forEach(function (b) {
-        b.onclick = function () {
+      function placer(pos) {
           d.querySelectorAll('[data-pos]').forEach(function (x) { x.disabled = true; });
-          var pos = Number(b.dataset.pos);
           var avantOk = pos === 0 || friseArr[pos - 1][1] <= carte[1];
           var apresOk = pos === friseArr.length || carte[1] <= friseArr[pos][1];
           cartes.pop();
@@ -1363,8 +1768,26 @@
             '<button class="mj-btn" id="mj-suite">Au suivant →</button>';
           d.querySelector('#mj-suite').onclick = function () {
             S.tour = (S.tour + 1) % S.joueurs.length; tour(); };
-        };
+      }
+      d.querySelectorAll('[data-pos]').forEach(function (b) {
+        b.onclick = function () { placer(Number(b.dataset.pos)); };
       });
+      if (estBot(S.tour)) {
+        verrouillerPourBot(d, S.tour, '[data-pos]');
+        var joueurBot = S.tour;
+        botApres(joueurBot, function () {
+          var positions = friseArr.map(function (_, i) { return i; })
+            .concat([friseArr.length]);
+          var bonnes = positions.filter(function (pos) {
+            return (pos === 0 || friseArr[pos - 1][1] <= carte[1]) &&
+              (pos === friseArr.length || carte[1] <= friseArr[pos][1]);
+          });
+          var mauvaises = positions.filter(function (pos) {
+            return bonnes.indexOf(pos) < 0; });
+          placer(saitBot(joueurBot) || !mauvaises.length
+            ? hasardBot(bonnes) : hasardBot(mauvaises));
+        });
+      }
     }
     tour();
   }
@@ -1378,6 +1801,24 @@
       function placer() {
         if (joueur >= S.joueurs.length) return reveler();
         passeAppareil(joueur, function () {
+          if (estBot(joueur)) {
+            /* Épingle secrète : jamais affichée avant la révélation.
+               Écart selon le niveau et la connaissance du lieu. */
+            var sait = saitBot(joueur);
+            var base = sait
+              ? { normal: 3, expert: 1.1, dieu: 0.18 }[niveauBotDe(joueur)]
+              : { normal: 16, expert: 9, dieu: 4 }[niveauBotDe(joueur)];
+            var angle = Math.random() * Math.PI * 2;
+            var dist = base * (0.25 + Math.random() * 0.75);
+            var lat = Math.max(-85, Math.min(85,
+              lieu[1] + Math.sin(angle) * dist));
+            var lon = lieu[2] + Math.cos(angle) * dist;
+            while (lon > 180) lon -= 360;
+            while (lon < -180) lon += 360;
+            pins[joueur] = { x: (lon + 180) / 360 * 100,
+              y: (90 - lat) / 180 * 100, lon: lon, lat: lat };
+            joueur++; return placer();
+          }
           var d = montrer('<h2>📍 GéoPointeur</h2>' + scoresHtml() +
             '<p class="mj-note">Lieu ' + (li + 1) + '/' + lieux.length + '</p>' +
             '<p class="mj-question">Où se trouve : ' + esc(lieu[0]) + ' ?</p>' +
@@ -1457,13 +1898,29 @@
         d.querySelector('#mj-suite').onclick = avancer;
         return;
       }
+      function attaquer(cible) {
+        if (proprio[cible] < 0) questionNeutre(cible);
+        else duelEstimation(cible);
+      }
       d.querySelectorAll('[data-cible]').forEach(function (b) {
-        b.onclick = function () {
-          var cible = Number(b.dataset.cible);
-          if (proprio[cible] < 0) questionNeutre(cible);
-          else duelEstimation(cible);
-        };
+        b.onclick = function () { attaquer(Number(b.dataset.cible)); };
       });
+      if (estBot(S.tour)) {
+        verrouillerPourBot(d, S.tour, '[data-cible]');
+        var attaquantBot = S.tour;
+        botApres(attaquantBot, function () {
+          /* Stratégie : neutre d'abord (question), sinon attaquer le
+             joueur en tête ; centralité = futurs voisins. */
+          var cible = meilleurBot(attaquantBot, adjacents, function (c) {
+            var score = voisinsTerritoire(c).length * 6;
+            if (proprio[c] < 0) score += 100;
+            else score += proprio.filter(function (p) {
+              return p === proprio[c]; }).length * 9;
+            return score;
+          });
+          attaquer(cible);
+        });
+      }
     }
     function questionNeutre(cible) {
       var q = questions[qi++ % questions.length];
@@ -1471,10 +1928,9 @@
         '<p class="mj-question">' + esc(q[0]) + '</p><div class="mj-choix">' +
         q[1].map(function (c, i) { return '<button data-c="' + i + '">' + esc(c) + '</button>'; }).join('') +
         '</div><div id="mj-msg"></div>');
-      d.querySelectorAll('[data-c]').forEach(function (b) {
-        b.onclick = function () {
+      function repondreConquete(choix) {
           d.querySelectorAll('[data-c]').forEach(function (x) { x.disabled = true; });
-          var bon = Number(b.dataset.c) === q[2];
+          var bon = choix === q[2];
           if (bon) { proprio[cible] = S.tour; if (S.stats) S.stats[S.tour].bonnes++; }
           else if (S.stats) S.stats[S.tour].mauvaises++;
           d.querySelector('#mj-msg').innerHTML =
@@ -1482,14 +1938,28 @@
             (bon ? '🏴 ' + noms[cible] + ' est à toi !' : '❌ Raté. Réponse : ' + esc(q[1][q[2]])) + '</p>' +
             '<button class="mj-btn" id="mj-suite">Au suivant →</button>';
           d.querySelector('#mj-suite').onclick = avancer;
-        };
+      }
+      d.querySelectorAll('[data-c]').forEach(function (b) {
+        b.onclick = function () {
+          repondreConquete(Number(b.dataset.c)); };
       });
+      if (estBot(S.tour)) {
+        verrouillerPourBot(d, S.tour, '[data-c]');
+        var joueurBot = S.tour;
+        botApres(joueurBot, function () {
+          repondreConquete(choixBot(joueurBot, q[1].length, q[2]));
+        });
+      }
     }
     function duelEstimation(cible) {
       var est = ESTIMATIONS[Math.floor(Math.random() * ESTIMATIONS.length)];
       var defenseur = proprio[cible], attaquant = S.tour, reponses = {};
       function demander(joueur, suite) {
         passeAppareil(joueur, function () {
+          if (estBot(joueur)) {
+            reponses[joueur] = estimerBot(joueur, est[1]);
+            return suite();
+          }
           var d2 = montrer('<h2>⚔️ Duel pour ' + noms[cible] + '</h2>' +
             '<p class="mj-question">' + esc(est[0]) + '</p>' +
             '<input id="mj-num" type="number" inputmode="decimal" placeholder="Ton estimation secrète">' +
@@ -1528,6 +1998,10 @@
       function demander() {
         if (joueur >= S.joueurs.length) return miser();
         passeAppareil(joueur, function () {
+          if (estBot(joueur)) {
+            estimations[joueur] = estimerBot(joueur, q[1]);
+            joueur++; return demander();
+          }
           var d = montrer('<h2>🔢 Le Juste Chiffre</h2>' + scoresHtml() +
             '<p class="mj-note">Manche ' + (qi + 1) + '/' + qs.length + '</p>' +
             '<div class="mj-panel"><p class="mj-question">' + esc(q[0]) + '</p></div>' +
@@ -1544,6 +2018,21 @@
         function tourMise() {
           if (j >= S.joueurs.length) return reveler(mises);
           passeAppareil(j, function () {
+            if (estBot(j)) {
+              /* Jetons secrets : Super i mise sur l'estimation la
+                 plus proche de la valeur qu'il croit vraie (exacte
+                 s'il sait, estimée sinon). Écran jamais affiché :
+                 les estimations des autres restent secrètes. */
+              var percue = saitBot(j) ? q[1] : estimerBot(j, q[1]);
+              var choixBotJetons = [];
+              for (var t = 0; t < 3; t++) {
+                choixBotJetons.push(meilleurBot(j,
+                  estimations.map(function (_, x) { return x; }),
+                  function (x) {
+                    return -Math.abs(estimations[x] - percue); }));
+              }
+              mises[j] = choixBotJetons; j++; return tourMise();
+            }
             var jetons = 3, choix = [];
             var d = montrer('<h2>🎰 Mise tes jetons</h2>' +
               '<p class="mj-question">' + esc(q[0]) + '</p>' +
@@ -1613,10 +2102,9 @@
         '<div class="mj-choix">' +
         familles.map(function (f) { return '<button data-f="' + f + '">' + f + '</button>'; }).join('') +
         '</div><div id="mj-msg"></div>');
-      d.querySelectorAll('[data-f]').forEach(function (b) {
-        b.onclick = function () {
+      function classer(famille) {
           d.querySelectorAll('[data-f]').forEach(function (x) { x.disabled = true; });
-          var bon = b.dataset.f === a[1];
+          var bon = famille === a[1];
           series[S.tour] = bon ? series[S.tour] + 1 : 0;
           var bonus = bon && series[S.tour] % 5 === 0 ? 20 : 0;
           pts(S.tour, bon ? 10 + bonus : -5, bon);
@@ -1628,8 +2116,18 @@
             '</p><button class="mj-btn" id="mj-suite">Au suivant →</button>';
           d.querySelector('#mj-suite').onclick = function () {
             S.tour = (S.tour + 1) % S.joueurs.length; tour(); };
-        };
+      }
+      d.querySelectorAll('[data-f]').forEach(function (b) {
+        b.onclick = function () { classer(b.dataset.f); };
       });
+      if (estBot(S.tour)) {
+        verrouillerPourBot(d, S.tour, '[data-f]');
+        var joueurBot = S.tour;
+        botApres(joueurBot, function () {
+          classer(familles[choixBot(joueurBot, familles.length,
+            familles.indexOf(a[1]))]);
+        });
+      }
     }
     tour();
   }
@@ -1640,14 +2138,23 @@
       var narrateur = fi % S.joueurs.length;
       var fait = faits[fi];
       passeAppareil(narrateur, function () {
+        if (estBot(narrateur)) {
+          /* Narrateur bot : il choisit en secret, l'écran des deux
+             versions n'est jamais montré aux juges. Bluff plus
+             fréquent quand le niveau monte, jamais systématique. */
+          var pBluff = 0.35 + 0.3 * infoBot(narrateur).agressivite;
+          return annoncer(Math.random() < pBluff);
+        }
         var d = montrer('<h2>🤥 À toi d’annoncer</h2>' + scoresHtml() +
           '<p class="mj-note">Manche ' + (fi + 1) + '/' + faits.length +
           ' · lis une version à voix haute, sans montrer l’écran.</p>' +
           '<div class="mj-choix"><button data-v="0">✅ Version vraie : ' + esc(fait[0]) + '</button>' +
           '<button data-v="1">🤥 Version bluff : ' + esc(fait[1]) + '</button></div>');
         d.querySelectorAll('[data-v]').forEach(function (b) {
-          b.onclick = function () {
-            var estBluff = b.dataset.v === '1';
+          b.onclick = function () { annoncer(b.dataset.v === '1'); };
+        });
+      });
+      function annoncer(estBluff) {
             var juges = S.joueurs.map(function (_, i) { return i; })
               .filter(function (i) { return i !== narrateur; });
             var ji = 0, verdicts = {};
@@ -1655,6 +2162,10 @@
               if (ji >= juges.length) return reveler();
               var juge = juges[ji];
               passeAppareil(juge, function () {
+                if (estBot(juge)) {
+                  verdicts[juge] = choixBot(juge, 2, estBluff ? 1 : 0) === 1;
+                  ji++; return jugerSuivant();
+                }
                 var d2 = montrer('<h2>🤥 Vrai ou Bluff ?</h2>' + scoresHtml() +
                   '<p class="mj-question">' + esc(S.joueurs[narrateur]) +
                   ' vient d’annoncer un fait. Tu y crois, ' + esc(S.joueurs[juge]) + ' ?</p>' +
@@ -1681,9 +2192,7 @@
                 '<button class="mj-btn" id="mj-suite">Manche suivante →</button>');
               d3.querySelector('#mj-suite').onclick = function () { fi++; manche(); };
             }
-          };
-        });
-      });
+      }
     }
     manche();
   }
@@ -1701,6 +2210,18 @@
       var tireur = tir % 2, gardien = 1 - tireur, choix = {};
       function demander(joueur, role, suite) {
         passeAppareil(joueur, function () {
+          if (estBot(joueur)) {
+            /* Zone secrète : coins préférés au tir, plongeon varié
+               au but ; jamais affichée avant la révélation. */
+            choix[joueur] = meilleurBot(joueur,
+              zones.map(function (_, z) { return z; }),
+              function (z) {
+                var coin = (z % 3 !== 1);
+                return (role === 'tireur' ? (coin ? 10 : 3)
+                  : (coin ? 7 : 5)) + Math.random() * 4;
+              });
+            return suite();
+          }
           var d = montrer('<h2>🥅 Tir ' + (Math.floor(tir / 2) + 1) + (tir >= 10 ? ' · mort subite' : '') + '</h2>' +
             '<p class="mj-question">' + esc(S.joueurs[joueur]) + ', ' + role + ' : choisis ta zone en secret.</p>' +
             '<div class="mj-grille16" style="grid-template-columns:repeat(3,1fr)">' +
@@ -1718,6 +2239,14 @@
         d.querySelector('#mj-go').onclick = function () { repondre(tireur); };
         function repondre(joueur) {
           passeAppareil(joueur, function () {
+            if (estBot(joueur)) {
+              /* Temps de réponse simulé = délai du niveau : Dieu
+                 prend l'avantage, Normal laisse sa chance. */
+              repondu[joueur] = { bon: saitBot(joueur),
+                temps: delaiBot(joueur) };
+              if (joueur === tireur) repondre(gardien); else conclure();
+              return;
+            }
             var t0 = Date.now();
             var d2 = montrer('<p class="mj-question">' + esc(q[0]) + '</p><div class="mj-choix">' +
               q[1].map(function (c, i) { return '<button data-c="' + i + '">' + esc(c) + '</button>'; }).join('') + '</div>');
@@ -1769,9 +2298,10 @@
         '<input id="mj-rep" placeholder="Nom du joueur" list="mj-liste">' +
         '<datalist id="mj-liste">' + CHAINE.map(function (c) { return '<option value="' + esc(c[0]) + '">'; }).join('') + '</datalist>' +
         '<button class="mj-btn" id="mj-val">Valider</button><div id="mj-msg"></div>');
-      var debut = Date.now();
-      d.querySelector('#mj-val').onclick = function () {
-        var rep = d.querySelector('#mj-rep').value.trim();
+      var debut = Date.now(), chaineFaite = false;
+      function validerChaine(rep) {
+        if (chaineFaite) return;
+        chaineFaite = true;
         var tropLent = Date.now() - debut > 20000;
         var v = chaineValide(rep, courant, vus);
         var msg = d.querySelector('#mj-msg');
@@ -1787,7 +2317,36 @@
         msg.innerHTML += '<button class="mj-btn" id="mj-suite">Au suivant →</button>';
         d.querySelector('#mj-suite').onclick = function () {
           S.tour = (S.tour + 1) % S.joueurs.length; tour(); };
-      };
+      }
+      d.querySelector('#mj-val').onclick = function () {
+        validerChaine(d.querySelector('#mj-rep').value.trim()); };
+      if (estBot(S.tour)) {
+        verrouillerPourBot(d, S.tour, '#mj-rep,#mj-val');
+        var joueurBot = S.tour;
+        botApres(joueurBot, function () {
+          var valides = CHAINE.map(function (c) { return c[0]; })
+            .filter(function (nom) {
+              return chaineValide(nom, courant, vus).ok; });
+          var repBot;
+          if (valides.length && saitBot(joueurBot)) {
+            /* Meilleur maillon : celui qui ouvre le plus de clubs. */
+            repBot = meilleurBot(joueurBot, valides, function (nom) {
+              var c = CHAINE.filter(function (x) {
+                return x[0] === nom; })[0];
+              return c[1].length * 10;
+            });
+          } else {
+            var invalides = CHAINE.map(function (c) { return c[0]; })
+              .filter(function (nom) {
+                return !chaineValide(nom, courant, vus).ok &&
+                  vus.indexOf(nom) < 0; });
+            repBot = hasardBot(invalides) || hasardBot(vus) || courant;
+          }
+          var champ = d.querySelector('#mj-rep');
+          if (champ) champ.value = repBot;
+          validerChaine(repBot);
+        });
+      }
     }
     tour();
   }
@@ -1808,8 +2367,20 @@
         }).join('') + '</div>' +
         '<p class="mj-note">' + esc(S.joueurs[0]) + ' : ' + equipes[0].join(', ') + '<br>' +
         esc(S.joueurs[1]) + ' : ' + equipes[1].join(', ') + '</p>');
+      function choisirDraft(nom) {
+        equipes[joueur].push(nom); tourDraft++; draft();
+      }
       d.querySelectorAll('[data-n]').forEach(function (b) {
-        b.onclick = function () { equipes[joueur].push(b.dataset.n); tourDraft++; draft(); }; });
+        b.onclick = function () { choisirDraft(b.dataset.n); }; });
+      if (estBot(joueur)) {
+        verrouillerPourBot(d, joueur, '[data-n]');
+        botApres(joueur, function () {
+          /* Draft : meilleure valeur de jeu, bruit selon le niveau. */
+          choisirDraft(meilleurBot(joueur, options, function (nom) {
+            return VALEUR_JEU[nom] || 85;
+          }));
+        });
+      }
     }
     function match() {
       var forces = equipes.map(function (e) {
@@ -1840,6 +2411,11 @@
         if (joueur >= S.joueurs.length) return reveler();
         if (!vies[joueur]) { joueur++; return demander(); }
         passeAppareil(joueur, function () {
+          if (estBot(joueur)) {
+            var bonBot = paire[0][1] > paire[1][1] ? 0 : 1;
+            reponses[joueur] = choixBot(joueur, 2, bonBot);
+            joueur++; return demander();
+          }
           var d = montrer('<h2>📊 Qui a marqué le plus en Coupe du monde ?</h2>' +
             '<div class="mj-buzz"><button data-r="0">' + esc(paire[0][0]) + '</button>' +
             '<button data-r="1">' + esc(paire[1][0]) + '</button></div>');
@@ -1879,6 +2455,13 @@
       var m = moments[mi], q = questions[mi % questions.length], choix = {}, reussi = {};
       function demander(joueur, suite) {
         passeAppareil(joueur, function () {
+          if (estBot(joueur)) {
+            /* Action secrète (la 1re est le choix tactique fort) +
+               question pour la débloquer, selon la précision. */
+            choix[joueur] = m[1 + choixBot(joueur, 3, 0)];
+            reussi[joueur] = saitBot(joueur);
+            return suite();
+          }
           var d = montrer('<h2>📋 Moment clé ' + (mi + 1) + '/' + moments.length + '</h2>' +
             '<p class="mj-question">' + esc(m[0]) + '</p>' +
             '<p class="mj-note">' + esc(S.joueurs[joueur]) + ', ton action secrète :</p>' +
@@ -1916,6 +2499,14 @@
     function manche() {
       if (ci >= cartes.length) return finPartie(titre);
       var carte = cartes[ci], bloque = {}, indiceVu = false, resolue = false;
+      var phase = 'buzz', jetonBuzz = 0;
+      function programmerBots() {
+        var jeton = ++jetonBuzz;
+        programmerBuzzBots(S.joueurs.map(function (_, x) { return x; }),
+          function (i) { return phase === 'buzz' && !resolue &&
+            !bloque[i] && jeton === jetonBuzz; },
+          function (i) { repondre(i); });
+      }
       var d = montrer('<h2>' + titre + '</h2>' + scoresHtml() +
         '<p class="mj-note">Énigme ' + (ci + 1) + '/' + cartes.length + ' · buzze quand tu sais !</p>' +
         '<div class="mj-panel"><div class="mj-gros">' + carte[0] + '</div></div>' +
@@ -1936,21 +2527,24 @@
       d.querySelectorAll('[data-buzz]').forEach(function (b) {
         b.onclick = function () { repondre(Number(b.dataset.buzz)); }; });
       function terminer(html) {
-        resolue = true;
+        resolue = true; phase = 'fini'; jetonBuzz++;
         var zone = d.querySelector('#mj-zone');
         zone.innerHTML = html + '<button class="mj-btn" id="mj-suite">Suivant →</button>';
         d.querySelector('#mj-suite').onclick = function () { ci++; manche(); };
       }
       function repondre(joueur) {
-        if (resolue || bloque[joueur]) return;
+        if (resolue || bloque[joueur] || phase !== 'buzz') return;
+        phase = 'reponse'; jetonBuzz++;
         d.querySelectorAll('[data-buzz]').forEach(function (bb) { bb.disabled = true; });
         var zone = d.querySelector('#mj-zone');
         zone.innerHTML = '<p class="mj-question">À ' + esc(S.joueurs[joueur]) + ' :</p>' +
           '<input id="mj-rep" placeholder="' + placeholder + '" autocomplete="off">' +
           '<button class="mj-btn" id="mj-val">Valider</button>';
-        function valider() {
+        function valider(repForcee) {
           if (resolue) return;
-          if (reponseOk(zone.querySelector('#mj-rep').value, carte[1])) {
+          var saisie = repForcee != null ? repForcee
+            : zone.querySelector('#mj-rep').value;
+          if (reponseOk(saisie, carte[1])) {
             var gain = indiceVu ? 60 : 100;
             pts(joueur, gain, true);
             terminer('<p role="status" class="mj-feedback bon">✅ ' + esc(carte[1]) + ' ! +' + gain + ' pts</p>');
@@ -1963,18 +2557,37 @@
               terminer('<p role="status" class="mj-feedback mauvais">❌ Personne n’a trouvé. C’était : <b>' +
                 esc(carte[1]) + '</b></p>');
             } else {
+              phase = 'buzz';
               zone.innerHTML = '<p role="status" class="mj-feedback mauvais">❌ Non' +
                 (options.penalite ? ', −' + options.penalite + ' pts' : '') +
                 '. ' + esc(S.joueurs[joueur]) + ' est bloqué, un autre peut buzzer.</p>';
               d.querySelectorAll('[data-buzz]').forEach(function (bb) {
                 bb.disabled = !!bloque[Number(bb.dataset.buzz)]; });
+              programmerBots();
             }
           }
         }
-        zone.querySelector('#mj-val').onclick = valider;
+        zone.querySelector('#mj-val').onclick = function () { valider(); };
         zone.querySelector('#mj-rep').addEventListener('keydown', function (e) {
           if (e.key === 'Enter') { e.preventDefault(); valider(); } });
+        if (estBot(joueur)) {
+          zone.querySelector('#mj-rep').disabled = true;
+          zone.querySelector('#mj-val').disabled = true;
+          botApres(joueur, function () {
+            var repBot;
+            if (saitBot(joueur)) repBot = carte[1];
+            else {
+              var autres = banque.map(function (c) { return c[1]; })
+                .filter(function (t) { return !reponseOk(t, carte[1]); });
+              repBot = hasardBot(autres) || 'Je ne sais pas';
+            }
+            var champ = zone.querySelector('#mj-rep');
+            if (champ) champ.value = repBot;
+            valider(repBot);
+          }, 0.6);
+        }
       }
+      programmerBots();
     }
     manche();
   }
@@ -1983,6 +2596,14 @@
     function manche() {
       if (ci >= cartes.length) return finPartie('🖼️ Pixel Mystère');
       var carte = cartes[ci], flou = 24, bloque = {};
+      var phase = 'buzz', jetonBuzz = 0;
+      function programmerBots() {
+        var jeton = ++jetonBuzz;
+        programmerBuzzBots(S.joueurs.map(function (_, x) { return x; }),
+          function (i) { return phase === 'buzz' && !bloque[i] &&
+            jeton === jetonBuzz; },
+          function (i) { buzzer(i); });
+      }
       var d = montrer('<h2>🖼️ Pixel Mystère</h2>' + scoresHtml() +
         '<div class="mj-gros" id="mj-img" style="filter:blur(' + flou + 'px);font-size:120px">' + carte[0] + '</div>' +
         '<p class="mj-note">Plus tu réponds tôt, plus tu marques. Erreur = bloqué pour cette carte.</p>' +
@@ -1992,10 +2613,9 @@
       d.querySelector('#mj-net').onclick = function () {
         flou = Math.max(0, flou - 6);
         d.querySelector('#mj-img').style.filter = 'blur(' + flou + 'px)'; };
-      d.querySelectorAll('[data-buzz]').forEach(function (b) {
-        b.onclick = function () {
-          var joueur = Number(b.dataset.buzz);
-          if (bloque[joueur]) return;
+      function buzzer(joueur) {
+          if (bloque[joueur] || phase !== 'buzz') return;
+          phase = 'reponse'; jetonBuzz++;
           d.querySelectorAll('[data-buzz]').forEach(function (x) { x.disabled = true; });
           var zone = d.querySelector('#mj-zone');
           var options = melanger([carte[1]].concat(melanger(PIXEL)
@@ -2003,24 +2623,54 @@
             .map(function (p) { return p[1]; })));
           zone.innerHTML = '<p class="mj-question">À ' + esc(S.joueurs[joueur]) + ' :</p><div class="mj-choix">' +
             options.map(function (o) { return '<button data-o="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div>';
-          zone.querySelectorAll('[data-o]').forEach(function (bb) {
-            bb.onclick = function () {
-              if (bb.dataset.o === carte[1]) {
+          function choisirPixel(o) {
+              if (phase !== 'reponse') return;
+              if (o === carte[1]) {
+                phase = 'fini'; jetonBuzz++;
                 var pts = 40 + flou * 4; S.scores[joueur] += pts;
+                if (S.stats) S.stats[joueur].bonnes++;
                 d.querySelector('#mj-img').style.filter = 'none';
                 zone.innerHTML = '<p>✅ ' + esc(carte[1]) + ' ! +' + pts + '</p>' +
                   '<button class="mj-btn" id="mj-suite">Suivant →</button>';
                 zone.querySelector('#mj-suite').onclick = function () { ci++; manche(); };
               } else {
                 bloque[joueur] = true;
+                if (S.stats) S.stats[joueur].mauvaises++;
+                var restants = S.joueurs.filter(function (_, x) {
+                  return !bloque[x]; });
+                if (!restants.length) {
+                  /* Tous bloqués : on révèle au lieu de coincer la partie. */
+                  phase = 'fini'; jetonBuzz++;
+                  d.querySelector('#mj-img').style.filter = 'none';
+                  zone.innerHTML = '<p>❌ Personne n’a trouvé. C’était : <b>' +
+                    esc(carte[1]) + '</b></p>' +
+                    '<button class="mj-btn" id="mj-suite">Suivant →</button>';
+                  zone.querySelector('#mj-suite').onclick = function () { ci++; manche(); };
+                  return;
+                }
+                phase = 'buzz';
                 zone.innerHTML = '<p>❌ Bloqué 1 tour de dépixelisation pour ' + esc(S.joueurs[joueur]) + '.</p>';
                 d.querySelectorAll('[data-buzz]').forEach(function (x) {
                   x.disabled = !!bloque[Number(x.dataset.buzz)]; });
+                programmerBots();
               }
-            };
+          }
+          zone.querySelectorAll('[data-o]').forEach(function (bb) {
+            bb.onclick = function () { choisirPixel(bb.dataset.o); };
           });
-        };
+          if (estBot(joueur)) {
+            zone.querySelectorAll('[data-o]').forEach(function (x) {
+              x.disabled = true; });
+            botApres(joueur, function () {
+              choisirPixel(options[choixBot(joueur, options.length,
+                options.indexOf(carte[1]))]);
+            }, 0.55);
+          }
+      }
+      d.querySelectorAll('[data-buzz]').forEach(function (b) {
+        b.onclick = function () { buzzer(Number(b.dataset.buzz)); };
       });
+      programmerBots();
     }
     manche();
   }
@@ -2057,6 +2707,13 @@
       function demander() {
         if (joueur >= S.joueurs.length) return reveler();
         passeAppareil(joueur, function () {
+          if (estBot(joueur)) {
+            var idxBot = STYLES.map(function (x) { return x[0]; })
+              .indexOf(style[0]);
+            reponses[joueur] = STYLES[choixBot(joueur,
+              STYLES.length, idxBot)][0];
+            joueur++; return demander();
+          }
           var d = montrer('<h2>🎧 Blind Test Rétro</h2>' + scoresHtml() +
             '<p class="mj-question">' + esc(S.joueurs[joueur]) + ', écoute et choisis le style.</p>' +
             '<button class="mj-btn" id="mj-ecouter">▶ Écouter le motif</button>' +
@@ -2087,20 +2744,35 @@
       var carte = cartes[ci];
       passeAppareil(descripteur, function () {
         var fautes = 0, fini = false, secondes = savant ? 45 : 60;
-        var d = montrer('<h2>🚫 Fais deviner' + (savant ? '' : ' à ' + esc(S.joueurs[devineur])) + '</h2>' +
-          '<p class="mj-note">🎙️ Maître des indices : <b>' + esc(S.joueurs[descripteur]) +
-          '</b> · <span class="mj-chrono-sec" id="mj-sec">⏱ ' + secondes + ' s</span></p>' +
-          '<div class="mj-panel"><div class="mj-gros" style="font-size:40px">' + esc(carte[0]) + '</div>' +
-          '<p class="mj-note" style="text-align:center">🚫 Mots interdits : <b>' +
-          carte[1].map(esc).join(' · ') + '</b></p></div>' +
-          '<p class="mj-note">Décris à voix haute ou écris des indices (filtrés).</p>' +
-          '<input id="mj-indice" placeholder="Indice écrit (optionnel)">' +
-          '<button class="mj-btn alt" id="mj-envoyer">Envoyer l’indice</button>' +
-          '<p id="mj-indices"></p>' +
-          '<input id="mj-rep" placeholder="Réponse proposée">' +
-          '<button class="mj-btn" id="mj-val">Valider la réponse</button>' +
-          '<button class="mj-btn alt" id="mj-faute">🚨 Faute (mot interdit dit)</button>' +
-          '<p id="mj-msg"></p><div id="mj-qui"></div>');
+        var descBot = estBot(descripteur);
+        /* Descripteur bot : la carte et les mots interdits ne sont
+           JAMAIS affichés ; Super i envoie des indices écrits filtrés
+           et l'humain devine dans le champ, comme en vrai. */
+        var d = montrer(descBot
+          ? '<h2>🚫 ' + esc(S.joueurs[descripteur]) + ' fait deviner</h2>' +
+            '<p class="mj-note">🎙️ Maître des indices : <b>🤖 ' +
+            esc(S.joueurs[descripteur]) + '</b> · <span class="mj-chrono-sec" id="mj-sec">⏱ ' +
+            secondes + ' s</span></p>' +
+            '<div class="mj-panel"><p class="mj-note">🤖 Les indices de ' +
+            esc(S.joueurs[descripteur]) + ' arrivent… devine le mot !</p>' +
+            '<p id="mj-indices"></p></div>' +
+            '<input id="mj-rep" placeholder="Ta réponse">' +
+            '<button class="mj-btn" id="mj-val">Valider la réponse</button>' +
+            '<p id="mj-msg"></p><div id="mj-qui"></div>'
+          : '<h2>🚫 Fais deviner' + (savant ? '' : ' à ' + esc(S.joueurs[devineur])) + '</h2>' +
+            '<p class="mj-note">🎙️ Maître des indices : <b>' + esc(S.joueurs[descripteur]) +
+            '</b> · <span class="mj-chrono-sec" id="mj-sec">⏱ ' + secondes + ' s</span></p>' +
+            '<div class="mj-panel"><div class="mj-gros" style="font-size:40px">' + esc(carte[0]) + '</div>' +
+            '<p class="mj-note" style="text-align:center">🚫 Mots interdits : <b>' +
+            carte[1].map(esc).join(' · ') + '</b></p></div>' +
+            '<p class="mj-note">Décris à voix haute ou écris des indices (filtrés).</p>' +
+            '<input id="mj-indice" placeholder="Indice écrit (optionnel)">' +
+            '<button class="mj-btn alt" id="mj-envoyer">Envoyer l’indice</button>' +
+            '<p id="mj-indices"></p>' +
+            '<input id="mj-rep" placeholder="Réponse proposée">' +
+            '<button class="mj-btn" id="mj-val">Valider la réponse</button>' +
+            '<button class="mj-btn alt" id="mj-faute">🚨 Faute (mot interdit dit)</button>' +
+            '<p id="mj-msg"></p><div id="mj-qui"></div>');
         var timer = intervalle(1000, function () {
           if (fini) { clearInterval(timer); return; }
           secondes--;
@@ -2121,6 +2793,7 @@
           d.querySelector('#mj-suite').onclick = function () { ci++; manche(); };
         }
         function faute() {
+          if (fini) return;
           fautes++;
           if (savant) pts(descripteur, -20, false);
           var maxFautes = savant ? 3 : 2;
@@ -2128,21 +2801,16 @@
             '🚨 Faute ! ' + fautes + '/' + maxFautes + (savant ? ' · −20 pts' : '');
           if (fautes >= maxFautes) conclure(null, '🚨 ' + maxFautes + ' fautes, manche terminée !');
         }
-        d.querySelector('#mj-envoyer').onclick = function () {
+        function proposer(rep, trouveurForce) {
           if (fini) return;
-          var txt = d.querySelector('#mj-indice').value;
-          if (!txt.trim()) return;
-          var interdit = carte[1].concat([carte[0]]).some(function (m) {
-            return norm(txt).indexOf(norm(m)) >= 0; });
-          if (interdit) { faute(); return; }
-          d.querySelector('#mj-indices').innerHTML += '<br>💡 ' + esc(txt);
-          d.querySelector('#mj-indice').value = '';
-        };
-        d.querySelector('#mj-faute').onclick = function () { if (!fini) faute(); };
-        d.querySelector('#mj-val').onclick = function () {
-          if (fini) return;
-          if (!reponseOk(d.querySelector('#mj-rep').value, carte[0])) {
-            d.querySelector('#mj-msg').textContent = '❌ Non, continue !'; return;
+          if (!reponseOk(rep, carte[0])) {
+            d.querySelector('#mj-msg').textContent = '❌ Non, continue !';
+            return;
+          }
+          if (trouveurForce != null) {
+            conclure(trouveurForce, '✅ ' + esc(S.joueurs[trouveurForce]) +
+              ' a trouvé ! ' + (savant ? '+100 / +50.' : '+50 chacun.'));
+            return;
           }
           if (!savant || S.joueurs.length === 2) {
             conclure(devineur, '✅ Trouvé ! ' + (savant ? '+100 / +50.' : '+50 chacun.'));
@@ -2155,7 +2823,79 @@
             }).join('') + '</div>';
           qui.querySelectorAll('[data-qui]').forEach(function (b) {
             b.onclick = function () { conclure(Number(b.dataset.qui), '✅ Trouvé ! +100 / +50.'); }; });
+        }
+        var btnEnvoyer = d.querySelector('#mj-envoyer');
+        if (btnEnvoyer) btnEnvoyer.onclick = function () {
+          if (fini) return;
+          var txt = d.querySelector('#mj-indice').value;
+          if (!txt.trim()) return;
+          var interdit = carte[1].concat([carte[0]]).some(function (m) {
+            return norm(txt).indexOf(norm(m)) >= 0; });
+          if (interdit) { faute(); return; }
+          d.querySelector('#mj-indices').innerHTML += '<br>💡 ' + esc(txt);
+          d.querySelector('#mj-indice').value = '';
         };
+        var btnFaute = d.querySelector('#mj-faute');
+        if (btnFaute) btnFaute.onclick = function () { if (!fini) faute(); };
+        d.querySelector('#mj-val').onclick = function () {
+          proposer(d.querySelector('#mj-rep').value, null); };
+        d.querySelector('#mj-rep').addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') { e.preventDefault();
+            proposer(d.querySelector('#mj-rep').value, null); } });
+        if (descBot) {
+          /* Indices du bot : filtrés (aucun mot interdit), du plus
+             précis d'abord en Dieu, progressivement en Normal. */
+          var indices = (INDICES_MOT_BOT[carte[0]] || []).filter(function (txt) {
+            return !carte[1].concat([carte[0]]).some(function (m) {
+              return norm(txt).indexOf(norm(m)) >= 0; });
+          });
+          var ordre = { normal: [0, 1, 2], expert: [1, 2, 0],
+            dieu: [2, 1, 0] }[niveauBotDe(descripteur)];
+          var cadence = { normal: 9000, expert: 6000,
+            dieu: 3500 }[niveauBotDe(descripteur)];
+          ordre.forEach(function (idx, k) {
+            if (!indices[idx]) return;
+            apres(delaiBot(descripteur) + k * cadence, function () {
+              if (fini || !document.body.contains(d)) return;
+              d.querySelector('#mj-indices').innerHTML +=
+                '<br>💡 ' + esc(indices[idx]);
+            });
+          });
+          /* Le bot peut déraper sur un mot interdit, surtout en Normal. */
+          if (!saitBot(descripteur) && Math.random() < 0.5) {
+            apres(delaiBot(descripteur) + cadence, function () {
+              if (!fini && document.body.contains(d)) faute();
+            });
+          }
+        }
+        /* Devineur(s) bot : il écoute les indices et propose à voix
+           haute (affiché), plus vite et plus juste en Dieu. */
+        var devineursBot = (savant
+          ? S.joueurs.map(function (_, i) { return i; })
+              .filter(function (i) { return i !== descripteur; })
+          : [devineur]).filter(function (i) { return estBot(i); });
+        devineursBot.forEach(function (bot) {
+          var base = descBot
+            ? { normal: 15000, expert: 9000, dieu: 4500 }[niveauBotDe(bot)]
+            : { normal: 12000, expert: 7000, dieu: 3500 }[niveauBotDe(bot)];
+          function tentative(delaiMs, derniere) {
+            apres(delaiMs, function () {
+              if (fini || !document.body.contains(d)) return;
+              var repBot;
+              if (saitBot(bot)) repBot = carte[0];
+              else {
+                var autres = banque.map(function (c) { return c[0]; })
+                  .filter(function (t) { return !reponseOk(t, carte[0]); });
+                repBot = hasardBot(autres) || 'Je ne sais pas';
+              }
+              d.querySelector('#mj-indices').innerHTML += '<br>🤖 ' +
+                esc(S.joueurs[bot]) + ' propose : « ' + esc(repBot) + ' »';
+              proposer(repBot, bot);
+              if (!fini && !derniere) tentative(10000, true);
+            });
+          }
+          tentative(base + delaiBot(bot), false);
+        });
       }, 'Seul ' + S.joueurs[descripteur] + ' doit voir la carte.');
     }
     manche();
@@ -2189,7 +2929,7 @@
             dessiner('');
           };
         });
-        d.querySelector('#mj-val').onclick = function () {
+        function validerGroupe() {
           if (intrusFamille(familles, selection)) {
             S.scores[S.tour] += 100; trouvees++;
             restantes = restantes.filter(function (f) {
@@ -2210,7 +2950,28 @@
             S.tour = (S.tour + 1) % S.joueurs.length;
             dessiner('❌ Pas une famille. Au suivant.');
           }
-        };
+        }
+        d.querySelector('#mj-val').onclick = validerGroupe;
+        if (estBot(S.tour)) {
+          verrouillerPourBot(d, S.tour, '[data-n],#mj-val');
+          var joueurBot = S.tour;
+          botApres(joueurBot, function () {
+            var restantesFam = restantes.filter(function (f) {
+              return f.length === 4; });
+            if (!restantesFam.length) return;
+            var fam = hasardBot(restantesFam);
+            if (saitBot(joueurBot)) selection = fam.slice();
+            else {
+              /* 3 bons + 1 intrus : l'erreur humaine classique. */
+              var autres = restantes.reduce(function (a, f) {
+                return a.concat(f); }, [])
+                .filter(function (n) { return fam.indexOf(n) < 0; });
+              selection = fam.slice(0, 3)
+                .concat(autres.length ? [hasardBot(autres)] : fam.slice(3));
+            }
+            validerGroupe();
+          });
+        }
       }
       dessiner('');
     }
@@ -2254,10 +3015,9 @@
       });
       d.querySelectorAll('[data-n]').forEach(function (b) {
         b.onclick = function () { selection = b.dataset.n; dessiner(''); }; });
-      d.querySelectorAll('[data-zone]').forEach(function (b) {
-        b.onclick = function () {
-          if (!selection) { dessiner('👆 Choisis d’abord une carte.'); return; }
-          var zi = Number(b.dataset.zone), fam = familleDe[selection];
+      function placerZone(carteChoisie, zi) {
+          selection = carteChoisie;
+          var fam = familleDe[selection];
           var dejaPrise = familleZone.indexOf(fam) >= 0 && familleZone[zi] !== fam;
           var bon = zones[zi].length < 4 && !dejaPrise &&
             (familleZone[zi] === -1 || familleZone[zi] === fam);
@@ -2277,8 +3037,37 @@
             S.tour = (S.tour + 1) % S.joueurs.length;
             dessiner('❌ Pas cette zone. −5, au suivant.');
           }
+      }
+      d.querySelectorAll('[data-zone]').forEach(function (b) {
+        b.onclick = function () {
+          if (!selection) { dessiner('👆 Choisis d’abord une carte.'); return; }
+          placerZone(selection, Number(b.dataset.zone));
         };
       });
+      if (estBot(S.tour) && restantes.length) {
+        verrouillerPourBot(d, S.tour, '[data-n],[data-zone]');
+        var joueurBot = S.tour;
+        botApres(joueurBot, function () {
+          var carteBot = hasardBot(restantes);
+          var famBot = familleDe[carteBot];
+          var zoneJuste = familleZone.indexOf(famBot);
+          if (zoneJuste < 0) {
+            zoneJuste = familleZone.indexOf(-1);
+            if (zoneJuste < 0) zoneJuste = 0;
+          }
+          var zi = zoneJuste;
+          if (!saitBot(joueurBot)) {
+            var zonesFausses = zones.map(function (_, z) { return z; })
+              .filter(function (z) {
+                return z !== zoneJuste && zones[z].length < 4 &&
+                  (familleZone[z] !== -1 ||
+                    familleZone.indexOf(famBot) >= 0);
+              });
+            if (zonesFausses.length) zi = hasardBot(zonesFausses);
+          }
+          placerZone(carteBot, zi);
+        });
+      }
     }
     dessiner('');
   }
@@ -2290,36 +3079,72 @@
       if (S.joueurs.length === 2) {
         /* Duel de déduction : chacun a un mot, questions oui/non à voix haute. */
         var mots = melanger(paire), questions = [0, 0];
+        /* Mot secret de Super i : jamais affiché. */
         passeAppareil(0, function () {
+          if (estBot(0)) return voirMot1();
           var d = montrer('<div class="mj-secret"><h2>Ton mot secret</h2><div class="mj-gros" style="font-size:44px">' +
             esc(mots[0]) + '</div><button class="mj-btn" id="mj-ok">Compris</button></div>');
-          d.querySelector('#mj-ok').onclick = function () {
-            passeAppareil(1, function () {
-              var d2 = montrer('<div class="mj-secret"><h2>Ton mot secret</h2><div class="mj-gros" style="font-size:44px">' +
-                esc(mots[1]) + '</div><button class="mj-btn" id="mj-ok">Compris</button></div>');
-              d2.querySelector('#mj-ok').onclick = duel;
-            });
-          };
+          d.querySelector('#mj-ok').onclick = voirMot1;
         });
-        function duel() {
-          S.tour = 0;
+        function voirMot1() {
+          passeAppareil(1, function () {
+            if (estBot(1)) return duel();
+            var d2 = montrer('<div class="mj-secret"><h2>Ton mot secret</h2><div class="mj-gros" style="font-size:44px">' +
+              esc(mots[1]) + '</div><button class="mj-btn" id="mj-ok">Compris</button></div>');
+            d2.querySelector('#mj-ok').onclick = duel;
+          });
+        }
+        function duel(garderTour) {
+          if (!garderTour) S.tour = 0;
           var d = montrer('<h2>🎭 Duel de déduction</h2>' + scoresHtml() +
             '<p class="mj-note">Posez-vous des questions oui/non à voix haute. Quand tu penses savoir le mot de l’autre, propose-le : moins de questions = plus de points.</p>' +
             '<p class="mj-question">À ' + esc(S.joueurs[S.tour]) + ' de proposer (questions posées : ' + questions[S.tour] + ')</p>' +
             '<button class="mj-btn alt" id="mj-question">J’ai posé une question (+1)</button>' +
             '<input id="mj-rep" placeholder="Le mot secret de l’autre…">' +
             '<button class="mj-btn" id="mj-val">Proposer</button><p id="mj-msg"></p>');
-          d.querySelector('#mj-question').onclick = function () { questions[S.tour]++; duel(); };
-          d.querySelector('#mj-val').onclick = function () {
-            if (reponseOk(d.querySelector('#mj-rep').value, mots[1 - S.tour])) {
+          d.querySelector('#mj-question').onclick = function () { questions[S.tour]++; duel(true); };
+          var verrouDuel = false;
+          function proposerDuel(rep) {
+            if (verrouDuel) return;
+            verrouDuel = true;
+            ['#mj-question', '#mj-rep', '#mj-val'].forEach(function (sel) {
+              var el = d.querySelector(sel); if (el) el.disabled = true;
+            });
+            if (reponseOk(rep, mots[1 - S.tour])) {
               S.scores[S.tour] += Math.max(20, 200 - questions[S.tour] * 20);
               pi++; manche();
             } else {
               d.querySelector('#mj-msg').textContent = '❌ Non ! Au tour de l’autre.';
               S.tour = 1 - S.tour;
-              setTimeout(duel, 900);
+              apres(900, function () { duel(true); });
             }
-          };
+          }
+          d.querySelector('#mj-val').onclick = function () {
+            proposerDuel(d.querySelector('#mj-rep').value); };
+          if (estBot(S.tour)) {
+            verrouillerPourBot(d, S.tour, '#mj-question,#mj-rep,#mj-val');
+            var joueurBot = S.tour;
+            botApres(joueurBot, function () {
+              /* Dieu devine presque sans question ; Normal pose
+                 quelques questions d'abord (moins de points). */
+              if (!questions[joueurBot]) {
+                questions[joueurBot] += { normal: 3, expert: 1,
+                  dieu: 0 }[niveauBotDe(joueurBot)];
+              }
+              var repBot;
+              if (saitBot(joueurBot)) repBot = mots[1 - joueurBot];
+              else {
+                var autres = UNDERCOVER.reduce(function (a, x) {
+                  return a.concat(x); }, [])
+                  .filter(function (t) {
+                    return !reponseOk(t, mots[1 - joueurBot]); });
+                repBot = hasardBot(autres) || 'Je ne sais pas';
+              }
+              var champ = d.querySelector('#mj-rep');
+              if (champ) champ.value = repBot;
+              proposerDuel(repBot);
+            });
+          }
         }
         return;
       }
@@ -2328,6 +3153,7 @@
       function revelerMot() {
         if (joueur >= S.joueurs.length) return indices();
         passeAppareil(joueur, function () {
+          if (estBot(joueur)) { joueur++; return revelerMot(); }
           var mot = joueur === imposteur ? paire[1] : paire[0];
           var d = montrer('<div class="mj-secret"><h2>Ton mot secret</h2>' +
             '<div class="mj-gros" style="font-size:44px">' + esc(mot) + '</div>' +
@@ -2340,6 +3166,19 @@
         function tourIndice() {
           if (j >= S.joueurs.length) return vote(liste);
           passeAppareil(j, function () {
+            if (estBot(j)) {
+              /* Indice du bot sur SON mot (imposteur ou non), sans
+                 jamais dire le mot ; vague en Normal parfois. */
+              var monMot = j === imposteur ? paire[1] : paire[0];
+              var indice = INDICES_UNDERCOVER_BOT[monMot];
+              if (!indice || (niveauBotDe(j) === 'normal' &&
+                  Math.random() < 0.3)) {
+                var B = botApi();
+                indice = (B && B.indiceBot) ? B.indiceBot()
+                  : 'On y pense souvent.';
+              }
+              liste.push([j, indice]); j++; return tourIndice();
+            }
             var d = montrer('<h2>🎭 Ton indice</h2>' +
               '<p class="mj-note">' + esc(S.joueurs[j]) + ', un mot ou une courte phrase, sans dire ton mot secret.</p>' +
               '<input id="mj-indice" maxlength="60" placeholder="Ton indice">' +
@@ -2355,6 +3194,21 @@
         function tourVote() {
           if (j >= S.joueurs.length) return resultat(votes);
           passeAppareil(j, function () {
+            if (estBot(j)) {
+              /* Vote secret du bot : il vise l'imposteur s'il sait ;
+                 imposteur lui-même, il vote un autre joueur. */
+              var cible;
+              if (j === imposteur) {
+                cible = hasardBot(S.joueurs.map(function (_, x) {
+                  return x; }).filter(function (x) { return x !== j; }));
+              } else {
+                var candidats = S.joueurs.map(function (_, x) {
+                  return x; }).filter(function (x) { return x !== j; });
+                cible = candidats[choixBot(j, candidats.length,
+                  candidats.indexOf(imposteur))];
+              }
+              votes[cible]++; j++; return tourVote();
+            }
             var d = montrer('<h2>🎭 Qui est l’imposteur ?</h2>' +
               '<div class="mj-choix">' + liste.map(function (x) {
                 return '<button disabled>' + esc(S.joueurs[x[0]]) + ' : « ' + esc(x[1]) + ' »</button>'; }).join('') + '</div>' +
@@ -2417,10 +3271,11 @@
             '<button class="mj-btn" id="mj-suite">Nouvelle bombe →</button>');
           d2.querySelector('#mj-suite').onclick = manche;
         }
-        function valider() {
+        function valider(repForcee) {
           if (fini) return;
           if (Date.now() >= explosion) { fini = true; clearInterval(timer); explose(); return; }
-          var rep = d.querySelector('#mj-rep').value;
+          var rep = repForcee != null ? repForcee
+            : d.querySelector('#mj-rep').value;
           var v = bombeValide(rep, cat, dits);
           if (!v.ok) {
             d.querySelector('#mj-msg').textContent = v.raison === 'repetition'
@@ -2432,9 +3287,41 @@
           do { S.tour = (S.tour + 1) % S.joueurs.length; } while (!vies[S.tour]);
           tour();
         }
-        d.querySelector('#mj-val').onclick = valider;
+        d.querySelector('#mj-val').onclick = function () { valider(); };
         d.querySelector('#mj-rep').addEventListener('keydown', function (e) {
           if (e.key === 'Enter') { e.preventDefault(); valider(); } });
+        if (estBot(S.tour)) {
+          /* Bombe chez Super i : l'écran et le minuteur d'explosion
+             restent actifs, il répond avant le BOUM (ou pas). */
+          verrouillerPourBot(d, S.tour, '#mj-rep,#mj-val');
+          var joueurBot = S.tour, tentatives = 0;
+          (function tentativeBot() {
+            botApres(joueurBot, function () {
+              if (fini || S.tour !== joueurBot) return;
+              tentatives++;
+              var valides = cat[1].filter(function (v) {
+                return bombeValide(v, cat, dits).ok; });
+              var repBot;
+              if (valides.length &&
+                  (saitBot(joueurBot) || tentatives >= 3)) {
+                repBot = hasardBot(valides);
+              } else {
+                var invalides = banque.reduce(function (a, c) {
+                  return a.concat(c[1]); }, [])
+                  .filter(function (v) {
+                    return !bombeValide(v, cat, dits).ok; });
+                repBot = hasardBot(invalides) || 'euh…';
+              }
+              var champ = d.querySelector('#mj-rep');
+              if (champ) champ.value = repBot;
+              var tourAvant = S.tour;
+              valider(repBot);
+              if (!fini && S.tour === tourAvant && tentatives < 4) {
+                tentativeBot(); /* raté : il réessaie, bombe en main */
+              }
+            }, tentatives ? 0.6 : 1);
+          })();
+        }
       }
       tour();
     }
@@ -2483,7 +3370,9 @@
       function manche() {
         if (ci >= cartes.length) return finPartie('🎯 5 Indices, 1 Cible — ' + variante[1]);
         var cible = cartes[ci], indice = 0, elimines = {};
+        var phase = 'buzz', jetonBuzz = 0;
         function reveler(gagnant) {
+          phase = 'fini'; jetonBuzz++;
           var gain = gagnant == null ? 0 : pointsCible(indice);
           if (gagnant != null) pts(gagnant, gain, true);
           var d2 = montrer('<div class="mj-cible-hero"><span class="mj-trophee">' +
@@ -2528,8 +3417,27 @@
             indice++; ecran(''); };
           d3.querySelectorAll('[data-buzz]').forEach(function (b) {
             b.onclick = function () { proposer(Number(b.dataset.buzz), d3); }; });
+          /* Super i buzze quand il sait : probabilité croissante
+             avec les indices révélés. Dieu trouve souvent dès le
+             1er indice ; Normal attend, et bluffe parfois. */
+          phase = 'buzz';
+          var jeton = ++jetonBuzz, indiceVu = indice;
+          eligibles.forEach(function (i) {
+            if (!estBot(i)) return;
+            var sait = saitBot(i, 0.5 + 0.125 * indiceVu);
+            var bluff = !sait && Math.random() <
+              { normal: 0.12, expert: 0.06, dieu: 0.01 }[niveauBotDe(i)];
+            if (!sait && !bluff) return;
+            botApres(i, function () {
+              if (phase !== 'buzz' || jeton !== jetonBuzz ||
+                  elimines[i] || indice !== indiceVu) return;
+              proposer(i, d3, sait);
+            });
+          });
         }
-        function proposer(joueur, d3) {
+        function proposer(joueur, d3, botSait) {
+          if (phase !== 'buzz' || elimines[joueur]) return;
+          phase = 'reponse'; jetonBuzz++;
           d3.querySelectorAll('[data-buzz]').forEach(function (bb) { bb.disabled = true; });
           var zone = d3.querySelector('#mj-zone');
           zone.innerHTML = '<p class="mj-question">À ' + esc(S.joueurs[joueur]) + ' :</p>' +
@@ -2537,8 +3445,9 @@
             '<datalist id="mj-liste">' + banque.map(function (c) {
               return '<option value="' + esc(c[0]) + '">'; }).join('') + '</datalist>' +
             '<button class="mj-btn" id="mj-val">🎯 Proposer</button>';
-          function valider() {
-            var rep = zone.querySelector('#mj-rep').value;
+          function valider(repForcee) {
+            var rep = repForcee != null ? repForcee
+              : zone.querySelector('#mj-rep').value;
             if (!rep.trim()) return;
             if (reponseOk(rep, cible[0])) reveler(joueur);
             else {
@@ -2547,9 +3456,25 @@
               ecran('❌ Non ! ' + esc(S.joueurs[joueur]) + ' est éliminé de cette manche.');
             }
           }
-          zone.querySelector('#mj-val').onclick = valider;
+          zone.querySelector('#mj-val').onclick = function () { valider(); };
           zone.querySelector('#mj-rep').addEventListener('keydown', function (e) {
             if (e.key === 'Enter') { e.preventDefault(); valider(); } });
+          if (estBot(joueur)) {
+            zone.querySelector('#mj-rep').disabled = true;
+            zone.querySelector('#mj-val').disabled = true;
+            botApres(joueur, function () {
+              var repBot;
+              if (botSait) repBot = cible[0];
+              else {
+                var autres = banque.map(function (c) { return c[0]; })
+                  .filter(function (t) { return !reponseOk(t, cible[0]); });
+                repBot = hasardBot(autres) || 'Je ne sais pas';
+              }
+              var champ = zone.querySelector('#mj-rep');
+              if (champ) champ.value = repBot;
+              valider(repBot);
+            }, 0.6);
+          }
         }
         ecran('');
       }
@@ -2651,9 +3576,10 @@
         '<datalist id="mj-liste">' + suggestions.map(function (n) {
           return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
         '<button class="mj-btn" id="mj-val">Valider</button>');
-      function valider() {
+      function valider(repForcee) {
         if (verrou) return;
-        var rep = d.querySelector('#mj-rep').value;
+        var rep = repForcee != null ? repForcee
+          : d.querySelector('#mj-rep').value;
         if (!rep.trim()) return;
         verrou = true;
         var idx = top10Trouver(v, rep), joueur = S.tour;
@@ -2672,9 +3598,29 @@
               esc(S.joueurs[joueur]) + ' perd un cœur (−50).']);
         }
       }
-      d.querySelector('#mj-val').onclick = valider;
+      d.querySelector('#mj-val').onclick = function () { valider(); };
       d.querySelector('#mj-rep').addEventListener('keydown', function (e) {
         if (e.key === 'Enter') { e.preventDefault(); valider(); } });
+      if (estBot(S.tour)) {
+        verrouillerPourBot(d, S.tour, '#mj-rep,#mj-val');
+        var joueurBot = S.tour;
+        botApres(joueurBot, function () {
+          var restantes = v.cases.filter(function (c, i) {
+            return trouvees[i] == null; });
+          var repBot;
+          if (restantes.length && saitBot(joueurBot)) {
+            repBot = hasardBot(restantes)[0];
+          } else {
+            var deja = v.cases.filter(function (c, i) {
+              return trouvees[i] != null; }).map(function (c) { return c[0]; });
+            repBot = hasardBot(v.leurres.concat(deja)) ||
+              hasardBot(v.cases)[0];
+          }
+          var champ = d.querySelector('#mj-rep');
+          if (champ) champ.value = repBot;
+          valider(repBot);
+        });
+      }
     }
     tour(null);
   }
@@ -2804,9 +3750,10 @@
           : '<p class="mj-note">🧵 ' + esc(S.joueurs[joueur]) +
             ' a déjà utilisé sa seule chance de deviner le thème.</p>'));
       var verrou = false;
-      function valider() {
+      function valider(repForcee) {
         if (verrou) return;
-        var rep = d.querySelector('#mj-rep').value.trim();
+        var rep = (repForcee != null ? repForcee
+          : d.querySelector('#mj-rep').value).trim();
         if (!rep) return;
         var trouve = antidraftTrouver(theme, rep);
         var cle = norm(trouve || rep);
@@ -2825,29 +3772,12 @@
         tour(ok ? ['bon', '✅ ' + esc(trouve) + ' respecte le point commun ! +100 · jackpot maintenant ' + jackpot()]
                 : ['mauvais', '❌ ' + esc(rep) + ' ne respecte pas le point commun.']);
       }
-      d.querySelector('#mj-val').onclick = valider;
+      d.querySelector('#mj-val').onclick = function () { valider(); };
       d.querySelector('#mj-rep').addEventListener('keydown', function (e) {
         if (e.key === 'Enter') { e.preventDefault(); valider(); } });
-      var btnTheme = d.querySelector('#mj-theme');
-      if (btnTheme) btnTheme.onclick = function () {
-        if (verrou || !chanceTheme[joueur]) return;
-        verrou = true;
-        var d2 = montrer('<h2>🧵 Le thème secret ?</h2>' + scoresHtml() +
-          '<p class="mj-question">' + esc(S.joueurs[joueur]) +
-          ', une seule chance. Jackpot : ' + jackpot() + ' pts.</p>' +
-          '<p role="status" class="mj-feedback mauvais">⚠️ ' +
-          (pointsValides[joueur] > 0
-            ? 'Si tu rates, tu perds les ' + pointsValides[joueur] + ' pts de tes ✅.'
-            : 'Tu n’as encore aucun ✅ : si tu rates, tu perds le match immédiatement.') +
-          '</p><div class="mj-choix">' +
-          melanger(v.themes.map(function (t) { return t.nom; })).map(function (o) {
-            return '<button data-theme="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') +
-          '</div><button class="mj-btn alt" id="mj-annuler">↩ Pas encore, je continue de proposer</button>');
-        d2.querySelector('#mj-annuler').onclick = function () { tour(null); };
-        d2.querySelectorAll('[data-theme]').forEach(function (b) {
-          b.onclick = function () {
+      function choisirTheme(nomTheme) {
             chanceTheme[joueur] = false;
-            if (b.dataset.theme === theme.nom) {
+            if (nomTheme === theme.nom) {
               var gain = jackpot();
               pts(joueur, gain, true);
               reveler('🎉 ' + esc(S.joueurs[joueur]) + ' a deviné le thème et prend le jackpot de ' + gain + ' pts !');
@@ -2873,9 +3803,65 @@
               tour(['mauvais', '❌ Mauvais thème ! ' + esc(S.joueurs[joueur]) +
                 ' perd les ' + perte + ' pts de ses ✅ et n’a plus de chance de deviner le thème.']);
             }
-          };
+      }
+      var btnTheme = d.querySelector('#mj-theme');
+      if (btnTheme) btnTheme.onclick = function () {
+        if (verrou || !chanceTheme[joueur]) return;
+        verrou = true;
+        var d2 = montrer('<h2>🧵 Le thème secret ?</h2>' + scoresHtml() +
+          '<p class="mj-question">' + esc(S.joueurs[joueur]) +
+          ', une seule chance. Jackpot : ' + jackpot() + ' pts.</p>' +
+          '<p role="status" class="mj-feedback mauvais">⚠️ ' +
+          (pointsValides[joueur] > 0
+            ? 'Si tu rates, tu perds les ' + pointsValides[joueur] + ' pts de tes ✅.'
+            : 'Tu n’as encore aucun ✅ : si tu rates, tu perds le match immédiatement.') +
+          '</p><div class="mj-choix">' +
+          melanger(v.themes.map(function (t) { return t.nom; })).map(function (o) {
+            return '<button data-theme="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') +
+          '</div><button class="mj-btn alt" id="mj-annuler">↩ Pas encore, je continue de proposer</button>');
+        d2.querySelector('#mj-annuler').onclick = function () { tour(null); };
+        d2.querySelectorAll('[data-theme]').forEach(function (b) {
+          b.onclick = function () { choisirTheme(b.dataset.theme); };
         });
       };
+      if (estBot(joueur)) {
+        verrouillerPourBot(d, joueur, '#mj-rep,#mj-val,#mj-theme');
+        botApres(joueur, function () {
+          /* Deviner le thème : quand le jackpot vaut le risque.
+             Dieu tôt, Normal tard, jamais sans ✅ sauf en fin de
+             match (élimination sinon). */
+          var seuil = { normal: 7, expert: 5, dieu: 3 }[niveauBotDe(joueur)];
+          var veutTheme = chanceTheme[joueur] &&
+            ((pointsValides[joueur] > 0 && validesTrouvees >= seuil &&
+              Math.random() < infoBot(joueur).agressivite) ||
+             propositions >= 17);
+          if (veutTheme) {
+            var nomsThemes = v.themes.map(function (t) { return t.nom; });
+            return choisirTheme(nomsThemes[choixBot(joueur,
+              nomsThemes.length, nomsThemes.indexOf(theme.nom))]);
+          }
+          var valides = theme.valides.filter(function (nom) {
+            return !utilisees[norm(nom)]; });
+          var repBot;
+          if (valides.length && saitBot(joueur)) {
+            repBot = hasardBot(valides);
+          } else {
+            var invalides = [];
+            v.themes.forEach(function (t) {
+              if (t === theme) return;
+              t.valides.forEach(function (nom) {
+                if (!antidraftTrouver(theme, nom) &&
+                    !utilisees[norm(nom)]) invalides.push(nom);
+              });
+            });
+            repBot = hasardBot(invalides) ||
+              hasardBot(valides) || exemple;
+          }
+          var champ = d.querySelector('#mj-rep');
+          if (champ) champ.value = repBot;
+          valider(repBot);
+        });
+      }
     }
     tour(['bon', '💡 Le jeu a choisi le thème secret. Exemple donné : <b>' + esc(exemple) +
       '</b>. À vous de proposer la suite !']);
@@ -2897,6 +3883,11 @@
       function demander() {
         if (joueur >= S.joueurs.length) return reveler();
         passeAppareil(joueur, function () {
+          if (estBot(joueur)) {
+            reponses[joueur] = { choix: choixBot(joueur, 2, premier),
+              ecart: Math.max(0, Math.round(estimerBot(joueur, ecart))) };
+            joueur++; return demander();
+          }
           var d = montrer('<h2>⏳ Avant ou Après ?</h2>' + scoresHtml() +
             '<p class="mj-note">Duel ' + (pi + 1) + '/' + paires.length + ' · choix secret de ' +
             esc(S.joueurs[joueur]) + '</p>' +
@@ -2945,6 +3936,11 @@
       function demander() {
         if (joueur >= S.joueurs.length) return reveler();
         passeAppareil(joueur, function () {
+          if (estBot(joueur)) {
+            var gagnantBot = duel[1] > duel[3] ? 0 : 1;
+            choix[joueur] = choixBot(joueur, 2, gagnantBot);
+            joueur++; return demander();
+          }
           var d = montrer('<h2>⚖️ Duel des Chiffres</h2>' + scoresHtml() +
             '<p class="mj-note">Duel ' + (di + 1) + '/' + duels.length + ' · choix secret de ' +
             esc(S.joueurs[joueur]) + '</p>' +
@@ -3008,11 +4004,10 @@
         if (secondes <= 0) { clearInterval(timer);
           finPartie('🗂️ Le Grand Tri — temps écoulé.'); }
       });
-      d.querySelectorAll('[data-c]').forEach(function (b) {
-        b.onclick = function () {
+      function trier(categorie) {
           clearInterval(timer);
           d.querySelectorAll('[data-c]').forEach(function (x) { x.disabled = true; });
-          var bon = b.dataset.c === item[1];
+          var bon = categorie === item[1];
           series[S.tour] = bon ? series[S.tour] + 1 : 0;
           var bonus = bon && series[S.tour] % 5 === 0 ? 20 : 0;
           pts(S.tour, bon ? 10 + bonus : -5, bon);
@@ -3024,8 +4019,18 @@
             '</p><button class="mj-btn" id="mj-suite">Au suivant →</button>';
           d.querySelector('#mj-suite').onclick = function () {
             S.tour = (S.tour + 1) % S.joueurs.length; tour(); };
-        };
+      }
+      d.querySelectorAll('[data-c]').forEach(function (b) {
+        b.onclick = function () { trier(b.dataset.c); };
       });
+      if (estBot(S.tour)) {
+        verrouillerPourBot(d, S.tour, '[data-c]');
+        var joueurBot = S.tour;
+        botApres(joueurBot, function () {
+          trier(cats[choixBot(joueurBot, cats.length,
+            cats.indexOf(item[1]))]);
+        });
+      }
     }
     tour();
   }
@@ -3059,6 +4064,15 @@
     function demander() {
       var joueur = partie.tour;
       passeAppareil(joueur, function () {
+        if (estBot(joueur)) {
+          /* Choix secret : meilleur élément sans dépasser la cible,
+             bruit selon le niveau (Normal peut dépasser = 0). */
+          var element = meilleurBot(joueur, partie.propositions,
+            function (x) { return SD.pointsPour(partie.cible, x.valeur); });
+          SD.choisir(partie, joueur, element.id);
+          if (partie.phase === 'choix') demander(); else reveler();
+          return;
+        }
         var d = montrer(entete() +
           '<p class="mj-note">🤫 Choix secret de <b>' + esc(S.joueurs[joueur]) +
           '</b> — les valeurs restent cachées jusqu’à la révélation.</p>' +
@@ -3158,19 +4172,26 @@
         (S.joueurs.length > 2 ? '<div class="mj-choix">' + S.joueurs.slice(2).map(function (j, i) {
           return '<button data-buzz="' + (i + 2) + '">🔔 ' + esc(j) + '</button>'; }).join('') + '</div>' : '') +
         '<div id="mj-zone"></div>');
-      var bloque = {};
-      d.querySelectorAll('[data-buzz]').forEach(function (b) {
-        b.onclick = function () {
-          var joueur = Number(b.dataset.buzz);
-          if (bloque[joueur]) return;
+      var bloque = {}, phase = 'buzz', jetonBuzz = 0;
+      function programmerBots() {
+        var jeton = ++jetonBuzz;
+        programmerBuzzBots(S.joueurs.map(function (_, x) { return x; }),
+          function (i) { return phase === 'buzz' && !bloque[i] &&
+            jeton === jetonBuzz; },
+          function (i) { buzzer(i); });
+      }
+      function buzzer(joueur) {
+          if (bloque[joueur] || phase !== 'buzz') return;
+          phase = 'reponse'; jetonBuzz++;
           d.querySelectorAll('[data-buzz]').forEach(function (x) { x.disabled = true; });
           var zone = d.querySelector('#mj-zone');
           zone.innerHTML = '<p class="mj-question">À ' + esc(S.joueurs[joueur]) + ' :</p>' +
             '<div class="mj-choix">' + q[1].map(function (c, i) {
               return '<button data-c="' + i + '">' + esc(c) + '</button>'; }).join('') + '</div>';
-          zone.querySelectorAll('[data-c]').forEach(function (bb) {
-            bb.onclick = function () {
-              if (Number(bb.dataset.c) === q[2]) {
+          function choisirMort(c) {
+              if (phase !== 'reponse') return;
+              if (c === q[2]) {
+                phase = 'fini'; jetonBuzz++;
                 pts(joueur, 1, true);
                 finPartie('⚡ Mort subite gagnée par ' + S.joueurs[joueur] + ' !');
               } else {
@@ -3178,23 +4199,47 @@
                 if (S.stats) S.stats[joueur].mauvaises++;
                 var restants = S.joueurs.filter(function (_, i) { return !bloque[i]; });
                 if (restants.length === 1) {
+                  phase = 'fini'; jetonBuzz++;
                   pts(restants[0], 1, true);
                   finPartie('⚡ Mort subite : il ne reste que ' + S.joueurs[restants[0]] + ' !');
                 } else {
+                  phase = 'buzz';
                   zone.innerHTML = '<p role="status" class="mj-feedback mauvais">❌ Raté ! Un autre peut buzzer.</p>';
                   d.querySelectorAll('[data-buzz]').forEach(function (x) {
                     x.disabled = !!bloque[Number(x.dataset.buzz)]; });
+                  programmerBots();
                 }
               }
-            };
+          }
+          zone.querySelectorAll('[data-c]').forEach(function (bb) {
+            bb.onclick = function () {
+              choisirMort(Number(bb.dataset.c)); };
           });
-        };
+          if (estBot(joueur)) {
+            zone.querySelectorAll('[data-c]').forEach(function (x) {
+              x.disabled = true; });
+            botApres(joueur, function () {
+              choisirMort(choixBot(joueur, q[1].length, q[2]));
+            }, 0.5);
+          }
+      }
+      d.querySelectorAll('[data-buzz]').forEach(function (b) {
+        b.onclick = function () { buzzer(Number(b.dataset.buzz)); };
       });
+      programmerBots();
     }
     /* Épreuve 1 — quiz au buzzer, 3 questions */
     function epreuveQuiz(qi) {
       if (qi >= 3) return epreuveEstimation(0);
       var q = quiz[qi], bloque = {}, resolue = false;
+      var phase = 'buzz', jetonBuzz = 0;
+      function programmerBots() {
+        var jeton = ++jetonBuzz;
+        programmerBuzzBots(S.joueurs.map(function (_, x) { return x; }),
+          function (i) { return phase === 'buzz' && !resolue &&
+            !bloque[i] && jeton === jetonBuzz; },
+          function (i) { buzzer(i); });
+      }
       var d = montrer(entete(1, '🧠 Quiz') +
         '<p class="mj-question">' + esc(q[0]) + '</p>' +
         '<div class="mj-buzz">' + S.joueurs.slice(0, 2).map(function (j, i) {
@@ -3202,20 +4247,19 @@
         (S.joueurs.length > 2 ? '<div class="mj-choix">' + S.joueurs.slice(2).map(function (j, i) {
           return '<button data-buzz="' + (i + 2) + '">🔔 ' + esc(j) + '</button>'; }).join('') + '</div>' : '') +
         '<div id="mj-zone"></div>');
-      d.querySelectorAll('[data-buzz]').forEach(function (b) {
-        b.onclick = function () {
-          var joueur = Number(b.dataset.buzz);
-          if (resolue || bloque[joueur]) return;
+      function buzzer(joueur) {
+          if (resolue || bloque[joueur] || phase !== 'buzz') return;
+          phase = 'reponse'; jetonBuzz++;
           d.querySelectorAll('[data-buzz]').forEach(function (x) { x.disabled = true; });
           var zone = d.querySelector('#mj-zone');
           zone.innerHTML = '<p class="mj-question">À ' + esc(S.joueurs[joueur]) + ' :</p>' +
             '<div class="mj-choix">' + q[1].map(function (c, i) {
               return '<button data-c="' + i + '">' + esc(c) + '</button>'; }).join('') + '</div>';
-          zone.querySelectorAll('[data-c]').forEach(function (bb) {
-            bb.onclick = function () {
-              if (resolue) return;
-              if (Number(bb.dataset.c) === q[2]) {
-                resolue = true; pts(joueur, 100, true);
+          function choisirFinale(c) {
+              if (resolue || phase !== 'reponse') return;
+              if (c === q[2]) {
+                resolue = true; phase = 'fini'; jetonBuzz++;
+                pts(joueur, 100, true);
                 zone.innerHTML = '<p role="status" class="mj-feedback bon">✅ +100 ! ' + esc(q[3] || '') + '</p>' +
                   '<button class="mj-btn" id="mj-suite">Suivant →</button>';
                 zone.querySelector('#mj-suite').onclick = function () { epreuveQuiz(qi + 1); };
@@ -3223,20 +4267,35 @@
                 bloque[joueur] = true; pts(joueur, -20, false);
                 var restants = S.joueurs.filter(function (_, i) { return !bloque[i]; }).length;
                 if (!restants) {
-                  resolue = true;
+                  resolue = true; phase = 'fini'; jetonBuzz++;
                   zone.innerHTML = '<p role="status" class="mj-feedback mauvais">❌ Réponse : ' + esc(q[1][q[2]]) + '</p>' +
                     '<button class="mj-btn" id="mj-suite">Suivant →</button>';
                   zone.querySelector('#mj-suite').onclick = function () { epreuveQuiz(qi + 1); };
                 } else {
+                  phase = 'buzz';
                   zone.innerHTML = '<p role="status" class="mj-feedback mauvais">❌ −20, bloqué. Un autre peut voler.</p>';
                   d.querySelectorAll('[data-buzz]').forEach(function (x) {
                     x.disabled = !!bloque[Number(x.dataset.buzz)]; });
+                  programmerBots();
                 }
               }
-            };
+          }
+          zone.querySelectorAll('[data-c]').forEach(function (bb) {
+            bb.onclick = function () {
+              choisirFinale(Number(bb.dataset.c)); };
           });
-        };
+          if (estBot(joueur)) {
+            zone.querySelectorAll('[data-c]').forEach(function (x) {
+              x.disabled = true; });
+            botApres(joueur, function () {
+              choisirFinale(choixBot(joueur, q[1].length, q[2]));
+            }, 0.55);
+          }
+      }
+      d.querySelectorAll('[data-buzz]').forEach(function (b) {
+        b.onclick = function () { buzzer(Number(b.dataset.buzz)); };
       });
+      programmerBots();
     }
     /* Épreuve 2 — estimation secrète, 2 questions */
     function epreuveEstimation(ei) {
@@ -3258,6 +4317,10 @@
           return;
         }
         passeAppareil(joueur, function () {
+          if (estBot(joueur)) {
+            reps[joueur] = estimerBot(joueur, est[1]);
+            joueur++; return demander();
+          }
           var d3 = montrer(entete(2, '🔢 Estimation') +
             '<p class="mj-question">' + esc(est[0]) + '</p>' +
             '<input id="mj-num" type="number" inputmode="decimal" placeholder="Ton estimation secrète">' +
@@ -3293,6 +4356,11 @@
           return;
         }
         passeAppareil(joueur, function () {
+          if (estBot(joueur)) {
+            choix[joueur] = choixBot(joueur, options.length,
+              options.indexOf(vrai));
+            joueur++; return demander();
+          }
           var d3 = montrer(entete(3, '🤥 Bluff') +
             '<p class="mj-question">Laquelle est la vraie affirmation, ' +
             esc(S.joueurs[joueur]) + ' ?</p>' +
@@ -3307,6 +4375,14 @@
     function epreuveEmojis(ei) {
       if (ei >= emojis.length) return terminer();
       var carte = emojis[ei], bloque = {}, resolue = false;
+      var phase = 'buzz', jetonBuzz = 0;
+      function programmerBots() {
+        var jeton = ++jetonBuzz;
+        programmerBuzzBots(S.joueurs.map(function (_, x) { return x; }),
+          function (i) { return phase === 'buzz' && !resolue &&
+            !bloque[i] && jeton === jetonBuzz; },
+          function (i) { buzzer(i); });
+      }
       var d = montrer(entete(4, '🏛️ Émojis ⭐ points doublés') +
         '<div class="mj-panel"><div class="mj-gros">' + carte[0] + '</div></div>' +
         '<div class="mj-buzz">' + S.joueurs.slice(0, 2).map(function (j, i) {
@@ -3314,19 +4390,21 @@
         (S.joueurs.length > 2 ? '<div class="mj-choix">' + S.joueurs.slice(2).map(function (j, i) {
           return '<button data-buzz="' + (i + 2) + '">🔔 ' + esc(j) + '</button>'; }).join('') + '</div>' : '') +
         '<div id="mj-zone"></div>');
-      d.querySelectorAll('[data-buzz]').forEach(function (b) {
-        b.onclick = function () {
-          var joueur = Number(b.dataset.buzz);
-          if (resolue || bloque[joueur]) return;
+      function buzzer(joueur) {
+          if (resolue || bloque[joueur] || phase !== 'buzz') return;
+          phase = 'reponse'; jetonBuzz++;
           d.querySelectorAll('[data-buzz]').forEach(function (x) { x.disabled = true; });
           var zone = d.querySelector('#mj-zone');
           zone.innerHTML = '<p class="mj-question">À ' + esc(S.joueurs[joueur]) + ' :</p>' +
             '<input id="mj-rep" placeholder="Ta réponse…" autocomplete="off">' +
             '<button class="mj-btn" id="mj-val">Valider</button>';
-          function valider() {
-            if (resolue) return;
-            if (reponseOk(zone.querySelector('#mj-rep').value, carte[1])) {
-              resolue = true; pts(joueur, 200, true);
+          function valider(repForcee) {
+            if (resolue || phase !== 'reponse') return;
+            var saisie = repForcee != null ? repForcee
+              : zone.querySelector('#mj-rep').value;
+            if (reponseOk(saisie, carte[1])) {
+              resolue = true; phase = 'fini'; jetonBuzz++;
+              pts(joueur, 200, true);
               zone.innerHTML = '<p role="status" class="mj-feedback bon">✅ ' + esc(carte[1]) + ' ! +200 pts</p>' +
                 '<button class="mj-btn" id="mj-suite">Suivant →</button>';
               zone.querySelector('#mj-suite').onclick = function () { epreuveEmojis(ei + 1); };
@@ -3334,22 +4412,43 @@
               bloque[joueur] = true; pts(joueur, -30, false);
               var restants = S.joueurs.filter(function (_, i) { return !bloque[i]; }).length;
               if (!restants) {
-                resolue = true;
+                resolue = true; phase = 'fini'; jetonBuzz++;
                 zone.innerHTML = '<p role="status" class="mj-feedback mauvais">❌ C’était : ' + esc(carte[1]) + '</p>' +
                   '<button class="mj-btn" id="mj-suite">Suivant →</button>';
                 zone.querySelector('#mj-suite').onclick = function () { epreuveEmojis(ei + 1); };
               } else {
+                phase = 'buzz';
                 zone.innerHTML = '<p role="status" class="mj-feedback mauvais">❌ −30, bloqué. Un autre peut buzzer.</p>';
                 d.querySelectorAll('[data-buzz]').forEach(function (x) {
                   x.disabled = !!bloque[Number(x.dataset.buzz)]; });
+                programmerBots();
               }
             }
           }
-          zone.querySelector('#mj-val').onclick = valider;
+          zone.querySelector('#mj-val').onclick = function () { valider(); };
           zone.querySelector('#mj-rep').addEventListener('keydown', function (e) {
             if (e.key === 'Enter') { e.preventDefault(); valider(); } });
-        };
+          if (estBot(joueur)) {
+            zone.querySelector('#mj-rep').disabled = true;
+            zone.querySelector('#mj-val').disabled = true;
+            botApres(joueur, function () {
+              var repBot;
+              if (saitBot(joueur)) repBot = carte[1];
+              else {
+                var autres = EMOJI_HISTOIRE.map(function (c) { return c[1]; })
+                  .filter(function (t) { return !reponseOk(t, carte[1]); });
+                repBot = hasardBot(autres) || 'Je ne sais pas';
+              }
+              var champ = zone.querySelector('#mj-rep');
+              if (champ) champ.value = repBot;
+              valider(repBot);
+            }, 0.6);
+          }
+      }
+      d.querySelectorAll('[data-buzz]').forEach(function (b) {
+        b.onclick = function () { buzzer(Number(b.dataset.buzz)); };
       });
+      programmerBots();
     }
     epreuveQuiz(0);
   }
@@ -3373,7 +4472,19 @@
       distanceKm: distanceKm, pointsGeoKm: pointsGeoKm, bonusEcart: bonusEcart,
       pointsSoiree: pointsSoiree, voisinsTerritoire: voisinsTerritoire,
       TOP10_VAINQUEURS: TOP10_VAINQUEURS, top10Trouver: top10Trouver,
-      ANTIDRAFT: ANTIDRAFT, antidraftValide: antidraftValide, antidraftTrouver: antidraftTrouver, antidraftJackpot: antidraftJackpot } };
+      ANTIDRAFT: ANTIDRAFT, antidraftValide: antidraftValide, antidraftTrouver: antidraftTrouver, antidraftJackpot: antidraftJackpot,
+      /* Super i : état + décisions, pour les tests navigateur. */
+      etat: function () { return S; }, estBot: estBot,
+      niveauBotDe: niveauBotDe, delaiBot: delaiBot, saitBot: saitBot,
+      choixBot: choixBot, meilleurBot: meilleurBot, estimerBot: estimerBot,
+      INDICES_MOT_BOT: INDICES_MOT_BOT,
+      INDICES_UNDERCOVER_BOT: INDICES_UNDERCOVER_BOT,
+      lancerAvecBots: function (id, joueurs, bots, manches) {
+        S = { joueurs: joueurs, scores: joueurs.map(function () { return 0; }),
+          tour: 0, soiree: null, manches: manches || 5, bots: bots || {} };
+        S.stats = nouvellesStats();
+        lancerJeu(id, false);
+      } } };
   global.EMOVIE_MINIJEUX20 = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

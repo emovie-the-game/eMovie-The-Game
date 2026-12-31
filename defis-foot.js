@@ -606,9 +606,96 @@
     stats: statsPerformances
   };
 
+  /* Super i natif défis : réponse valide selon précision, indices
+     payés seulement quand il ne sait pas (Dieu répond direct). */
+  function actionSuperIDefis(d, niveauBot, rng) {
+    var BOT = global.EMOVIE_BOT_SUPERI || null;
+    var hasard = typeof rng === 'function' ? rng : Math.random;
+    var sait = BOT ? BOT.sait(niveauBot, hasard) : hasard() < 0.68;
+    var bonne = objet(d && d.reponse).valeur;
+    var indices = sait ? 0 : Math.min(tableau(d && d.indices).length,
+      niveauBot === 'normal' ? 2 : niveauBot === 'expert' ? 1 : 0);
+    if (tableau(d && d.choix).length) {
+      var idxBon = d.choix.findIndex(function (c) {
+        return norm(c) === norm(bonne); });
+      if (idxBon < 0) idxBon = 0;
+      var idx = BOT ? BOT.choisir(niveauBot, d.choix.length, idxBon, hasard)
+        : (sait ? idxBon : Math.floor(hasard() * d.choix.length));
+      return { valeur: d.choix[idx], indices: indices };
+    }
+    var mauvaise = choix(F.JOUEURS.filter(function (j) {
+      return norm(j.nom) !== norm(bonne); }), hasard);
+    return { valeur: sait ? bonne : (mauvaise ? mauvaise.nom : ''),
+      indices: indices };
+  }
+
   /* ---------- Interface jouable locale : Joueur mystère & défis générés ---------- */
   function esc(s) { return String(s == null ? '—' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var partie = null;
+  var botsLobbyDefis = [], botTimerDefis = null, botGenDefis = 0;
+  function annulerBotDefis() {
+    botGenDefis++; clearTimeout(botTimerDefis); botTimerDefis = null;
+  }
+  function htmlAjoutBotDefis() {
+    var BOT = global.EMOVIE_BOT_SUPERI;
+    if (!BOT) return '';
+    var niveauBot = BOT.choixNiveau();
+    return '<div class="superi-ajout">' +
+      '<button class="suggestion" type="button" id="df-ajouter-bot">' +
+      '🤖 Ajouter Super i</button>' +
+      '<div class="rech-chips" role="group" aria-label="Niveau de Super i">' +
+      Object.keys(BOT.NIVEAUX).map(function (id) {
+        var n = BOT.NIVEAUX[id];
+        return '<button class="rech-chip' + (niveauBot === id ? ' actif' : '') +
+          '" type="button" data-df-niveau-bot="' + id + '">' +
+          n.icone + ' ' + n.nom + '</button>';
+      }).join('') + '</div>' +
+      '<p class="partie-note" id="df-bots-liste"></p></div>';
+  }
+  function majBotsDefis(f) {
+    var zone = f.querySelector('#df-bots-liste');
+    if (!zone) return;
+    var BOT = global.EMOVIE_BOT_SUPERI;
+    zone.innerHTML = botsLobbyDefis.length
+      ? botsLobbyDefis.map(function (b, i) {
+          var n = BOT && BOT.NIVEAUX[b.niveau];
+          return '🤖 ' + esc(b.nom) + (n ? ' ' + n.icone + ' ' + n.nom : '') +
+            ' <button class="suggestion" type="button" data-df-retirer-bot="' +
+            i + '" aria-label="Retirer ' + esc(b.nom) + '">✕</button>';
+        }).join(' · ')
+      : 'Super i joue tout seul à son tour.';
+    zone.querySelectorAll('[data-df-retirer-bot]').forEach(function (b) {
+      b.onclick = function () {
+        botsLobbyDefis.splice(Number(b.dataset.dfRetirerBot), 1);
+        majBotsDefis(f);
+      };
+    });
+  }
+  function brancherBotsDefis(f) {
+    var BOT = global.EMOVIE_BOT_SUPERI;
+    if (!BOT) return;
+    majBotsDefis(f);
+    f.querySelectorAll('[data-df-niveau-bot]').forEach(function (b) {
+      b.onclick = function () {
+        BOT.sauverNiveau(b.dataset.dfNiveauBot);
+        botsLobbyDefis.forEach(function (bot) {
+          bot.niveau = b.dataset.dfNiveauBot; });
+        f.querySelectorAll('[data-df-niveau-bot]').forEach(function (x) {
+          x.classList.toggle('actif', x === b); });
+        majBotsDefis(f);
+      };
+    });
+    var btn = f.querySelector('#df-ajouter-bot');
+    if (btn) btn.onclick = function () {
+      var pris = joueursLocaux().concat(botsLobbyDefis.map(function (b) {
+        return b.nom; }));
+      if (pris.length >= 12) return;
+      var nom = 'Super i', k = 2;
+      while (pris.indexOf(nom) >= 0) { nom = 'Super i ' + k; k++; }
+      botsLobbyDefis.push({ nom: nom, niveau: BOT.choixNiveau() });
+      majBotsDefis(f);
+    };
+  }
   function joueursLocaux() {
     try { var n = JSON.parse(global.localStorage.getItem('qiduel-joueurs-locaux') || '[]');
       if (!Array.isArray(n)) return ['Joueur 1', 'Joueur 2'];
@@ -626,8 +713,9 @@
     var fond = document.querySelector('#fond'); if (fond) fond.classList.add('ouvert');
     ecranConfig(f);
   }
-  function fermer(f) { f.classList.remove('ouvert'); var fond = document.querySelector('#fond'); if (fond) fond.classList.remove('ouvert'); }
+  function fermer(f) { annulerBotDefis(); f.classList.remove('ouvert'); var fond = document.querySelector('#fond'); if (fond) fond.classList.remove('ouvert'); }
   function ecranConfig(f) {
+    annulerBotDefis();
     f.innerHTML = '<h2>🕵️ Défis foot générés</h2>' +
       '<p>5 défis tirés de la bibliothèque football vérifiée, indices progressifs payés en points, réponses validées sans approximation. Chacun son tour, passage du téléphone.</p>' +
       '<div class="filtres"><label>Famille<select id="df-famille"><option value="">Toutes</option>' +
@@ -635,15 +723,27 @@
       '<label>Difficulté<select id="df-diff"><option value="">Toutes</option>' +
       DIFFICULTES.slice(1).map(function (d) { return '<option value="' + entier(d.niveau,1,5,3) + '">' + entier(d.niveau,1,5,3) + ' · ' + esc(d.label) + '</option>'; }).join('') + '</select></label></div>' +
       '<p>Joueurs : ' + joueursLocaux().map(esc).join(', ') + ' (modifiables via Mode local)</p>' +
+      htmlAjoutBotDefis() +
       '<button class="btn btn-local" type="button" id="df-jouer">Jouer 5 défis</button> ' +
       '<button class="suggestion" type="button" id="df-admin">Administration locale</button>' +
       '<div id="df-zone"></div><button class="fermer" type="button" id="df-fermer">Fermer</button>';
     f.querySelector('#df-fermer').onclick = function () { fermer(f); };
+    brancherBotsDefis(f);
     f.querySelector('#df-jouer').onclick = function () {
       var famille = f.querySelector('#df-famille').value || undefined;
       var diff = f.querySelector('#df-diff').value ? +f.querySelector('#df-diff').value : undefined;
+      var humains = joueursLocaux();
+      var joueursPartie = humains.map(function (n) {
+        return { nom: n, score: 0 }; });
+      botsLobbyDefis.forEach(function (b) {
+        var nomBot = b.nom;
+        while (joueursPartie.some(function (j) { return j.nom === nomBot; }))
+          nomBot = nomBot + ' 🤖';
+        b.nom = nomBot;
+        joueursPartie.push({ nom: nomBot, score: 0, botNiveau: b.niveau });
+      });
       partie = { defis: genererLot(5, { famille: famille, difficulte: diff }), manche: 0,
-        joueurs: joueursLocaux().map(function (n) { return { nom: n, score: 0 }; }), debut: Date.now() };
+        joueurs: joueursPartie, debut: Date.now() };
       ecranManche(f);
     };
     f.querySelector('#df-admin').onclick = function () { ecranAdmin(f); };
@@ -708,8 +808,38 @@
         '<button class="fermer" type="button" id="df-fermer">Quitter la partie</button>';
       f.querySelector('#df-fermer').onclick = function () { fermer(f); };
       var suiteFaite = false;
-      f.querySelector('#df-suite').onclick = function () {
-        if (suiteFaite) return; suiteFaite = true; partie.manche++; ecranManche(f); };
+      var suite = function () {
+        if (suiteFaite) return; suiteFaite = true;
+        annulerBotDefis(); partie.manche++; ecranManche(f); };
+      f.querySelector('#df-suite').onclick = suite;
+      if (joueur.botNiveau) {
+        var genSuite = ++botGenDefis;
+        botTimerDefis = setTimeout(function () {
+          if (genSuite === botGenDefis) suite();
+        }, 1400);
+      }
+    }
+    if (joueur.botNiveau) {
+      var BOT = global.EMOVIE_BOT_SUPERI;
+      var nBot = BOT && BOT.NIVEAUX[joueur.botNiveau];
+      f.innerHTML = '<p>Manche ' + (partie.manche + 1) + '/' +
+        partie.defis.length + ' · 🤖 ' + esc(joueur.nom) +
+        (nBot ? ' ' + nBot.icone + ' ' + nBot.nom : '') + '</p>' +
+        '<h3>Super i réfléchit…</h3>' +
+        '<div class="scores-partie">' + partie.joueurs.map(function (j) {
+          return '<span>' + esc(j.nom) + ' · ' + nombre(j.score) +
+            ' pts</span>'; }).join('') + '</div>' +
+        '<button class="fermer" type="button" id="df-fermer">Quitter la partie</button>';
+      f.querySelector('#df-fermer').onclick = function () { fermer(f); };
+      var genBot = ++botGenDefis, mancheBot = partie.manche;
+      botTimerDefis = setTimeout(function () {
+        if (genBot !== botGenDefis || !partie ||
+            partie.manche !== mancheBot) return;
+        var action = actionSuperIDefis(d, joueur.botNiveau);
+        indicesVus = action.indices || 0;
+        repondre(action.valeur);
+      }, BOT ? BOT.delai(joueur.botNiveau) : 900);
+      return;
     }
     rendre();
   }
@@ -728,6 +858,7 @@
   var api = { FAMILLES: FAMILLES, FORMATS: FORMATS, DIFFICULTES: DIFFICULTES,
     TYPES: Object.keys(GENERATEURS), TYPES_PAR_FAMILLE: TYPES_PAR_FAMILLE,
     generer: generer, genererLot: genererLot, variantes: variantes,
+    actionSuperI: actionSuperIDefis,
     validerReponse: validerReponse, points: points, normaliser: norm, aliasesPour: aliasesPour,
     difficulteJoueur: difficulteJoueur, enregistrerPerformance: enregistrerPerformance,
     statsPerformances: statsPerformances, admin: admin, ouvrir: ouvrir,
