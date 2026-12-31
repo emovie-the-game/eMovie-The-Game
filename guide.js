@@ -4,7 +4,7 @@
   /* Version affichée dans le signalement de bug : lue dans la page
      (meta emovie-version), puis confirmée par le cache du service
      worker (qiduel-vX.Y.Z) pour ne jamais annoncer une vieille version. */
-  var VERSION = 'v1.0.38';
+  var VERSION = 'v1.0.39';
   try {
     var metaVersion = document.querySelector('meta[name="emovie-version"]');
     if (metaVersion && metaVersion.content) VERSION = metaVersion.content;
@@ -94,7 +94,7 @@
       texte: 'À la fin d’une partie, le classement s’affiche avec le vainqueur ou l’égalité officielle. Touche Revanche pour rejouer tout de suite avec le même groupe.',
       avant: fermerFeuilles },
     { chapitre: 'Ton espace', icone: '🏅', cible: 'nav.bas', titre: 'Profil et classements, amis',
-      texte: 'Progression, niveaux, badges, amis et classements dans la barre du bas. L'onglet Jeux regroupe les univers dont La soirée ; Plus, dans Profil, regroupe bibliothèque foot, cartes, missions et recherche.' },
+      texte: 'Progression, niveaux, badges, amis et classements dans la barre du bas. L’onglet Jeux regroupe les univers dont La soirée ; Plus, dans Profil, regroupe bibliothèque foot, cartes, missions et recherche.' },
     { chapitre: 'Ton espace', icone: '⚙️', cible: 'nav.bas', titre: 'Réglages et ce guide',
       texte: 'Animations, plein écran et guide se règlent dans les réglages. Tu peux relancer ce guide quand tu veux, ou le couper définitivement.' },
     { chapitre: 'Aide', icone: '🐞', cible: '#btn-signaler-bug', titre: 'Un bug ?',
