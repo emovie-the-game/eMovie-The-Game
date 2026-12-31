@@ -32,7 +32,7 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
   }
-  function ouvrir(jeuId, codeInvitation) {
+  function ouvrir(jeuId, codeInvitation, direct) {
     var meta = JEUX[jeuId];
     var CF = global.EMOVIE_SALONS_CF;
     if (!meta || !CF || !CF.ouvrirJeuCF) {
@@ -45,11 +45,11 @@
       accroche: meta[2] + ' à ' + meta[3] + ' joueurs, chacun son téléphone',
       regle: 'Salon par code : invite tes amis, tout le monde prêt, l’hôte lance.',
       minJoueurs: meta[2], joueursMax: meta[3], format: 'libre',
-      config: { jeu: jeuId }, codeInvitation: codeInvitation || '',
+      config: { jeu: jeuId }, codeInvitation: codeInvitation || '', rejoindreAuto: !!direct,
       lienInvitation: function (code) {
-        return String(global.location.href).replace(/#.*$/, '') +
-          '#rejoindre=' + encodeURIComponent(code) +
-          '&connaissance=' + encodeURIComponent(jeuId);
+        var L2 = global.QIDUEL_LOBBIES;
+        return L2 && L2.lienInvitation ? L2.lienInvitation(global.location.href, code)
+          : String(global.location.href).replace(/#.*$/, '') + '?salon=' + encodeURIComponent(code);
       },
       cleRendu: function (salon, monId) {
         var p = salon.partie;

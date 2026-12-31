@@ -19,15 +19,11 @@
      via routerSalon) + copie du code (délégation salons.js). */
   function partageSalonHtml(code, nomJeu) {
     var L = global.QIDUEL_LOBBIES;
-    var baseJeu = typeof location !== 'undefined' ? location.href : '';
-    var lien = L && L.lienWhatsApp ? L.lienWhatsApp(baseJeu, code, nomJeu, true)
-      : 'https://wa.me/?text=' + encodeURIComponent(
-          'Rejoins mon salon ' + nomJeu + ' sur eMovie ! Code : ' + code);
-    return '<div class="partage-salon">' +
-      '<a class="btn-partage-wa" target="_blank" rel="noopener" href="' + esc(lien) +
-      '">💬 Inviter sur WhatsApp</a>' +
-      '<button class="btn-copier-code" type="button" data-copier-code="' + esc(code) +
-      '">📋 Copier le code</button></div>';
+    if (L && L.boutonsInvitationHtml) return L.boutonsInvitationHtml(code, nomJeu);
+    return '<div class="partage-salon"><button class="btn-partage-wa" type="button" data-inviter-salon="' +
+      esc(code) + '" data-inviter-jeu="' + esc(nomJeu || 'eMovie') + '">🔗 Inviter</button>' +
+      '<button class="btn-copier-code" type="button" data-copier-lien="' + esc(code) +
+      '">📋 Copier le lien</button></div>';
   }
   function codeSalonGeantHtml(code, nomJeu) {
     return '<p class="code-salon-libelle">Partage le code</p>' +

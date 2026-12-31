@@ -16,7 +16,7 @@
   }
   function charger() {
     if (L) return Promise.resolve(L);
-    return import('./esprit-logic.js?v=1.0.39').then(function (m) {
+    return import('./esprit-logic.js?v=1.0.40').then(function (m) {
       L = m; return m;
     });
   }
@@ -295,7 +295,7 @@
   }
 
   /* ---------- En ligne ---------- */
-  function ouvrirOnline(jeuId, codeInvitation) {
+  function ouvrirOnline(jeuId, codeInvitation, direct) {
     var j = L.JEU_PAR_ID[jeuId];
     var CF = global.EMOVIE_SALONS_CF;
     if (!CF || !CF.ouvrirJeuCF) {
@@ -308,13 +308,13 @@
       accroche: j.min + ' à ' + j.max + ' joueurs, par code',
       regle: j.regle, minJoueurs: j.min, joueursMax: j.max,
       format: 'libre', config: { jeu: jeuId },
-      codeInvitation: codeInvitation || '',
+      codeInvitation: codeInvitation || '', rejoindreAuto: !!direct,
       /* Lien direct vers CE jeu Savoir (pas le lobby générique) :
          l'invité arrive sur l'écran du bon jeu, code prérempli. */
       lienInvitation: function (code) {
-        return String(global.location.href).replace(/#.*$/, '') +
-          '#rejoindre=' + encodeURIComponent(code) +
-          '&esprit=' + encodeURIComponent(jeuId);
+        var L2 = global.QIDUEL_LOBBIES;
+        return L2 && L2.lienInvitation ? L2.lienInvitation(global.location.href, code)
+          : String(global.location.href).replace(/#.*$/, '') + '?salon=' + encodeURIComponent(code);
       },
       cleRendu: function (salon, monId) {
         var p = salon.partie;
@@ -1174,7 +1174,7 @@
       var jeuId = info.jeuId || info.variante ||
         (info.config && info.config.jeu);
       if (jeuId && L.JEU_PAR_ID[jeuId])
-        ouvrirOnline(jeuId, String(info.code || '').toUpperCase());
+        ouvrirOnline(jeuId, String(info.code || '').toUpperCase(), !!info.direct);
       else liste();
     }).catch(function () {
       if (global.toast) global.toast('Impossible de charger L’Esprit. Réessaie.');

@@ -29,16 +29,15 @@ const EMOVIE_SALONS_CF = (() => {
     '<p class="code-salon-libelle">Partage le code</p>' +
     '<p class="code-salon-geant" aria-label="Code du salon ' + esc(code) + '">' +
     esc(code) + '</p>';
-  const partageSalonHtml = (code, nomJeu, avecLienRejoindre, lienDirect) =>
-    '<div class="partage-salon">' +
-    '<a class="btn-partage-wa" target="_blank" rel="noopener" href="' +
-    esc(lienDirect
-      ? 'https://wa.me/?text=' + encodeURIComponent(
-          'Rejoins mon salon ' + nomJeu + ' sur eMovie ! Code : ' + code +
-          '\n' + lienDirect)
-      : lienWA(code, nomJeu, avecLienRejoindre)) + '">💬 Inviter sur WhatsApp</a>' +
-    '<button class="btn-copier-code" type="button" data-copier-code="' + esc(code) +
-    '">📋 Copier le code</button></div>';
+  const partageSalonHtml = (code, nomJeu) => {
+    const L = typeof QIDUEL_LOBBIES !== 'undefined' ? QIDUEL_LOBBIES : null;
+    if (L && L.boutonsInvitationHtml) return L.boutonsInvitationHtml(code, nomJeu);
+    return '<div class="partage-salon">' +
+      '<button class="btn-partage-wa" type="button" data-inviter-salon="' + esc(code) +
+      '" data-inviter-jeu="' + esc(nomJeu || 'eMovie') + '">🔗 Inviter</button>' +
+      '<button class="btn-copier-code" type="button" data-copier-lien="' + esc(code) +
+      '">📋 Copier le lien</button></div>';
+  };
   /* Joueurs du lobby : face-à-face seulement si format en équipes
      (1v1/2v2/4v4) ET au moins 2 équipes distinctes présentes ;
      sinon liste actuelle. Rien d'inventé pour libre/groupe12. */
@@ -339,7 +338,7 @@ const EMOVIE_SALONS_CF = (() => {
     hote_seul: "Seul l'hôte peut faire ça.",
   };
 
-  function ouvrirPilote() {
+  function ouvrirPilote(codeInvitation) {
     if (typeof document === 'undefined') return;
     const ecran = document.getElementById('ecran-partie');
     const contenu = document.getElementById('partie-contenu');
@@ -525,7 +524,7 @@ const EMOVIE_SALONS_CF = (() => {
           codeGeantHtml(salon.code) +
           /* Duel Éclair direct : #rejoindre ne route pas ici, donc
              WhatsApp = code + chemin Plus > Duel Éclair + base. */
-          partageSalonHtml(salon.code, 'Duel Éclair', false) +
+          partageSalonHtml(salon.code, 'Duel Éclair') +
           joueursLobbyHtml(salon, monId, jeSuisHote) +
           '<p class="partie-note" id="pilote-message" role="alert"></p>' +
           (!jeSuisHote
@@ -652,7 +651,13 @@ const EMOVIE_SALONS_CF = (() => {
       });
     }
 
-    ecranAccueil('');
+    if (codeInvitation && /^[A-Z0-9]{6}$/.test(String(codeInvitation).toUpperCase())) {
+      code = String(codeInvitation).toUpperCase();
+      montrer('<p class="partie-etape">⚡ Duel Éclair · salon ' + esc(code) + '</p>' +
+        '<p class="partie-note" role="status">Connexion… on te fait entrer dans le salon.</p>');
+      brancher(pseudoDefaut() || 'Joueur').catch(() =>
+        ecranAccueil('Connexion impossible. Vérifie ton réseau, puis réessaie.'));
+    } else ecranAccueil('');
   }
 
 
@@ -833,8 +838,7 @@ const EMOVIE_SALONS_CF = (() => {
           /* Imposteur : #rejoindre aboutit (routerSalon) ; Bracket
              direct : code + chemin Plus > Bracket débat, sans lien
              trompeur. cfg.lienRejoindre tranche par jeu. */
-          partageSalonHtml(salon.code, cfg.nom, !!cfg.lienRejoindre,
-            cfg.lienInvitation ? cfg.lienInvitation(salon.code) : '') +
+          partageSalonHtml(salon.code, cfg.nom) +
           '<p class="partie-note">' + esc(cfg.regle) + '</p>' +
           /* Hook optionnel (Imposteur) : config du salon dans le lobby. */
           (cfg.configLobbyHtml ? cfg.configLobbyHtml(salon, jeSuisHote) : '') +
@@ -870,7 +874,15 @@ const EMOVIE_SALONS_CF = (() => {
       cfg.rendrePartie(ctx, partie, jeSuisHote);
     }
 
-    ecranAccueil('');
+    if (cfg.rejoindreAuto && cfg.codeInvitation &&
+        /^[A-Z0-9]{6}$/.test(String(cfg.codeInvitation).toUpperCase())) {
+      code = String(cfg.codeInvitation).toUpperCase();
+      montrer('<p class="partie-etape">' + cfg.icone + ' ' + esc(cfg.nom) +
+        ' · salon ' + esc(code) + '</p>' +
+        '<p class="partie-note" role="status">Connexion… on te fait entrer dans le salon.</p>');
+      brancher(pseudoDefaut() || 'Joueur').catch(() =>
+        ecranAccueil('Connexion impossible. Vérifie ton réseau, puis réessaie.'));
+    } else ecranAccueil('');
   }
 
   const boutonForcer = (ctx, jeSuisHote) => jeSuisHote
@@ -1328,9 +1340,10 @@ const EMOVIE_SALONS_CF = (() => {
     });
   }
 
-  function ouvrirBracketCF() {
+  function ouvrirBracketCF(codeInvitation) {
     ouvrirJeuCF({
       jeuId: 'bracket-debat', nom: 'Bracket débat', icone: '🏆',
+      codeInvitation: codeInvitation || '', rejoindreAuto: !!codeInvitation,
       accroche: 'Huit noms, un seul champion du vote',
       regle: 'Duels un contre un : débattez, puis votez. Champion = 100 pts ' +
         'pour ceux qui l’ont choisi en finale, 20 pts pour les autres.',

@@ -43,11 +43,35 @@ const QIDUEL_LOBBIES = (() => {
     return c;
   }
   const codeValide = (c) => typeof c === 'string' && new RegExp('^[' + ALPHABET + ']{6}$').test(c.trim().toUpperCase());
-  const lienInvitation = (base, code) => String(base || '').replace(/#.*$/, '')
-    + '#rejoindre=' + chaine(code, 12).toUpperCase();
-  function codeDepuisLien(hash) {
-    const m = String(hash || '').match(/rejoindre=([A-Za-z0-9]{6})/);
+  /* Lien direct v1.0.40 : seul le code voyage. ?salon= est la forme
+     canonique ; #rejoindre= reste en double pour qu'un ancien cache
+     (qui ignore ?salon=) préremplisse au moins le bon code. */
+  function lienInvitation(base, code) {
+    const c = chaine(code, 12).trim().toUpperCase();
+    let propre = String(base || '').replace(/#.*$/, '');
+    propre = propre.replace(/([?&])(salon|rejoindre)=[^&#]*/gi, '$1')
+      .replace(/[?&]+$/, '').replace(/\?&/g, '?').replace(/&&+/g, '&');
+    const sep = propre.includes('?') ? '&' : '?';
+    return propre + sep + 'salon=' + encodeURIComponent(c) +
+      '#rejoindre=' + encodeURIComponent(c);
+  }
+  function codeDepuisLien(lien) {
+    const m = String(lien || '').match(/(?:salon|rejoindre)=([A-Za-z0-9]{6})(?![A-Za-z0-9])/i);
     return m && codeValide(m[1]) ? m[1].toUpperCase() : null;
+  }
+  const escAttr = (v) => String(v == null ? '' : v).replace(/[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  /* Boutons communs à tous les salons : partage natif + copie du lien.
+     Le clic est délégué dans salons.js (toujours chargé). */
+  function boutonsInvitationHtml(code, nomJeu) {
+    const c = chaine(code, 12).trim().toUpperCase();
+    const jeu = chaine(nomJeu, 60).trim() || 'eMovie';
+    return '<div class="partage-salon">' +
+      '<button class="btn-partage-wa" type="button" data-inviter-salon="' +
+      escAttr(c) + '" data-inviter-jeu="' + escAttr(jeu) +
+      '">🔗 Inviter</button>' +
+      '<button class="btn-copier-code" type="button" data-copier-lien="' +
+      escAttr(c) + '">📋 Copier le lien</button></div>';
   }
   /* Étape 5b salon : lien WhatsApp d'invitation (pur, sans DOM).
      avecLienRejoindre=true seulement si #rejoindre=CODE aboutit
@@ -509,8 +533,9 @@ const QIDUEL_LOBBIES = (() => {
   }
 
   const apiPublique = { ALPHABET, VISIBILITES, MODES_EQIPES, ERREURS, genererCode, codeValide,
-    lienInvitation, codeDepuisLien, lienWhatsApp, grouperEquipes, validerParametres, parametresSains, creerSalon, creerRegistre, creerMatchmaking, etatOnline };
+    lienInvitation, codeDepuisLien, boutonsInvitationHtml, lienWhatsApp, grouperEquipes, validerParametres, parametresSains, creerSalon, creerRegistre, creerMatchmaking, etatOnline };
   if (typeof module !== 'undefined' && module.exports) module.exports = apiPublique;
   return apiPublique;
 })();
+if (typeof window !== 'undefined') window.QIDUEL_LOBBIES = QIDUEL_LOBBIES;
 if (typeof module !== 'undefined' && module.exports) module.exports = QIDUEL_LOBBIES;

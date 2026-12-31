@@ -63,16 +63,45 @@
   /* Étape 5b salon : partage WhatsApp + face-à-face équipes.
      Copie du code : délégation unique ici, les autres lobbys
      (CF, catalogue300, soirée, imposteur) émettent [data-copier-code]. */
-  document.addEventListener('click', async (e) => {
-    const b = e.target.closest && e.target.closest('[data-copier-code]');
-    if (!b) return;
-    const code = b.dataset.copierCode || '';
+  const copierTexte = async (texte, bouton, libelleOk) => {
     try {
-      await navigator.clipboard.writeText(code);
-      const avant = b.textContent;
-      b.textContent = '✓ Code copié';
-      setTimeout(() => { if (b.isConnected) b.textContent = avant; }, 2000);
-    } catch { toast(code); }
+      await navigator.clipboard.writeText(texte);
+      if (bouton) {
+        const avant = bouton.textContent;
+        bouton.textContent = libelleOk;
+        setTimeout(() => { if (bouton.isConnected) bouton.textContent = avant; }, 2000);
+      } else toast(libelleOk);
+      return true;
+    } catch { toast(texte); return false; }
+  };
+  document.addEventListener('click', async (e) => {
+    const cible = e.target.closest &&
+      e.target.closest('[data-inviter-salon],[data-copier-lien],[data-copier-code]');
+    if (!cible) return;
+    if (cible.dataset.copierCode != null) {
+      await copierTexte(cible.dataset.copierCode || '', cible, '✓ Code copié');
+      return;
+    }
+    const code = cible.dataset.inviterSalon || cible.dataset.copierLien || '';
+    const lien = L.lienInvitation(location.href, code);
+    if (cible.dataset.copierLien != null) {
+      await copierTexte(lien, cible, '✓ Lien copié');
+      return;
+    }
+    const jeu = cible.dataset.inviterJeu || 'eMovie';
+    const texte = 'Rejoins mon salon ' + jeu + ' sur eMovie ! Code : ' + code;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'eMovie : The Game', text: texte, url: lien });
+      } catch (err) {
+        /* Annulation du partage natif : rien à faire. Autre échec :
+           secours copie du lien. */
+        if (!err || err.name !== 'AbortError')
+          await copierTexte(lien, cible, '✓ Lien copié');
+      }
+    } else {
+      await copierTexte(lien, cible, '✓ Lien copié');
+    }
   });
   const NOM_JEU_SALON = { soiree: 'Soirée', catalogue300: 'QCM éclair',
     'foot-imposteur': 'Imposteur Football' };
@@ -190,9 +219,13 @@
       return authEnCours;
     },
     async rpc(nom, args = {}) {
-      const A = typeof window !== 'undefined' ? window.EMOVIE_AUTH : null;
-      if (A && typeof A.rpc === 'function') {
-        try { return await A.rpc(nom, args); }
+      /* rpc vit sur EMOVIE_COMPTE (compte-online), pas EMOVIE_AUTH :
+         c'est lui qui route Cloudflare d'abord, Supabase en secours.
+         Chercher sur EMOVIE_AUTH envoyait tout en Supabase direct et
+         rendait les salons Cloudflare introuvables par code. */
+      const C = typeof window !== 'undefined' ? window.EMOVIE_COMPTE : null;
+      if (C && typeof C.rpc === 'function') {
+        try { return await C.rpc(nom, args); }
         catch (err) { throw new Error(erreurJoueur(err)); }
       }
       const s = await this.auth();
@@ -334,7 +367,7 @@
   }
   function fermerSalonsGeneriques() {
     arreterPollLobby(); salonOnline = null; signatureLobby = null; chatBrouillon = '';
-    ['feuille-salon', 'feuille-rejoindre', 'feuille-creer', 'feuille-matchmaking']
+    ['feuille-salon', 'feuille-rejoindre', 'feuille-creer', 'feuille-matchmaking', 'feuille-invitation']
       .forEach((id) => { const f = document.getElementById(id);
         if (f) f.classList.remove('ouvert'); });
   }
@@ -392,7 +425,7 @@
       fermerSalonsGeneriques();
       const ouvrir = () => window.EMOVIE_ESPRIT &&
         window.EMOVIE_ESPRIT.ouvrirSalonOnline({
-          code: snap.code, variante,
+          code: snap.code, variante, direct: true,
           config: snap.parametres.config || null });
       if (window.EMOVIE_ESPRIT) ouvrir();
       else chargerScript('esprit.js', ouvrir, echecChargement);
@@ -403,9 +436,19 @@
       const ouvrir = () => window.EMOVIE_CG_ONLINE &&
         window.EMOVIE_CG_ONLINE.ouvrir(
           (snap.parametres.config && snap.parametres.config.jeu) || variante,
-          snap.code);
+          snap.code, true);
       if (window.EMOVIE_CG_ONLINE) ouvrir();
       else chargerScript('connaissance-online.js', ouvrir, echecChargement);
+      return true;
+    }
+    if (jeuId === 'pilote-quiz' && window.EMOVIE_SALONS_CF) {
+      fermerSalonsGeneriques();
+      window.EMOVIE_SALONS_CF.ouvrirPilote(snap.code);
+      return true;
+    }
+    if (jeuId === 'bracket-debat' && window.EMOVIE_SALONS_CF) {
+      fermerSalonsGeneriques();
+      window.EMOVIE_SALONS_CF.ouvrirBracketCF(snap.code);
       return true;
     }
     if (jeuId === 'foot-imposteur' && window.EMOVIE_IMPOSTEUR_ONLINE) {
@@ -437,9 +480,7 @@
       '<h2 id="t-salon">Salon <span class="code-salon-geant">' + esc(snap.code) + '</span></h2>' +
       '<p class="salon-note">' + esc(snap.parametres.jeuId) + ' · ' + esc(snap.parametres.visibilite) + ' · ' +
       snap.joueurs.length + '/' + snap.parametres.joueursMax + ' joueurs · variante ' + esc(LIB_VAR[snap.parametres.variante] || snap.parametres.variante) + '</p>' +
-      '<div class="partage-salon">' +
-      partageWhatsAppHtml(snap.code, NOM_JEU_SALON[snap.parametres.jeuId] || 'eMovie') +
-      '<button class="btn-copier-code" id="s-inviter" type="button">🔗 Copier le lien d’invitation</button></div>' +
+      L.boutonsInvitationHtml(snap.code, NOM_JEU_SALON[snap.parametres.jeuId] || 'eMovie') +
       '<button class="btn btn-local btn-pret-geant" id="s-pret" type="button" aria-pressed="' +
       (moi && moi.pret ? 'true' : 'false') + '">' + (moi && moi.pret ? '✅ Prêt' : 'Je suis prêt') + '</button>' +
       (equipesFaceHtml(snap.joueurs, ligneJoueur) ||
@@ -452,11 +493,6 @@
       '<p class="salon-alerte">Ce salon ancien n’a pas de moteur de partie en ligne. ' +
       'Quitte-le et crée une partie depuis un jeu marqué « En ligne ».</p>' +
       '<button class="btn btn-local" id="s-quitter" type="button">Quitter le salon</button>';
-    $('#s-inviter').addEventListener('click', async () => {
-      const lien = L.lienInvitation(location.href, snap.code);
-      try { await navigator.clipboard.writeText(lien); toast('Lien copié : colle-le dans WhatsApp'); }
-      catch { toast(lien); }
-    });
     if (chatFocus) { const c = $('#chat-texte'); c.focus({ preventScroll: true });
       try { c.setSelectionRange(selChat ? selChat[0] : c.value.length,
         selChat ? selChat[1] : c.value.length); } catch {} }
@@ -700,14 +736,241 @@
     if (!id || id === 'feuille-matchmaking') arreterMatchmaking(true);
   });
 
-  /* Lien d'invitation : #rejoindre=CODE préremplit le code. */
-  const codeLien = L.codeDepuisLien(location.hash);
-  /* Lien direct L'Esprit (#rejoindre=CODE&esprit=jeu) : l'index ouvre
-     le bon jeu Savoir ; ne pas intercepter avec le lobby générique. */
-  if (codeLien && !/[#&](esprit|connaissance)=/.test(location.hash)) {
-    $('#r-code').value = codeLien; $('#code').value = codeLien;
-    ouvrirFeuille('feuille-rejoindre');
+  /* ---------- Lien d'invitation direct v1.0.40 ----------
+     ?salon=CODE (et anciens #rejoindre=CODE, esprit/connaissance
+     compris) : entrée automatique dans le bon salon, sans accueil ni
+     saisie du code. Le code est gardé en session (survit au retour
+     Google / rechargement), retiré de l'URL dès la capture, et effacé
+     après entrée ou erreur terminale. Cloudflare d'abord, secours
+     Supabase : même RPC qiduel_join_room que la saisie manuelle, puis
+     routerSalon ouvre le module du jeu du salon. */
+  const CLE_INVITATION = 'emovie-invitation-salon-v1';
+  let invitationEnCours = false;
+  function ecranInvitation(html) {
+    let f = document.getElementById('feuille-invitation');
+    if (!f) {
+      f = document.createElement('section');
+      f.className = 'feuille feuille-large'; f.id = 'feuille-invitation';
+      document.body.appendChild(f);
+    }
+    f.innerHTML = html;
+    ouvrirFeuille('feuille-invitation');
+    return f;
   }
+  function retourAccueilInvitation() {
+    try { sessionStorage.removeItem(CLE_INVITATION); } catch {}
+    invitationEnCours = false;
+    fermerFeuille();
+    const accueil = document.querySelector('[data-section="Accueil"]');
+    if (accueil) accueil.click();
+  }
+  function ecranMessageInvitation(titre, message, boutonsHtml) {
+    const f = ecranInvitation(
+      '<h2>' + esc(titre) + '</h2>' +
+      '<p class="salon-alerte" role="alert">' + esc(message) + '</p>' +
+      boutonsHtml);
+    const accueil = f.querySelector('#inv-accueil');
+    if (accueil) accueil.addEventListener('click', retourAccueilInvitation);
+    return f;
+  }
+  const boutonAccueilInvitation =
+    '<button class="btn btn-local btn-pret-geant" id="inv-accueil" type="button">Retour à l’accueil</button>';
+  function ecranConnexionInvitation(code) {
+    ecranInvitation(
+      '<h2>🔗 Salon ' + esc(code) + '</h2>' +
+      '<p class="salon-note" role="status">Connexion… on te fait entrer dans le salon de ton ami.</p>');
+  }
+  function salonsConnus() {
+    const connus = [];
+    const ajouter = (code, roomId, cle, stockage) => {
+      const c = String(code || '').trim().toUpperCase();
+      if (L.codeValide(c) && !connus.some((x) => x.code === c))
+        connus.push({ code: c, roomId: roomId || null, cle, stockage });
+    };
+    if (salonOnline && String(salonOnline).startsWith('cf:'))
+      ajouter(String(salonOnline).slice(3), salonOnline, null, null);
+    ['emovie-catalogue300-salon', 'emovie-soiree-salon', 'emovie-imposteur-salon']
+      .forEach((cle) => {
+        try {
+          const v = JSON.parse(localStorage.getItem(cle) || 'null');
+          if (v) ajouter(v.code, v.roomId, cle, 'local');
+        } catch {}
+      });
+    try {
+      for (let i = 0; i < sessionStorage.length; i++) {
+        const cle = sessionStorage.key(i);
+        if (!/^emovie-.*-session$/.test(cle || '')) continue;
+        const v = JSON.parse(sessionStorage.getItem(cle) || 'null');
+        if (v) ajouter(v.code, 'cf:' + String(v.code || '').toUpperCase(), cle, 'session');
+      }
+    } catch {}
+    return connus;
+  }
+  async function quitterAutresSalons(autres) {
+    for (const autre of autres) {
+      if (autre.roomId) {
+        try { await Online.rpc('qiduel_leave_room', { p_room: autre.roomId }); } catch {}
+      }
+      try {
+        if (autre.cle && autre.stockage === 'local') localStorage.removeItem(autre.cle);
+        if (autre.cle && autre.stockage === 'session') sessionStorage.removeItem(autre.cle);
+      } catch {}
+    }
+    if (salonOnline && autres.some((a) => a.roomId === salonOnline)) {
+      arreterPollLobby(); arreterPresence(salonOnline); salonOnline = null;
+    }
+  }
+  function pseudoReclameInvitation() {
+    try {
+      return (window.EMOVIE_ERREURS && window.EMOVIE_ERREURS.pseudoReclame()) || '';
+    } catch { return ''; }
+  }
+  async function attendreProfilInvitation() {
+    /* Porte profil (Google + pseudo unique) : un seul écran, puis
+       entrée automatique. On attend sa fermeture sans bloquer l'app. */
+    const debut = Date.now();
+    for (;;) {
+      const reclame = pseudoReclameInvitation();
+      if (reclame && !document.getElementById('porte-profil')) return reclame;
+      const porte = document.getElementById('porte-profil');
+      if (!porte && Date.now() - debut > 3000) return reclame;
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  }
+  function demanderPseudoInvitation(code, pseudoInitial, message) {
+    return new Promise((resolve) => {
+      const f = ecranInvitation(
+        '<h2>🔗 Rejoindre le salon ' + esc(code) + '</h2>' +
+        (message ? '<p class="salon-alerte" role="alert">' + esc(message) + '</p>' : '') +
+        '<form id="form-invitation-pseudo" class="salon-form">' +
+        '<label>Ton pseudo<input id="inv-pseudo" maxlength="20" autocomplete="off" ' +
+        'placeholder="Pseudo" value="' + esc(pseudoInitial || '') + '"></label>' +
+        '<button class="btn btn-rejoindre btn-pret-geant" type="submit">Entrer dans le salon</button></form>' +
+        boutonAccueilInvitation);
+      f.querySelector('#inv-accueil').addEventListener('click', () => {
+        retourAccueilInvitation(); resolve('');
+      });
+      f.querySelector('#form-invitation-pseudo').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const pseudo = f.querySelector('#inv-pseudo').value.trim().slice(0, 20);
+        if (!pseudo) { toast('Choisis un pseudo'); return; }
+        resolve(pseudo);
+      });
+      const champ = f.querySelector('#inv-pseudo');
+      if (champ) champ.focus();
+    });
+  }
+  async function rejoindreInvitation(code, pseudo) {
+    ecranConnexionInvitation(code);
+    const delai = new Promise((_, rej) => setTimeout(
+      () => rej(new Error('Connexion impossible pour le moment, réessaie dans un instant.')), 15000));
+    const r = await Promise.race([
+      Online.rpc('qiduel_join_room', { p_code: code, p_pseudo: pseudo }), delai]);
+    try { sessionStorage.removeItem(CLE_INVITATION); } catch {}
+    invitationEnCours = false;
+    ouvrirLobbyOnline(r.room_id || r.id);
+  }
+  async function tenterInvitation(code, pseudo) {
+    try {
+      await rejoindreInvitation(code, pseudo);
+    } catch (err) {
+      const message = erreurJoueur(err);
+      const pris = window.EMOVIE_ERREURS
+        ? window.EMOVIE_ERREURS.estPseudoPris(err)
+        : /déjà pris/.test(message);
+      if (pris) {
+        const propose = (pseudo + '-' +
+          Math.random().toString(36).slice(2, 5).toUpperCase()).slice(0, 20);
+        const autre = await demanderPseudoInvitation(code, propose,
+          'Ce pseudo est déjà pris dans ce salon. On te propose celui-ci, ou écris le tien.');
+        if (autre) await tenterInvitation(code, autre);
+        return;
+      }
+      const terminal = /introuvable|déjà commencé|complet|plus de place|fermé|expiré|invitation uniquement/.test(message);
+      if (terminal) {
+        try { sessionStorage.removeItem(CLE_INVITATION); } catch {}
+        invitationEnCours = false;
+        ecranMessageInvitation('Salon ' + code, message, boutonAccueilInvitation);
+        return;
+      }
+      /* Réseau faible / session : état clair + réessayer, code gardé. */
+      const f = ecranMessageInvitation('Salon ' + code,
+        'Connexion… ' + message,
+        '<button class="btn btn-rejoindre btn-pret-geant" id="inv-reessayer" type="button">Réessayer</button>' +
+        boutonAccueilInvitation);
+      f.querySelector('#inv-reessayer').addEventListener('click', () => {
+        tenterInvitation(code, pseudo);
+      });
+    }
+  }
+  async function demarrerInvitation(code) {
+    if (invitationEnCours || !L.codeValide(code)) return;
+    invitationEnCours = true;
+    window.__emovieInvitationDirecte = code;
+    $('#r-code').value = code; $('#code').value = code;
+    if (!etat.branche) {
+      invitationEnCours = false;
+      ecranMessageInvitation('Salon ' + code,
+        'Le jeu en ligne n’est pas branché sur cet appareil.', boutonAccueilInvitation);
+      return;
+    }
+    ecranConnexionInvitation(code);
+    /* Réseau faible : salons.js peut démarrer avant salons-cloudflare.js
+       et compte-online.js (scripts defer). Sans cette attente, la
+       jonction partirait en Supabase seul et dirait « introuvable »
+       pour un salon Cloudflare. */
+    for (let i = 0; i < 150; i++) {
+      if (window.EMOVIE_SALONS_CF && window.EMOVIE_COMPTE &&
+          typeof window.EMOVIE_COMPTE.rpc === 'function') break;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    let pseudo = await attendreProfilInvitation();
+    const autres = salonsConnus().filter((x) => x.code !== code);
+    if (autres.length) {
+      const choix = await new Promise((resolve) => {
+        const f = ecranMessageInvitation('Autre salon en cours',
+          'Tu es déjà dans le salon ' + autres[0].code +
+          '. Le quitter pour rejoindre le salon ' + code + ' ?',
+          '<button class="btn btn-rejoindre btn-pret-geant" id="inv-quitter-autre" type="button">Quitter l’autre et rejoindre</button>' +
+          boutonAccueilInvitation);
+        f.querySelector('#inv-quitter-autre').addEventListener('click', () => resolve(true));
+        f.querySelector('#inv-accueil').addEventListener('click', () => resolve(false), { once: true });
+      });
+      if (!choix) { invitationEnCours = false; return; }
+      ecranConnexionInvitation(code);
+      await quitterAutresSalons(autres);
+    }
+    if (!pseudo) {
+      pseudo = await demanderPseudoInvitation(code, '', '');
+      if (!pseudo) { invitationEnCours = false; return; }
+    }
+    await tenterInvitation(code, pseudo);
+  }
+  (function capturerInvitation() {
+    let code = L.codeDepuisLien(location.href);
+    if (code) {
+      try {
+        sessionStorage.setItem(CLE_INVITATION,
+          JSON.stringify({ code, a: Date.now() }));
+      } catch {}
+      /* Code retiré de l'URL : pas de partage accidentel, pas de
+         re-déclenchement au rechargement (la session reprend). */
+      try {
+        const url = new URL(location.href);
+        url.searchParams.delete('salon'); url.searchParams.delete('rejoindre');
+        url.hash = url.hash.replace(/[#&](rejoindre|esprit|connaissance)=[^&]*/g, '');
+        if (url.hash === '#') url.hash = '';
+        history.replaceState(null, '', url.href);
+      } catch {}
+    } else {
+      try {
+        const v = JSON.parse(sessionStorage.getItem(CLE_INVITATION) || 'null');
+        if (v && L.codeValide(v.code || '') &&
+            Date.now() - Number(v.a || 0) < 30 * 60 * 1000) code = v.code;
+      } catch {}
+    }
+    if (code) setTimeout(() => demarrerInvitation(code), 60);
+  })();
   $('#form-code').addEventListener('submit', (e) => {
     const code = $('#code').value.trim().toUpperCase();
     if (L.codeValide(code)) $('#r-code').value = code;

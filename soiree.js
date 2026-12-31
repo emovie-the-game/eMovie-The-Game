@@ -35,15 +35,11 @@
      via routerSalon) + copie du code (délégation salons.js). */
   function partageSalonHtml(code, nomJeu) {
     var L = global.QIDUEL_LOBBIES;
-    var baseJeu = typeof location !== 'undefined' ? location.href : '';
-    var lien = L && L.lienWhatsApp ? L.lienWhatsApp(baseJeu, code, nomJeu, true)
-      : 'https://wa.me/?text=' + encodeURIComponent(
-          'Rejoins mon salon ' + nomJeu + ' sur eMovie ! Code : ' + code);
-    return '<div class="partage-salon">' +
-      '<a class="btn-partage-wa" target="_blank" rel="noopener" href="' + esc(lien) +
-      '">💬 Inviter sur WhatsApp</a>' +
-      '<button class="btn-copier-code" type="button" data-copier-code="' + esc(code) +
-      '">📋 Copier le code</button></div>';
+    if (L && L.boutonsInvitationHtml) return L.boutonsInvitationHtml(code, nomJeu);
+    return '<div class="partage-salon"><button class="btn-partage-wa" type="button" data-inviter-salon="' +
+      esc(code) + '" data-inviter-jeu="' + esc(nomJeu || 'eMovie') + '">🔗 Inviter</button>' +
+      '<button class="btn-copier-code" type="button" data-copier-lien="' + esc(code) +
+      '">📋 Copier le lien</button></div>';
   }
   function codeSalonGeantHtml(code, nomJeu) {
     return '<p class="code-salon-libelle">Partage le code</p>' +
@@ -4232,12 +4228,19 @@
         ? (ui.onlineUniversServeur = univers)
         : universUi(univers) === 'culture' ? universServeur(univers)
         : 'football';
-    return { taille: fmt && [3,5,11].indexOf(fmt.compose) >= 0 ? fmt.compose : 5,
+    var tailleCfg = fmt && [3,5,11].indexOf(fmt.compose) >= 0 ? fmt.compose : 5;
+    var formationsCfg = (composeApi() && composeApi().FORMATIONS[tailleCfg]) || [];
+    /* Formation d'un autre format (ex. 1-1-1 Trio restée après passage
+       en XI au re-rendu du salon) : défaut du format, jamais d'erreur
+       de lancement. */
+    var formationCfg = formationsCfg.some(function (fo) { return fo.id === formation; })
+      ? formation : (formationsCfg[0] ? formationsCfg[0].id : null);
+    return { taille: tailleCfg,
       univers: universCfg,
       mode: mode === 'choix-force' ? 'choix-force' : 'encheres',
       devoilement: devoilement === 'indices' ? 'indices' : 'devoile',
       budget: Number(budget) > 0 ? Number(budget) : 500,
-      formation: formation || null };
+      formation: formationCfg };
   }
   function normaliserConfigCompose(cfg, fmt, univers) {
     cfg = cfg || {};
@@ -4389,7 +4392,8 @@
     /* Saisies à préserver au rerender : prix libre + réglages hôte. */
     var saisiesAvant = {};
     ['compose-on-prix-libre', 'compose-on-univers', 'compose-on-format',
-     'compose-on-mode', 'compose-on-devoilement', 'compose-on-budget']
+     'compose-on-formation', 'compose-on-mode', 'compose-on-devoilement',
+     'compose-on-budget']
       .forEach(function (id) { var el = document.getElementById(id);
         if (el) saisiesAvant[id] = el.value; });
     var prixFocus = document.activeElement &&
@@ -4507,9 +4511,25 @@
               '<option value="11"' + (cfg.taille === 11 ? ' selected' : '') +
               '>⚽ Compose ton XI</option></select></label>' +
               '<label>Formation<select class="rech-input" id="compose-on-formation">' +
-              ((composeApi() && composeApi().FORMATIONS[cfg.taille]) || []).map(function (fo) {
-                return '<option value="' + fo.id + '"' +
-                  (cfg.formation === fo.id ? ' selected' : '') + '>' + esc(fo.nom) + '</option>'; }).join('') +
+              (function () {
+                /* Format changé par l'hôte pas encore appliqué : les
+                   formations proposées suivent le format saisi, pas
+                   l'ancien cfg (sinon XI + formation Trio 1-1-1). */
+                var tailleSaisie = [3,5,11].indexOf(
+                  Number(saisiesAvant['compose-on-format'])) >= 0
+                  ? Number(saisiesAvant['compose-on-format']) : cfg.taille;
+                var liste = (composeApi() &&
+                  composeApi().FORMATIONS[tailleSaisie]) || [];
+                var choisie = liste.some(function (fo) {
+                    return fo.id === saisiesAvant['compose-on-formation']; })
+                  ? saisiesAvant['compose-on-formation']
+                  : tailleSaisie === cfg.taille ? cfg.formation
+                  : (liste[0] && liste[0].id);
+                return liste.map(function (fo) {
+                  return '<option value="' + fo.id + '"' +
+                    (choisie === fo.id ? ' selected' : '') + '>' +
+                    esc(fo.nom) + '</option>'; }).join('');
+              })() +
               '</select></label>' +
               '<label>Mode<select class="rech-input" id="compose-on-mode">' +
               '<option value="encheres"' + (cfg.mode === 'encheres' ? ' selected' : '') +
@@ -4776,11 +4796,16 @@
         function configFormulaire() {
           var u = f.querySelector('#compose-on-univers');
           if (!u) return cfg;
-          return { taille: [3,5,11].indexOf(Number(f.querySelector('#compose-on-format').value)) >= 0 ? Number(f.querySelector('#compose-on-format').value) : 5,
+          var tailleF = [3,5,11].indexOf(Number(f.querySelector('#compose-on-format').value)) >= 0 ? Number(f.querySelector('#compose-on-format').value) : 5;
+          var formationF = (f.querySelector('#compose-on-formation') || {}).value || null;
+          var listeF = (composeApi() && composeApi().FORMATIONS[tailleF]) || [];
+          if (!listeF.some(function (fo) { return fo.id === formationF; }))
+            formationF = listeF[0] ? listeF[0].id : null;
+          return { taille: tailleF,
             univers: u.value, mode: f.querySelector('#compose-on-mode').value,
             devoilement: f.querySelector('#compose-on-devoilement').value,
             budget: Number(f.querySelector('#compose-on-budget').value),
-            formation: (f.querySelector('#compose-on-formation') || {}).value || null };
+            formation: formationF };
         }
         var formatSel = f.querySelector('#compose-on-format');
         if (formatSel) formatSel.onchange = function () {

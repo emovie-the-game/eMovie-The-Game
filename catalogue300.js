@@ -3405,7 +3405,7 @@
     var script = document.createElement('script');
     script.src = (lettre === 'A' ? 'data-anime.js'
       : lettre === 'C' ? 'data-cinema.js'
-      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js') + '?v=1.0.39';
+      : lettre === 'P' ? 'data-musique.js' : 'data-foot-extra.js') + '?v=1.0.40';
     var scriptFini = false;
     script.onload = function () {
       if (scriptFini) return; scriptFini = true;
@@ -3414,7 +3414,7 @@
       var imgCle = lettre === 'A' ? 'EMOVIE_ANIME_IMAGES_V48' : 'EMOVIE_IMAGES_CINEMA_V48';
       if (imgSrc && !global[imgCle]) { var si = document.createElement('script');
         var imgFini = false;
-        si.src = imgSrc + '?v=1.0.39';
+        si.src = imgSrc + '?v=1.0.40';
         si.onload = function () { if (!imgFini) { imgFini = true; finir(!!packAC(lettre)); } };
         si.onerror = function () { if (!imgFini) { imgFini = true; finir(!!packAC(lettre)); } };
         document.body.appendChild(si); return; }
@@ -4611,15 +4611,11 @@
      via routerSalon) + copie du code (délégation salons.js). */
   function partageSalonHtml(code, nomJeu) {
     var L = global.QIDUEL_LOBBIES;
-    var baseJeu = typeof location !== 'undefined' ? location.href : '';
-    var lien = L && L.lienWhatsApp ? L.lienWhatsApp(baseJeu, code, nomJeu, true)
-      : 'https://wa.me/?text=' + encodeURIComponent(
-          'Rejoins mon salon ' + nomJeu + ' sur eMovie ! Code : ' + code);
-    return '<div class="partage-salon">' +
-      '<a class="btn-partage-wa" target="_blank" rel="noopener" href="' + esc(lien) +
-      '">💬 Inviter sur WhatsApp</a>' +
-      '<button class="btn-copier-code" type="button" data-copier-code="' + esc(code) +
-      '">📋 Copier le code</button></div>';
+    if (L && L.boutonsInvitationHtml) return L.boutonsInvitationHtml(code, nomJeu);
+    return '<div class="partage-salon"><button class="btn-partage-wa" type="button" data-inviter-salon="' +
+      esc(code) + '" data-inviter-jeu="' + esc(nomJeu || 'eMovie') + '">🔗 Inviter</button>' +
+      '<button class="btn-copier-code" type="button" data-copier-lien="' + esc(code) +
+      '">📋 Copier le lien</button></div>';
   }
   function codeSalonGeantHtml(code, nomJeu) {
     return '<p class="code-salon-libelle">Partage le code</p>' +
