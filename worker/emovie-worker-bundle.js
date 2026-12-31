@@ -11914,7 +11914,7 @@ function actionPhiloPhysiquePsycho(salon, uid, a, rng, maintenant) {
         });
         return finManche(salon, "\u{1F4A5} Bascule \xE0 " + e.somme + " ! " + pseudoDe3(salon, uid) + " fait tomber : les autres +1.");
       }
-      if (joueurs.every((id) => !e.poids[id].length))
+      if (joueurs.every((id) => !e.poids[id].length) || Object.keys(e.poses).length >= 10)
         return finManche(salon, "Tous les poids pos\xE9s, somme " + e.somme + " : manche nulle, bravo l\u2019\xE9quilibre !");
       p.message = "Somme : " + e.somme + " (entre \u221210 et +10).";
       avancerTour(salon);
