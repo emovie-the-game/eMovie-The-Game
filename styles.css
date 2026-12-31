@@ -1812,3 +1812,29 @@ body.ecran-plein{overflow:hidden;overscroll-behavior:none}
 #partie-contenu{max-width:760px}
 
 .feuille.ouvert{animation:none}
+
+/* v1.0.43 : Super i, le bot solo (Normal / Expert / Dieu) */
+.superi-niveaux{display:flex;flex-direction:column;gap:10px;margin:14px 0}
+.superi-niveau{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:64px;padding:14px 16px;border-radius:20px;border:1px solid var(--bord,#333);background:#171717;color:#fff;font:inherit;text-align:left;cursor:pointer;box-shadow:0 4px 0 #000}
+.superi-niveau b{font-size:20px}
+.superi-niveau small{color:var(--lavande,#bbb);font-size:14px}
+.superi-niveau-ic{font-size:22px}
+.superi-niveau.actif{border-color:var(--neon,#FF2E4D);box-shadow:0 4px 0 #5c0716,0 0 18px rgba(255,46,77,.4)}
+.superi-niveau:active{transform:translateY(3px) scale(.99)}
+.superi-titre{margin:18px 0 8px;font-size:16px}
+.superi-lancer{width:100%;margin:16px 0 10px}
+.superi-score{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 14px;border-radius:16px;background:#171717;border:1px solid var(--bord,#333);font-size:16px}
+.superi-manche{color:var(--lavande,#bbb);font-size:13px;font-weight:800;text-transform:uppercase}
+.superi-phrase{font-style:italic;color:var(--lavande,#ccc);margin:10px 2px}
+.superi-question{font-size:24px;line-height:1.3;margin:14px 0}
+.superi-options{display:flex;flex-direction:column;gap:10px}
+.superi-option{width:100%;min-height:56px;padding:14px 16px;border-radius:18px;border:1px solid var(--bord,#333);background:#171717;color:#fff;font:inherit;font-weight:800;font-size:17px;text-align:left;cursor:pointer;box-shadow:0 4px 0 #000}
+.superi-option:active{transform:translateY(3px) scale(.99)}
+.superi-option.correcte{border-color:#22C55E;box-shadow:0 0 16px rgba(34,197,94,.45)}
+.superi-option.fausse{border-color:var(--rouge,#D90429);opacity:.75}
+.superi-option.choix-bot{outline:2px dashed var(--neon,#FF2E4D);outline-offset:2px}
+.superi-option:disabled{cursor:default}
+.superi-estimation{display:flex;flex-direction:column;gap:10px}
+.superi-estimation input{min-height:56px;padding:12px 16px;border-radius:16px;border:1px solid var(--bord,#333);background:#171717;color:#fff;font:inherit;font-size:20px;font-weight:800}
+.superi-etat{margin:16px 2px;line-height:1.55;font-size:16px}
+.superi-final{font-size:30px;text-align:center;margin:18px 0}
