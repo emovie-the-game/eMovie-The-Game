@@ -2263,7 +2263,7 @@
         : null;
     if (e.imageSrc)
       return '<span class="compose-visuel' + (grand ? ' grand' : '') + '"><img src="' +
-        e.imageSrc + '" alt="' + esc(e.label) + '" loading="lazy"></span>';
+        e.imageSrc + '" alt="' + esc(e.label) + '" loading="lazy" style="object-position:top center" onerror="this.outerHTML=\'<b>' + initiales + '</b>\'"></span>';
     if (e.imageV48 && global.EMOVIE_FOOT_PORTRAITS_V48) {
       var at = global.EMOVIE_FOOT_PORTRAITS_V48.atlases[e.imageV48[0]];
       if (at) { var cx = e.imageV48[1] % at.cols, cy = Math.floor(e.imageV48[1] / at.cols);

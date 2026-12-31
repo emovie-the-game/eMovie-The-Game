@@ -82,6 +82,63 @@
         socle5: LIGNES[j.poste] === 'Défense',
         socle3: ['Défense', 'Milieu', 'Gardiens'].indexOf(LIGNES[j.poste]) >= 0, _norm: norm(j.nom + ' ' + (j.clubsHistoriques || [''])[0] + ' ' + j.poste) });
     });
+    return appliquerValeursJoueurs(pool);
+  }
+
+  /* Base joueurs Gemini 2026-12-31 : lot de référence vérifié de 36
+     fiches (le docx ne contenait pas les 700 demandés, seulement
+     l'architecture + ce lot). Tuple : [id,nom,nomCourt,pays,poste,
+     postesSecondaires,ligne,epoque,clubIconique,anneeNaissance,
+     cdmJouee,popularite,valeurBrute,valeurPoste,valeurLien,
+     valeurPrime,prixEncheres,rang]. Formules vérifiées 36/36 :
+     prime=arrondi(.45*brute+.25*poste+.20*pop+.10*lien),
+     prix=min(200,max(5,arrondi(prime*2))). Coût de jeu = prix/2
+     (= prime) pour rester dans l'échelle budget existante : le prix
+     brut 124-198 rendrait un XI injouable à 500-1000 M€. */
+  var VALEURS_JOUEURS = [["lionel-messi","Lionel Messi","Messi","Argentine","AD",["MO","BU"],"ATT","actuel","FC Barcelone",1987,true,100,100,99,96,99,198,1],["pele","Pelé","Pelé","Brésil","MO",["BU"],"MIL","legende","Santos FC",1940,true,100,100,98,92,99,198,2],["cristiano-ronaldo","Cristiano Ronaldo","C. Ronaldo","Portugal","AG",["BU","AD"],"ATT","actuel","Real Madrid",1985,true,100,99,98,95,99,198,3],["diego-maradona","Diego Maradona","Maradona","Argentine","MO",["BU"],"MIL","legende","SSC Naples",1960,true,99,100,98,90,98,196,4],["ronaldo-nazario","Ronaldo","Ronaldo","Brésil","BU",[],"ATT","legende","Real Madrid",1976,true,97,99,97,95,98,196,5],["zinedine-zidane","Zinédine Zidane","Zidane","France","MO",["MC"],"MIL","legende","Real Madrid",1972,true,97,98,96,96,97,194,6],["johan-cruyff","Johan Cruyff","Cruyff","Pays-Bas","BU",["MO"],"ATT","legende","Ajax Amsterdam",1947,true,95,99,97,92,97,194,7],["franz-beckenbauer","Franz Beckenbauer","Beckenbauer","Allemagne","DC",["MDC"],"DEF","legende","Bayern Munich",1945,true,92,99,99,91,97,194,8],["kylian-mbappe","Kylian Mbappé","Mbappé","France","BU",["AG"],"ATT","actuel","Real Madrid",1998,true,98,96,95,96,96,192,9],["paolo-maldini","Paolo Maldini","Maldini","Italie","DG",["DC"],"DEF","legende","AC Milan",1968,true,92,98,99,90,96,192,10],["ronaldinho","Ronaldinho","Ronaldinho","Brésil","AG",["MO"],"ATT","legende","FC Barcelone",1980,true,97,95,94,95,95,190,11],["gianluigi-buffon","Gianluigi Buffon","Buffon","Italie","GB",[],"GB","legende","Juventus",1978,true,92,96,97,89,95,190,12],["xavi-hernandez","Xavi","Xavi","Espagne","MC",["MDC"],"MIL","legende","FC Barcelone",1980,true,92,96,95,96,95,190,13],["lev-yachine","Lev Yachine","Yachine","Russie","GB",[],"GB","legende","Dynamo Moscou",1929,true,90,99,100,74,95,190,14],["cafu","Cafu","Cafu","Brésil","DD",[],"DEF","legende","AC Milan",1970,true,89,95,99,92,95,190,15],["lamine-yamal","Lamine Yamal","Yamal","Espagne","AD",["MO"],"ATT","actuel","FC Barcelone",2007,true,95,93,93,95,94,188,16],["rodri","Rodri","Rodri","Espagne","MDC",["MC"],"MIL","actuel","Manchester City",1996,true,90,96,95,93,94,188,17],["manuel-neuer","Manuel Neuer","Neuer","Allemagne","GB",[],"GB","actuel","Bayern Munich",1986,true,90,96,97,90,94,188,18],["harry-kane","Harry Kane","Kane","Angleterre","BU",["MO"],"ATT","actuel","Bayern Munich",1993,true,93,94,92,89,93,186,19],["ousmane-dembele","Ousmane Dembélé","Dembélé","France","AD",["BU","AG"],"ATT","actuel","Paris Saint-Germain",1997,true,92,93,92,93,93,186,20],["erling-haaland","Erling Haaland","Haaland","Norvège","BU",[],"ATT","actuel","Manchester City",2000,true,94,93,91,86,92,184,21],["mohamed-salah","Mohamed Salah","Salah","Égypte","AD",["BU"],"ATT","actuel","Liverpool FC",1992,true,93,93,91,82,91,182,22],["george-weah","George Weah","Weah","Liberia","BU",[],"ATT","legende","AC Milan",1966,false,85,93,91,79,90,180,23],["achraf-hakimi","Achraf Hakimi","Hakimi","Maroc","DD",["AD"],"DEF","actuel","Paris Saint-Germain",1998,true,87,89,92,86,89,178,24],["pau-cubarsi","Pau Cubarsí","Cubarsí","Espagne","DC",[],"DEF","actuel","FC Barcelone",2007,true,82,86,86,92,86,172,25],["unai-simon","Unai Simón","Unai Simón","Espagne","GB",[],"GB","actuel","Athletic Bilbao",1997,true,79,87,89,82,85,170,26],["yoane-wissa","Yoane Wissa","Wissa","République démocratique du Congo","BU",["AG"],"ATT","heros-national","Newcastle United",1996,true,66,80,78,64,75,150,27],["abdukodir-khusanov","Abdukodir Khusanov","Khusanov","Ouzbékistan","DC",["DD"],"DEF","heros-national","Manchester City",2004,true,64,78,78,72,75,150,28],["emmanuel-sanon","Emmanuel Sanon","Sanon","Haïti","BU",[],"ATT","heros-national","Don Bosco FC",1951,true,62,76,74,46,70,140,29],["mousa-al-tamari","Mousa Al-Tamari","Al-Tamari","Jordanie","AD",[],"ATT","heros-national","Stade Rennais",1997,true,60,75,74,58,70,140,30],["eldor-shomurodov","Eldor Shomurodov","Shomurodov","Ouzbékistan","BU",[],"ATT","heros-national","İstanbul Başakşehir",1995,true,60,74,72,52,69,138,31],["wilson-isidor","Wilson Isidor","Isidor","Haïti","BU",[],"ATT","heros-national","Sunderland AFC",2000,true,56,73,71,54,67,134,32],["duckens-nazon","Duckens Nazon","Nazon","Haïti","BU",["MO"],"ATT","heros-national","CSKA Sofia",1994,true,58,72,70,48,66,132,33],["johny-placide","Johny Placide","Placide","Haïti","GB",[],"GB","heros-national","SC Bastia",1988,true,55,70,73,48,66,132,34],["leandro-bacuna","Leandro Bacuna","L. Bacuna","Curaçao","MC",["DD"],"MIL","heros-national","Iğdır FK",1991,true,50,68,68,44,62,124,35],["dailon-livramento","Dailon Livramento","Livramento","Cap-Vert","BU",[],"ATT","heros-national","Hellas Vérone",2001,true,48,69,67,42,62,124,36]];
+  /* Visages héros (Research Report 2026-12-31, cascade Wikipedia
+     PageImages EN, identité naissance/pays vérifiée, HTTP 200) :
+     les 9 absents du pool n'avaient aucun portrait. */
+  var VISAGES_HEROS = {"yoane-wissa": "https://upload.wikimedia.org/wikipedia/commons/9/9b/CAN_2023RD_Congo_2-1_Guin%C3%A9e_9939_%28cropped%29.jpg", "abdukodir-khusanov": "https://upload.wikimedia.org/wikipedia/commons/5/53/Abdukodir_Khusanov_%28cropped%29.jpg", "mousa-al-tamari": "https://upload.wikimedia.org/wikipedia/commons/4/40/Al_taamari_asse_mhsc_2425.png", "eldor-shomurodov": "https://upload.wikimedia.org/wikipedia/commons/1/15/Eldor_Shomurodov_14_%C4%B0stanbul_Ba%C5%9Fak%C5%9Fehir_FK_20250731_%2810%29_%28cropped%29.jpg", "wilson-isidor": "https://upload.wikimedia.org/wikipedia/commons/3/38/Wilson_Isidor_2022.jpg", "duckens-nazon": "https://upload.wikimedia.org/wikipedia/commons/8/89/2025_Iran_Football_Premier_League_Esteghlal_and_Zob_Ahan_football_match_3_Mehr_%28cropped%29.jpg", "johny-placide": "https://upload.wikimedia.org/wikipedia/commons/5/55/Johny_Placide_in_Tsarsko_selo.jpg", "leandro-bacuna": "https://upload.wikimedia.org/wikipedia/commons/8/85/Leandro_Bacuna.jpg", "dailon-livramento": "https://upload.wikimedia.org/wikipedia/commons/2/22/Dailon_Livramento.jpg"};
+  var ALIAS_VALEURS = { 'ronaldo': 'ronaldo nazario', 'xavi': 'xavi hernandez' };
+  function appliquerValeursJoueurs(pool) {
+    var parNom = {};
+    VALEURS_JOUEURS.forEach(function (r) {
+      var v = { id: r[0], nom: r[1], nomCourt: r[2], pays: r[3], poste: r[4],
+        postesSecondaires: r[5], ligne: r[6], epoque: r[7], clubIconique: r[8],
+        anneeNaissance: r[9], cdmJouee: r[10], popularite: r[11],
+        valeurBrute: r[12], valeurPoste: r[13], valeurLien: r[14],
+        valeurPrime: r[15], prixEncheres: r[16], rang: r[17] };
+      parNom[norm(ALIAS_VALEURS[norm(v.nom)] || v.nom)] = v;
+    });
+    var vus = {};
+    pool.forEach(function (e) {
+      var v = parNom[norm(e.label)];
+      if (!v) return;
+      vus[v.id] = 1;
+      e.valeurs = v; e.forceJeu = v.valeurPrime; e.cout = Math.round(v.prixEncheres / 2);
+      e.poste = v.poste === 'MDC' ? 'MDF' : v.poste;
+      e.ligne = { GB: 'Gardiens', DEF: 'Défense', MIL: 'Milieu', ATT: 'Attaque' }[v.ligne] || e.ligne;
+      e.popularite = v.popularite; e.rangBase = v.rang;
+      if (v.epoque === 'heros-national') e.herosNational = true;
+    });
+    var LIGNE_LABEL = { GB: 'Gardiens', DEF: 'Défense', MIL: 'Milieu', ATT: 'Attaque' };
+    var POSTE_LABEL = { GB: 'Gardien de but', DD: 'Défenseur droit', DC: 'Défenseur central',
+      DG: 'Défenseur gauche', MDC: 'Milieu défensif', MC: 'Milieu central',
+      MO: 'Milieu offensif', AD: 'Ailier droit', AG: 'Ailier gauche', BU: 'Buteur / avant-centre' };
+    Object.keys(parNom).forEach(function (k) {
+      var v = parNom[k];
+      if (vus[v.id]) return;
+      pool.push({ id: 'base-' + v.id, label: v.nom, poste: v.poste === 'MDC' ? 'MDF' : v.poste,
+        posteLabel: POSTE_LABEL[v.poste] || v.poste, ligne: LIGNE_LABEL[v.ligne] || 'Milieu',
+        club: v.clubIconique, ligue: v.epoque === 'heros-national' ? 'Héros nationaux' : 'Légendes',
+        nationalite: v.pays, age: null, epoque: 'legende', herosNational: v.epoque === 'heros-national',
+        forceJeu: v.valeurPrime, cout: Math.round(v.prixEncheres / 2), valeurs: v,
+        popularite: v.popularite, rangBase: v.rang, imageAtlas: null, imageV48: null, imageSrc: VISAGES_HEROS[v.id] || null,
+        indicesCourts: [v.pays, v.clubIconique],
+        socle5: v.ligne === 'DEF', socle3: ['DEF', 'MIL', 'GB'].indexOf(v.ligne) >= 0,
+        _norm: norm(v.nom + ' ' + v.clubIconique + ' ' + v.poste) });
+    });
     return pool;
   }
 
@@ -1039,7 +1096,10 @@
                comp[i].nationalite === comp[k].nationalite) liensPaires += .45;
       if (comp[i].epoque && comp[i].epoque === comp[k].epoque) liensPaires += .15;
     }
-    var coherence = clamp(42 + (paires ? liensPaires / paires * 42 : 0)
+    var liensValeurs = comp.filter(function (e) { return e.valeurs; });
+    var bonusLien = liensValeurs.length >= Math.ceil(comp.length / 2)
+      ? clamp((liensValeurs.reduce(function (t, e) { return t + e.valeurs.valeurLien; }, 0) / liensValeurs.length - 65) * .15, -5, 5) : 0;
+    var coherence = clamp(42 + bonusLien + (paires ? liensPaires / paires * 42 : 0)
       + Object.keys(lignes).length / Math.max(1, Math.min(comp.length, 4)) * 16
       - (foot ? distance * 18 + lignesManquantes * 7 : 0), 0, 100);
     var bruts = { qualite: qualite, equilibre: equilibre, theme: theme,
@@ -1377,7 +1437,7 @@
     return s;
   }
 
-  var api = { MODES: MODES, CRITERES: CRITERES, THEMES: THEMES,
+  var api = { MODES: MODES, CRITERES: CRITERES, THEMES: THEMES, VALEURS_JOUEURS: VALEURS_JOUEURS,
     construirePool: construirePool,
     construirePoolUnivers: construirePoolUnivers, THEMES_PAR_UNIVERS: THEMES_PAR_UNIVERS, liguesDisponibles: liguesDisponibles,
     creerPartie: creerPartie, choixPossibles: choixPossibles, choisir: choisir,
