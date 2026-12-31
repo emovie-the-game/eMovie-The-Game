@@ -1,0 +1,26 @@
+# Secrets and signing material
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+
+# Local tooling / generated state
+.wrangler/
+**/.wrangler/
+node_modules/
+**/node_modules/
+.DS_Store
+Thumbs.db
+
+# Local release archives and temporary bundles
+*.zip
+*.7z
+*.rar
+
+# Android signing key, never commit
+apk/emovie-release.keystore

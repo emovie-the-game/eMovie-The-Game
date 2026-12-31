@@ -1,3 +1,4 @@
+v1.0.41 : correctifs d’audit — RPC Cloudflare unifiée pour Imposteur/Soirée/Catalogue ; snapshots et WebSocket réservés aux membres ; lancement des moteurs atomique ; tickets WebSocket de 90 s et renouvellement de session à la reconnexion ; limites de débit et de taille, chat plafonné, alarmes inchangées non réécrites ; expulsions limitées au lobby, hôte réélu parmi les membres connectés, entrées CF fermées purgées ; Compose Culture à l’aveugle corrigé ; mise à jour PWA vérifiée avant d’étiqueter le pack. Tests locaux et Worker simulés réussis ; tests sur deux téléphones, déploiement Cloudflare, quotas réels et droits anime restent à valider.
 # eMovie : The Game
 
 Mini-jeux multijoueurs football et culture pop, entre amis. En ligne
