@@ -6,7 +6,7 @@
      conservés d'une version à l'autre pour rester jouable hors ligne.
    Réseau d'abord partout : en ligne, on sert toujours la version fraîche
    et on met le cache à jour ; hors ligne, on sert la copie gardée. */
-const CACHE = 'qiduel-v1.0.39';
+const CACHE = 'qiduel-v1.0.40';
 const PACKS = 'qiduel-packs-v1';
 const CACHES_GARDES = [CACHE, PACKS];
 
@@ -15,12 +15,12 @@ const CACHES_GARDES = [CACHE, PACKS];
    paresseux (catalogue, soirée, football, packs de données et visuels) :
    ceux-là entrent dans PACKS à leur premier usage réel. */
 const SHELL = [
-  'index.html', 'styles.css?v=1.0.39', 'manifest.webmanifest', 'icon-192.svg', 'icon-512.svg', 'icon-maskable-512.svg',
-  'audio.js?v=1.0.39', 'favoris.js?v=1.0.39', 'avis-jeux.js?v=1.0.39', 'erreurs-joueur.js?v=1.0.39', 'texte-joueur.js?v=1.0.39', 'compteurs-catalogue.js?v=1.0.39', 'logo-assets.js?v=1.0.39', 'config.js?v=1.0.39',
-  'catalogue.js?v=1.0.39', 'notifications.js?v=1.0.39', 'lobbies.js?v=1.0.39', 'engine.js?v=1.0.39',
-  'prototypes.js?v=1.0.39', 'app.js?v=1.0.39', 'play.js?v=1.0.39', 'salons.js?v=1.0.39', 'salons-cloudflare.js?v=1.0.39', 'imposteur-online.js?v=1.0.39', 'imposteur-local.js?v=1.0.39',
-  'progression.js?v=1.0.39', 'social.js?v=1.0.39', 'compte-online.js?v=1.0.39', 'porte-profil.js?v=1.0.39', 'competitif.js?v=1.0.39',
-  'guide.js?v=1.0.39', 'partage-resultat.js?v=1.0.39', 'hors-ligne.js?v=1.0.39',
+  'index.html', 'styles.css?v=1.0.40', 'manifest.webmanifest', 'icon-192.svg', 'icon-512.svg', 'icon-maskable-512.svg',
+  'audio.js?v=1.0.40', 'favoris.js?v=1.0.40', 'avis-jeux.js?v=1.0.40', 'erreurs-joueur.js?v=1.0.40', 'texte-joueur.js?v=1.0.40', 'compteurs-catalogue.js?v=1.0.40', 'logo-assets.js?v=1.0.40', 'config.js?v=1.0.40',
+  'catalogue.js?v=1.0.40', 'notifications.js?v=1.0.40', 'lobbies.js?v=1.0.40', 'engine.js?v=1.0.40',
+  'prototypes.js?v=1.0.40', 'app.js?v=1.0.40', 'play.js?v=1.0.40', 'salons.js?v=1.0.40', 'salons-cloudflare.js?v=1.0.40', 'imposteur-online.js?v=1.0.40', 'imposteur-local.js?v=1.0.40',
+  'progression.js?v=1.0.40', 'social.js?v=1.0.40', 'compte-online.js?v=1.0.40', 'porte-profil.js?v=1.0.40', 'competitif.js?v=1.0.40',
+  'guide.js?v=1.0.40', 'partage-resultat.js?v=1.0.40', 'hors-ligne.js?v=1.0.40',
 ];
 const SHELL_FICHIERS = new Set(SHELL.map((p) => p.split('?')[0].replace(/^\.\//, '') || 'index.html'));
 
@@ -36,7 +36,7 @@ function estCacheable(request, response) {
   if (/no-store|private/i.test(controle)) return false;
   /* Une URL qui porte un jeton ou un code d'auth ne devient pas une clé
      de cache persistante. */
-  if (/[?&](access_token|refresh_token|id_token|api_?key|token|code)=/i.test(request.url)) return false;
+  if (/[?&](access_token|refresh_token|id_token|api_?key|token|code|salon|rejoindre)=/i.test(request.url)) return false;
   return true;
 }
 
