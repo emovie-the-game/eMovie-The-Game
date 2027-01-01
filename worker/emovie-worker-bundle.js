@@ -1786,6 +1786,10 @@ function nouveauSalon({
     config: config && typeof config === "object" ? config : null,
     chat: [],
     jeu: null,
+    // Numéro de partie dans ce salon (v1.0.50) : incrémenté par le
+    // Worker à chaque lancement/revanche, stable pendant la partie
+    // et après sa fin (contrairement à seq). Sert d'id XP stable.
+    partieNo: 0,
     hoteId: null,
     joueurs: [],
     seq: 0,
@@ -1805,8 +1809,7 @@ function rejoindre(salon, { id, pseudo, avatar = "", connecte = true }, maintena
       deja.connecte = true;
       salon.seq++;
     }
-    if (!salon.joueurs.some((j) => j.id === salon.hoteId && j.connecte))
-      salon.hoteId = id;
+    reparerHote(salon, maintenant);
     deja.dernierVu = maintenant;
     return { ok: true, dejaMembre: true };
   }
@@ -1828,8 +1831,7 @@ function rejoindre(salon, { id, pseudo, avatar = "", connecte = true }, maintena
     connecte: !!connecte,
     dernierVu: maintenant
   });
-  if (!salon.joueurs.some((j) => j.id === salon.hoteId && j.connecte))
-    salon.hoteId = id;
+  reparerHote(salon, maintenant);
   salon.seq++;
   return { ok: true };
 }
@@ -1876,15 +1878,36 @@ function expulser(salon, hoteId, cibleId) {
   const avant = salon.joueurs.length;
   salon.joueurs = salon.joueurs.filter((j) => j.id !== cibleId);
   if (salon.joueurs.length === avant) return { erreur: "pas_membre" };
+  reparerHote(salon);
   salon.seq++;
   return { ok: true };
 }
 __name(expulser, "expulser");
-var nouvelHote = /* @__PURE__ */ __name((salon) => (salon.joueurs.find((j) => j.connecte) || {}).id || null, "nouvelHote");
+var estBot = /* @__PURE__ */ __name((j) => !!j && (j.avatar === "spark" || j.avatar === "werd"), "estBot");
+var nouvelHote = /* @__PURE__ */ __name((salon) => {
+  const humains = salon.joueurs.filter((j) => !estBot(j));
+  const choix4 = humains.find((j) => j.connecte) || humains[0] || salon.joueurs.find((j) => j.connecte) || salon.joueurs[0];
+  return (choix4 || {}).id || null;
+}, "nouvelHote");
+var HOTE_GRACE_MS = 6e4;
+function reparerHote(salon, maintenant = Date.now()) {
+  const hote = salon.joueurs.find((j) => j.id === salon.hoteId);
+  if (hote && !estBot(hote)) {
+    if (hote.connecte) return;
+    const relais = salon.joueurs.find((j) => j.id !== hote.id && j.connecte && !estBot(j));
+    if (relais && maintenant - (hote.dernierVu || 0) > HOTE_GRACE_MS)
+      salon.hoteId = relais.id;
+    return;
+  }
+  if (hote && estBot(hote) && !salon.joueurs.some((j) => !estBot(j))) return;
+  salon.hoteId = nouvelHote(salon);
+}
+__name(reparerHote, "reparerHote");
 function partir(salon, id) {
   if (!salon.joueurs.some((j) => j.id === id)) return { erreur: "pas_membre" };
   salon.joueurs = salon.joueurs.filter((j) => j.id !== id);
   if (salon.hoteId === id) salon.hoteId = nouvelHote(salon);
+  else reparerHote(salon);
   salon.seq++;
   return { ok: true, vide: salon.joueurs.length === 0 };
 }
@@ -1894,20 +1917,28 @@ function deconnecter(salon, id, maintenant = Date.now()) {
   if (j && j.connecte) {
     j.connecte = false;
     j.dernierVu = maintenant;
-    if (salon.hoteId === id) salon.hoteId = nouvelHote(salon);
+    if (salon.hoteId === id && !estBot(j)) {
+      const relais = salon.joueurs.find((x) => x.id !== id && x.connecte && !estBot(x));
+      if (relais) salon.hoteId = relais.id;
+    } else {
+      reparerHote(salon);
+    }
     salon.seq++;
   }
   return { ok: true };
 }
 __name(deconnecter, "deconnecter");
+var bornerActionId = /* @__PURE__ */ __name((actionId) => typeof actionId === "string" && actionId ? actionId.slice(0, 128) : "", "bornerActionId");
 function actionDejaVue(salon, actionId) {
-  return !!actionId && Array.isArray(salon.actionsRecentes) && salon.actionsRecentes.includes(actionId);
+  const aid = bornerActionId(actionId);
+  return !!aid && Array.isArray(salon.actionsRecentes) && salon.actionsRecentes.includes(aid);
 }
 __name(actionDejaVue, "actionDejaVue");
 function noterAction(salon, actionId) {
-  if (!actionId) return;
+  const aid = bornerActionId(actionId);
+  if (!aid) return;
   if (!Array.isArray(salon.actionsRecentes)) salon.actionsRecentes = [];
-  salon.actionsRecentes.push(actionId);
+  salon.actionsRecentes.push(aid);
   if (salon.actionsRecentes.length > 200)
     salon.actionsRecentes = salon.actionsRecentes.slice(-200);
 }
@@ -1961,6 +1992,7 @@ function vuePublique(salon, pourId = "", partie) {
     difficulte: salon.difficulte ?? null,
     config: salon.config || null,
     seq: salon.seq,
+    partieNo: salon.partieNo || 0,
     expireA: salon.expireA,
     chat: Array.isArray(salon.chat) ? salon.chat : [],
     joueurs: salon.joueurs.map(({ id, pseudo, avatar, equipe, pret, connecte, equipeNom }) => ({ id, pseudo, avatar, equipe, equipeNom: equipeNom || null, pret, connecte })),
@@ -10865,6 +10897,7 @@ var CIRCUITS = [
 function demarrerManche2(salon, rng, maintenant) {
   const p = salon.jeu, joueurs = ids(salon), n = joueurs.length;
   const m = p.manche;
+  p.phase = "jeu";
   p.tour = (m - 1) % n;
   p.message = "";
   const e = { fait: {}, prive: {}, secret: null };
@@ -12342,15 +12375,21 @@ function vueEsprit(salon, uid = "") {
   delete e.secret;
   e.prive = monPrive;
   if (copie.phase === "jeu") {
-    if (copie.jeu === "bataille-zones") e.allocations = {};
-    if (copie.jeu === "bras-de-fer-ph") e.mises = {};
-    if (copie.jeu === "pacte-poignard") e.choix = {};
-    if (copie.jeu === "cible-folle") e.reponses = {};
-    if (copie.jeu === "voile-ignorance") e.valeurs = {};
-    if (copie.jeu === "dans-ta-tete" && e.sousPhase === "paris") e.paris = {};
-    if (copie.jeu === "ton-cache") e.votes = {};
+    for (const champ of [
+      "allocations",
+      "mises",
+      "choix",
+      "reponses",
+      "valeurs",
+      "paris",
+      "votes",
+      "estimations",
+      "mouvements"
+    ])
+      if (champ in e) e[champ] = {};
     if (copie.jeu === "ancre" && e.sousPhase === "estimations") e.points = [];
-    if (copie.jeu === "ancre") e.estimations = {};
+    if (copie.jeu === "piege-couleur" && Array.isArray(e.cartes))
+      e.cartes = e.cartes.map((c, i) => i === e.index ? c : null);
   }
   copie.attendus = attendus(salon);
   copie.tourId = tourId(salon);
@@ -13353,7 +13392,7 @@ function vueConnaissance(salon, uid = "") {
   e.prive = monPrive;
   if (copie.phase === "jeu") {
     e.reponses = {};
-    if (e.sousPhase === "estimation") e.estimations = {};
+    if (e.sousPhase !== "mise") e.estimations = {};
   }
   copie.attendus = attendus2(salon);
   copie.tourId = e.tourId || null;
@@ -13394,6 +13433,8 @@ function appliquerAvis(avis, uid, corps, maintenant = Date.now()) {
   avis.votes = avis.votes || {};
   avis.metas = avis.metas || {};
   const miens = avis.votes[uid] = avis.votes[uid] || {};
+  if (!miens[cle] && Object.keys(miens).length >= 400)
+    return { erreur: "avis_limite" };
   const avant = miens[cle] || {};
   if (avant.ts && maintenant - avant.ts < 1e3)
     return { erreur: "trop_vite" };
@@ -13403,7 +13444,7 @@ function appliquerAvis(avis, uid, corps, maintenant = Date.now()) {
   if ("favori" in corps) apres.favori = corps.favori === null ? null : !!corps.favori;
   miens[cle] = apres;
   const meta = metaPropre(corps.meta);
-  if (meta.nom) avis.metas[cle] = meta;
+  if (meta.nom && (avis.metas[cle] || Object.keys(avis.metas).length < 2e3)) avis.metas[cle] = meta;
   return { ok: true };
 }
 __name(appliquerAvis, "appliquerAvis");
@@ -13700,7 +13741,10 @@ async function identifier(env, requete, url) {
     return invite && invite.ticket ? invite : null;
   }
   const ancienJeton = url.searchParams.get("jeton") || "";
-  return ancienJeton ? await verifierInvite(env, ancienJeton) || verifierSupabase(env, ancienJeton) : null;
+  if (!ancienJeton) return null;
+  const inviteAncien = await verifierInvite(env, ancienJeton);
+  if (inviteAncien) return inviteAncien.ticket ? null : inviteAncien;
+  return verifierSupabase(env, ancienJeton);
 }
 __name(identifier, "identifier");
 var ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -13788,6 +13832,8 @@ var worker_default = {
       const quiAvis = await identifier(env, requete, url);
       if (!quiAvis || quiAvis.invite || String(quiAvis.id).startsWith("invite:"))
         return json({ erreur: "compte_requis" }, 401);
+      if (!await limiter("avis", quiAvis.id, 60, 10 * 60 * 1e3))
+        return json({ erreur: "trop_vite" }, 429);
       const lu = await lireJsonBorne(requete, 4096);
       if (!lu.ok) return json({ erreur: lu.erreur }, lu.status || 400);
       const corps = lu.valeur;
@@ -14274,7 +14320,7 @@ var Salon = class {
       ws.send(JSON.stringify({ type: "etat", salon: vuePour(this.salon, uid) }));
       return;
     }
-    const aid = typeof msg.actionId === "string" ? msg.actionId : "";
+    const aid = bornerActionId(msg.actionId);
     if (aid && msg.type !== "rejoindre" && actionDejaVue(this.salon, aid)) {
       ws.send(JSON.stringify({
         type: "accuse",
@@ -14303,7 +14349,10 @@ var Salon = class {
       }));
       return;
     }
+    if (msg.type === "lancer" || msg.type === "rejouer")
+      reparerHote(this.salon);
     const seqAvantAction = this.salon.seq;
+    const phaseAvantAction = this.salon.jeu && this.salon.jeu.phase || this.salon.partie && this.salon.partie.phase || null;
     let r;
     switch (msg.type) {
       case "rejoindre":
@@ -14457,6 +14506,8 @@ var Salon = class {
       return;
     }
     if (msg.type === "partir" || msg.type === "expulser") this.avanceDepart();
+    if (!r.doublon && (msg.type === "lancer" || msg.type === "rejouer" || msg.type === "jeu" && msg.action === "demarrer" && [null, "fin", "fini", "revelation"].includes(phaseAvantAction)))
+      this.salon.partieNo = (this.salon.partieNo || 0) + 1;
     if (this.salon.seq === seqAvantAction) this.salon.seq++;
     this.ecrire();
     this.diffuser();
