@@ -431,6 +431,17 @@
       else chargerScript('esprit.js', ouvrir, echecChargement);
       return true;
     }
+    if (jeuId === 'five-roulette') {
+      /* Invité lien direct : ouvre l'écran Five Roulette du salon. */
+      fermerSalonsGeneriques();
+      const ouvrir = () => window.EMOVIE_FIVE_ROULETTE &&
+        window.EMOVIE_FIVE_ROULETTE.ouvrirSalonOnline({
+          code: snap.code, variante, direct: true,
+          config: snap.parametres.config || null });
+      if (window.EMOVIE_FIVE_ROULETTE) ouvrir();
+      else chargerScript('five-roulette.js', ouvrir, echecChargement);
+      return true;
+    }
     if (jeuId === 'connaissance') {
       fermerSalonsGeneriques();
       const ouvrir = () => window.EMOVIE_CG_ONLINE &&

@@ -2,7 +2,7 @@
 /* Généré par generer-compteurs.mjs depuis catalogue300.js — ne pas éditer.
    Compteurs accueil local/en ligne par univers, sans charger le catalogue. */
 (function (global) {
-  var compteurs = {"football":{"local":96,"online":85,"masquees":4,"total":100},"culture":{"local":95,"online":85,"masquees":5,"total":100}};
+  var compteurs = {"football":{"local":95,"online":84,"masquees":5,"total":100},"culture":{"local":95,"online":85,"masquees":5,"total":100}};
   global.EMOVIE_COMPTEURS_CATALOGUE = compteurs;
   if (typeof module !== 'undefined' && module.exports) module.exports = compteurs;
   if (typeof document !== 'undefined') {

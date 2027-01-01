@@ -9,7 +9,7 @@
     'texte-joueur.js','compteurs-catalogue.js','logo-assets.js','config.js','catalogue.js',
     'notifications.js','lobbies.js','engine.js','prototypes.js','app.js','play.js','salons.js',
     'imposteur-online.js','imposteur-local.js','progression.js','social.js','compte-online.js','competitif.js',
-    'photo-profil.js','partage-resultat.js','guide.js','hors-ligne.js','bot-superi.js','audio.js','avis-jeux.js','favoris.js','catalogue300.js','soiree.js','mini-jeux20.js','connaissance-online.js','esprit.js','esprit-logic.js','recherche.js','compose.js',
+    'photo-profil.js','partage-resultat.js','guide.js','hors-ligne.js','bot-superi.js','audio.js','avis-jeux.js','favoris.js','catalogue300.js','soiree.js','mini-jeux20.js','connaissance-online.js','esprit.js','esprit-logic.js','five-roulette.js','five-roulette-logic.js','five-roulette-banque.js','recherche.js','compose.js',
     'objectif.js','sans-depasser.js','joueur-parfait.js','mission3.js','mission3-data.js','xi-aveugle-data.js',
     'loto-foot.js','loto-foot-data.js','football.js','jeux-foot.js','visuels.js','visuels-data.js',
     'cartes.js','carriere.js','missions.js','competitions.js','defis-foot.js',

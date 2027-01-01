@@ -100,6 +100,10 @@
       univers: ['football'], min: 2, max: 2, duree: '3 min', objectif: true,
       scoring: 'objectif',
       regle: 'Un objectif s’affiche : goal, pass, carton, matchs joués, sélections ou trophées. Chacun draft 3 joueurs à tour de rôle, le total le plus proche marque. Exact = 2 points. Premier à 3.' },
+    { id: 'five-roulette', nom: 'Five Roulette', icone: '🎰', priorite: 1,
+      univers: ['football'], min: 2, max: 2, duree: '4 min',
+      fiveRoulette: true, scoring: 'objectif',
+      regle: 'La roulette tire pays × club de référence, chacun choisit un joueur en secret. Même joueur = brûlé ! 5 manches, duel local, solo ou en ligne.' },
     { id: 'joueur-parfait', nom: 'Le Joueur Parfait', icone: '👑', priorite: 1,
       univers: ['football', 'culture'], min: 2, max: 2, duree: '4 min', parfait: true,
       scoring: 'objectif',
@@ -2162,6 +2166,7 @@
     var fmt = PAR_FORMAT[ui.format];
     if (fmt.compose) return ecranLobbyCompose(fmt);
     if (fmt.objectif) return ecranLobbyObjectif(fmt);
+    if (fmt.fiveRoulette) return ecranLobbyFiveRoulette(fmt);
     if (fmt.parfait) return ecranLobbyParfait(fmt);
     if (fmt.zero) return ecranLobbyZero(fmt);
     if (fmt.duel === 'xi') return ecranLobbyXI(fmt);
@@ -2364,6 +2369,19 @@
       if (k < 1 && el.isConnected) requestAnimationFrame(pas);
     }
     requestAnimationFrame(pas);
+  }
+  function ecranLobbyFiveRoulette(fmt) {
+    var ouvrirFR = function () {
+      if (global.EMOVIE_FIVE_ROULETTE) global.EMOVIE_FIVE_ROULETTE.ouvrir();
+    };
+    if (global.EMOVIE_FIVE_ROULETTE) return ouvrirFR();
+    /* Visages atlas si absents (jamais bloquant), puis module lazy. */
+    var suite = function () {
+      chargerScriptSimple('five-roulette.js', ouvrirFR);
+    };
+    if (!global.EMOVIE_FOOT_PORTRAITS_V48)
+      chargerScriptSimple('images-football-v48.js', suite);
+    else suite();
   }
   function ecranLobbyCompose(fmt) {
     var C = composeApi();

@@ -577,7 +577,8 @@ const EMOVIE_SALONS_CF = (() => {
              WhatsApp = code + chemin Plus > Duel Éclair + base. */
           partageSalonHtml(salon.code, 'Duel Éclair') +
           joueursLobbyHtml(salon, monId, jeSuisHote) +
-          (jeSuisHote ? boutonSuperiHtml(salon.code) : '') +
+          (jeSuisHote ? boutonSuperiHtml(salon.code,
+            { duelDeux: !!cfg.duelDeux }) : '') +
           '<p class="partie-note" id="pilote-message" role="alert"></p>' +
           (!jeSuisHote
             ? '<button class="btn-partie btn-pret-geant" type="button" id="pilote-pret" aria-pressed="' +
@@ -2346,7 +2347,7 @@ const EMOVIE_SALONS_CF = (() => {
           'pret|' + salon.code, 250 + rng() * 350);
       if (salon.hoteId === monId &&
           ['pilote-quiz', 'foot-imposteur', 'bracket-debat',
-            'esprit', 'connaissance'].includes(jeuId)) {
+            'esprit', 'connaissance', 'five-roulette'].includes(jeuId)) {
         const presents = joueurs.filter((j) => j.connecte !== false);
         const min = jeuId === 'foot-imposteur' ? 3 : 2;
         if (presents.length >= min &&
@@ -2499,6 +2500,46 @@ const EMOVIE_SALONS_CF = (() => {
     if (p.seed && Array.isArray(p.actions) &&
         Array.isArray(p.joueurs) && p.config) {
       return deciderParfait(p, moi, niveau, rng);
+    }
+
+    /* --- Five Roulette (duel, choix secret simultané) --- */
+    if (jeuId === 'five-roulette' || p.jeu === 'five-roulette') {
+      if (p.phase === 'revelation' && salon.hoteId === monId)
+        return action({ type: 'jeu', action: 'suivante' },
+          'five|suivante|' + p.manche + '|' + p.mancheMortSubite, 1400);
+      if (!['choix', 'collision'].includes(p.phase)) return null;
+      if (p.aChoisi && p.aChoisi[monId]) return null;
+      const FR = typeof window !== 'undefined'
+        ? window.EMOVIE_FIVE_ROULETTE : null;
+      if (!FR || !FR.choisirBot) {
+        /* Module pas encore chargé sur ce téléphone : on le charge,
+           la prochaine évaluation (état ou erreur) décidera. */
+        try {
+          if (typeof window !== 'undefined' &&
+              typeof window.chargerScripts === 'function' &&
+              !memo.fiveChargement) {
+            memo.fiveChargement = true;
+            window.chargerScripts(['five-roulette.js'], () => {
+              memo.fiveChargement = false;
+            });
+          }
+        } catch (e) { /* le chrono serveur tranchera */ }
+        return null;
+      }
+      /* Le bot ne lit que sa vue (combo + utilisés + brûlés) :
+         jamais le choix secret de l'adversaire, absent de la vue. */
+      let choix = null;
+      const choisir = () => FR.choisirBot(p, niveau, rng);
+      const B = botApi();
+      choix = B && B.avecBot ? B.avecBot(moi.pseudo, choisir) : choisir();
+      let d = delai();
+      if (p.finA) d = Math.min(d, Math.max(200, p.finA - Date.now() - 700));
+      return action(choix && choix !== 'passe'
+        ? { type: 'jeu', action: 'choisir',
+            actionClient: { joueurId: choix } }
+        : { type: 'jeu', action: 'passer', actionClient: null },
+        'five|' + p.manche + '|' + p.mancheMortSubite + '|' + p.phase +
+        '|' + (p.brules || []).length, d);
     }
 
     /* --- Esprit / Connaissance (partie.etat) --- */
@@ -3550,8 +3591,8 @@ const EMOVIE_SALONS_CF = (() => {
     const autreBot = botDuSalon(codePropre,
       botId === 'werd' ? 'spark' : 'werd');
     if (autreBot && !autreBot.ferme && autreBot.salon &&
-        autreBot.salon.jeuId === 'compose')
-      throw new Error('Compose se joue à 2 : un seul pote à la fois. ' +
+        ['compose', 'five-roulette'].includes(autreBot.salon.jeuId))
+      throw new Error('Duel à 2 : un seul pote à la fois. ' +
         'Retire ' + (autreBot.botId === 'werd' ? 'Werd' : 'Spark') +
         ' pour ajouter ' + nomBot + '.');
     const niveau = NIVEAUX_REPLI[meta.niveau]
@@ -3641,13 +3682,14 @@ const EMOVIE_SALONS_CF = (() => {
   /* Bouton prêt à coller dans un lobby hôte : choix du niveau +
      ajouter/retirer. Délégation globale ci-dessous, aucun autre
      branchement nécessaire dans l'écran qui l'insère. */
-  function boutonSuperiHtml(code) {
+  function boutonSuperiHtml(code, opts) {
     const codePropre = String(code || '').trim().toUpperCase();
     const botSpark = botDuSalon(codePropre, 'spark');
     const botWerd = botDuSalon(codePropre, 'werd');
     const salonConnu = (botSpark && botSpark.salon) ||
       (botWerd && botWerd.salon);
-    const composeDeux = !!(salonConnu && salonConnu.jeuId === 'compose');
+    const composeDeux = !!((opts && opts.duelDeux) ||
+      (salonConnu && ['compose', 'five-roulette'].includes(salonConnu.jeuId)));
     const niveau = (botSpark || botWerd)
       ? (botSpark || botWerd).niveau : niveauChoisi();
     const options = Object.values(NIVEAUX_REPLI).map((n) =>
@@ -3667,18 +3709,18 @@ const EMOVIE_SALONS_CF = (() => {
       '" data-superi-bot="spark" aria-pressed="' +
       (botSpark ? 'true' : 'false') + '" style="flex:1"' +
       (composeDeux && !botSpark && botWerd
-        ? ' disabled title="Compose se joue à 2 : un seul pote"' : '') + '>' +
+        ? ' disabled title="Duel à 2 : un seul pote"' : '') + '>' +
       (botSpark ? '🤖 Retirer Spark'
-        : composeDeux && botWerd ? '🤖 Spark (Compose : 1 pote max)'
+        : composeDeux && botWerd ? '🤖 Spark (duel : 1 pote max)'
         : '🤖 Ajouter Spark au salon') + '</button>' +
       '<button class="btn-partie secondaire" type="button" ' +
       'data-superi-ajouter="' + esc(codePropre) +
       '" data-superi-bot="werd" aria-pressed="' +
       (botWerd ? 'true' : 'false') + '" style="flex:1"' +
       (composeDeux && !botWerd && botSpark
-        ? ' disabled title="Compose se joue à 2 : un seul pote"' : '') + '>' +
+        ? ' disabled title="Duel à 2 : un seul pote"' : '') + '>' +
       (botWerd ? '🕶️ Retirer Werd'
-        : composeDeux && botSpark ? '🕶️ Werd (Compose : 1 pote max)'
+        : composeDeux && botSpark ? '🕶️ Werd (duel : 1 pote max)'
         : '🕶️ Ajouter Werd au salon') + '</button></div>';
   }
   if (typeof document !== 'undefined' &&

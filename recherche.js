@@ -46,7 +46,7 @@
           dispo: jouables > 0,
           texte: e.nom + ' experience ' + e.desc + ' ' + e.regle + ' ' + UNIVERS[e.univers] });
       });
-      (C.FICHES || []).forEach(function (f) {
+      (C.FICHES || []).filter(function (f) { return !f.absorbe; }).forEach(function (f) {
         idx.push({ kind: 'mode', id: f.code, nom: f.nom, icone: f.icone,
           univers: f.univers, accent: ACCENTS[f.univers],
           desc: (function(d){d=String(d||'').split('. ')[0];return d.endsWith('.')?d:d+'.';})(f.description),

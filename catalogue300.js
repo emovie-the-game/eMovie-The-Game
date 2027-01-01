@@ -273,6 +273,11 @@
    'C078 C084 C085 C091 C092 C093 C094 C095 ' +
    'A003 A004 A005 A007 A008 A011 A013 A027 A028 A032 A034 A036 A037 A038 A040 A042 A052 A053 A055 A059 A078 A079 A082 A083 A084')
     .split(' ').forEach(function (c) { ONLINE_PROUVE[c] = 1; });
+  /* Modes absorbés par un jeu plus complet : masqués du catalogue
+     et de la recherche joueur, moteur et banque serveur conservés
+     (anciens salons/liens ne cassent pas). F060 club × nationalité
+     est absorbé par Five Roulette (v1.0.55). */
+  var ABSORBES = { F060: 'Five Roulette' };
   var RAISONS_AC = {
     A003: 'Masquée : aucune source structurée n’expose un rôle de méchant (main/supporting seulement).',
     A004: 'Masquée : aucune entité lieu structurée dans les sources anime vérifiées.',
@@ -714,8 +719,14 @@
         } else {
           raisonOnline = 'Bientôt.';
         }
+        if (ABSORBES[code]) {
+          statut = 'masquee'; statutOnline = 'masquee';
+          raison = 'Remplacé par ' + ABSORBES[code] + '.';
+          raisonOnline = raison;
+        }
         fiches.push({
           code: code, nom: nom, univers: 'football', universNom: 'Le stade',
+          absorbe: ABSORBES[code] || null,
           icone: '⚽', moteur: moteur.code, moteurNom: moteur.nom,
           interaction: moteur.interaction, variante: v + 1, sujet: sujet,
           description: texteJoueur(description), statut: statut, raison: texteJoueur(raison),
@@ -802,7 +813,7 @@
    {id:'estimation',nom:'Estimation Football',icone:'🎯',accent:'#f59e0b',desc:'Plus ou moins, chiffres et dates à estimer.',regle:'Le plus proche de la vraie valeur marque le plus.',codes:codesFoot(16,25)},
    {id:'intrus',nom:'Intrus Football',icone:'🧩',accent:'#FF2E4D',desc:'Trois se ressemblent, un seul casse la famille.',regle:'Trouve l’intrus avant les autres.',codes:codesFoot(26,30)},
    {id:'carrieres',nom:'Carrières et chronologies',icone:'🛤️',accent:'#fb7185',desc:'Parcours, transferts, âges et routes vers les titres.',regle:'Remets chaque histoire dans le bon ordre.',codes:codesFoot(31,40)},
-   {id:'connexions',nom:'Connexions Football',icone:'🕸️',accent:'#2dd4bf',desc:'Coéquipiers, clubs et ponts entre joueurs.',regle:'Chaque lien doit être réel, aucun doublon.',codes:codesFoot(41,45).concat(['F056','F057','F059','F060'])},
+   {id:'connexions',nom:'Connexions Football',icone:'🕸️',accent:'#2dd4bf',desc:'Coéquipiers, clubs et ponts entre joueurs.',regle:'Chaque lien doit être réel, aucun doublon.',codes:codesFoot(41,45).concat(['F056','F057','F059'])},
    {id:'records',nom:'Records et palmarès',icone:'🏆',accent:'#facc15',desc:'Buteurs, capés, trophées et listes légendaires.',regle:'Retrouve les noms avant tes trois erreurs.',codes:codesFoot(46,52).concat(['F054','F055'])},
    {id:'lettres',nom:'Défis de lettres',icone:'🔤',accent:'#f472b6',desc:'Dernière lettre, alphabet et petit bac foot.',regle:'Un nom valide, jamais deux fois le même.',codes:['F058','F061','F062','F063','F065']},
    {id:'identite',nom:'Identité cachée',icone:'👤',accent:'#818cf8',desc:'Pixel, puzzle, flou et initiales à dévoiler.',regle:'Plus tu attends, moins tu marques.',codes:['F064'].concat(codesFoot(66,70))},
@@ -862,7 +873,8 @@
     var nq = norm(q).replace(/ /g, '');
     var qmots = norm(q).split(' ').filter(Boolean);
     var base = FICHES.filter(function (f) {
-      return (!filtres.univers || f.univers === filtres.univers) &&
+      return !f.absorbe &&
+        (!filtres.univers || f.univers === filtres.univers) &&
         (!filtres.moteur || f.moteur === filtres.moteur) &&
         (!filtres.statut || (filtres.statut === 'online' || filtres.statut === 'branchement' ? f.statutOnline === filtres.statut : f.statut === filtres.statut));
     });
