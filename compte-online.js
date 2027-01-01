@@ -184,6 +184,10 @@ const EMOVIE_COMPTE = (() => {
       return 'Demande déjà envoyée, elle attend sa réponse.';
     if (brut.includes('bloqu')) return 'Action impossible avec ce joueur.';
     if (brut.includes('failed to fetch') || brut.includes('network') || brut.includes('load failed')) return MSG_RESEAU;
+    // Messages joueur déjà rédigés côté salons Cloudflare (v1.0.50) :
+    // les laisser passer tels quels, code du salon compris.
+    if (brut.includes('salon créé (') || brut.includes('serveur des salons'))
+      return String(err.message);
     if (statut === 401 || statut === 403) return MSG_SESSION;
     return 'Oups, ça n’a pas marché. Réessaie dans un instant.';
   }
@@ -796,7 +800,14 @@ const EMOVIE_COMPTE = (() => {
           { jeton: s.access_token, uid: s.user && s.user.id });
       } catch (e) {
         if (!e || !e.cfRepli) throw erreurJoueur(e);
-        /* repli Supabase ci-dessous */
+        /* Repli Supabase (Worker injoignable ou ancien code) :
+           jamais silencieux, le joueur sait qu'il est en mode
+           secours et que ses amis doivent utiliser le même code. */
+        try {
+          if (window.toast) window.toast(e.cfRaison === 'ancien-code'
+            ? 'Ancien salon retrouvé : mode secours, partage le même code à tes amis.'
+            : 'Serveur temps réel injoignable : salon en mode secours, tes amis doivent rejoindre avec le même code.');
+        } catch {}
       }
     }
     let r;

@@ -657,9 +657,12 @@ const EMOVIE_SALONS_CF = (() => {
         return;
       }
 
-      // Fin de partie : événement progression unique (id stable par
-      // seq serveur : re-rendu/reconnexion ne comptent pas double).
-      // Crédit seulement si le pseudo joué est celui du profil.
+      // Fin de partie : événement progression unique, id stable par
+      // partie (code + partieNo serveur, v1.0.50). L'ancien id en
+      // salon.seq changeait dès qu'un joueur partait/chattait après
+      // la fin : double XP. partieNo ne bouge plus après la fin, et
+      // la garde persistée (historique + resultatsCredites +
+      // evenements progression) survit au rechargement.
       arreterChrono();
       try {
         const S = window.QIDUEL_SOCIAL;
@@ -669,7 +672,7 @@ const EMOVIE_SALONS_CF = (() => {
             rang: 1 + partie.scores.filter((x) => x.points > sc.points).length }));
           const moiScore = partie.scores.find((sc) => sc.id === monId);
           S.enregistrerResultatLocal({
-            id: 'duel-eclair-' + salon.code + '-' + salon.seq,
+            id: 'duel-eclair-' + salon.code + '-' + (salon.partieNo || 0),
             jeuId: 'duel-eclair', jeuNom: 'Duel Éclair',
             univers: 'connaissance', mode: 'en-ligne', source: 'cloudflare',
             egalite: partie.scores.length > 1 &&
@@ -1535,7 +1538,35 @@ const EMOVIE_SALONS_CF = (() => {
     action_inconnue: "Cette action n'est pas disponible dans ce salon.",
   };
   const erreurCF = (code) => new Error(MESSAGES_ERREUR[code] || code || 'erreur');
-  const repliSupabase = () => { const e = new Error('cf_indisponible'); e.cfRepli = true; return e; };
+  // Repli Supabase (v1.0.50, resserré) : SEULEMENT si le Worker est
+  // réellement injoignable (échec réseau/timeout), si le code est un
+  // ancien salon Supabase (404 à la jonction), ou si Cloudflare
+  // n'est pas configuré. Une réponse HTTP d'erreur du Worker (429,
+  // 500, auth…) ne retombe plus en silence sur l'ancien système :
+  // hôte et invité risquaient de se retrouver séparés CF/Supabase.
+  const repliSupabase = (raison) => {
+    const e = new Error('cf_indisponible');
+    e.cfRepli = true; e.cfRaison = raison || 'reseau';
+    return e;
+  };
+  const erreurWorker = (r, data) => {
+    const code = data && data.erreur;
+    const messages = {
+      trop_vite: 'Trop de tentatives, attends une minute puis réessaie.',
+      non_connecte: 'Ta session a expiré. Reconnecte-toi puis réessaie.',
+      compte_requis: 'Connecte-toi avec ton compte pour continuer.',
+      creation_impossible: 'Le serveur des salons a un souci. Réessaie dans un instant.',
+      invite_indisponible: 'Le serveur des salons a un souci. Réessaie dans un instant.',
+      ticket_indisponible: 'Le serveur des salons a un souci. Réessaie dans un instant.',
+    };
+    const e = new Error(messages[code] ||
+      (r && r.status === 429 ? messages.trop_vite
+        : r && (r.status === 401 || r.status === 403) ? messages.non_connecte
+        : 'Le serveur des salons a répondu une erreur (' +
+          (r ? r.status : '?') + '). Réessaie dans un instant.'));
+    e.statut = r ? r.status : 0;
+    return e;
+  };
 
   function pseudoConnu() {
     return (typeof window !== 'undefined' && window.EMOVIE_ERREURS &&
@@ -1737,14 +1768,22 @@ const EMOVIE_SALONS_CF = (() => {
   }
 
   async function appelWorker(chemin, ctx, options = {}) {
-    if (!disponible()) throw repliSupabase();
+    if (!disponible()) throw repliSupabase('non-configure');
     let r;
+    // Timeout franc : un Worker qui ne répond pas du tout = réseau
+    // mort, seul cas (avec l'échec fetch) qui autorise le repli.
+    const controleur = typeof AbortController !== 'undefined'
+      ? new AbortController() : null;
+    const minuteur = controleur
+      ? setTimeout(() => controleur.abort(), 10000) : null;
     try {
       r = await fetch(base() + chemin, { ...options,
+        signal: controleur ? controleur.signal : undefined,
         headers: { 'content-type': 'application/json',
           authorization: 'Bearer ' + (ctx && ctx.jeton || ''),
           ...(options.headers || {}) } });
-    } catch { throw repliSupabase(); }
+    } catch { throw repliSupabase('reseau'); }
+    finally { if (minuteur) clearTimeout(minuteur); }
     const data = await r.json().catch(() => null);
     return { r, data };
   }
@@ -1791,17 +1830,24 @@ const EMOVIE_SALONS_CF = (() => {
           equipesMode: args.p_teams_mode || 'individuel',
           dureeMancheSec: args.p_round_seconds, difficulte: args.p_difficulty,
           pseudo: args.p_pseudo }) });
-      if (!r.ok || !data || !data.code) throw repliSupabase();
+      if (!r.ok || !data || !data.code) throw erreurWorker(r, data);
       try {
         await ouvrirEntree(data.code, { pseudo: args.p_pseudo,
           jeton: ctx.jeton, id: ctx.uid });
-      } catch { throw repliSupabase(); }
+      } catch (e) {
+        // Le salon Cloudflare EXISTE : ne surtout pas créer un
+        // second salon Supabase en silence, les joueurs se
+        // sépareraient. On dit le code, l'hôte peut réessayer.
+        throw new Error('Salon créé (' + data.code +
+          ') mais connexion impossible pour le moment. ' +
+          'Réessaie de le rejoindre avec ce code.');
+      }
       return { room_id: PREFIXE_CF + data.code, code: data.code };
     }
     if (nom === 'qiduel_join_room') {
       const code = String(args.p_code || '').trim().toUpperCase();
       const { r, data } = await appelWorker('/salons/' + encodeURIComponent(code), ctx);
-      if (r.status === 404) throw repliSupabase(); // ancien code Supabase
+      if (r.status === 404) throw repliSupabase('ancien-code'); // ancien code Supabase
       /* Depuis v1.0.41 (salons privés), sonder l'état d'un salon dont
          on n'est pas encore membre répond 403 pas_membre : c'est la
          preuve que le salon Cloudflare existe, pas un échec. Le
@@ -1809,14 +1855,14 @@ const EMOVIE_SALONS_CF = (() => {
          Supabase -> « Salon introuvable » pour tous les salons. */
       const salonExiste = r.ok ||
         (r.status === 403 && data && data.erreur === 'pas_membre');
-      if (!salonExiste) throw repliSupabase();
+      if (!salonExiste) throw erreurWorker(r, data);
       await ouvrirEntree(code, { pseudo: args.p_pseudo,
         jeton: ctx.jeton, id: ctx.uid });
       return { room_id: PREFIXE_CF + code, code };
     }
     if (nom === 'qiduel_public_rooms') {
       const { r, data } = await appelWorker('/publics', ctx);
-      if (!r.ok || !Array.isArray(data)) throw repliSupabase();
+      if (!r.ok || !Array.isArray(data)) throw erreurWorker(r, data);
       return data;
     }
     if (nom === 'qiduel_enqueue_matchmaking') {
@@ -1825,7 +1871,7 @@ const EMOVIE_SALONS_CF = (() => {
         body: JSON.stringify({ pseudo: args.p_pseudo, jeuId: moteur,
           gameId: args.p_game, variante: args.p_variant || '',
           difficulte: args.p_difficulty, wanted: args.p_wanted }) });
-      if (!r.ok || !data) throw repliSupabase();
+      if (!r.ok || !data) throw erreurWorker(r, data);
       if (data.statut === 'trouve' && data.code) {
         await ouvrirEntree(data.code, { pseudo: args.p_pseudo,
           jeton: ctx.jeton, id: ctx.uid });
@@ -1945,7 +1991,7 @@ const EMOVIE_SALONS_CF = (() => {
         return { ok: true };
       case 'emovie_imposteur_forcer':
         await envoyerAttendre(entree, { type: 'forcer' }); return { ok: true };
-      default: throw repliSupabase();
+      default: throw erreurCF('action_inconnue');
     }
   }
 
@@ -3499,6 +3545,15 @@ const EMOVIE_SALONS_CF = (() => {
       if (meta.niveau) changerNiveauSuperi(codePropre, meta.niveau);
       return existant.pret;
     }
+    // Compose se joue à exactement 2 (v1.0.50) : bloquer le 2e pote
+    // avec un message clair plutôt que l'impasse au démarrage.
+    const autreBot = botDuSalon(codePropre,
+      botId === 'werd' ? 'spark' : 'werd');
+    if (autreBot && !autreBot.ferme && autreBot.salon &&
+        autreBot.salon.jeuId === 'compose')
+      throw new Error('Compose se joue à 2 : un seul pote à la fois. ' +
+        'Retire ' + (autreBot.botId === 'werd' ? 'Werd' : 'Spark') +
+        ' pour ajouter ' + nomBot + '.');
     const niveau = NIVEAUX_REPLI[meta.niveau]
       ? meta.niveau : niveauChoisi();
     const bot = {
@@ -3590,6 +3645,9 @@ const EMOVIE_SALONS_CF = (() => {
     const codePropre = String(code || '').trim().toUpperCase();
     const botSpark = botDuSalon(codePropre, 'spark');
     const botWerd = botDuSalon(codePropre, 'werd');
+    const salonConnu = (botSpark && botSpark.salon) ||
+      (botWerd && botWerd.salon);
+    const composeDeux = !!(salonConnu && salonConnu.jeuId === 'compose');
     const niveau = (botSpark || botWerd)
       ? (botSpark || botWerd).niveau : niveauChoisi();
     const options = Object.values(NIVEAUX_REPLI).map((n) =>
@@ -3607,14 +3665,20 @@ const EMOVIE_SALONS_CF = (() => {
       '<button class="btn-partie secondaire" type="button" ' +
       'data-superi-ajouter="' + esc(codePropre) +
       '" data-superi-bot="spark" aria-pressed="' +
-      (botSpark ? 'true' : 'false') + '" style="flex:1">' +
+      (botSpark ? 'true' : 'false') + '" style="flex:1"' +
+      (composeDeux && !botSpark && botWerd
+        ? ' disabled title="Compose se joue à 2 : un seul pote"' : '') + '>' +
       (botSpark ? '🤖 Retirer Spark'
+        : composeDeux && botWerd ? '🤖 Spark (Compose : 1 pote max)'
         : '🤖 Ajouter Spark au salon') + '</button>' +
       '<button class="btn-partie secondaire" type="button" ' +
       'data-superi-ajouter="' + esc(codePropre) +
       '" data-superi-bot="werd" aria-pressed="' +
-      (botWerd ? 'true' : 'false') + '" style="flex:1">' +
+      (botWerd ? 'true' : 'false') + '" style="flex:1"' +
+      (composeDeux && !botWerd && botSpark
+        ? ' disabled title="Compose se joue à 2 : un seul pote"' : '') + '>' +
       (botWerd ? '🕶️ Retirer Werd'
+        : composeDeux && botSpark ? '🕶️ Werd (Compose : 1 pote max)'
         : '🕶️ Ajouter Werd au salon') + '</button></div>';
   }
   if (typeof document !== 'undefined' &&
@@ -3647,6 +3711,9 @@ const EMOVIE_SALONS_CF = (() => {
         }
       } catch (e) {
         bouton.textContent = iconeBot + ' ' + nomBot + ' indisponible, réessaie';
+        if (e && /Compose se joue/.test(e.message || '') &&
+            typeof window !== 'undefined' && window.toast)
+          window.toast(e.message);
       } finally {
         bouton.disabled = false;
       }

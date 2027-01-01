@@ -74,7 +74,8 @@
           credite = true;
           try {
             if (global.QIDUEL_PROG) global.QIDUEL_PROG.finDePartie({
-              id: 'cg-' + ctx.code + '-' + salon.seq,
+              // Id stable par partie (partieNo serveur), pas seq.
+              id: 'cg-' + ctx.code + '-' + (salon.partieNo || 0),
               jeu: 'connaissance-' + jeuId, mode: 'online',
               univers: 'connaissance',
               resultat: partie.gagnants.includes(monId) ? 'victoire' : 'defaite',

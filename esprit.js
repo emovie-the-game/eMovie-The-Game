@@ -16,7 +16,7 @@
   }
   function charger() {
     if (L) return Promise.resolve(L);
-    return import('./esprit-logic.js?v=1.0.49').then(function (m) {
+    return import('./esprit-logic.js?v=1.0.50').then(function (m) {
       L = m; return m;
     });
   }
@@ -407,7 +407,9 @@
           credite = true;
           try {
             if (global.QIDUEL_PROG) global.QIDUEL_PROG.finDePartie({
-              id: 'esprit-' + ctx.code + '-' + salon.seq,
+              // Id stable par partie (partieNo serveur) : seq bougeait
+              // après la fin et doublait l'XP au rechargement.
+              id: 'esprit-' + ctx.code + '-' + (salon.partieNo || 0),
               jeu: 'esprit-' + jeuId, mode: 'online', univers: 'esprit',
               resultat: partie.gagnants.includes(ctx.monId)
                 ? 'victoire' : 'defaite',

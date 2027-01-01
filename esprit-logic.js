@@ -183,6 +183,9 @@ const CIRCUITS = [
 function demarrerManche(salon, rng, maintenant) {
   const p = salon.jeu, joueurs = ids(salon), n = joueurs.length;
   const m = p.manche;
+  // v1.0.50 : sans ce retour en phase jeu, les manches 2+ restaient
+  // en phase revelation et chaque « suivante » sautait une manche.
+  p.phase = 'jeu';
   p.tour = (m - 1) % n;
   p.message = '';
   const e = { fait: {}, prive: {}, secret: null };
@@ -1541,17 +1544,21 @@ export function vueEsprit(salon, uid = '') {
   const monPrive = (e.prive || {})[uid] || null;
   delete e.secret;
   e.prive = monPrive;
-  // Données à cacher selon la phase.
+  // Choix simultanés/secrets : masqués SYSTÉMATIQUEMENT en phase
+  // jeu, quel que soit le jeu (v1.0.50). L'ancienne liste par jeu a
+  // laissé fuir e.mouvements (Grand Prix) : un nouveau champ secret
+  // doit être ajouté ICI, sinon il part chez tout le monde. Le
+  // client Esprit n'affiche aucun de ces champs pendant la manche
+  // (le résumé de révélation passe par e.resume/message).
   if (copie.phase === 'jeu') {
-    if (copie.jeu === 'bataille-zones') e.allocations = {};
-    if (copie.jeu === 'bras-de-fer-ph') e.mises = {};
-    if (copie.jeu === 'pacte-poignard') e.choix = {};
-    if (copie.jeu === 'cible-folle') e.reponses = {};
-    if (copie.jeu === 'voile-ignorance') e.valeurs = {};
-    if (copie.jeu === 'dans-ta-tete' && e.sousPhase === 'paris') e.paris = {};
-    if (copie.jeu === 'ton-cache') e.votes = {};
+    for (const champ of ['allocations', 'mises', 'choix', 'reponses',
+      'valeurs', 'paris', 'votes', 'estimations', 'mouvements'])
+      if (champ in e) e[champ] = {};
     if (copie.jeu === 'ancre' && e.sousPhase === 'estimations') e.points = [];
-    if (copie.jeu === 'ancre') e.estimations = {};
+    // Piège Couleur : seule la carte courante part (les futures
+    // restent serveur) ; la forme tableau+index du client est gardée.
+    if (copie.jeu === 'piege-couleur' && Array.isArray(e.cartes))
+      e.cartes = e.cartes.map((c, i) => (i === e.index ? c : null));
   }
   copie.attendus = attendus(salon);
   copie.tourId = tourId(salon);

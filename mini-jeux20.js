@@ -3426,8 +3426,18 @@
     d.querySelectorAll('[data-var]').forEach(function (b) {
       b.onclick = function () { cinqIndices(b.dataset.var); }; });
     d.querySelector('#mj-online').onclick = function () {
+      // Variantes Connaissance : vrai salon en ligne (v1.0.50, le
+      // « bientôt » était faux pour elles). Stade/Pop : bientôt.
+      var idsCG = { personnages: 'cible-personnages',
+        lieux: 'cible-lieux', mots: 'cible-mots' };
+      if (idsCG[variante[0]] && global.EMOVIE_CG_ONLINE) {
+        global.EMOVIE_CG_ONLINE.ouvrir(idsCG[variante[0]]);
+        return;
+      }
       d.querySelector('#mj-msg').innerHTML =
-        '<p class="mj-note">🌐 En ligne bientôt — joue en local pour l’instant.</p>'; };
+        '<p class="mj-note">🌐 En ligne bientôt pour cette variante — ' +
+        'les variantes Connaissance (personnages, lieux, mots) ont ' +
+        'déjà leur salon. Joue en local pour l’instant.</p>'; };
     d.querySelector('#mj-jouer').onclick = function () { partie(); };
     function partie() {
       var banque = variante[2]();

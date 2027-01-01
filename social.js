@@ -59,12 +59,20 @@ const QIDUEL_SOCIAL = (() => {
        l'historique sera corrigé avec ce montant exact. Aucun plafond. */
     const xp=(typeof QIDUEL_PROG!=='undefined')?QIDUEL_PROG.calculerXP({issue,decouverte,
       sansFaute:!!details.sansFaute,combo:details.combo,difficulte:details.difficulte}):(issue==='victoire'?35:20);
-    const entree={id:r.id||('partie-'+Date.now()),jeuId:r.jeuId,jeuNom:r.jeuNom,univers:r.univers||'football',date:r.date||new Date().toISOString(),dureeMs:r.dureeMs||0,score:moi.score||0,rang:moi.rang,joueurs:r.classement.length,issue,xp,adversaires:r.classement.filter(c=>norm(c.pseudo)!==norm(etat.profil.pseudo)).map(c=>c.pseudo),mode:r.mode||'local',competition:r.competition||null,source:r.source||'local',details:r.details||{}};
-    if(etat.historique.some(h=>h.id===entree.id))return{enregistre:false,raison:'déjà enregistré'};
+    const idResultat=r.id||('partie-'+Date.now());
+    /* Garde « déjà crédité » persistée (v1.0.50) : survit au
+       rechargement et à la purge de l'historique (100 entrées).
+       Un id stable par partie ne compte qu'une fois, jamais deux. */
+    if(!Array.isArray(etat.resultatsCredites))etat.resultatsCredites=[];
+    if(etat.resultatsCredites.includes(idResultat)||etat.historique.some(h=>h.id===idResultat))
+      return{enregistre:false,raison:'déjà enregistré'};
+    const entree={id:idResultat,jeuId:r.jeuId,jeuNom:r.jeuNom,univers:r.univers||'football',date:r.date||new Date().toISOString(),dureeMs:r.dureeMs||0,score:moi.score||0,rang:moi.rang,joueurs:r.classement.length,issue,xp,adversaires:r.classement.filter(c=>norm(c.pseudo)!==norm(etat.profil.pseudo)).map(c=>c.pseudo),mode:r.mode||'local',competition:r.competition||null,source:r.source||'local',details:r.details||{}};
+    etat.resultatsCredites.push(entree.id);
+    etat.resultatsCredites=etat.resultatsCredites.slice(-500);
     etat.historique.unshift(entree);etat.historique=etat.historique.slice(0,100);
     return{enregistre:true,entree};
   }
-  function etatInitial(pseudo,rand){return{profil:profilInitial(pseudo,rand),historique:[],amis:[],demandes:[],recents:[],bloques:[],signalements:[],proprietaireUid:'',idPublicEnAttenteServeur:false};}
+  function etatInitial(pseudo,rand){return{profil:profilInitial(pseudo,rand),historique:[],resultatsCredites:[],amis:[],demandes:[],recents:[],bloques:[],signalements:[],proprietaireUid:'',idPublicEnAttenteServeur:false};}
   function regenererIdPublic(etat,rand){const ancien=etat.profil.idPublic;let nouveau=ancien;
     for(let i=0;i<20&&nouveau===ancien;i++)nouveau=idPublic(rand);
     etat.profil.idPublic=nouveau;etat.idPublicEnAttenteServeur=true;return nouveau;}

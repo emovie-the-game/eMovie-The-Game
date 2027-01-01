@@ -875,9 +875,14 @@ export function vueConnaissance(salon, uid = '') {
   delete e.secret;
   delete e.gainsEnAttente;
   e.prive = monPrive;
+  // Réponses simultanées masquées systématiquement en phase jeu
+  // (v1.0.50) ; les estimations ne sont publiques qu'en sous-phase
+  // « mise », où le jeu les révèle exprès pour parier dessus.
+  // Tout nouveau champ secret/simultané doit être ajouté ici (ou
+  // dans e.secret, jamais envoyé), sinon il fuit chez tout le monde.
   if (copie.phase === 'jeu') {
     e.reponses = {};
-    if (e.sousPhase === 'estimation') e.estimations = {};
+    if (e.sousPhase !== 'mise') e.estimations = {};
   }
   copie.attendus = attendus(salon);
   copie.tourId = e.tourId || null;
