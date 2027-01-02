@@ -6,7 +6,7 @@
      conservés d'une version à l'autre pour rester jouable hors ligne.
    Réseau d'abord partout : en ligne, on sert toujours la version fraîche
    et on met le cache à jour ; hors ligne, on sert la copie gardée. */
-const CACHE = 'qiduel-v55';
+const CACHE = 'qiduel-v1.0.57';
 const PACKS = 'qiduel-packs-v1';
 const CACHES_GARDES = [CACHE, PACKS];
 
@@ -15,14 +15,14 @@ const CACHES_GARDES = [CACHE, PACKS];
    paresseux (catalogue, soirée, football, packs de données et visuels) :
    ceux-là entrent dans PACKS à leur premier usage réel. */
 const SHELL = [
-  'index.html', 'styles.css', 'manifest.webmanifest', 'icon-192.png',
-  'texte-joueur.js', 'compteurs-catalogue.js', 'logo-assets.js', 'config.js',
-  'catalogue.js', 'notifications.js', 'lobbies.js', 'engine.js',
-  'prototypes.js', 'app.js', 'play.js', 'salons.js', 'imposteur-online.js',
-  'progression.js', 'social.js', 'compte-online.js', 'competitif.js',
-  'guide.js',
+  'index.html', 'styles.css?v=1.0.57', 'manifest.webmanifest', 'icon-192.svg', 'icon-512.svg', 'icon-maskable-512.svg',
+  'audio.js?v=1.0.57', 'favoris.js?v=1.0.57', 'avis-jeux.js?v=1.0.57', 'erreurs-joueur.js?v=1.0.57', 'texte-joueur.js?v=1.0.57', 'compteurs-catalogue.js?v=1.0.57', 'logo-assets.js?v=1.0.57', 'config.js?v=1.0.57',
+  'photo-profil.js?v=1.0.57', 'catalogue.js?v=1.0.57', 'notifications.js?v=1.0.57', 'lobbies.js?v=1.0.57', 'engine.js?v=1.0.57',
+  'prototypes.js?v=1.0.57', 'app.js?v=1.0.57', 'play.js?v=1.0.57', 'salons.js?v=1.0.57', 'salons-cloudflare.js?v=1.0.57', 'imposteur-online.js?v=1.0.57', 'imposteur-local.js?v=1.0.57',
+  'progression.js?v=1.0.57', 'social.js?v=1.0.57', 'compte-online.js?v=1.0.57', 'porte-profil.js?v=1.0.57', 'competitif.js?v=1.0.57',
+  'guide.js?v=1.0.57', 'partage-resultat.js?v=1.0.57', 'hors-ligne.js?v=1.0.57', 'bot-superi.js?v=1.0.57',
 ];
-const SHELL_FICHIERS = new Set(SHELL.map((p) => p.replace(/^\.\//, '') || 'index.html'));
+const SHELL_FICHIERS = new Set(SHELL.map((p) => p.split('?')[0].replace(/^\.\//, '') || 'index.html'));
 
 /* Jamais de cache pour l'API, l'auth ou tout ce qui porte une session :
    ces réponses sont personnelles ou éphémères. */
@@ -36,7 +36,7 @@ function estCacheable(request, response) {
   if (/no-store|private/i.test(controle)) return false;
   /* Une URL qui porte un jeton ou un code d'auth ne devient pas une clé
      de cache persistante. */
-  if (/[?&](access_token|refresh_token|id_token|api_?key|token|code)=/i.test(request.url)) return false;
+  if (/[?&](access_token|refresh_token|id_token|api_?key|token|code|salon|rejoindre)=/i.test(request.url)) return false;
   return true;
 }
 
@@ -53,7 +53,7 @@ self.addEventListener('install', (e) => {
      s'activer. Chaque entrée est précachée séparément. */
   e.waitUntil(
     caches.open(CACHE)
-      .then((c) => Promise.allSettled(SHELL.map((p) => c.add(p))))
+      .then((c) => Promise.allSettled(SHELL.map((p) => c.add(new Request(p, { cache: 'reload' })))))
       .then(() => self.skipWaiting())
       .catch(() => self.skipWaiting())
   );
@@ -83,13 +83,24 @@ self.addEventListener('fetch', (e) => {
   if (CHEMIN_SENSIBLE.test(url.pathname)) return;
   if (request.headers.get('authorization')) return;
 
-  e.respondWith(
-    fetch(request)
+  /* URL versionnée de CETTE publication : immuable, cache d'abord. */
+  const immuable = url.searchParams.get('v') === CACHE.slice('qiduel-v'.length)
+    && request.mode !== 'navigate';
+  const reseau = () =>
+    /* no-cache : revalider auprès du serveur au lieu de servir une
+       copie HTTP périmée (cause du verdict v65 sans styles). */
+    fetch(request, { cache: 'no-cache' })
       .then((response) => {
         if (estCacheable(request, response)) {
           const copie = response.clone();
           caches.open(cachePour(url))
-            .then((c) => c.put(request, copie))
+            .then(async (c) => {
+              if (immuable) { /* retire les anciennes versions du même fichier */
+                const vieux = await c.keys(request, { ignoreSearch: true });
+                await Promise.all(vieux.filter((k) => k.url !== request.url).map((k) => c.delete(k)));
+              }
+              await c.put(request, copie);
+            })
             .catch(() => {});
         }
         return response;
@@ -105,8 +116,19 @@ self.addEventListener('fetch', (e) => {
           if (shell) return shell;
         }
         return new Response('', { status: 504, statusText: 'Hors ligne' });
-      })
-  );
+      });
+
+  e.respondWith((async () => {
+    const copie = await caches.match(request, { ignoreSearch: request.mode === 'navigate' });
+    if (immuable && copie) return copie;
+    const reponse = reseau();
+    if (!copie) return reponse;
+    /* Réseau qui traîne : au bout de 3 s, la copie gardée. */
+    let t;
+    const repli = new Promise((r) => { t = setTimeout(() => r(copie), request.mode === 'navigate' ? 1200 : 3000); });
+    e.waitUntil(reponse.then(() => {}));
+    return Promise.race([reponse, repli]).finally(() => clearTimeout(t));
+  })());
 });
 
 self.addEventListener('message', (e) => {
@@ -120,7 +142,7 @@ self.addEventListener('push', (e) => {
   try { d = e.data ? e.data.json() : {}; } catch { d = { titre: e.data && e.data.text() }; }
   e.waitUntil(self.registration.showNotification(d.titre || 'eMovie : The Game', {
     body: d.texte || 'Un ami t’attend dans l’arène.',
-    icon: 'icon-192.png', badge: 'icon-192.png',
+    icon: 'icon-192.svg', badge: 'icon-192.svg',
     tag: d.cle || 'emovie', renotify: false,
     data: { url: d.url || './' },
   }));
