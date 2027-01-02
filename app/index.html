@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="emovie-version" content="v1.0.57">
+<title>eMovie : The Game — Football et culture pop entre amis</title>
+<meta name="description" content="eMovie : The Game : mini-jeux multijoueurs football, films, séries, animés et musique cultes, en ligne chacun son téléphone ou en local.">
+<meta name="theme-color" content="#0B0B0B">
+<link rel="icon" href="icon-192.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.svg">
+<meta property="og:type" content="website">
+<meta property="og:title" content="eMovie : The Game">
+<meta property="og:description" content="Le stade, Pop Culture, Connaissance générale et La soirée : mini-jeux multijoueurs entre amis, en ligne ou en local.">
+<meta property="og:image" content="https://emovie-the-game.github.io/eMovie-The-Game/og-emovie.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://emovie-the-game.github.io/eMovie-The-Game/og-emovie.jpg">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="eMovie">
+<link rel="stylesheet" href="styles.css?v=1.0.57">
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <a class="logo" href="#" aria-label="eMovie : The Game, accueil"><img data-logo width="800" height="301" alt="eMovie : The Game"></a>
+    <div class="spacer"></div>
+    <button class="icon-btn btn-recherche" type="button" aria-label="Rechercher un jeu" id="btn-recherche-catalogue">⌕</button>
+    <a class="icon-btn btn-bug" id="btn-signaler-bug" href="https://wa.me/50937908878" target="_blank" rel="noopener" aria-label="Signaler un bug sur WhatsApp" title="Signaler un bug">🐞</a>
+    <button class="icon-btn" type="button" aria-label="Notifications" data-ouvrir="feuille-notifs">🔔</button>
+    <button class="icon-btn" type="button" aria-label="Paramètres" data-ouvrir="feuille-reglages">⚙</button>
+    <div class="avatar" role="img" aria-label="Avatar du profil">D</div>
+  </header>
+
+  <div class="hero">
+    <h1>Prêt pour le <span class="c">duel</span> <span class="y">?</span></h1>
+    <p>Le stade, Pop Culture, Connaissance générale, La soirée : joue avec tes amis, en ligne ou sur le même téléphone.</p>
+    <div class="actions">
+      <button class="btn btn-creer btn-amis" type="button" data-ouvrir="feuille-creer">👥 Jouer avec des amis</button>
+      <button class="btn btn-rejoindre" type="button" data-ouvrir="feuille-rejoindre">→ Rejoindre une partie</button>
+      <button class="btn btn-local" type="button" data-ouvrir="feuille-local">📱 Mode local, un seul téléphone</button>
+      <button class="btn btn-local" type="button" id="btn-superi">🤖 Solo contre Spark ou Werd 🕶️</button>
+    </div>
+    <div class="reprise-salon" id="reprise-salon" hidden></div>
+    <form class="code-row" id="form-code">
+      <label class="sr" for="code">Code de la salle</label>
+      <input id="code" inputmode="text" autocomplete="off" maxlength="6" placeholder="CODE DE SALLE">
+      <button type="submit">Entrer</button>
+    </form>
+  </div>
+
+  <section class="mieux-notes" aria-labelledby="t-mieux-notes">
+    <div class="sec-head"><span class="slash" aria-hidden="true"><i class="a"></i><i class="b"></i></span><h2 id="t-mieux-notes">⭐ Mieux notés par les joueurs</h2></div>
+    <div id="mieux-notes-liste"></div>
+  </section>
+
+  <section class="rech-accueil" aria-labelledby="t-recherche">
+    <div class="sec-head"><span class="slash" aria-hidden="true"><i class="a"></i><i class="b"></i></span><h2 id="t-recherche">🔎 Trouve ton jeu</h2></div>
+    <form id="form-recherche-accueil" role="search">
+      <label class="sr" for="recherche-accueil">Rechercher un jeu, une expérience ou un mode</label>
+      <div class="rech-barre rech-barre-accueil"><span aria-hidden="true">🔎</span>
+        <input id="recherche-accueil" type="search" autocomplete="off" enterkeyhint="search" placeholder="Compose, antidraft, quiz, bombe…">
+        <button type="submit">Chercher</button>
+      </div>
+    </form>
+    <div class="rech-chips">
+      <button type="button" class="rech-chip" data-rech-accueil="Joueur Parfait">👑 Joueur Parfait</button>
+      <button type="button" class="rech-chip" data-rech-accueil="Compose ton XI">⚽ Compose ton XI</button>
+      <button type="button" class="rech-chip" data-rech-accueil="5 Indices">🎯 5 Indices</button>
+      <button type="button" class="rech-chip" data-rech-accueil="Antidraft">🧵 Antidraft</button>
+      <button type="button" class="rech-chip" data-rech-accueil="Top 10">🏆 Top 10</button>
+      <button type="button" class="rech-chip" data-rech-accueil="Sans Dépasser">🚧 Sans Dépasser</button>
+    </div>
+  </section>
+
+  <section aria-labelledby="t-univers">
+    <div class="sec-head"><span class="slash" aria-hidden="true"><i class="a"></i><i class="b"></i></span><h2 id="t-univers">Choisis ton univers</h2></div>
+    <div class="univers">
+      <article class="univ univ-foot" data-univers="football" tabindex="0" role="button" aria-label="Voir les jeux football">
+        <img class="univ-img" src="data:image/webp;base64,UklGRrYDAABXRUJQVlA4IKoDAACQHACdASqAAIAAPpVAmUglpCKhMnRZyLASiWUAx9zZz5LBBNYCp189tBTM1sDVuCVkSzeOfhEzwC66FE4jTK0eFq1uIN8YoF2FXmae5aPk85UIr3dAlI9O6ERTzW0xXTmzFWWhmLlhhdxKk1IHGZYcNrC+st6xT3kRQXaZoFDHg5LGNCuc0pTwlSBdZtkdt/zmpcncMukhy2hN1gkq+oCnshcY8hhS85feM/avSN+Chwdf6wQvS6GHZkaowr0i6xjk+JtLglii8WHE+xI9cvKdcMrg51gMBdSbQ3T4ILPmJLRALRrPkgvZ6En8rAAA/viZW9a7RXYbwVm4II/COeHR7VHVaURJ/o8D6gwNrxYro+Q9jB2iRVmFqwJPk4DnWGmWHl0rx3w+4CxZEK9j6QvudBLE0rlFzk7db+PnU5araj283PqcpgO0on7kKlKB59iedVyrpGTY3qIBo5DWoeUfqQwRKCZNQRjAaO0QDGKCQaQDNag5S4dG0qaNTQ6PzcTinVg3FhyF2NUou9nE3EPVZg/5hQWmSxIvEq7dbjyyaAdRAYyXcWJ3JZkpo54i/ghOMRfojxHZp6KmIkE5AZNtkP6fu9LzDHXT42HuC7nDdUEVxVM9V7EKqxJucJLNLyaKYqcB9W4EzdNx0tNuSLmvbPQ1xEAkE8KBjFdFfiJ/0gSGRZI/xDWxpDfWiIx4cKHv5XjjtOsuhzDiy2gZaGNkyybizphw9p9I7zRbJcQuB/uWNG7rzGOfEOpvVBlLtrm2yTb0AvnJdCz1EEimkE+NYJEwSLo+gdNKMMpeo6q6S3aFiic17smlfs91dI3qUc89NSKsakQpbKP84Ho7TSGTJrKE3jySkSP6mHh42OMKsDcbOE5CPLsTwg9NyjrcsO7OBkdlarRCoilQJYdjafTeUcevaOJdpou7Ktq7ruYxEmGq7qA/YwCTuV8apV9klBLWieS7KeJScfmhuCruqANURAeIcbqb3zFhNpcB8zbuDY8BX1/cVtCd4YrvSGs0h2ojEANLgUnbWnVronkedQLYqaFFsSPunN3aPU2/UK5c5VKSJOVvNAEoaKNxdm5YoQ4az0uRLW/K1JlKMqXGgHGY38g7D/+CvXC5H2UfHtsgtAH+xX8lKBPNg9n//g1XCon5HEXyAqKKqxUE1xDt7uvxNelKW3wIdE0+/49jD2l7Fz5mBluzYNSnANOP02l1KfVeGH0jtoPxpwJxFFKCJDHcZmo78t6Q4fAAAA==" alt="Joueur de football" width="128" height="128">
+        <div class="univ-txt">
+          <span class="pastille">FOOTBALL</span>
+          <h3>Le stade</h3>
+          <p>15 expériences, joueurs, clubs et légendes.</p>
+          <div class="univ-compteurs" aria-label="Jeux football disponibles"><span class="univ-compteur"><b>15</b> expériences · <b data-compteur-local="football">95</b> modes 📱</span><span class="univ-compteur univ-compteur-online"><b data-compteur-online="football">84</b> modes 🌐</span></div>
+          <p class="go">Jouer →</p>
+        </div>
+      </article>
+      <article class="univ univ-culture" data-univers="culture" tabindex="0" role="button" aria-label="Voir les jeux Pop Culture : films, séries, animés et musique cultes">
+        <img class="univ-img" src="data:image/webp;base64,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" alt="Affiche de film, série, animé ou musique culte" width="173" height="256">
+        <div class="univ-txt">
+          <span class="pastille">FILMS · SÉRIES · ANIMÉS · MUSIQUE</span>
+          <h3>Pop Culture</h3>
+          <p>15 expériences, les plus cultes, en facile.</p>
+          <div class="univ-compteurs" aria-label="Jeux Pop Culture disponibles"><span class="univ-compteur"><b>15</b> expériences · <b data-compteur-local="culture">95</b> modes 📱</span><span class="univ-compteur univ-compteur-online"><b data-compteur-online="culture">85</b> modes 🌐</span></div>
+          <p class="go">Jouer →</p>
+        </div>
+      </article>
+      <article class="univ univ-connaissance" id="btn-connaissance" tabindex="0" role="button" aria-label="Voir les jeux Connaissance générale">
+        <div class="univ-img univ-connaissance-img" aria-hidden="true"><span>🧠</span><i>🌍 📚</i></div>
+        <div class="univ-txt">
+          <span class="pastille">CULTURE GÉNÉRALE</span>
+          <h3>Connaissance générale</h3>
+          <p>22 jeux : histoire, géo, sciences et bluff.</p>
+          <div class="univ-compteurs" aria-label="Jeux Connaissance générale disponibles"><span class="univ-compteur"><b>22</b> 📱 Local</span><span class="univ-compteur univ-compteur-online"><b>23</b> 🌐 En ligne</span></div>
+          <p class="go">Jouer →</p>
+        </div>
+      </article>
+      <article class="univ univ-esprit" id="btn-esprit" tabindex="0" role="button" aria-label="Voir les jeux L’Esprit : chimie, mathématiques, philosophie, physique, psychologie">
+        <div class="univ-img univ-esprit-img" aria-hidden="true"><span>🌀</span><i>⚗️ ➗ 🏛️</i></div>
+        <div class="univ-txt">
+          <span class="pastille">CHIMIE · MATHS · PHILO · PHYSIQUE · PSYCHO</span>
+          <h3>L’Esprit</h3>
+          <p>25 jeux de poche pour faire chauffer le cerveau.</p>
+          <div class="univ-compteurs" aria-label="Jeux L’Esprit disponibles"><span class="univ-compteur"><b>25</b> 📱 Local</span><span class="univ-compteur univ-compteur-online"><b>25</b> 🌐 En ligne</span></div>
+          <p class="go">Jouer →</p>
+        </div>
+      </article>
+      <article class="univ univ-soiree" id="btn-soiree" tabindex="0" role="button" aria-label="Ouvrir le Mode Soirée">
+        <div class="univ-img univ-soiree-img" aria-hidden="true"><span>🎉</span><i>⚽ 🍿</i></div>
+        <div class="univ-txt">
+          <span class="pastille">ENTRE AMIS</span>
+          <h3>La soirée</h3>
+          <p>Duels, enchères et défis sur un téléphone ou en ligne.</p>
+          <div class="univ-compteurs" aria-label="Jeux soirée disponibles"><span class="univ-compteur"><b>13</b> 📱 Local</span><span class="univ-compteur univ-compteur-online"><b>11</b> 🌐 En ligne</span></div>
+          <p class="go">Jouer →</p>
+        </div>
+      </article>
+    </div>
+    <button class="btn btn-local btn-tous-jeux" type="button" id="btn-catalogue300">🎮 Voir tous les jeux</button>
+    <button class="btn btn-local btn-tous-jeux" type="button" id="btn-mini-jeux20">🧩 46 mini-jeux multijoueurs</button>
+    <a class="lien-groupe" href="https://chat.whatsapp.com/FGoDhgBmRoG11D3TPrdK5R" target="_blank" rel="noopener"><span aria-hidden="true">💬</span> Rejoindre le groupe eMovie</a>
+  </section>
+
+</div>
+
+<nav class="bas" aria-label="Navigation principale">
+  <a href="#" data-section="accueil" class="actif" aria-current="page"><span class="ic">⌂</span>Accueil</a>
+  <a href="#" data-section="jeux"><span class="ic">🎮</span>Jeux</a>
+  <a href="#" data-section="Classements"><span class="ic">🏆</span>Classements</a>
+  <a href="#" data-section="Profil"><span class="ic">👤</span>Profil</a>
+</nav>
+
+<div class="feuille-fond" id="fond" aria-hidden="true"></div>
+<section class="feuille feuille-large" id="feuille-plus" aria-labelledby="t-plus" role="dialog" aria-modal="true" aria-hidden="true" tabindex="-1">
+  <h2 id="t-plus">Plus</h2>
+  <p>Tout le reste d’eMovie, au même endroit.</p>
+  <div class="plus-liste">
+    <button class="btn btn-local" type="button" id="btn-biblio-foot">⚽ Bibliothèque football</button>
+    <button class="btn btn-local" type="button" id="btn-defis-foot">🕵️ Défis foot</button>
+    <button class="btn btn-local" type="button" id="btn-visuels-foot">👁️ Reconnaissance visuelle</button>
+    <button class="btn btn-local" type="button" id="btn-jeux-foot">🎮 Mini-jeux football</button>
+    <button class="btn btn-local" type="button" id="btn-competitions">🏆 Tournois &amp; championnats</button>
+    <button class="btn btn-local" type="button" id="btn-cartes">🃏 Cartes &amp; collection</button>
+    <button class="btn btn-local" type="button" id="btn-missions">🎯 Défis &amp; événements</button>
+    <button class="btn btn-local" type="button" id="btn-carriere">🏅 Ma carrière &amp; Hall of Fame</button>
+    <button class="btn btn-local" type="button" id="btn-pilote-cf">⚡ Duel Éclair en ligne</button>
+    <button class="btn btn-local" type="button" id="btn-imposteur-cf">🕵️ Imposteur en ligne · 3 joueurs et +</button>
+    <button class="btn btn-local" type="button" id="btn-imposteur-local">🕵️ Imposteur local · passe le téléphone</button>
+    <button class="btn btn-local" type="button" id="btn-superi-plus">🤖 Solo contre Spark ou Werd · Normal / Expert / Dieu</button>
+    <button class="btn btn-local" type="button" id="btn-bracket-cf">🏆 Bracket débat en ligne</button>
+    <button class="btn btn-local" type="button" id="btn-recherche-plus">⌕ Rechercher un jeu</button>
+  </div>
+  <button class="fermer" type="button" data-fermer>Fermer</button>
+</section>
+<section class="feuille" id="feuille-creer" aria-labelledby="t-creer" role="dialog" aria-modal="true" aria-hidden="true" tabindex="-1">
+  <h2 id="t-creer">Créer une partie en ligne</h2>
+  <p>Choisis un univers sur l’accueil, ouvre un jeu marqué « jouable en ligne », puis crée ton salon : tu recevras un code à partager à tes amis.</p>
+  <button class="fermer" type="button" data-fermer>Compris</button>
+</section>
+<section class="feuille" id="feuille-rejoindre" aria-labelledby="t-rejoindre" role="dialog" aria-modal="true" aria-hidden="true" tabindex="-1">
+  <h2 id="t-rejoindre">Rejoindre une partie</h2>
+  <p>Entre le code de salon que ton ami t’a partagé, en haut de l’accueil, puis rejoins sa partie.</p>
+  <button class="fermer" type="button" data-fermer>Compris</button>
+</section>
+<section class="feuille" id="feuille-local" aria-labelledby="t-local" role="dialog" aria-modal="true" aria-hidden="true" tabindex="-1">
+  <h2 id="t-local">Mode local, un seul téléphone</h2>
+  <p>Ajoute les joueurs qui se passeront le téléphone, puis choisis un univers sur l’accueil. La liste est sauvegardée sur cet appareil.</p>
+  <form class="joueur-ligne" id="form-joueur">
+    <label class="sr" for="nom-joueur">Pseudo du joueur</label>
+    <input id="nom-joueur" maxlength="20" autocomplete="off" placeholder="Pseudo du joueur">
+    <button type="submit">Ajouter</button>
+  </form>
+  <p id="compteur-joueurs"></p>
+  <ul class="liste-joueurs" id="liste-joueurs"></ul>
+  <button class="fermer" type="button" data-fermer>Fermer</button>
+</section>
+<section class="feuille" id="feuille-reglages" aria-labelledby="t-reglages" role="dialog" aria-modal="true" aria-hidden="true" tabindex="-1">
+  <h2 id="t-reglages">Réglages</h2>
+  <div class="reglage"><div><label for="reg-plein-ecran"><b>Plein écran exact</b></label><span id="desc-plein-ecran">Optionnel : verrouille l'agrandissement pour épouser ton écran. Désactivé par défaut, le zoom reste libre.</span></div><input type="checkbox" id="reg-plein-ecran" aria-describedby="desc-plein-ecran"></div>
+  <div class="reglage"><div><label for="reg-anim"><b>Réduire les animations</b></label><span id="desc-anim">Transitions et défilements doux coupés, jeu plus calme.</span></div><input type="checkbox" id="reg-anim" aria-describedby="desc-anim"></div>
+  <div class="reglage"><div><label for="reg-vibration"><b>Vibration des boutons</b></label><span id="desc-vibration">Petit retour tactile sur les boutons principaux.</span></div><input type="checkbox" id="reg-vibration" aria-describedby="desc-vibration" checked></div>
+  <div class="reglage"><div><label for="reg-audio-effets"><b>Effets sonores</b></label><span>Clics, réponses, victoires et chronomètre.</span></div><input type="checkbox" id="reg-audio-effets" checked></div>
+  <div class="reglage reglage-volume"><div class="volume-entete"><label for="reg-audio-volume-effets"><b>🔊 Volume des effets</b></label><output id="val-audio-volume-effets" for="reg-audio-volume-effets">80 %</output></div><input type="range" id="reg-audio-volume-effets" min="0" max="100" step="1" value="80" aria-label="Volume des effets sonores"></div>
+  <div class="reglage"><div><label for="reg-audio-musique"><b>Musique de fond</b></label><span>Le theme song d'eMovie, en boucle.</span></div><input type="checkbox" id="reg-audio-musique" checked></div>
+  <div class="reglage reglage-volume"><div class="volume-entete"><label for="reg-audio-volume-musique"><b>🎵 Volume du theme song</b></label><output id="val-audio-volume-musique" for="reg-audio-volume-musique">35 %</output></div><input type="range" id="reg-audio-volume-musique" min="0" max="100" step="1" value="35" aria-label="Volume du theme song"></div>
+  <div class="reglage reglage-volume"><div class="volume-entete"><label for="reg-audio-general"><b>🎚️ Volume général</b></label><output id="val-audio-general" for="reg-audio-general">90 %</output></div><input type="range" id="reg-audio-general" min="0" max="100" step="1" value="90" aria-label="Volume général"></div>
+  <button class="btn btn-local" type="button" data-audio="validation">Tester le son</button>
+  <details class="credits-audio"><summary>Crédits sons</summary><p>Effets sonores Kenney (Interface Sounds, Music Jingles, Digital Audio, Casino Audio), licence CC0 1.0. Theme song fourni par Dawells.</p></details>
+  <div class="reglage"><div><label for="reg-guide"><b>Guide intégré</b></label><span id="desc-guide">Parcours complet sur les vrais boutons : soirée, catalogue, local, en ligne, partage. Passable, reprenable, relançable quand tu veux.</span></div><input type="checkbox" id="reg-guide" aria-describedby="desc-guide" checked></div>
+  <button class="btn btn-local" type="button" data-ouvrir="feuille-plus">••• Plus : bibliothèque, cartes, défis…</button>
+  <button class="btn btn-local" type="button" id="btn-relancer-guide">🧭 Revoir le guide</button>
+  <p>eMovie : The Game — Le stade, Pop Culture, Connaissance générale, L’Esprit et La soirée, entre amis, en ligne ou en local.</p>
+  <button class="fermer" type="button" data-fermer>Fermer</button>
+</section>
+<section class="feuille" id="feuille-notifs" aria-labelledby="t-notifs" role="dialog" aria-modal="true" aria-hidden="true" tabindex="-1">
+  <h2 id="t-notifs">Notifications</h2>
+  <p>Rien pour l’instant. Les invitations de tes amis arriveront ici.</p>
+  <button class="fermer" type="button" data-fermer>Fermer</button>
+</section>
+<section class="ecran-partie" id="ecran-partie" aria-label="Partie en cours"><div id="partie-contenu"></div></section>
+<p class="toast" id="toast" role="status" aria-live="polite"></p>
+<script src="audio.js?v=1.0.57" defer></script>
+<script src="favoris.js?v=1.0.57" defer></script>
+<script src="avis-jeux.js?v=1.0.57" defer></script>
+<script src="erreurs-joueur.js?v=1.0.57" defer></script>
+<script src="texte-joueur.js?v=1.0.57" defer></script>
+<script src="compteurs-catalogue.js?v=1.0.57" defer></script>
+<script src="logo-assets.js?v=1.0.57" defer></script>
+<script src="config.js?v=1.0.57" defer></script>
+<script src="photo-profil.js?v=1.0.57" defer></script>
+<script src="catalogue.js?v=1.0.57" defer></script>
+<script src="notifications.js?v=1.0.57" defer></script>
+<script src="lobbies.js?v=1.0.57" defer></script>
+<script src="engine.js?v=1.0.57" defer></script>
+<script src="prototypes.js?v=1.0.57" defer></script>
+<script src="app.js?v=1.0.57" defer></script>
+<script src="play.js?v=1.0.57" defer></script>
+<script src="salons.js?v=1.0.57" defer></script>
+<script src="salons-cloudflare.js?v=1.0.57" defer></script>
+<script src="imposteur-online.js?v=1.0.57" defer></script>
+<script src="imposteur-local.js?v=1.0.57" defer></script>
+<script src="progression.js?v=1.0.57" defer></script>
+<script src="social.js?v=1.0.57" defer></script>
+<script src="compte-online.js?v=1.0.57" defer></script>
+<script src="porte-profil.js?v=1.0.57" defer></script>
+<script src="competitif.js?v=1.0.57" defer></script>
+<script src="partage-resultat.js?v=1.0.57" defer></script>
+<script src="guide.js?v=1.0.57" defer></script>
+<script src="hors-ligne.js?v=1.0.57" defer></script>
+<script src="bot-superi.js?v=1.0.57" defer></script>
+<script>
+/* Chargeurs de modules à la demande : un seul téléchargement par fichier
+   même en cas de double tap, erreur réseau dite au joueur (toast) et
+   réessai possible — jamais un bouton qui ne répond plus en silence. */
+var scriptsEnCours = {};
+function messageChargement() {
+  var m = 'Impossible de charger ce mode. Vérifie ta connexion, puis réessaie.';
+  if (window.toast) { window.toast(m); return; }
+  var t = document.getElementById('toast');
+  if (t) { t.textContent = m; t.classList.add('visible');
+    setTimeout(function () { t.classList.remove('visible'); }, 3200); }
+}
+function chargerScript(src) {
+  if (scriptsEnCours[src]) return scriptsEnCours[src];
+  var promesse = new Promise(function (resolve, reject) {
+    var s = document.createElement('script');
+    /* Version dans l'URL : jamais de JS neuf avec un CSS ancien
+       (cache HTTP GitHub Pages ~10 min) ni l'inverse. */
+    s.src = src + (src.indexOf('?') >= 0 ? '&' : '?') + 'v=1.0.57';
+    s.dataset.emovieSrc = src;
+    s.onload = function () { resolve(); };
+    s.onerror = function () {
+      delete scriptsEnCours[src]; s.remove(); reject(new Error(src));
+    };
+    document.body.appendChild(s);
+  });
+  scriptsEnCours[src] = promesse;
+  return promesse;
+}
+function chargerScripts(liste, suite) {
+  /* Téléchargement en parallèle ; l'exécution reste dans l'ordre. */
+  liste.forEach(function (src) {
+    if (scriptsEnCours[src]) return;
+    var l = document.createElement('link');
+    l.rel = 'preload'; l.as = 'script';
+    l.href = src + (src.indexOf('?') >= 0 ? '&' : '?') + 'v=1.0.57';
+    document.head.appendChild(l);
+  });
+  var chaine = Promise.resolve();
+  liste.forEach(function (src) {
+    chaine = chaine.then(function () { return chargerScript(src); });
+  });
+  return chaine.then(suite).catch(function () { messageChargement(); });
+}
+var actionsEnCours = {};
+function actionUnique(cle, fn) {
+  if (actionsEnCours[cle]) return;
+  actionsEnCours[cle] = true;
+  var fini = function () { delete actionsEnCours[cle]; };
+  try {
+    var r = fn();
+    if (r && r.then) r.then(fini, fini); else fini();
+  } catch (e) { fini(); messageChargement(); }
+}
+function ouvrirModule(cle, nomGlobal, scripts) {
+  actionUnique(cle, function () {
+    if (window[nomGlobal]) { window[nomGlobal].ouvrir(); return; }
+    return chargerScripts(scripts, function () {
+      if (window[nomGlobal]) window[nomGlobal].ouvrir();
+      else messageChargement();
+    });
+  });
+}
+function chargerFootDefis(suite) {
+  if (window.QIDUEL_DEFIS_FOOT) { suite(); return Promise.resolve(); }
+  return chargerScripts(
+    window.QIDUEL_FOOT ? ['defis-foot.js'] : ['football.js', 'defis-foot.js'], suite);
+}
+window.QIDUEL_CHARGER_DEFIS_FOOT = chargerFootDefis;
+function chargerJeuxFoot(suite) {
+  if (window.EMOVIE_JEUX_FOOT) { suite(); return Promise.resolve(); }
+  return chargerFootDefis(function () { return chargerScripts(['jeux-foot.js'], suite); });
+}
+window.EMOVIE_CHARGER_JEUX_FOOT = chargerJeuxFoot;
+function chargerCatalogue300(suite) {
+  if (window.EMOVIE_CATALOGUE300) { suite(); return Promise.resolve(); }
+  return chargerFootDefis(function () { return chargerScripts(['catalogue300.js'], suite); });
+}
+window.EMOVIE_CHARGER_CATALOGUE300 = chargerCatalogue300;
+document.getElementById('btn-biblio-foot').addEventListener('click', function () {
+  ouvrirModule('biblio-foot', 'QIDUEL_FOOT', ['football.js']);
+});
+document.getElementById('btn-defis-foot').addEventListener('click', function () {
+  actionUnique('defis-foot', function () {
+    return chargerFootDefis(function () { window.QIDUEL_DEFIS_FOOT.ouvrir(); });
+  });
+});
+document.getElementById('btn-jeux-foot').addEventListener('click', function () {
+  actionUnique('jeux-foot', function () {
+    return chargerJeuxFoot(function () { window.EMOVIE_JEUX_FOOT.ouvrir(); });
+  });
+});
+var ouvrirSoiree = function () {
+  ouvrirModule('soiree', 'EMOVIE_SOIREE', ['xi-aveugle-data.js', 'compose.js', 'objectif.js', 'joueur-parfait.js', 'mission3-data.js', 'mission3.js', 'soiree.js']);
+};
+document.getElementById('btn-soiree').addEventListener('click', ouvrirSoiree);
+document.getElementById('btn-soiree').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ouvrirSoiree(); } });
+function ouvrirRecherche(q) {
+  document.getElementById('feuille-plus').classList.remove('ouvert');
+  actionUnique('recherche', function () {
+    return chargerCatalogue300(function () {
+      return chargerScripts(['objectif.js','sans-depasser.js','mini-jeux20.js','xi-aveugle-data.js','compose.js','joueur-parfait.js','mission3-data.js','mission3.js','soiree.js','esprit.js','recherche.js'], function () {
+        window.EMOVIE_RECHERCHE.ouvrir(q || '');
+      });
+    });
+  });
+}
+window.EMOVIE_OUVRIR_RECHERCHE = ouvrirRecherche;
+['btn-recherche-catalogue','btn-recherche-plus'].forEach(function (id) {
+  var b = document.getElementById(id);
+  if (b) b.addEventListener('click', function () { ouvrirRecherche(''); });
+});
+document.getElementById('form-recherche-accueil').addEventListener('submit', function (e) {
+  e.preventDefault();
+  ouvrirRecherche(document.getElementById('recherche-accueil').value);
+});
+document.querySelectorAll('[data-rech-accueil]').forEach(function (b) {
+  b.addEventListener('click', function () { ouvrirRecherche(b.dataset.rechAccueil); });
+});
+document.getElementById('btn-catalogue300').addEventListener('click', function () {
+  actionUnique('catalogue300', function () {
+    return chargerCatalogue300(function () { window.EMOVIE_CATALOGUE300.ouvrir({}); });
+  });
+});
+window.EMOVIE_OUVRIR_UNIVERS = function (univers) {
+  /* Anciens univers anime/cinéma : redirigés vers Pop Culture. */
+  if (univers === 'anime' || univers === 'cinema') univers = 'culture';
+  actionUnique('univers-' + univers, function () {
+    return chargerCatalogue300(function () {
+      /* Étape 5a : défaut Tous (les expériences « Bientôt » comme
+         Sons cultes restent visibles, filtre au choix du joueur). */
+      window.EMOVIE_CATALOGUE300.ouvrir({ univers: univers });
+    });
+  });
+};
+/* Anciens liens #anime / #cinema / ?univers=anime : même redirection. */
+(function () {
+  var cible = null;
+  var m = typeof location === 'undefined' ? null
+    : /[#?&]univers=(football|anime|cinema|culture)/.exec(location.href) ||
+      /^#(football|anime|cinema|culture)$/.exec(location.hash || '');
+  if (m) cible = m[1];
+  if (cible) setTimeout(function () { window.EMOVIE_OUVRIR_UNIVERS(cible); }, 350);
+})();
+window.EMOVIE_OUVRIR_VARIANTE = function (code) {
+  actionUnique('variante-' + code, function () {
+    return chargerCatalogue300(function () {
+      var fiche = window.EMOVIE_CATALOGUE300.PAR_CODE[code];
+      if (fiche && fiche.statut === 'local') window.EMOVIE_CATALOGUE300.ouvrirFiche(code);
+      else window.EMOVIE_CATALOGUE300.ouvrir({ q: code });
+    });
+  });
+};
+function ouvrirMiniJeux20(filtre) {
+  chargerScripts(['objectif.js','sans-depasser.js','connaissance-online.js','mini-jeux20.js'], function () {
+    if (window.EMOVIE_MINIJEUX20) window.EMOVIE_MINIJEUX20.ouvrir(filtre);
+  });
+}
+document.getElementById('btn-mini-jeux20').addEventListener('click', function () { ouvrirMiniJeux20('tous'); });
+function ouvrirSuperI() {
+  actionUnique('superi', function () {
+    if (window.EMOVIE_BOT_SUPERI) { window.EMOVIE_BOT_SUPERI.ouvrir(); return; }
+    return chargerScripts(['bot-superi.js'], function () {
+      if (window.EMOVIE_BOT_SUPERI) window.EMOVIE_BOT_SUPERI.ouvrir();
+      else messageChargement();
+    });
+  });
+}
+document.getElementById('btn-superi').addEventListener('click', ouvrirSuperI);
+document.getElementById('btn-superi-plus').addEventListener('click', ouvrirSuperI);
+function ouvrirEsprit(jeuId) {
+  chargerScripts(['esprit.js'], function () {
+    if (window.EMOVIE_ESPRIT) window.EMOVIE_ESPRIT.ouvrir(jeuId);
+  });
+}
+window.EMOVIE_OUVRIR_ESPRIT = ouvrirEsprit;
+/* Invitation L'Esprit : #rejoindre=CODE&esprit=<jeu> ouvre directement
+   le salon du bon jeu Savoir, code prérempli (salons.js laisse passer). */
+(function () {
+  var hash = typeof location === 'undefined' ? '' : (location.hash || '');
+  var m = /[#&]rejoindre=([A-Za-z0-9]{6})/.exec(hash);
+  var e = /[#&]esprit=([a-z0-9-]+)/.exec(hash);
+  if (!m || !e) return;
+  var code = m[1].toUpperCase(), jeuId = e[1];
+  setTimeout(function () {
+    if (window.__emovieInvitationDirecte) return;
+    chargerScripts(['esprit.js'], function () {
+      if (window.EMOVIE_ESPRIT)
+        window.EMOVIE_ESPRIT.ouvrirSalonOnline({ code: code, jeuId: jeuId });
+    });
+  }, 350);
+})();
+/* Invitation Connaissance : #rejoindre=CODE&connaissance=<jeu>. */
+(function () {
+  var hash = typeof location === 'undefined' ? '' : (location.hash || '');
+  var m = /[#&]rejoindre=([A-Za-z0-9]{6})/.exec(hash);
+  var e = /[#&]connaissance=([a-z0-9-]+)/.exec(hash);
+  if (!m || !e) return;
+  var code = m[1].toUpperCase(), jeuId = e[1];
+  setTimeout(function () {
+    if (window.__emovieInvitationDirecte) return;
+    chargerScripts(['connaissance-online.js'], function () {
+      if (window.EMOVIE_CG_ONLINE)
+        window.EMOVIE_CG_ONLINE.ouvrir(jeuId, code);
+    });
+  }, 350);
+})();
+/* Ouverture depuis la section Mieux notes (cle avis -> exact jeu). */
+window.EMOVIE_OUVRIR_AVIS = function (cle) {
+  var i = String(cle || '').indexOf(':');
+  var type = String(cle || '').slice(0, i), id = String(cle || '').slice(i + 1);
+  if (type === 'exp') actionUnique('avis-exp-' + id, function () {
+    return chargerCatalogue300(function () {
+      window.EMOVIE_CATALOGUE300.ouvrirExperience(id); }); });
+  else if (type === 'mode') window.EMOVIE_OUVRIR_VARIANTE(id);
+  else if (type === 'mj') chargerScripts(
+    ['objectif.js','sans-depasser.js','mini-jeux20.js'], function () {
+      if (window.EMOVIE_MINIJEUX20) window.EMOVIE_MINIJEUX20.ouvrirJeu(id); });
+  else if (type === 'soiree') {
+    var p = id.split('@');
+    chargerScripts(['xi-aveugle-data.js','compose.js','objectif.js',
+      'joueur-parfait.js','mission3-data.js','mission3.js','soiree.js'],
+      function () {
+        if (window.EMOVIE_SOIREE) window.EMOVIE_SOIREE.ouvrirFormat(p[0], p[1]); });
+  }
+  else if (type === 'esprit') ouvrirEsprit(id);
+};
+var carteEsprit = document.getElementById('btn-esprit');
+if (carteEsprit) {
+  carteEsprit.addEventListener('click', function () { ouvrirEsprit(); });
+  carteEsprit.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ouvrirEsprit(); } });
+}
+var carteConnaissance = document.getElementById('btn-connaissance');
+if (carteConnaissance) {
+  carteConnaissance.addEventListener('click', function () { ouvrirMiniJeux20('connaissance'); });
+  carteConnaissance.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ouvrirMiniJeux20('connaissance'); } });
+}
+document.getElementById('btn-competitions').addEventListener('click', function () {
+  ouvrirModule('competitions', 'EMOVIE_COMPETITIONS', ['competitions.js']);
+});
+document.getElementById('btn-cartes').addEventListener('click', function () {
+  ouvrirModule('cartes', 'EMOVIE_CARTES',
+    (window.QIDUEL_FOOT ? [] : ['football.js']).concat(['visuels-data.js', 'visuels.js', 'cartes.js']));
+});
+document.getElementById('btn-visuels-foot').addEventListener('click', function () {
+  ouvrirModule('visuels-foot', 'EMOVIE_VISUELS',
+    (window.QIDUEL_FOOT ? [] : ['football.js']).concat(['visuels-data.js', 'visuels.js']));
+});
+document.getElementById('btn-carriere').addEventListener('click', function () {
+  ouvrirModule('carriere', 'EMOVIE_CARRIERE', ['carriere.js']);
+});
+['btn-missions'].forEach(function (id) {
+  var b = document.getElementById(id);
+  if (b) b.addEventListener('click', function () {
+  ouvrirModule('missions', 'EMOVIE_MISSIONS', ['missions.js']);
+  });
+});
+/* Fermer « Plus » sans fermer la feuille que le bouton vient d'ouvrir :
+   app.js observe la fermeture (événement emovie:feuille-fermee, fond,
+   retour du focus) ; le repli ci-dessous couvre son absence. */
+document.querySelectorAll('#feuille-plus .btn:not([data-ouvrir])').forEach(function (b) {
+  b.addEventListener('click', function () {
+    document.getElementById('feuille-plus').classList.remove('ouvert');
+    if (!document.querySelector('.feuille.ouvert')) {
+      var fond = document.getElementById('fond');
+      if (fond) fond.classList.remove('ouvert');
+    }
+  });
+});
+</script>
+</body>
+</html>
